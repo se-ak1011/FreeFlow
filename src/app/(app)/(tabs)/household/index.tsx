@@ -4,6 +4,7 @@ import { Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useEvents, useHouseholdNotes, useLists, useMoney, useOpenTasks, useQuickNotes } from '@/features/dashboard/data';
 import { EventsCard, InfoCard, RemindersCard, ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
+import { PartnerTag } from '@/features/energy/cards';
 import { MoneyGlance } from '@/features/money/glance';
 import { NotesCard } from '@/features/notes/notes-card';
 
@@ -21,6 +22,7 @@ export default function HouseholdDashboard() {
   }, [{ id: 'tasks' }, { id: 'shopping' }, { id: 'reminders' }, { id: 'events' }, { id: 'info' }, { id: 'money' }]);
   return (
     <Screen root title="Household" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={loads}>
+      <PartnerTag />
       {page}
     </Screen>
   );

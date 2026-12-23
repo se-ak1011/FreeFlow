@@ -10,6 +10,9 @@ import { EventsCard, InfoCard, RemindersCard, ShoppingCard, TasksCard } from '@/
 import { JournalCard, MoodCard, WriteCard } from '@/features/dashboard/me-cards';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard } from '@/features/dashboard/us-cards';
+import { useDays, usePlan } from '@/features/energy/api';
+import { PartnerTag, QuietNote, TodayCard, useToday } from '@/features/energy/cards';
+import { isLow } from '@/features/energy/plan';
 import { MoneyGlance } from '@/features/money/glance';
 import { NotesCard } from '@/features/notes/notes-card';
 
@@ -22,12 +25,16 @@ function greeting() {
 export default function HomeDashboard() {
   const { me, settings } = useCouple();
   const businesses = useBusinesses();
+  const energy = [useDays(), usePlan()];
+  const day = useToday();
+  const quiet = settings.energy && isLow(day) && day?.quiet;
   const loads = [
     useOpenTasks(), useEvents(), useLists(), useHouseholdNotes(), useGoals(), useCheckIns(), useSubmissions(), useConversations(),
-    useMoney(), useQuickNotes(), useJournal(), ...(settings.business ? [businesses] : []),
+    useMoney(), useQuickNotes(), useJournal(), ...(settings.business ? [businesses] : []), ...(settings.energy ? energy : []),
   ];
   const { arrange, page } = useLayout('home', {
     piles: { title: 'My chart', icon: 'pie-chart', node: (chart) => <PileCard chart={chart} />, full: true },
+    energy: settings.energy && { title: 'My energy today', icon: 'battery-charging', node: <TodayCard />, full: true },
     tasks: { title: 'My tasks', icon: 'check-square', node: <TasksCard own /> },
     events: { title: 'Coming up', icon: 'calendar', node: <EventsCard /> },
     notes: { title: 'Quick notes', icon: 'edit-3', node: <NotesCard /> },
@@ -44,9 +51,11 @@ export default function HomeDashboard() {
     conversations: { title: 'Conversations', icon: 'message-square', node: <ConversationsCard /> },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
     interpreter: { title: 'Interpreter', icon: 'message-circle', node: <InterpreterCard />, full: true },
-  }, [{ id: 'piles', chart: 'piles' }, { id: 'tasks' }, { id: 'events' }, { id: 'shopping' }, { id: 'notes' }, { id: 'business' }, { id: 'pot' }, { id: 'money' }, { id: 'checkin' }, { id: 'mood' }]);
+  }, [{ id: 'piles', chart: 'piles' }, { id: 'energy' }, { id: 'tasks' }, { id: 'events' }, { id: 'shopping' }, { id: 'notes' }, { id: 'business' }, { id: 'pot' }, { id: 'money' }, { id: 'checkin' }, { id: 'mood' }], quiet ? 'energy' : undefined);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} audience="Arranged your way" locked action={<>{arrange}<AccountButton alone /></>} loads={loads}>
+      <PartnerTag />
+      {settings.energy ? <QuietNote /> : null}
       {page}
     </Screen>
   );

@@ -30,8 +30,9 @@ const templates: { value: Template; label: string; icon: IconName }[] = [
 /**
  * A page made of cards that each person arranges for themselves. Returns the page itself and the button
  * for its header that starts arranging. `widgets` holds what is possible, `standard` what is there at first.
+ * `quiet` folds up every card but that one, until the page is arranged.
  */
-export function useLayout(area: Area, widgets: Record<string, Widget | false>, standard: Placed[]): { arrange: ReactNode; page: ReactNode } {
+export function useLayout(area: Area, widgets: Record<string, Widget | false>, standard: Placed[], quiet?: string): { arrange: ReactNode; page: ReactNode } {
   const { settings, change } = useSettings();
   const { width, fontScale } = useWindowDimensions();
   const [draft, setDraft] = useState<Placed[] | null>(null);
@@ -55,7 +56,7 @@ export function useLayout(area: Area, widgets: Record<string, Widget | false>, s
   const place = (card: Placed) => {
     const widget = widgets[card.id] as Widget;
     const node = <CardTone value={card.tone}>{typeof widget.node === 'function' ? widget.node(styleOf(card)) : widget.node}</CardTone>;
-    if (!draft) return <View key={card.id}>{card.folded ? <Folded widget={widget} tone={card.tone}>{node}</Folded> : node}</View>;
+    if (!draft) return <View key={card.id}>{card.folded || (quiet && card.id !== quiet) ? <Folded widget={widget} tone={card.tone}>{node}</Folded> : node}</View>;
     const at = shown.indexOf(card);
     return (
       <Moving key={card.id}>

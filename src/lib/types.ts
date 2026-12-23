@@ -121,6 +121,15 @@ export interface ReceiptReading {
   shop: string | null; total: number | null; date: string | null; category: string; business_share: number; needs_review: boolean;
 }
 
+export interface EnergyDay { day: string; level: number | null; budget: number | null; symptoms: string[]; quiet: boolean }
+export interface PlanItem {
+  id: string; day: string; title: string; effort: number; done_at: string | null;
+  /** The task or business to-do it stands for. */
+  task: { id: string; completed_at: string | null } | null;
+  todo: { id: string; completed_at: string | null } | null;
+}
+export interface EnergyTag { user_id: string; kind: 'low' | 'flare'; message: string; until: string }
+
 export type ChartStyle = 'ring' | 'pie' | 'petals' | 'rainbow' | 'bars' | 'strip' | 'piles' | 'mountains' | 'bubbles' | 'garden' | 'jars' | 'beads' | 'numbers';
 /** A card someone put on a page. */
 export interface Placed {
@@ -135,5 +144,5 @@ export interface PersonalSettings {
   palette: string; lettering: string; work_lettering: string; style: Style;
   /** Photos from the first version of this feature, which is off for now. Kept so that deleting an account removes them. */
   backgrounds: Partial<Record<Area, string>>;
-  layouts: Partial<Record<Area, Placed[]>>; money: boolean; business: boolean;
+  layouts: Partial<Record<Area, Placed[]>>; money: boolean; business: boolean; energy: boolean;
 }

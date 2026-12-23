@@ -134,6 +134,9 @@ select pg_temp.become('a');
 insert into money_items (relationship_id, direction, title, amount, category, repeats, starts_on)
   select id, 'out', 'Films', 10.99, 'subscription', 'monthly', '2026-01-31' from ids where key = 'rel';
 insert into personal_settings (palette) values ('ocean');
+insert into energy_days (day, level, symptoms) values (current_date, 1, '{Pain}');
+insert into energy_plan (day, title) values (current_date, 'Shower');
+insert into energy_tags (kind, message, until) values ('flare', 'Dinner?', current_date);
 insert into businesses (owner_id, name) values (auth.uid(), 'Alice secret shop');
 insert into businesses (relationship_id, name) select id, 'Joint shop' from ids where key = 'rel';
 insert into business_tasks (business_id, title) select id, 'For ' || name from businesses;
@@ -148,6 +151,11 @@ select throws_ok($$ update business_entries set receipt_path = 'elsewhere/a.jpg'
 select pg_temp.become('b');
 select is((select title from money_items), 'Films', 'finances are shared');
 select is((select count(*) from personal_settings), 0::bigint, 'looks are personal');
+select is((select count(*) from energy_days) + (select count(*) from energy_plan), 0::bigint, 'the partner cannot see energy, symptoms or plans');
+select results_eq($$ select message from energy_tags $$, $$ values ('Dinner?') $$, 'but sees a tag that was put on');
+update energy_tags set message = 'changed'; delete from energy_tags;
+select results_eq($$ select message from energy_tags $$, $$ values ('Dinner?') $$, 'and cannot change it');
+select throws_ok($$ insert into energy_tags (user_id, kind, until) values ('00000000-0000-0000-0000-00000000000a', 'low', current_date) $$, '42501', null, 'nor put one on for someone else');
 select results_eq($$ select name from businesses $$, $$ values ('Joint shop') $$, 'the partner sees only shared businesses');
 select results_eq($$ select title from business_tasks union all select title from business_entries $$, $$ values ('For Joint shop'), ('For Joint shop') $$, 'and only what is inside those');
 select results_eq($$ select name from storage.objects $$, $$ select id || '/a.jpg' from ids where key = 'joint_shop' $$, 'and only their receipts, and no backgrounds');
@@ -161,7 +169,7 @@ select is((select count(*) from money_items) + (select count(*) from businesses)
 select pg_temp.become('b');
 select leave_relationship();
 select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes)
-  + (select count(*) from money_items) + (select count(*) from businesses), 0::bigint, 'leaving ends access to shared data');
+  + (select count(*) from money_items) + (select count(*) from businesses) + (select count(*) from energy_tags), 0::bigint, 'leaving ends access to shared data');
 select is((select count(*) from communication_profiles), 0::bigint, 'and to the former partner''s profile');
 select pg_temp.become('a');
 select is((select count(*) from profiles), 1::bigint, 'the former partner''s profile is no longer readable');

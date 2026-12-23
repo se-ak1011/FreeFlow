@@ -4,6 +4,7 @@ import { Button, Card, List, Row, Screen, Section, T } from '@/components/ui';
 import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, signOut } from '@/features/account/api';
 import { EnterCode, Invite } from '@/features/account/connect';
 import { useCouple, useSession, useSettings } from '@/features/account/session';
+import { removeTag } from '@/features/energy/api';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { colors } from '@/theme';
@@ -16,6 +17,15 @@ export default function Account() {
   const [name, setName] = useState(me.display_name);
   const { act, busy } = useAction();
   const { settings, change } = useSettings();
+
+  const switchEnergy = async (energy: boolean) => {
+    // A tag nobody can reach any more shouldn't stay on.
+    if (!energy && !await act(() => removeTag(me.id))) return;
+    // Pages that were arranged before get its card too.
+    const layouts = Object.fromEntries(Object.entries(settings.layouts).map(([area, cards]) =>
+      [area, energy && (area === 'home' || area === 'business') && !cards.some((c) => c.id === 'energy') ? [cards[0], { id: 'energy' }, ...cards.slice(1)].filter(Boolean) : cards]));
+    await change({ energy, layouts });
+  };
 
   const leave = () => confirm(
     partner ? `Disconnect from ${partner.display_name}?` : 'Leave this space?',
@@ -37,12 +47,14 @@ export default function Account() {
 
       <Section title="Your app">
         <List>
-          <Row icon="droplet" title="Make it yours" detail="Colours, lettering, photos and layout" href="/look" />
+          <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and layout" href="/look" />
         </List>
         <Card>
           <Chips label="Money tab" options={[{ value: true, label: 'Shown' }, { value: false, label: 'Hidden' }]} value={settings.money} onChange={(money) => void change({ money })} />
           <Chips label="Business and Tax pot tabs" options={[{ value: true, label: 'On' }, { value: false, label: 'Off' }]} value={settings.business} onChange={(business) => void change({ business })} />
           <T kind="small">For your business ideas, with to-dos, income, a tax pot and a vault for receipts. Hiding a tab keeps everything in it.</T>
+          <Chips label="Energy tab" options={[{ value: true, label: 'On' }, { value: false, label: 'Off' }]} value={settings.energy} onChange={(on) => void switchEnergy(on)} />
+          <T kind="small">For chronic illness, neurodivergence or any time energy is short: plan days that fit, business included. It only changes your own app. {partner?.display_name ?? 'Your partner'} sees nothing of it, unless you put on a low energy or flare tag.</T>
         </Card>
       </Section>
 
@@ -73,7 +85,7 @@ export default function Account() {
 
       <Section title="Privacy">
         <T color={colors.muted}>
-          Your partner can never open your journal, reflections, insights, private notes or private businesses. When you use an AI feature, the text it needs is
+          Your partner can never open your journal, reflections, insights, private notes, private businesses, energy plans or symptoms. When you use an AI feature, the text it needs is
           sent to Anthropic to be answered. That happens only when you press the button, and each screen says what is sent.
         </T>
       </Section>

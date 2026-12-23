@@ -8,6 +8,7 @@ A private app for two partners, with connected spaces:
 - **Money**: subscriptions, bills and income, shared by both, with what is left each month.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.
+- **Energy** (optional, switched on in Settings): pacing for chronic illness and neurodivergence, private to whoever uses it. A partner only sees a low energy or flare tag, when one is put on.
 
 Each person arranges the cards on every page and chooses their own chart styles, colours, lettering and shapes, from ready-made styles or their own palette.
 

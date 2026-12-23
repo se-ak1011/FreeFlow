@@ -274,7 +274,7 @@ function TabPlaces() {
         ))}
         {style.tabOrder ? <Button small kind="plain" label="Usual order" onPress={() => set({ tabOrder: undefined })} /> : null}
       </Card>
-      <T kind="small">Switch the Money, Business and Tax pot tabs on or off in Settings.</T>
+      <T kind="small">Switch the Money, Business, Tax pot and Energy tabs on or off in Settings.</T>
     </Section>
   );
 }
