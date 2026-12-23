@@ -2,6 +2,7 @@
   "expo": {
     "name": "FreeFlow",
     "slug": "freeflow",
+    "owner": "drained",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -32,6 +33,6 @@
       ["expo-splash-screen", { "backgroundColor": "#F4F5F2", "image": "./assets/splash-icon.png", "imageWidth": 160 }]
     ],
     "experiments": { "typedRoutes": true },
-    "extra": { "eas": { "projectId": "" } }
+    "extra": { "eas": { "projectId": "10ba0511-7a02-4acb-be50-80b9f45effb5" } }
   }
 }
