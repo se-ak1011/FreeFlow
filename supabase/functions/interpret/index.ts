@@ -55,6 +55,7 @@ serve(Input, async (input, caller) => {
       material('reader_name', me.name),
       material('reader_profile', profileOrGap(me)),
       material('partner_name', partner?.name ?? 'Partner (not connected yet)'),
+      'Pronouns: nobody has told you either person\'s gender. Write the partner\'s name or "they", never "he" or "she", unless the context or message below uses that pronoun for them.',
       material('partner_profile', profileOrGap(partner)),
       material('context', input.context || 'None given.'),
       material('message', input.message),

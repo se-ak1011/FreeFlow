@@ -3,6 +3,8 @@
   "build": {
     "base": {
       "node": "22.24.0",
+      "android": { "image": "latest" },
+      "ios": { "image": "latest" },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://ztvgiwsbhomuyzowfkkc.supabase.co",
         "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_Q9OPDFMSEzERS3vmWyY7HQ_T7jfn88j"
