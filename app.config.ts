@@ -9,7 +9,7 @@ const variants = {
 };
 
 // The store identity of the app. It cannot change after the first store release.
-const APP_ID = 'app.freeflow.couples';
+const APP_ID = 'com.ffnr.app';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT ?? 'development';

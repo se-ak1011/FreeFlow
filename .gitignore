@@ -46,3 +46,8 @@ supabase/functions/.env
 supabase/.temp/
 supabase/.branches/
 google-service-account.json
+
+# signing files
+*.keystore
+*.cer
+*.certSigningRequest

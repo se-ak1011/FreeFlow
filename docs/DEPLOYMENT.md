@@ -48,11 +48,11 @@ Then finish the dashboard steps in the [README](../README.md#1-database-and-ai-f
 
 | Profile | Name | Android and iOS identifier |
 | --- | --- | --- |
-| development | FreeFlow Dev | `app.freeflow.couples.dev` |
-| preview | FreeFlow Preview | `app.freeflow.couples.preview` |
-| production | FreeFlow | `app.freeflow.couples` |
+| development | FreeFlow Dev | `com.ffnr.app.dev` |
+| preview | FreeFlow Preview | `com.ffnr.app.preview` |
+| production | FreeFlow | `com.ffnr.app` |
 
-Change `APP_ID` there before your first store release if you want another identifier. **It can't be changed afterwards.**
+The production identifier matches the bundle ID registered with Apple. **It can't be changed after the first store release.**
 
 ## 3. Signing credentials
 
@@ -71,11 +71,27 @@ Repeat for each profile you plan to use. After that, GitHub Actions can run them
 npx eas-cli@latest device:create
 ```
 
+### Using the Apple certificate and profile you already have
+
+You can give EAS your existing distribution certificate and App Store provisioning profile for `com.ffnr.app`, instead of having it create new ones:
+
+1. Export the **distribution** certificate from Keychain Access as a `.p12` file with a password. It must include the private key.
+2. Download the **App Store** provisioning profile for `com.ffnr.app` (`.mobileprovision`). It must have been made with that same certificate.
+3. Run the command below, choose iOS → production, and upload both when asked:
+
+   ```bash
+   npx eas-cli@latest credentials
+   ```
+
+Never commit these files or paste their passwords anywhere else. If you no longer have the `.p12` with its private key, let EAS create a new certificate; that does not affect the bundle ID.
+
+A provisioning profile belongs to one bundle ID, so it covers production only. For the development and preview apps (`com.ffnr.app.dev` and `com.ffnr.app.preview`), let EAS register the identifiers and create the profiles during the first build. A separate development certificate is not needed: EAS signs those builds with the distribution certificate.
+
 ## 4. Apple
 
 You need an Apple Developer Program membership (paid, yearly).
 
-1. In App Store Connect, create an app with the bundle ID `app.freeflow.couples`.
+1. In App Store Connect, create an app with the bundle ID `com.ffnr.app`, unless it is already there.
 2. Copy its **Apple ID** (a number, under App Information) into `eas.json`:
 
    ```json
