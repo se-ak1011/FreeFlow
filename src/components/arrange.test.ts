@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { move, rows } from './arrange.ts';
+import { arrangeAll, move, rows } from './arrange.ts';
 
 const cards = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
 const ids = (some: { id: string }[]) => some.map((c) => c.id).join('');
@@ -20,4 +20,19 @@ test('moving skips cards that are not shown, and keeps them', () => {
 test('narrow cards share two columns between the wide ones', () => {
   assert.deepEqual(rows(['A', 'b', 'c', 'd', 'E', 'f'], (c) => c < 'a'),
     [{ wide: 'A' }, { left: ['b', 'd'], right: ['c'] }, { wide: 'E' }, { left: ['f'], right: [] }]);
+});
+
+test('focus keeps the first three cards you can see open, and open undoes it', () => {
+  const folded = (some: { id: string; folded?: boolean }[]) => some.filter((c) => c.folded).map((c) => c.id).join('');
+  const five = [...cards, { id: 'e' }];
+  const focus = arrangeAll(five, 'focus', (id) => id !== 'a');
+  assert.equal(folded(focus), 'ae');
+  assert.equal(folded(arrangeAll(focus, 'open', () => true)), '');
+  assert.equal(ids(focus), 'abcde');
+});
+
+test('one column and two columns keep everything else about a card', () => {
+  const some = [{ id: 'a', chart: 'jars' as const, folded: true }];
+  assert.deepEqual(arrangeAll(some, 'single', () => true), [{ ...some[0], wide: true }]);
+  assert.deepEqual(arrangeAll(some, 'pairs', () => true), [{ ...some[0], wide: false }]);
 });

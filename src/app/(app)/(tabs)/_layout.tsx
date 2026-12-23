@@ -40,7 +40,7 @@ function TabIcon({ name, area, focused, width }: { name: IconName; area: Area; f
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { accents, lettering } = useLook();
+  const { accents, lettering, textSize } = useLook();
   const { settings } = useCouple();
   // Some tabs are extras that people switch on or off in their settings.
   const visible = (area: Area) => (area === 'money' ? settings.money : area === 'business' || area === 'tax' ? settings.business : true);
@@ -63,7 +63,7 @@ export default function TabsLayout() {
           // Wider than its tab if need be: the neighbours have room to spare.
           tabBarLabel: ({ color }) => (
             <View style={{ width: each, alignItems: 'center', marginTop: 2 }}>
-              <Text allowFontScaling={false} numberOfLines={1} style={{ width: each + 24, maxWidth: each + 24, textAlign: 'center', color, fontFamily: lettering.strong, fontSize: Math.min(11, each / 5) * lettering.bodyScale }}>{title}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} style={{ width: each + 24, maxWidth: each + 24, textAlign: 'center', color, fontFamily: lettering.strong, fontSize: Math.min(11, each / 5) * (lettering.bodyScale / textSize) }}>{title}</Text>
             </View>
           ),
           tabBarActiveTintColor: accents[area].strong,

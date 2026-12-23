@@ -67,16 +67,16 @@ function wavePath(width: number, amplitude: number) {
   return `${path} V0 Z`;
 }
 
-function Wave({ color, amplitude, seconds, reverse }: { color: string; amplitude: number; seconds: number; reverse?: boolean }) {
+function Wave({ color, amplitude, seconds, reverse, still }: { color: string; amplitude: number; seconds: number; reverse?: boolean; still?: boolean }) {
   const { width } = useWindowDimensions();
   const focused = useIsFocused();
   const shift = useSharedValue(0);
   useEffect(() => {
-    if (!focused) return;
+    if (!focused || still) return;
     shift.set(0);
     shift.set(withRepeat(withTiming(1, { duration: seconds * 1000, easing: Easing.linear }), -1));
     return () => cancelAnimation(shift);
-  }, [focused, seconds, shift]);
+  }, [focused, seconds, shift, still]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: -width * (reverse ? 1 - shift.value : shift.value) }] }));
   return (
     <Animated.View style={[styles.wave, { width: width * 2 }, style]}>
@@ -86,10 +86,10 @@ function Wave({ color, amplitude, seconds, reverse }: { color: string; amplitude
 }
 
 /** The flowing lower edge of a coloured header. */
-export const Waves = ({ accent }: { accent: Accent }) => (
+export const Waves = ({ accent, still }: { accent: Accent; still?: boolean }) => (
   <View style={styles.waves} aria-hidden>
-    <Wave color={accent.wave} amplitude={20} seconds={11} reverse />
-    <Wave color={accent.strong} amplitude={14} seconds={16} />
+    <Wave color={accent.wave} amplitude={20} seconds={11} reverse still={still} />
+    <Wave color={accent.strong} amplitude={14} seconds={16} still={still} />
   </View>
 );
 

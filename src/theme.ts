@@ -47,32 +47,102 @@ const base = {
 export type Accent = (typeof base.accents)[Area];
 export type Tone = keyof typeof base.tones;
 
-export const palettes = [
+/** Hue angles for the main, second and third colour, and how strong the colours are. */
+export interface Recipe { hues: [number, number, number]; strength: number }
+
+export const palettes: { value: string; label: string; turn?: number; recipe?: Recipe }[] = [
   { value: 'purple', label: 'Purple', turn: 0 },
   { value: 'ocean', label: 'Ocean', turn: -58 },
   { value: 'forest', label: 'Forest', turn: -140 },
   { value: 'sunset', label: 'Sunset', turn: 95 },
+  { value: 'sage', label: 'Lavender and sage', recipe: { hues: [295, 150, 255], strength: 0.7 } },
+  { value: 'galaxy', label: 'Galaxy', recipe: { hues: [280, 325, 235], strength: 1 } },
+  { value: 'seaside', label: 'Seaside', recipe: { hues: [225, 75, 190], strength: 0.85 } },
+  { value: 'meadow', label: 'Meadow', recipe: { hues: [145, 95, 235], strength: 0.85 } },
+  { value: 'autumn', label: 'Autumn', recipe: { hues: [45, 90, 20], strength: 0.9 } },
+  { value: 'berries', label: 'Berries', recipe: { hues: [5, 310, 270], strength: 0.75 } },
+  { value: 'cocoa', label: 'Cocoa', recipe: { hues: [55, 30, 95], strength: 0.45 } },
+  { value: 'storm', label: 'Storm', recipe: { hues: [255, 200, 295], strength: 0.3 } },
 ];
 
+export const strengths = [
+  { value: 0.3, label: 'Whisper' }, { value: 0.6, label: 'Soft' }, { value: 1, label: 'Full' }, { value: 1.25, label: 'Vivid' },
+];
+
+/** Someone's own palette is kept in the palette's name: "own:295,150,255,60". */
+export const ownPalette = ({ hues, strength }: Recipe) => `own:${[...hues, strength * 100].map((n) => Math.round(n)).join(',')}`;
+export function readOwn(palette: string): Recipe | null {
+  const n = /^own:(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3})$/.exec(palette)?.slice(1).map(Number);
+  return n ? { hues: [n[0] % 360, n[1] % 360, n[2] % 360], strength: Math.min(n[3], 150) / 100 } : null;
+}
+/** The palette as a recipe, to start someone's own from. */
+export const recipeOf = (palette: string): Recipe => {
+  const known = palettes.find((p) => p.value === palette) ?? palettes[0];
+  const turned = (hue: number) => (hue + (known.turn ?? 0) + 360) % 360;
+  return readOwn(palette) ?? known.recipe ?? { hues: [turned(295), turned(282), turned(318)], strength: 1 };
+};
+
+/**
+ * `headingLine` and `bodyLine` are line heights. They must not be smaller than the height the font itself asks for
+ * (ascent + descent in its hhea table), or Android cuts off the tails of letters such as g.
+ */
 export const letterings = [
-  { value: 'handwritten', label: 'Handwritten', style: 'hand', headingScale: 1.3, bodyScale: 0.97, heading: 'Caveat_700Bold', body: 'ShantellSans_400Regular', strong: 'ShantellSans_600SemiBold' },
-  { value: 'notebook', label: 'Notebook', style: 'hand', headingScale: 1.12, bodyScale: 1.1, heading: 'PatrickHand_400Regular', body: 'PatrickHand_400Regular', strong: 'PatrickHand_400Regular' },
-  { value: 'marker', label: 'Felt tip', style: 'hand', headingScale: 1.02, bodyScale: 0.97, heading: 'Kalam_700Bold', body: 'Kalam_400Regular', strong: 'Kalam_700Bold' },
-  { value: 'rounded', label: 'Rounded', style: 'friendly', headingScale: 1, bodyScale: 1, heading: 'Fredoka_600SemiBold', body: 'Figtree_400Regular', strong: 'Figtree_600SemiBold' },
-  { value: 'soft', label: 'Soft', style: 'friendly', headingScale: 0.97, bodyScale: 1, heading: 'Nunito_800ExtraBold', body: 'Nunito_400Regular', strong: 'Nunito_700Bold' },
-  { value: 'clean', label: 'Clean', style: 'work', headingScale: 0.92, bodyScale: 0.95, heading: 'Inter_700Bold', body: 'Inter_400Regular', strong: 'Inter_600SemiBold' },
-  { value: 'modern', label: 'Modern', style: 'work', headingScale: 0.93, bodyScale: 0.96, heading: 'Manrope_700Bold', body: 'Manrope_400Regular', strong: 'Manrope_700Bold' },
-  { value: 'classic', label: 'Classic', style: 'work', headingScale: 0.96, bodyScale: 1.02, heading: 'Lora_600SemiBold', body: 'SourceSans3_400Regular', strong: 'SourceSans3_600SemiBold' },
-  { value: 'typewriter', label: 'Typewriter', style: 'work', headingScale: 0.93, bodyScale: 0.95, heading: 'CourierPrime_700Bold', body: 'CourierPrime_400Regular', strong: 'CourierPrime_700Bold' },
+  { value: 'handwritten', label: 'Handwritten', style: 'hand', headingScale: 1.3, bodyScale: 0.97, headingLine: 1.27, bodyLine: 1.42, heading: 'Caveat_700Bold', body: 'ShantellSans_400Regular', strong: 'ShantellSans_600SemiBold' },
+  { value: 'notebook', label: 'Notebook', style: 'hand', headingScale: 1.12, bodyScale: 1.1, headingLine: 1.36, bodyLine: 1.42, heading: 'PatrickHand_400Regular', body: 'PatrickHand_400Regular', strong: 'PatrickHand_400Regular' },
+  { value: 'marker', label: 'Felt tip', style: 'hand', headingScale: 1.02, bodyScale: 0.97, headingLine: 1.6, bodyLine: 1.6, heading: 'Kalam_700Bold', body: 'Kalam_400Regular', strong: 'Kalam_700Bold' },
+  { value: 'comic', label: 'Comic', style: 'hand', headingScale: 1, bodyScale: 0.98, headingLine: 1.27, bodyLine: 1.42, heading: 'Delius_400Regular', body: 'Delius_400Regular', strong: 'Delius_400Regular' },
+  { value: 'doodle', label: 'Doodle', style: 'hand', headingScale: 1.22, bodyScale: 0.98, headingLine: 1.22, bodyLine: 1.42, heading: 'GochiHand_400Regular', body: 'Delius_400Regular', strong: 'Delius_400Regular' },
+  { value: 'rounded', label: 'Rounded', style: 'friendly', headingScale: 1, bodyScale: 1, headingLine: 1.22, bodyLine: 1.42, heading: 'Fredoka_600SemiBold', body: 'Figtree_400Regular', strong: 'Figtree_600SemiBold' },
+  { value: 'soft', label: 'Soft', style: 'friendly', headingScale: 0.97, bodyScale: 1, headingLine: 1.37, bodyLine: 1.42, heading: 'Nunito_800ExtraBold', body: 'Nunito_400Regular', strong: 'Nunito_700Bold' },
+  { value: 'bubbly', label: 'Bubbly', style: 'friendly', headingScale: 1.06, bodyScale: 0.97, headingLine: 1.61, bodyLine: 1.42, heading: 'Baloo2_700Bold', body: 'Quicksand_500Medium', strong: 'Quicksand_700Bold' },
+  { value: 'airy', label: 'Airy', style: 'friendly', headingScale: 0.97, bodyScale: 0.97, headingLine: 1.26, bodyLine: 1.46, heading: 'Quicksand_700Bold', body: 'Quicksand_500Medium', strong: 'Quicksand_700Bold' },
+  { value: 'lexend', label: 'Wide', style: 'easy', headingScale: 0.92, bodyScale: 0.94, headingLine: 1.26, bodyLine: 1.5, heading: 'Lexend_600SemiBold', body: 'Lexend_400Regular', strong: 'Lexend_600SemiBold' },
+  { value: 'hyperlegible', label: 'Distinct', style: 'easy', headingScale: 0.98, bodyScale: 1, headingLine: 1.25, bodyLine: 1.46, heading: 'AtkinsonHyperlegible_700Bold', body: 'AtkinsonHyperlegible_400Regular', strong: 'AtkinsonHyperlegible_700Bold' },
+  { value: 'andika', label: 'Simple', style: 'easy', headingScale: 0.94, bodyScale: 0.96, headingLine: 1.62, bodyLine: 1.62, heading: 'Andika_700Bold', body: 'Andika_400Regular', strong: 'Andika_700Bold' },
+  { value: 'clean', label: 'Clean', style: 'work', headingScale: 0.92, bodyScale: 0.95, headingLine: 1.22, bodyLine: 1.42, heading: 'Inter_700Bold', body: 'Inter_400Regular', strong: 'Inter_600SemiBold' },
+  { value: 'modern', label: 'Modern', style: 'work', headingScale: 0.93, bodyScale: 0.96, headingLine: 1.37, bodyLine: 1.42, heading: 'Manrope_700Bold', body: 'Manrope_400Regular', strong: 'Manrope_700Bold' },
+  { value: 'studio', label: 'Studio', style: 'work', headingScale: 0.95, bodyScale: 0.97, headingLine: 1.28, bodyLine: 1.42, heading: 'SpaceGrotesk_700Bold', body: 'SpaceGrotesk_400Regular', strong: 'SpaceGrotesk_700Bold' },
+  { value: 'classic', label: 'Classic', style: 'work', headingScale: 0.96, bodyScale: 1.02, headingLine: 1.29, bodyLine: 1.43, heading: 'Lora_600SemiBold', body: 'SourceSans3_400Regular', strong: 'SourceSans3_600SemiBold' },
+  { value: 'elegant', label: 'Elegant', style: 'work', headingScale: 0.95, bodyScale: 1.02, headingLine: 1.34, bodyLine: 1.43, heading: 'PlayfairDisplay_700Bold', body: 'SourceSans3_400Regular', strong: 'SourceSans3_600SemiBold' },
+  { value: 'typewriter', label: 'Typewriter', style: 'work', headingScale: 0.93, bodyScale: 0.95, headingLine: 1.2, bodyLine: 1.42, heading: 'CourierPrime_700Bold', body: 'CourierPrime_400Regular', strong: 'CourierPrime_700Bold' },
 ];
 export type Lettering = (typeof letterings)[number];
+
+/** Choices about shape and space, for the whole app. */
+export const styleOptions = {
+  header: [{ value: 'waves', label: 'Moving waves' }, { value: 'still', label: 'Still waves' }, { value: 'straight', label: 'Straight' }, { value: 'light', label: 'No colour' }],
+  cards: [{ value: 'colour', label: 'Coloured' }, { value: 'white', label: 'White' }, { value: 'outline', label: 'Outlined' }],
+  corners: [{ value: 'square', label: 'Square' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }, { value: 'extra', label: 'Extra round' }],
+  spacing: [{ value: 'compact', label: 'Compact' }, { value: 'normal', label: 'Normal' }, { value: 'roomy', label: 'Roomy' }],
+  text: [{ value: 'small', label: 'Smaller' }, { value: 'normal', label: 'Normal' }, { value: 'big', label: 'Bigger' }, { value: 'huge', label: 'Biggest' }],
+} as const;
+type Options = typeof styleOptions;
+export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
+  /** Lettering for titles, if it differs from the text. */
+  titles?: string;
+};
+
+export const standardStyle = { header: 'waves', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
+
+const cornerSizes = { round: 22, extra: 32, soft: 12, square: 3 };
+const spacings = { normal: { gap: 12, pad: 12, page: 16 }, roomy: { gap: 18, pad: 18, page: 22 }, compact: { gap: 7, pad: 9, page: 10 } };
+const textSizes = { normal: 1, small: 0.92, big: 1.1, huge: 1.22 };
+
+/** A whole style in one tap. */
+export const readyMade: { label: string; about: string; palette: string; lettering: string; style: Style }[] = [
+  { label: 'Cosy', about: 'Warm and roomy', palette: 'cocoa', lettering: 'soft', style: { header: 'still', corners: 'extra', spacing: 'roomy' } },
+  { label: 'Calm', about: 'Quiet, nothing moves', palette: 'storm', lettering: 'lexend', style: { header: 'light', cards: 'white', corners: 'soft', spacing: 'roomy' } },
+  { label: 'Playful', about: 'Doodles and deep colours', palette: 'galaxy', lettering: 'doodle', style: { corners: 'extra', titles: 'bubbly' } },
+  { label: 'Tidy', about: 'More on one screen', palette: 'ocean', lettering: 'clean', style: { header: 'straight', cards: 'outline', corners: 'soft', spacing: 'compact' } },
+  { label: 'Garden', about: 'Fresh and soft', palette: 'sage', lettering: 'comic', style: { header: 'still' } },
+  { label: 'Magazine', about: 'Bold titles, sharp corners', palette: 'autumn', lettering: 'elegant', style: { header: 'straight', cards: 'white', corners: 'square' } },
+];
 
 // Turning the hue in OKLCH keeps the perceived lightness, and with it the contrast.
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toGamma = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 
-export function turnHue(hex: string, degrees: number): string {
-  if (!degrees) return hex;
+function toOklch(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => toLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -80,7 +150,10 @@ export function turnHue(hex: string, degrees: number): string {
   const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
   const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
   const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  const hue = Math.atan2(B, A) + (degrees * Math.PI) / 180;
+  return { L, chroma: Math.hypot(A, B), hue: Math.atan2(B, A) };
+}
+
+function fromOklch(L: number, vivid: number, hue: number) {
   const at = (chroma: number) => {
     const [a2, b2] = [chroma * Math.cos(hue), chroma * Math.sin(hue)];
     const [l2, m2, s2] = [
@@ -93,21 +166,75 @@ export function turnHue(hex: string, degrees: number): string {
     ];
   };
   // Some hues can't be this vivid on a screen: soften until they fit.
-  let chroma = Math.hypot(A, B);
+  let chroma = vivid;
   while (chroma > 0.001 && at(chroma).some((c) => c < -0.0005 || c > 1.0005)) chroma *= 0.97;
   return `#${at(chroma).map((c) => Math.round(255 * toGamma(Math.min(1, Math.max(0, c)))).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 }
 
-function turnAll<T>(value: T, degrees: number): T {
-  if (typeof value === 'string') return (value.startsWith('#') ? turnHue(value, degrees) : value) as T;
-  if (Array.isArray(value)) return value.map((v) => turnAll(v, degrees)) as T;
-  return Object.fromEntries(Object.entries(value as object).map(([k, v]) => [k, turnAll(v, degrees)])) as T;
+export function turnHue(hex: string, degrees: number): string {
+  if (!degrees) return hex;
+  const { L, chroma, hue } = toOklch(hex);
+  return fromOklch(L, chroma, hue + (degrees * Math.PI) / 180);
 }
 
+/** A colour with another hue and strength, but as light or dark as before. */
+export const paint = (hex: string, hue: number, strength: number) => {
+  const { L, chroma } = toOklch(hex);
+  return fromOklch(L, chroma * strength, (hue * Math.PI) / 180);
+};
+
+/** The hue of a colour code such as #4F7CAC, or null if it isn't one. Greys have none either. */
+export function hueOf(code: string): number | null {
+  const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(code.trim())?.[1];
+  if (!hex) return null;
+  const { chroma, hue } = toOklch(`#${hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex}`);
+  return chroma < 0.02 ? null : Math.round((hue * 180) / Math.PI + 360) % 360;
+}
+
+function eachColor<T>(value: T, change: (hex: string) => string): T {
+  if (typeof value === 'string') return (value.startsWith('#') ? change(value) : value) as T;
+  if (Array.isArray(value)) return value.map((v) => eachColor(v, change)) as T;
+  return Object.fromEntries(Object.entries(value as object).map(([k, v]) => [k, eachColor(v, change)])) as T;
+}
+
+/** Which of the three colours of a recipe each thing gets. */
+const colourOf: Record<string, 0 | 1 | 2> = {
+  home: 0, household: 1, us: 2, money: 0, me: 2, business: 0, tax: 1,
+  violet: 0, periwinkle: 1, plum: 2, lilac: 2, indigo: 1, aubergine: 0,
+  done: 0, todo: 2, today: 1, overdue: 0,
+};
+
+function mix({ hues, strength }: Recipe): typeof base {
+  const group = <G extends object>(values: G) =>
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, eachColor(v, (hex) => paint(hex, hues[colourOf[k]], strength))])) as G;
+  return {
+    accents: group(base.accents), tones: group(base.tones), planColors: group(base.planColors),
+    people: base.people.map((p, i) => eachColor(p, (hex) => paint(hex, hues[i], strength))),
+  };
+}
+
+export interface LookSettings { palette?: string; lettering?: string; work_lettering?: string; style?: Style }
+
 /** One person's version of the app. Unknown names, from a newer version perhaps, fall back to the defaults. */
-export function makeLook(palette = 'purple', lettering = 'handwritten', backgrounds: Partial<Record<Area, string>> = {}, workLettering = 'clean') {
-  const turn = palettes.find((p) => p.value === palette)?.turn ?? 0;
-  const letters = (value: string, otherwise: string) => (letterings.find((l) => l.value === value) ?? letterings.find((l) => l.value === otherwise))!;
-  return { ...turnAll(base, turn), lettering: letters(lettering, 'handwritten'), /** For the business spaces. */ workLettering: letters(workLettering, 'clean'), backgrounds };
+export function makeLook({ palette = 'purple', lettering = 'handwritten', work_lettering = 'clean', style = {} }: LookSettings = {}) {
+  const known = palettes.find((p) => p.value === palette);
+  const recipe = readOwn(palette) ?? known?.recipe;
+  const paints = recipe ? mix(recipe) : known?.turn ? eachColor(base, (hex) => turnHue(hex, known.turn!)) : base;
+  const size = textSizes[style.text!] ?? textSizes[standardStyle.text];
+  const find = (value?: string) => letterings.find((l) => l.value === value);
+  const letters = (text: Lettering, titles: Lettering = text): Lettering => ({
+    ...text, heading: titles.heading, headingLine: titles.headingLine, headingScale: titles.headingScale * size, bodyScale: text.bodyScale * size,
+  });
+  return {
+    ...paints,
+    lettering: letters(find(lettering) ?? letterings[0], find(style.titles)),
+    /** For the business spaces. */
+    workLettering: letters(find(work_lettering) ?? find('clean')!),
+    textSize: size,
+    corner: cornerSizes[style.corners!] ?? cornerSizes[standardStyle.corners],
+    ...(spacings[style.spacing!] ?? spacings[standardStyle.spacing]),
+    cards: style.cards ?? standardStyle.cards,
+    header: style.header ?? standardStyle.header,
+  };
 }
 export type Look = ReturnType<typeof makeLook>;

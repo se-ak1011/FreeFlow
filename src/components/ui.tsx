@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useIsFocused, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { createContext, use, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView,
   StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle,
@@ -11,7 +11,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/lib/errors';
 import { success, tick } from '@/lib/haptics';
 import { colors, radius, space, type Tone } from '@/theme';
-import { Backdrop } from './backdrop';
 import { AccentContext, useAccent, useLook } from './look';
 import { Burst, Press, Waves } from './motion';
 
@@ -35,7 +34,7 @@ export function T({ kind = 'body', size = sizes[kind], strong, color, style, chi
   return (
     <Text accessibilityRole={heading ? 'header' : undefined} {...rest} style={[{
       fontFamily: heading ? lettering.heading : strong || kind === 'label' ? lettering.strong : lettering.body,
-      fontSize, lineHeight: Math.round(fontSize * (heading ? 1.15 : 1.42)), color: color ?? (kind === 'small' ? colors.muted : colors.ink),
+      fontSize, lineHeight: Math.ceil(fontSize * (heading ? lettering.headingLine : kind === 'label' && lettering.strong === lettering.heading ? Math.max(lettering.bodyLine, lettering.headingLine) : lettering.bodyLine)), color: color ?? (kind === 'small' ? colors.muted : colors.ink),
     }, style]}>
       {children}
     </Text>
@@ -62,9 +61,6 @@ interface LoadState { isPending: boolean; error: unknown; refetch: () => unknown
 /** White clock and battery, for as long as this screen's coloured header is behind them. */
 const LightStatusBar = () => (useIsFocused() ? <StatusBar style="light" /> : null);
 
-/** Whether what is on this page lies on top of a photo, where loose text would be hard to read. */
-const OverPhoto = createContext(false);
-
 /** Page scaffold: scrolling, keyboard, pull to refresh, loading and error states. */
 export function Screen({ title, audience, locked = audience === 'me', root, action, loads = [], children }: {
   title?: string;
@@ -81,10 +77,8 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   const insets = useSafeAreaInsets();
   const failed = loads.find((q) => q.error && q.data === undefined);
   const pending = loads.some((q) => q.isPending);
-  const hero = Boolean(root && title);
-  const photo = useLook().backgrounds[accent.area];
-  const overPhoto = hero && Boolean(photo);
-  const heroColor = overPhoto ? `${accent.strong}CC` : accent.strong;
+  const { header, gap, page } = useLook();
+  const hero = Boolean(root && title) && header !== 'light';
   const heading = title ? (
     <View style={styles.titleRow}>
       <View style={styles.fill}>
@@ -96,47 +90,46 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   ) : null;
   const reload = () => loads.forEach((q) => void q.refetch());
   return (
-    <OverPhoto value={overPhoto}>
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={root ? 0 : 90}>
-        {overPhoto ? <Backdrop path={photo!} /> : null}
-        {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: heroColor }} /></> : null}
-        <ScrollView
-          style={styles.fill}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={loads.length ? <RefreshControl refreshing={false} onRefresh={reload} tintColor={hero ? '#FFFFFF' : accent.strong} colors={[accent.strong]} /> : undefined}
-        >
-          {hero ? (
-            <View>
-              <View style={[styles.hero, { backgroundColor: heroColor }, overPhoto && styles.heroOverPhoto]}><View style={styles.heroInner}>{heading}</View></View>
-              {overPhoto ? null : <Waves accent={accent} />}
-            </View>
-          ) : null}
-          <View style={[styles.page, root && !hero && { paddingTop: insets.top + space.l }]}>
-            {hero ? null : heading}
-            {failed ? (
-              <Card>
-                <T>{errorMessage(failed.error)}</T>
-                <Button label="Try again" kind="soft" onPress={reload} />
-              </Card>
-            ) : pending ? (
-              <ActivityIndicator color={accent.strong} style={{ marginTop: space.xxl }} accessibilityLabel="Loading" />
-            ) : children}
+    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={root ? 0 : 90}>
+      {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: accent.strong }} /></> : root ? <View style={{ height: insets.top }} /> : null}
+      <ScrollView
+        style={styles.fill}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={loads.length ? <RefreshControl refreshing={false} onRefresh={reload} tintColor={hero ? '#FFFFFF' : accent.strong} colors={[accent.strong]} /> : undefined}
+      >
+        {hero ? (
+          <View>
+            <View style={[styles.hero, { backgroundColor: accent.strong }, header === 'straight' && styles.heroStraight]}><View style={styles.heroInner}>{heading}</View></View>
+            {header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </OverPhoto>
+        ) : null}
+        <View style={[styles.page, { gap: root ? gap + 4 : space.l, paddingHorizontal: root ? page : space.l }, root && (!hero || header === 'straight') && { paddingTop: space.l }]}>
+          {hero ? null : heading}
+          {failed ? (
+            <Card>
+              <T>{errorMessage(failed.error)}</T>
+              <Button label="Try again" kind="soft" onPress={reload} />
+            </Card>
+          ) : pending ? (
+            <ActivityIndicator color={accent.strong} style={{ marginTop: space.xxl }} accessibilityLabel="Loading" />
+          ) : children}
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 export function Card({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: boolean }) {
   const accent = useAccent();
-  return <View style={[styles.card, tint && { backgroundColor: accent.soft }, style]}>{children}</View>;
+  const { corner, cards } = useLook();
+  return (
+    <View style={[styles.card, { borderRadius: corner }, cards === 'outline' && { borderWidth: 1.5, borderColor: accent.soft }, tint && { backgroundColor: accent.soft }, style]}>{children}</View>
+  );
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  const overPhoto = use(OverPhoto);
   return (
-    <View style={[{ gap: space.m }, overPhoto && styles.panel]}>
+    <View style={{ gap: space.m }}>
       <View style={styles.sectionHead}>
         <T kind="heading" style={styles.fill}>{title}</T>
         {action}
@@ -225,7 +218,7 @@ export function Row({ title, lines, detail, icon, tone, onPress, href, right, do
 }
 
 export function List({ children }: { children: ReactNode }) {
-  return <View style={[styles.card, styles.list]}>{children}</View>;
+  return <Card style={styles.list}>{children}</Card>;
 }
 
 /** Ticks at once, while `onPress` is still saving. Falls back to `checked` if saving fails. */
@@ -301,13 +294,12 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   hero: { paddingTop: space.l, paddingBottom: space.s, marginTop: -600, borderTopWidth: 0 },
   heroInner: { marginTop: 600, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: space.l },
-  heroOverPhoto: { paddingBottom: space.l, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  panel: { backgroundColor: 'rgba(255, 255, 255, 0.88)', borderRadius: radius.m, padding: space.m },
-  page: { padding: space.l, paddingTop: space.s, paddingBottom: 112, gap: space.l, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  heroStraight: { paddingBottom: space.l },
+  page: { paddingTop: space.s, paddingBottom: 112, width: '100%', maxWidth: 680, alignSelf: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.m },
   audience: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.xs },
   sectionHead: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.m, padding: space.l, gap: space.m },
+  card: { backgroundColor: colors.surface, padding: space.l, gap: space.m },
   list: { paddingVertical: space.xs, gap: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 56, paddingVertical: space.s },
   rowIcon: { width: 40, height: 40, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },

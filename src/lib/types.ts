@@ -1,4 +1,4 @@
-import type { Area } from '../theme.ts';
+import type { Area, Style, Tone } from '../theme.ts';
 
 // Row shapes for the tables in supabase/migrations.
 
@@ -121,11 +121,19 @@ export interface ReceiptReading {
   shop: string | null; total: number | null; date: string | null; category: string; business_share: number; needs_review: boolean;
 }
 
-export type ChartStyle = 'ring' | 'bars' | 'piles' | 'bubbles' | 'numbers';
+export type ChartStyle = 'ring' | 'pie' | 'petals' | 'rainbow' | 'bars' | 'strip' | 'piles' | 'mountains' | 'bubbles' | 'garden' | 'jars' | 'beads' | 'numbers';
 /** A card someone put on a page. */
-export interface Placed { id: string; wide?: boolean; chart?: ChartStyle }
+export interface Placed {
+  id: string; wide?: boolean; chart?: ChartStyle;
+  /** Shows only the title until it is tapped. */
+  folded?: boolean;
+  /** Instead of the card's usual colour. */
+  tone?: Tone;
+}
 
 export interface PersonalSettings {
-  palette: string; lettering: string; work_lettering: string; backgrounds: Partial<Record<Area, string>>;
+  palette: string; lettering: string; work_lettering: string; style: Style;
+  /** Photos from the first version of this feature, which is off for now. Kept so that deleting an account removes them. */
+  backgrounds: Partial<Record<Area, string>>;
   layouts: Partial<Record<Area, Placed[]>>; money: boolean; business: boolean;
 }

@@ -9,7 +9,7 @@ A private app for two partners, with connected spaces:
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.
 
-Each person arranges the cards on every page and chooses their own chart styles, colours, lettering and background photos.
+Each person arranges the cards on every page and chooses their own chart styles, colours, lettering and shapes, from ready-made styles or their own palette.
 
 One codebase for iOS and Android, built with Expo, TypeScript and Expo Router. The backend is Supabase (accounts, Postgres with Row Level Security, Edge Functions). AI runs on Claude, called only from the Edge Functions.
 

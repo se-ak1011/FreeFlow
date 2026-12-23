@@ -1,16 +1,21 @@
 import { router, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tick } from '@/lib/haptics';
 import { colors, radius, space, type Tone } from '@/theme';
 import { Moving } from './motion';
 import { Checkbox, Icon, T, useAccent, useLook, type IconName } from './ui';
 
+/** The colour someone gave a card, instead of its own. */
+export const CardTone = createContext<Tone | undefined>(undefined);
+
 /** One subject on a dashboard, where you can see and do the most common things. The title opens its full page, if it has one. */
 export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }: {
   title: string; icon: IconName; tone: Tone; href?: Href; onAdd?: () => void; addLabel?: string; children: ReactNode;
 }) {
-  const { strong, soft } = useLook().tones[tone];
+  const { tones, cards, corner, pad } = useLook();
+  const chosen = use(CardTone);
+  const { strong, soft } = tones[chosen ?? tone] ?? tones[tone];
   const head = (
     <>
       <Icon name={icon} size={17} color={strong} />
@@ -19,7 +24,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }
     </>
   );
   return (
-    <View style={[styles.card, { backgroundColor: soft }]}>
+    <View style={[styles.card, { borderRadius: corner, padding: pad, backgroundColor: cards === 'colour' ? soft : colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: soft }]}>
       <View style={styles.head}>
         {href
           ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title.toLowerCase()}`} hitSlop={6} onPress={() => router.push(href, { withAnchor: true })} style={styles.title}>{head}</Pressable>
@@ -84,7 +89,7 @@ export function Few<I>({ items, max = 4, children }: { items: I[]; max?: number;
 /** Type and press return: adds something without opening anything, and stays ready for the next. */
 export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onAdd: (text: string) => Promise<boolean>; maxLength?: number }) {
   const accent = useAccent();
-  const { lettering } = useLook();
+  const { lettering, cards } = useLook();
   const [text, setText] = useState('');
   const add = async () => {
     const value = text.trim();
@@ -94,7 +99,7 @@ export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onA
     else setText(value);
   };
   return (
-    <View style={styles.quick}>
+    <View style={[styles.quick, cards !== 'colour' && { backgroundColor: accent.page }]}>
       <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.muted} value={text} onChangeText={setText}
         maxLength={maxLength} returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => void add()}
         style={[styles.input, { fontFamily: lettering.body, fontSize: 14 * lettering.bodyScale }]} />
@@ -110,7 +115,7 @@ export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onA
 export const Hint = ({ children }: { children: string }) => <T kind="small" size={13}>{children}</T>;
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.m, padding: space.m, gap: space.s },
+  card: { gap: space.s },
   head: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   add: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
