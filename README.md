@@ -33,7 +33,7 @@ Then, in the Supabase dashboard:
 
 1. **Edge Functions → Secrets**: add `ANTHROPIC_API_KEY`.
 2. **Authentication → Emails**: replace the "Confirm sign up" and "Reset password" templates with the ones in `supabase/templates`. The app asks for a code, which the default templates don't contain, so sign-up doesn't work without this step.
-3. Before real users: set up your own SMTP server under **Authentication → Emails**. Supabase's built-in sender is for testing and very limited.
+3. **Authentication → Emails → SMTP Settings**: connect an email service such as Resend. Supabase's built-in sender only reaches members of your own Supabase team, so nobody else receives a code. While testing without one, switch off **Confirm email** under **Authentication → Sign In / Providers**; the app then skips the code. Switch it back on before launch.
 
 ### 2. App
 
