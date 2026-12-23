@@ -135,7 +135,7 @@ npx eas-cli@latest build --platform all --profile preview
 | --- | --- |
 | `development` | Development client for testing with `npm start` |
 | `development-simulator` | The same, for the iOS simulator |
-| `preview` | Installable app for testers (APK on Android) |
+| `preview` | Installable app for testers. The Android APK uses a public test signature, so never publish it |
 | `production` | Store builds (AAB and IPA) with an automatically increasing build number |
 
 ## 7. Releasing
