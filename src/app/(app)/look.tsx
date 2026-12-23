@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Chips } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { Button, Card, Icon, Screen, Section, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
@@ -10,14 +11,18 @@ import { tick } from '@/lib/haptics';
 import { pickPhoto, removePhotos, uploadPhoto, usePhoto } from '@/lib/photos';
 import { colors, letterings, makeLook, palettes, radius, space, type Area } from '@/theme';
 
+const groups = [{ value: 'hand', label: 'Like handwriting' }, { value: 'friendly', label: 'Friendly' }, { value: 'work', label: 'For work' }];
 const areas: { value: Area; label: string }[] = [
-  { value: 'home', label: 'Our Home' }, { value: 'us', label: 'Us' }, { value: 'money', label: 'Money' }, { value: 'me', label: 'Me' }, { value: 'business', label: 'Business' },
+  { value: 'home', label: 'Home' }, { value: 'household', label: 'Household' }, { value: 'us', label: 'Us' }, { value: 'money', label: 'Money' }, { value: 'me', label: 'Me' },
+  { value: 'business', label: 'Business' }, { value: 'tax', label: 'Tax pot' },
 ];
 
 export default function YourLook() {
   const { partner } = useCouple();
   const { settings, change } = useSettings();
   const accent = useAccent();
+  const [forWork, setForWork] = useState(false);
+  const setting = forWork && settings.business ? 'work_lettering' : 'lettering';
   return (
     <Screen title="Make it yours" audience={partner ? `Only on your side. ${partner.display_name} picks their own` : 'Only on your side'} locked>
       <Section title="Colours">
@@ -39,24 +44,36 @@ export default function YourLook() {
       </Section>
 
       <Section title="Lettering">
-        <View style={styles.options} accessibilityRole="radiogroup">
-          {letterings.map((l) => {
-            const on = settings.lettering === l.value;
-            return (
-              <Press key={l.value} accessibilityRole="radio" accessibilityLabel={l.label} accessibilityState={{ checked: on }} aria-checked={on}
-                onPress={() => { tick(); void change({ lettering: l.value }); }} style={[styles.option, on && { borderColor: accent.strong }]}>
-                <T style={{ fontFamily: l.heading, fontSize: 24 * l.headingScale, lineHeight: 34 }}>Hello</T>
-                <T style={{ fontFamily: l.body, fontSize: 14 * l.bodyScale }}>{l.label}</T>
-              </Press>
-            );
-          })}
-        </View>
+        {settings.business ? (
+          <Chips options={[{ value: false, label: 'Everywhere' }, { value: true, label: 'Business and Tax pot' }]} value={forWork} onChange={setForWork} />
+        ) : null}
+        {groups.map((g) => (
+          <View key={g.value} style={{ gap: space.s }}>
+            <T kind="label">{g.label}</T>
+            <View style={styles.options} accessibilityRole="radiogroup">
+              {letterings.filter((l) => l.style === g.value).map((l) => {
+                const on = settings[setting] === l.value;
+                return (
+                  <Press key={l.value} accessibilityRole="radio" accessibilityLabel={l.label} accessibilityState={{ checked: on }} aria-checked={on}
+                    onPress={() => { tick(); void change({ [setting]: l.value }); }} style={[styles.option, on && { borderColor: accent.strong }]}>
+                    <T style={{ fontFamily: l.heading, fontSize: 24 * l.headingScale, lineHeight: 34 }}>Hello</T>
+                    <T style={{ fontFamily: l.body, fontSize: 14 * l.bodyScale }}>{l.label}</T>
+                  </Press>
+                );
+              })}
+            </View>
+          </View>
+        ))}
+      </Section>
+
+      <Section title="Layout">
+        <Card><T>Tap the sliders at the top of any page to move its cards, resize them, take them off or add others. Charts can be a pie, bars, piles, bubbles or just numbers.</T></Card>
       </Section>
 
       <Section title="Backgrounds">
         <T kind="small">Put a photo you love behind any space. Only you see it.</T>
         <Card>
-          {areas.filter((a) => a.value !== 'business' || settings.business).map((a) => <Background key={a.value} area={a.value} label={a.label} />)}
+          {areas.filter((a) => (a.value === 'money' ? settings.money : a.value === 'business' || a.value === 'tax' ? settings.business : true)).map((a) => <Background key={a.value} area={a.value} label={a.label} />)}
         </Card>
       </Section>
     </Screen>

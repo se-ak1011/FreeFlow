@@ -1,13 +1,14 @@
 import { Avatar } from '@/components/account-button';
 import { BoardCard, Hint, Item } from '@/components/board';
 import { T } from '@/components/ui';
+import { useMoney } from '@/features/dashboard/data';
 import { addDays, dayLabel, today } from '@/lib/dates';
 import { pounds, sum } from '@/lib/money';
-import type { MoneyItem } from '@/lib/types';
 import { monthRange, paymentsBetween } from './schedule';
 
 /** This month's money on the home dashboard. */
-export function MoneyGlance({ items }: { items: MoneyItem[] }) {
+export function MoneyGlance() {
+  const items = useMoney().data ?? [];
   const month = paymentsBetween(items, ...monthRange(today().slice(0, 7)));
   const total = (direction: 'in' | 'out') => sum(month.filter((p) => p.item.direction === direction).map((p) => p.item.amount));
   const next = paymentsBetween(items.filter((i) => i.direction === 'out'), today(), addDays(today(), 14)).slice(0, 2);

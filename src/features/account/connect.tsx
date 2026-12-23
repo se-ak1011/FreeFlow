@@ -16,7 +16,7 @@ export function Connect() {
   return (
     <View style={{ flex: 1, backgroundColor: accent.page }}>
       <Screen root title={`Hello, ${me.display_name}`} action={<AccountButton />}>
-        <T>Our Home, Us and Money are shared with your partner. One of you creates an invitation, and the other enters the code. Your Me space is ready now and always stays private.</T>
+        <T>Household, Us and Money are shared with your partner. One of you creates an invitation, and the other enters the code. Your Me space is ready now and always stays private.</T>
         <Invite />
         <EnterCode />
       </Screen>

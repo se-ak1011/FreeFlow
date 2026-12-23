@@ -1,14 +1,19 @@
 import { Stack } from 'expo-router';
+import { useMemo } from 'react';
 import { Connect } from '@/features/account/connect';
 import { useCouple } from '@/features/account/session';
 import type { Area } from '@/theme';
+import { LookContext } from './look';
 import { AccentProvider, useLook } from './ui';
 
 /** Stack for one area of the app: plain header with a back button, in the area's colour. The `root` screen has none. */
 export function AreaStack({ area, root }: { area: Area; root: string }) {
-  const accent = useLook().accents[area];
+  const everyday = useLook();
+  const work = area === 'business' || area === 'tax';
+  const look = useMemo(() => (work ? { ...everyday, lettering: everyday.workLettering } : everyday), [everyday, work]);
+  const accent = look.accents[area];
   return (
-    <AccentProvider value={accent}>
+    <LookContext value={look}><AccentProvider value={accent}>
       <Stack
         screenOptions={{
           title: '',
@@ -21,7 +26,7 @@ export function AreaStack({ area, root }: { area: Area; root: string }) {
       >
         <Stack.Screen name={root} options={{ headerShown: false }} />
       </Stack>
-    </AccentProvider>
+    </AccentProvider></LookContext>
   );
 }
 

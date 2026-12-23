@@ -13,7 +13,7 @@ export const unstable_settings = { initialRouteName: '(tabs)' };
 export default function AppLayout() {
   const { data, error, refetch } = useCoupleQuery();
   const settings = data?.settings;
-  const look = useMemo(() => makeLook(settings?.palette, settings?.lettering, settings?.backgrounds), [settings]);
+  const look = useMemo(() => makeLook(settings?.palette, settings?.lettering, settings?.backgrounds, settings?.work_lettering), [settings]);
   if (!data) {
     return error ? (
       <Screen>

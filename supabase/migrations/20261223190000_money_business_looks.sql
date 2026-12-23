@@ -5,8 +5,14 @@ create table public.personal_settings (
   user_id uuid primary key default auth.uid() references public.profiles (id) on delete cascade,
   palette text not null default 'purple' check (char_length(palette) <= 30),
   lettering text not null default 'handwritten' check (char_length(lettering) <= 30),
+  -- For the business spaces, which people may want to look more serious.
+  work_lettering text not null default 'clean' check (char_length(work_lettering) <= 30),
   -- Photo behind each space: {"home": "<path in the backgrounds bucket>"}
   backgrounds jsonb not null default '{}' check (jsonb_typeof(backgrounds) = 'object'),
+  -- The cards on each page, in order: {"home": [{"id": "tasks", "wide": true}]}. Pages without an entry use the standard layout.
+  layouts jsonb not null default '{}' check (jsonb_typeof(layouts) = 'object' and pg_column_size(layouts) < 20000),
+  -- Optional tabs
+  money boolean not null default true,
   business boolean not null default false
 );
 alter table public.personal_settings enable row level security;

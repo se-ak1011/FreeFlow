@@ -1,0 +1,67 @@
+import { router, type Href } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Few, Item } from '@/components/board';
+import { Chart } from '@/components/chart';
+import { Card, T, useLook } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { setBusinessTaskDone } from '@/features/business/api';
+import { setReminderDone, setTaskDone } from '@/features/home/api';
+import { dueText } from '@/features/home/parts';
+import { setCommitmentDone } from '@/features/us/api';
+import { useAction } from '@/lib/data';
+import { tick } from '@/lib/haptics';
+import type { ChartStyle } from '@/lib/types';
+import { colors, space } from '@/theme';
+import { useBusinesses, useCheckIns, useConversations, useGoals, useHouseholdNotes, useLists, useMoney, useOpenTasks, useSubmissions } from './data';
+import { collectPiles, type PileArea, type Waiting } from './piles';
+
+const finish: Record<NonNullable<Waiting['tick']>, (id: string) => Promise<unknown>> = {
+  task: (id) => setTaskDone(id, true), reminder: (id) => setReminderDone(id, true), step: (id) => setCommitmentDone(id, true), todo: (id) => setBusinessTaskDone(id, true),
+};
+const pages: Record<PileArea, Href> = { household: '/household', us: '/us', money: '/money', business: '/business' };
+
+/** What is piling up, in each part of life. */
+export function PileCard({ chart }: { chart: ChartStyle }) {
+  const { me, settings } = useCouple();
+  const { planColors } = useLook();
+  const { act } = useAction();
+  const [area, setArea] = useState<PileArea | null>(null);
+  const waiting = collectPiles({
+    tasks: useOpenTasks().data ?? [], notes: useHouseholdNotes().data ?? [], lists: useLists().data ?? [], goals: useGoals().data ?? [],
+    checkIns: useCheckIns().data ?? [], submissions: useSubmissions().data ?? [], conversations: useConversations().data ?? [],
+    money: useMoney().data ?? [], businesses: useBusinesses().data ?? [],
+  }, me.id);
+  const late = waiting.filter((w) => w.late).length;
+  const areas = [
+    { key: 'household' as const, label: 'Household', ...planColors.done },
+    { key: 'us' as const, label: 'Us', ...planColors.todo },
+    { key: 'money' as const, label: 'Money', ...planColors.today },
+    ...(settings.business ? [{ key: 'business' as const, label: 'Business', ...planColors.overdue }] : []),
+  ];
+  const chosen = areas.find((a) => a.key === area);
+  const shown = waiting.filter((w) => w.area === chosen?.key);
+  return (
+    <Card style={{ padding: space.m }}>
+      <View>
+        <T kind="heading" size={19}>What’s piling up</T>
+        <T kind="small" color={late ? colors.danger : undefined}>
+          {!waiting.length ? 'Nothing at all. Enjoy it! 🎉' : late ? `${late} of ${waiting.length} ${late === 1 ? 'is' : 'are'} late` : `${waiting.length} waiting, nothing late`}
+        </T>
+      </View>
+      <Chart style={chart} selected={chosen?.key ?? null} onSelect={(key) => { tick(); setArea(key); }} value={String(waiting.length)} caption="waiting"
+        parts={areas.map((a) => ({ key: a.key, label: a.label, value: waiting.filter((w) => w.area === a.key).length, color: a.fill, faded: a.faded }))} />
+      {chosen ? (
+        <View style={{ gap: space.xs }}>
+          <Few key={chosen.key} items={shown} max={6}>
+            {(w) => (
+              <Item key={w.id} title={w.title} detail={w.due ? dueText(w.due) : w.note} onPress={() => router.push(pages[w.area])}
+                check={`Finish ${w.title}`} onCheck={w.tick ? () => act(() => finish[w.tick!](w.id)) : undefined} />
+            )}
+          </Few>
+          {shown.length ? null : <T kind="small">Nothing waiting here.</T>}
+        </View>
+      ) : null}
+    </Card>
+  );
+}

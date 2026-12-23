@@ -11,17 +11,19 @@ export const colors = {
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 36 };
 export const radius = { s: 12, m: 22, pill: 999 };
 
-export type Area = 'home' | 'us' | 'money' | 'me' | 'business';
+export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'business' | 'tax';
 
 /** Everything that takes its colour from the palette, in the original purple. Other palettes turn the hue. */
 const base = {
   /** Each area has its own shade, so you always know whether you are in shared or private space. */
   accents: {
     home: { area: 'home' as Area, strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
+    household: { area: 'household' as Area, strong: '#5044B4', soft: '#D8D5FD', page: '#F7F6FF', wave: '#7F74DB' },
     us: { area: 'us' as Area, strong: '#6E2F80', soft: '#E8D0F1', page: '#FBF6FD', wave: '#9455A7' },
     money: { area: 'money' as Area, strong: '#733FA0', soft: '#EFE1FD', page: '#FCF8FF', wave: '#A070CB' },
     me: { area: 'me' as Area, strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
     business: { area: 'business' as Area, strong: '#451A5E', soft: '#D9C7EC', page: '#FAF6FD', wave: '#6F4489' },
+    tax: { area: 'tax' as Area, strong: '#592A85', soft: '#E1D2F4', page: '#FAF6FE', wave: '#8454B3' },
   },
   /** For cards and rows. `strong` is readable as text on `soft` and behind white icons. */
   tones: {
@@ -34,7 +36,7 @@ const base = {
   },
   /** One bubble is light and the other dark, so the two of you are easy to tell apart. */
   people: [{ background: '#DCC8FF', text: '#451A5E' }, { background: '#5F4BC9', text: '#FFFFFF' }],
-  /** Slices of the plans chart, in drawing order. They differ in lightness as well as hue; `faded` is for slices that are not selected. */
+  /** Parts of a chart, in drawing order. They differ in lightness as well as hue; `faded` is for slices that are not selected. */
   planColors: {
     done: { fill: '#9A5CE0', faded: '#EADDF9' },
     todo: { fill: '#D3C2F8', faded: '#F3EDFD' },
@@ -53,18 +55,15 @@ export const palettes = [
 ];
 
 export const letterings = [
-  {
-    value: 'handwritten', label: 'Handwritten', headingScale: 1.3, bodyScale: 0.97,
-    heading: 'Caveat_700Bold', body: 'ShantellSans_400Regular', strong: 'ShantellSans_600SemiBold',
-  },
-  {
-    value: 'notebook', label: 'Notebook', headingScale: 1.12, bodyScale: 1.1,
-    heading: 'PatrickHand_400Regular', body: 'PatrickHand_400Regular', strong: 'PatrickHand_400Regular',
-  },
-  {
-    value: 'rounded', label: 'Rounded', headingScale: 1, bodyScale: 1,
-    heading: 'Fredoka_600SemiBold', body: 'Figtree_400Regular', strong: 'Figtree_600SemiBold',
-  },
+  { value: 'handwritten', label: 'Handwritten', style: 'hand', headingScale: 1.3, bodyScale: 0.97, heading: 'Caveat_700Bold', body: 'ShantellSans_400Regular', strong: 'ShantellSans_600SemiBold' },
+  { value: 'notebook', label: 'Notebook', style: 'hand', headingScale: 1.12, bodyScale: 1.1, heading: 'PatrickHand_400Regular', body: 'PatrickHand_400Regular', strong: 'PatrickHand_400Regular' },
+  { value: 'marker', label: 'Felt tip', style: 'hand', headingScale: 1.02, bodyScale: 0.97, heading: 'Kalam_700Bold', body: 'Kalam_400Regular', strong: 'Kalam_700Bold' },
+  { value: 'rounded', label: 'Rounded', style: 'friendly', headingScale: 1, bodyScale: 1, heading: 'Fredoka_600SemiBold', body: 'Figtree_400Regular', strong: 'Figtree_600SemiBold' },
+  { value: 'soft', label: 'Soft', style: 'friendly', headingScale: 0.97, bodyScale: 1, heading: 'Nunito_800ExtraBold', body: 'Nunito_400Regular', strong: 'Nunito_700Bold' },
+  { value: 'clean', label: 'Clean', style: 'work', headingScale: 0.92, bodyScale: 0.95, heading: 'Inter_700Bold', body: 'Inter_400Regular', strong: 'Inter_600SemiBold' },
+  { value: 'modern', label: 'Modern', style: 'work', headingScale: 0.93, bodyScale: 0.96, heading: 'Manrope_700Bold', body: 'Manrope_400Regular', strong: 'Manrope_700Bold' },
+  { value: 'classic', label: 'Classic', style: 'work', headingScale: 0.96, bodyScale: 1.02, heading: 'Lora_600SemiBold', body: 'SourceSans3_400Regular', strong: 'SourceSans3_600SemiBold' },
+  { value: 'typewriter', label: 'Typewriter', style: 'work', headingScale: 0.93, bodyScale: 0.95, heading: 'CourierPrime_700Bold', body: 'CourierPrime_400Regular', strong: 'CourierPrime_700Bold' },
 ];
 export type Lettering = (typeof letterings)[number];
 
@@ -106,8 +105,9 @@ function turnAll<T>(value: T, degrees: number): T {
 }
 
 /** One person's version of the app. Unknown names, from a newer version perhaps, fall back to the defaults. */
-export function makeLook(palette = 'purple', lettering = 'handwritten', backgrounds: Partial<Record<Area, string>> = {}) {
+export function makeLook(palette = 'purple', lettering = 'handwritten', backgrounds: Partial<Record<Area, string>> = {}, workLettering = 'clean') {
   const turn = palettes.find((p) => p.value === palette)?.turn ?? 0;
-  return { ...turnAll(base, turn), lettering: letterings.find((l) => l.value === lettering) ?? letterings[0], backgrounds };
+  const letters = (value: string, otherwise: string) => (letterings.find((l) => l.value === value) ?? letterings.find((l) => l.value === otherwise))!;
+  return { ...turnAll(base, turn), lettering: letters(lettering, 'handwritten'), /** For the business spaces. */ workLettering: letters(workLettering, 'clean'), backgrounds };
 }
 export type Look = ReturnType<typeof makeLook>;

@@ -20,8 +20,8 @@ export default function Account() {
   const leave = () => confirm(
     partner ? `Disconnect from ${partner.display_name}?` : 'Leave this space?',
     partner
-      ? `You lose access to Our Home, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including what you shared in check-ins and conversations. Your Me space is not affected.`
-      : 'Everything in Our Home, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
+      ? `You lose access to Household, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including what you shared in check-ins and conversations. Your Me space is not affected.`
+      : 'Everything in Household, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
     partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner)));
 
   return (
@@ -37,11 +37,12 @@ export default function Account() {
 
       <Section title="Your app">
         <List>
-          <Row icon="droplet" title="Make it yours" detail="Colours, lettering and your own photos" href="/look" />
+          <Row icon="droplet" title="Make it yours" detail="Colours, lettering, photos and layout" href="/look" />
         </List>
         <Card>
-          <Chips label="Business space" options={[{ value: true, label: 'On' }, { value: false, label: 'Off' }]} value={settings.business} onChange={(business) => void change({ business })} />
-          <T kind="small">A tab for your business ideas, with to-dos, a tax pot and a vault for receipts. Switching it off only hides it.</T>
+          <Chips label="Money tab" options={[{ value: true, label: 'Shown' }, { value: false, label: 'Hidden' }]} value={settings.money} onChange={(money) => void change({ money })} />
+          <Chips label="Business and Tax pot tabs" options={[{ value: true, label: 'On' }, { value: false, label: 'Off' }]} value={settings.business} onChange={(business) => void change({ business })} />
+          <T kind="small">For your business ideas, with to-dos, income, a tax pot and a vault for receipts. Hiding a tab keeps everything in it.</T>
         </Card>
       </Section>
 

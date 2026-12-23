@@ -1,22 +1,10 @@
 import { router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tick } from '@/lib/haptics';
 import { colors, radius, space, type Tone } from '@/theme';
 import { Moving } from './motion';
 import { Checkbox, Icon, T, useAccent, useLook, type IconName } from './ui';
-
-/** Cards side by side in two columns, or in one where there is no room for that. */
-export function Board({ left, right }: { left: ReactNode; right: ReactNode }) {
-  const { width, fontScale } = useWindowDimensions();
-  const narrow = width / fontScale < 330;
-  return (
-    <View style={[styles.board, narrow && { flexDirection: 'column' }]}>
-      <View style={[styles.column, narrow && { flex: undefined }]}>{left}</View>
-      <View style={[styles.column, narrow && { flex: undefined }]}>{right}</View>
-    </View>
-  );
-}
 
 /** One subject on a dashboard, where you can see and do the most common things. The title opens its full page, if it has one. */
 export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }: {
@@ -34,7 +22,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }
     <View style={[styles.card, { backgroundColor: soft }]}>
       <View style={styles.head}>
         {href
-          ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title.toLowerCase()}`} hitSlop={6} onPress={() => router.push(href)} style={styles.title}>{head}</Pressable>
+          ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title.toLowerCase()}`} hitSlop={6} onPress={() => router.push(href, { withAnchor: true })} style={styles.title}>{head}</Pressable>
           : <View style={styles.title}>{head}</View>}
         {onAdd ? (
           <Pressable accessibilityRole="button" accessibilityLabel={addLabel} hitSlop={8} onPress={() => { tick(); onAdd(); }}
@@ -122,8 +110,6 @@ export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onA
 export const Hint = ({ children }: { children: string }) => <T kind="small" size={13}>{children}</T>;
 
 const styles = StyleSheet.create({
-  board: { flexDirection: 'row', gap: space.m },
-  column: { flex: 1, gap: space.m },
   card: { borderRadius: radius.m, padding: space.m, gap: space.s },
   head: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },

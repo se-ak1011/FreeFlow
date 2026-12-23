@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { BoardCard, Few, Hint, Item } from '@/components/board';
 import { Icon } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import type { QuickNote } from '@/lib/types';
+import { useQuickNotes } from '@/features/dashboard/data';
 import { colors } from '@/theme';
 import type { NoteValues } from './api';
 import { QuickNoteSheet } from './quick-note';
 
-/** The latest quick notes on a dashboard. */
-export function NotesCard({ notes }: { notes: QuickNote[] }) {
+/** The latest quick notes on a dashboard. `own` leaves out the shared ones. */
+export function NotesCard({ own }: { own?: boolean }) {
+  const notes = (useQuickNotes().data ?? []).filter((n) => !own || n.owner_id);
   const { me } = useCouple();
   const [editing, setEditing] = useState<(NoteValues & { mine: boolean }) | null>(null);
   return (

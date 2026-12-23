@@ -25,7 +25,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return <SessionContext value={state}>{children}</SessionContext>;
 }
 
-const defaultSettings: PersonalSettings = { palette: 'purple', lettering: 'handwritten', backgrounds: {}, business: false };
+const defaultSettings: PersonalSettings = { palette: 'purple', lettering: 'handwritten', work_lettering: 'clean', backgrounds: {}, layouts: {}, money: true, business: false };
 
 async function loadCouple(userId: string) {
   const [people, relationship, invitation, settings] = await Promise.all([
@@ -33,7 +33,7 @@ async function loadCouple(userId: string) {
     supabase.from('relationships').select('id, check_in_every_days, closed').maybeSingle<Relationship>(),
     supabase.from('partner_invitations').select('id, code, expires_at, accepted_at').is('accepted_at', null)
       .gt('expires_at', new Date().toISOString()).maybeSingle<Invitation>(),
-    supabase.from('personal_settings').select('palette, lettering, backgrounds, business').maybeSingle<PersonalSettings>(),
+    supabase.from('personal_settings').select('palette, lettering, work_lettering, backgrounds, layouts, money, business').maybeSingle<PersonalSettings>(),
   ]);
   if (relationship.error) throw relationship.error;
   if (invitation.error) throw invitation.error;
@@ -74,7 +74,7 @@ export function useCouple() {
     /** Options for assigning something to one of the partners. */
     people: [{ value: null as string | null, label: 'Either of us' }, { value: me.id, label: 'Me' },
       ...(partner ? [{ value: partner.id, label: partner.display_name }] : [])],
-    /** Present on every shared screen: the layouts for OUR HOME and US require it. */
+    /** Present on every shared screen: their layouts require it. */
     relationshipId: relationship?.id ?? '',
   };
 }

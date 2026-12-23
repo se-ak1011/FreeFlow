@@ -18,7 +18,7 @@ export default function ShoppingLists() {
             {lists.data.map((list) => {
               const open = list.shopping_items.filter((i) => !i.purchased_at).length;
               return <Row key={list.id} icon="shopping-bag" title={list.name} detail={open ? `${open} to buy` : 'Nothing left to buy'}
-                href={{ pathname: '/home/shopping/[id]', params: { id: list.id } }} />;
+                href={{ pathname: '/household/shopping/[id]', params: { id: list.id } }} />;
             })}
           </List>
         ) : <Empty text="Make a list for groceries, the hardware store or anything else you buy together." />}

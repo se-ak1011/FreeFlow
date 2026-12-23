@@ -121,6 +121,11 @@ export interface ReceiptReading {
   shop: string | null; total: number | null; date: string | null; category: string; business_share: number; needs_review: boolean;
 }
 
+export type ChartStyle = 'ring' | 'bars' | 'piles' | 'bubbles' | 'numbers';
+/** A card someone put on a page. */
+export interface Placed { id: string; wide?: boolean; chart?: ChartStyle }
+
 export interface PersonalSettings {
-  palette: string; lettering: string; backgrounds: Partial<Record<Area, string>>; business: boolean;
+  palette: string; lettering: string; work_lettering: string; backgrounds: Partial<Record<Area, string>>;
+  layouts: Partial<Record<Area, Placed[]>>; money: boolean; business: boolean;
 }
