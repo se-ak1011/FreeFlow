@@ -1,0 +1,47 @@
+name: Production release
+
+# Builds the store versions and, when chosen, submits them with EAS Submit.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [all, android, ios]
+        default: all
+      submit:
+        description: Submit to Google Play and App Store Connect
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+jobs:
+  main-only:
+    name: Release from main
+    runs-on: ubuntu-latest
+    steps:
+      - if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production releases run from the main branch only."
+          exit 1
+
+  checks:
+    needs: main-only
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: checks
+    uses: ./.github/workflows/eas-build.yml
+    with:
+      platform: ${{ inputs.platform }}
+      profile: production
+      submit: ${{ inputs.submit }}
+      wait: true
+      environment: production
+    secrets:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

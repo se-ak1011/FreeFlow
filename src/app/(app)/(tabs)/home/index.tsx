@@ -24,7 +24,7 @@ export default function HomeDashboard() {
 
   return (
     <>
-      <Screen title="Our Home" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'}
+      <Screen root title="Our Home" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'}
         action={<AccountButton />} loads={[tasks, events, lists, notes]}>
         {reminders.length ? (
           <Section title="Reminders">

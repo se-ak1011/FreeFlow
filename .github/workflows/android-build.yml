@@ -1,0 +1,22 @@
+name: Android build
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Build profile from eas.json
+        type: choice
+        options: [development, preview, production]
+        default: preview
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/eas-build.yml
+    with:
+      platform: android
+      profile: ${{ inputs.profile }}
+    secrets:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

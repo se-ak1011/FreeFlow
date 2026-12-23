@@ -21,7 +21,7 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const done = Boolean(task.completed_at);
   return (
     <Row title={task.title} done={done} onPress={onEdit}
-      detail={[nameOf(task.assigned_to), task.due_on && !done ? dueText(task.due_on) : null].filter(Boolean).join(', ')}
+      detail={[nameOf(task.assigned_to), task.due_on && !done ? dueText(task.due_on).toLowerCase() : null].filter(Boolean).join(', ')}
       right={<Checkbox checked={done} label={`${done ? 'Reopen' : 'Complete'} ${task.title}`} onPress={() => act(() => setTaskDone(task.id, !done))} />} />
   );
 }

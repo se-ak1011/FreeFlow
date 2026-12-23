@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'CI' }}
+
+jobs:
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Validate Expo and EAS configuration
+        run: npm run check:config
+      - name: Generate route types
+        run: npx expo customize tsconfig.json && git diff --exit-code tsconfig.json
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Check dependency versions
+        run: npx expo install --check
+      - name: Bundle for Android and iOS
+        run: npx expo export --platform android --platform ios
+
+  functions:
+    name: Edge Functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check
+        run: |
+          for name in interpret conversation-assist personal-insight; do
+            (cd "supabase/functions/$name" && deno check --no-lock index.ts)
+          done
+
+  database:
+    name: Database and privacy rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Apply migrations to a local Supabase
+        run: npx --yes supabase@2 start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor
+      - name: Run privacy tests
+        run: npx --yes supabase@2 test db

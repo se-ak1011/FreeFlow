@@ -1,0 +1,111 @@
+# FreeFlow
+
+A private app for two partners, with three connected spaces:
+
+- **Our Home**: tasks, shopping lists, calendar and family administration, shared by both.
+- **Us**: an AI communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
+- **Me**: a journal, reflections and personal insights that only their owner can open.
+
+One codebase for iOS and Android, built with Expo, TypeScript and Expo Router. The backend is Supabase (accounts, Postgres with Row Level Security, Edge Functions). AI runs on Claude, called only from the Edge Functions.
+
+## Set up
+
+You need Node 22.18 or newer and a Supabase project.
+
+### 1. Database and AI functions
+
+The easiest way is the **Deploy backend** workflow in GitHub Actions; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#1-supabase). From a terminal it is:
+
+```bash
+npx supabase@2 login
+```
+```bash
+npx supabase@2 link --project-ref YOUR_PROJECT_REF
+```
+```bash
+npx supabase@2 db push
+```
+```bash
+npx supabase@2 functions deploy --use-api
+```
+
+Then, in the Supabase dashboard:
+
+1. **Edge Functions → Secrets**: add `ANTHROPIC_API_KEY`.
+2. **Authentication → Emails**: replace the "Confirm sign up" and "Reset password" templates with the ones in `supabase/templates`. The app asks for a code, which the default templates don't contain, so sign-up doesn't work without this step.
+3. Before real users: set up your own SMTP server under **Authentication → Emails**. Supabase's built-in sender is for testing and very limited.
+
+### 2. App
+
+```bash
+npm install
+```
+```bash
+cp .env.example .env.local
+```
+
+Fill in the project URL and publishable key (**Project Settings → API Keys**), then:
+
+```bash
+npm run start:go
+```
+
+Scan the code with Expo Go. Use `npm start` once you have a development build, or `npm run web` for a browser.
+
+## Environment variables
+
+| Name | Where | Secret? |
+| --- | --- | --- |
+| `EXPO_PUBLIC_SUPABASE_URL` | `.env.local`, EAS environments | No |
+| `EXPO_PUBLIC_SUPABASE_KEY` | `.env.local`, EAS environments (publishable or anon key) | No |
+| `APP_VARIANT` | Set by each profile in `eas.json` | No |
+| `ANTHROPIC_API_KEY` | Supabase Edge Function secrets | **Yes** |
+| `ANTHROPIC_MODEL` | Supabase Edge Function secrets, optional | No |
+| `AI_DAILY_LIMIT` | Supabase Edge Function secrets, optional; requests per person per 24 hours, default 40 | No |
+
+Secrets for GitHub Actions are listed in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Supabase supplies its own keys to the functions.
+
+## Structure
+
+```
+src/app/            Screens. (auth) is signed out; (app)/(tabs)/home, us and me are the three spaces
+src/features/       Data access and logic per area: account, home, us, me, ai
+src/components/     Shared interface parts
+src/lib/            Supabase client, data loading, dates, types, error texts
+supabase/migrations One file each for accounts, home, us and me
+supabase/functions  interpret, conversation-assist, personal-insight
+supabase/tests      Tests of who can see what
+```
+
+## How privacy works
+
+The database enforces privacy, not the app:
+
+- Shared rows belong to a relationship and are open only to its current members.
+- Everything in Me belongs to one person. No rule lets a partner in.
+- Check-in and conversation answers stay hidden until both partners have submitted, and are then locked.
+- Interpretations are private to their author until shared. When the AI flags a safety concern, the app does not offer sharing.
+- AI results can only be written by the Edge Functions, so nobody can forge one.
+- After a partner leaves, a new partner can never join the old shared history.
+- The interpreter never reads anything from Me. Personal insights never read anything shared.
+
+AI features send the text shown on that screen to Anthropic when the person presses the button. The default model requires Anthropic's 30-day data retention, so mention that in your privacy policy.
+
+## Checks
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run check:config
+```
+
+The database tests need Docker:
+
+```bash
+npx supabase@2 start
+```
+```bash
+npm run test:db
+```
+
+## Not in version 1
+
+Push notifications (reminders appear in the app), repeating tasks and events, live updates (open screens refresh every few seconds where both partners are likely active, others when opened), offline use and dark mode.

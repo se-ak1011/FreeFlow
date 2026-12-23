@@ -8,5 +8,5 @@ export const unstable_settings = { initialRouteName: 'index' };
 
 export default function HomeLayout() {
   const { relationship } = useCouple();
-  return relationship ? <AreaStack accent={accents.home} /> : <AccentProvider value={accents.home}><Connect /></AccentProvider>;
+  return relationship ? <AreaStack accent={accents.home} root="index" /> : <AccentProvider value={accents.home}><Connect /></AccentProvider>;
 }

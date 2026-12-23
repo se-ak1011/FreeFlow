@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { DateField, Field } from '@/components/forms';
 import { Button, Empty, Screen } from '@/components/ui';
@@ -26,10 +26,10 @@ function Editor({ saved }: { saved: JournalEntry | null }) {
   });
   const [dirty, setDirty] = useState(false);
   const { act, busy } = useAction();
-  const leaveOnPurpose = useUnsavedGuard(dirty);
+  const goBack = useUnsavedGuard(dirty);
   const set = (change: Partial<typeof entry>) => { setDirty(true); setEntry((e) => ({ ...e, ...change })); };
   const finish = async (change: () => Promise<unknown>) => {
-    if (await act(change)) { leaveOnPurpose(); router.back(); }
+    if (await act(change)) goBack();
   };
   return (
     <>

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Field } from '@/components/forms';
 import { Button, Screen } from '@/components/ui';
@@ -15,15 +14,12 @@ export default function EditProfile() {
   const saved = profiles.data?.find((p) => p.user_id === me.id);
   const [edits, setEdits] = useState<Partial<Record<ProfileField, string>>>({});
   const { act, busy } = useAction();
-  const leaveOnPurpose = useUnsavedGuard(Object.keys(edits).length > 0);
+  const goBack = useUnsavedGuard(Object.keys(edits).length > 0);
   const value = (key: ProfileField) => edits[key] ?? saved?.[key] ?? '';
 
   const save = async () => {
     const fields = Object.fromEntries(profileFields.map(({ key }) => [key, value(key).trim()])) as Record<ProfileField, string>;
-    if (await act(() => saveCommunicationProfile(me.id, fields))) {
-      leaveOnPurpose();
-      router.back();
-    }
+    if (await act(() => saveCommunicationProfile(me.id, fields))) goBack();
   };
   return (
     <Screen title="Your profile" audience={`Visible to ${partnerName} and used by the interpreter`} loads={[profiles]}>

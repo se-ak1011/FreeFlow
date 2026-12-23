@@ -1,0 +1,66 @@
+name: EAS build (shared steps)
+
+# Called by the Android, iOS and release workflows.
+on:
+  workflow_call:
+    inputs:
+      platform:
+        description: android, ios or all
+        type: string
+        required: true
+      profile:
+        type: string
+        required: true
+      submit:
+        description: Send the finished build to the store with EAS Submit
+        type: boolean
+        default: false
+      wait:
+        description: Keep the job running until EAS has finished
+        type: boolean
+        default: false
+      environment:
+        description: GitHub environment, used for approvals
+        type: string
+        default: ''
+    secrets:
+      EXPO_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ inputs.platform }} (${{ inputs.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: ${{ inputs.environment }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      PLATFORM: ${{ inputs.platform }}
+      PROFILE: ${{ inputs.profile }}
+    steps:
+      - name: Check for EXPO_TOKEN
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add an EXPO_TOKEN secret to this repository. See docs/DEPLOYMENT.md."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check build configuration
+        run: node scripts/check-config.mjs --build
+      - name: Check store configuration
+        if: inputs.submit
+        run: node scripts/check-config.mjs --submit "$PLATFORM"
+      - name: Build on EAS
+        run: >-
+          npx --yes eas-cli@latest build
+          --platform "$PLATFORM" --profile "$PROFILE" --non-interactive
+          ${{ inputs.submit && '--auto-submit' || '' }}
+          ${{ !inputs.wait && '--no-wait' || '' }}

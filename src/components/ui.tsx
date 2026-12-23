@@ -5,6 +5,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView,
   StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/lib/errors';
 import { accents, colors, fonts, radius, space, type Accent } from '@/theme';
 
@@ -39,12 +40,12 @@ export const Icon = ({ name, size = 20, color = colors.ink }: { name: IconName; 
 );
 
 /** Who can see what is on this screen. Shown under every title. */
-function Audience({ of }: { of: 'both' | 'me' | string }) {
+function Audience({ of, locked }: { of: 'both' | 'me' | string; locked: boolean }) {
   const accent = useAccent();
   const text = of === 'both' ? 'Shared by you both' : of === 'me' ? 'Only you can see this' : of;
   return (
     <View style={styles.audience}>
-      <Icon name={of === 'me' ? 'lock' : 'users'} size={14} color={accent.strong} />
+      <Icon name={locked ? 'lock' : 'users'} size={14} color={accent.strong} />
       <T kind="small" color={accent.strong} style={{ flexShrink: 1 }}>{text}</T>
     </View>
   );
@@ -53,22 +54,27 @@ function Audience({ of }: { of: 'both' | 'me' | string }) {
 interface LoadState { isPending: boolean; error: unknown; refetch: () => unknown; isRefetching: boolean; data: unknown }
 
 /** Page scaffold: scrolling, keyboard, pull to refresh, loading and error states. */
-export function Screen({ title, audience, action, loads = [], children }: {
+export function Screen({ title, audience, locked = audience === 'me', root, action, loads = [], children }: {
   title?: string;
   audience?: string;
+  /** Shows a lock instead of people next to the audience. */
+  locked?: boolean;
+  /** First screen of an area: no header above it, so it keeps clear of the status bar itself. */
+  root?: boolean;
   action?: ReactNode;
   loads?: LoadState[];
   children: ReactNode;
 }) {
   const accent = useAccent();
+  const insets = useSafeAreaInsets();
   const failed = loads.find((q) => q.error && q.data === undefined);
   const pending = loads.some((q) => q.isPending);
   const reload = () => loads.forEach((q) => void q.refetch());
   return (
-    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={root ? 0 : 90}>
       <ScrollView
         style={styles.fill}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[styles.page, root && { paddingTop: insets.top + space.l }]}
         keyboardShouldPersistTaps="handled"
         refreshControl={loads.length ? <RefreshControl refreshing={false} onRefresh={reload} tintColor={accent.strong} /> : undefined}
       >
@@ -76,7 +82,7 @@ export function Screen({ title, audience, action, loads = [], children }: {
           <View style={styles.titleRow}>
             <View style={styles.fill}>
               <T kind="title">{title}</T>
-              {audience ? <Audience of={audience} /> : null}
+              {audience ? <Audience of={audience} locked={locked} /> : null}
             </View>
             {action}
           </View>

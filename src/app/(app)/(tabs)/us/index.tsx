@@ -22,7 +22,7 @@ export default function UsDashboard() {
   const activeGoals = (allGoals.data ?? []).filter((g) => g.status === 'active');
 
   return (
-    <Screen title="Us" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'}
+    <Screen root title="Us" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'}
       action={<AccountButton />} loads={[profiles, allCheckIns, submitted, talks, allGoals]}>
       <Card tint>
         <T kind="heading">Hard to put into words?</T>

@@ -50,7 +50,7 @@ export function useCoupleQuery() {
     queryKey: ['couple', userId],
     queryFn: () => loadCouple(userId!),
     enabled: Boolean(userId),
-    refetchInterval: (query) => (query.state.data?.invitation ? 10_000 : false),
+    refetchInterval: (query) => (query.state.data?.invitation ? 5_000 : false),
   });
 }
 

@@ -20,7 +20,7 @@ export default function SignIn() {
     }
   });
   return (
-    <Screen>
+    <Screen root>
       <View style={{ gap: space.s, marginTop: space.xl }}>
         <T kind="title" style={{ fontSize: 44, lineHeight: 50 }}>FreeFlow</T>
         <T color={colors.muted}>Run your home, understand each other, and keep a space of your own.</T>

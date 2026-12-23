@@ -14,7 +14,7 @@ export default function MeDashboard() {
   const ai = useLive(['insights'], insights);
   const wroteToday = journal.data?.some((e) => e.entry_date === today());
   return (
-    <Screen title={me.display_name} audience="me" action={<AccountButton />} loads={[journal, thoughts, ai]}>
+    <Screen root title={me.display_name} audience="me" action={<AccountButton />} loads={[journal, thoughts, ai]}>
       <Card tint>
         <T kind="heading">{wroteToday ? 'You wrote today' : 'How was today?'}</T>
         <T>{wroteToday ? 'There’s always room for another thought.' : 'A few lines are enough.'}</T>

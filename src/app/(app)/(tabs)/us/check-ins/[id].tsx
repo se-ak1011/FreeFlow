@@ -37,7 +37,7 @@ export default function CheckInScreen() {
   const partnerDone = submitted.data?.some((s) => s.activity_id === id && s.user_id !== me.id);
 
   return (
-    <Screen title={checkIn ? `Check-in, ${stampLabel(checkIn.created_at)}` : 'Check-in'} loads={[all, responses, submitted]}
+    <Screen title={checkIn ? `Check-in: ${stampLabel(checkIn.created_at).toLowerCase()}` : 'Check-in'} loads={[all, responses, submitted]} locked={stage !== 'together'}
       audience={stage === 'together' ? 'both' : `Hidden from ${partnerName} until you have both shared`}>
       {!checkIn ? <Empty text="This check-in no longer exists." />
         : stage === 'answer' ? <Form id={id} saved={responses.data?.find((r) => r.user_id === me.id)} />

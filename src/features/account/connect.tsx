@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Share, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Field } from '@/components/forms';
 import { Button, Card, Screen, T } from '@/components/ui';
 import { AccountButton } from '@/components/account-button';
@@ -13,10 +12,9 @@ import { useCouple } from './session';
 /** Shown in place of the shared areas until this person has started or joined a relationship. */
 export function Connect() {
   const { me } = useCouple();
-  const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colors.background }}>
-      <Screen title={`Hello, ${me.display_name}`} action={<AccountButton />}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Screen root title={`Hello, ${me.display_name}`} action={<AccountButton />}>
         <T>Our Home and Us are shared with your partner. One of you creates an invitation, and the other enters the code. Your Me space is ready now and always stays private.</T>
         <Invite />
         <EnterCode />

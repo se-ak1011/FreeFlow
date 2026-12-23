@@ -27,7 +27,7 @@ export default function ConversationScreen() {
   const mine = query.data!.responses.find((r) => r.user_id === me.id);
   const partnerDone = submitted.data?.some((s) => s.activity_id === id && s.user_id !== me.id);
   return (
-    <Screen title={talk.title} loads={[query, submitted]}
+    <Screen title={talk.title} locked={stage !== 'together'} loads={[query, submitted]}
       audience={stage === 'together' ? 'both' : `Hidden from ${partnerName} until you have both shared`}>
       {stage === 'answer' ? (
         <Answer talk={talk} saved={mine} />

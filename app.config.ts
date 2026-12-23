@@ -14,6 +14,9 @@ const APP_ID = 'app.freeflow.couples';
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT ?? 'development';
   if (!(variant in variants)) throw new Error(`Unknown APP_VARIANT "${variant}"`);
+  if (process.env.EAS_BUILD === 'true' && !(process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_KEY)) {
+    throw new Error('Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY in this EAS environment. See docs/DEPLOYMENT.md.');
+  }
   const { name, suffix, scheme } = variants[variant as keyof typeof variants];
 
   return {

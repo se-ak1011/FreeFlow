@@ -32,7 +32,7 @@ export default function Interpreter() {
   });
 
   return (
-    <Screen title="Interpreter" audience="Private to you until you share a result" loads={[history, profiles]}>
+    <Screen locked title="Interpreter" audience="Private to you until you share a result" loads={[history, profiles]}>
       <Card>
         <Chips options={[{ value: 'outgoing', label: 'I want to say something' }, { value: 'incoming', label: `${partner?.display_name ?? 'My partner'} said something` }] as const}
           value={direction} onChange={setDirection} />

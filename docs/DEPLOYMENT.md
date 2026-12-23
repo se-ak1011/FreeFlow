@@ -1,0 +1,141 @@
+# Building and releasing FreeFlow
+
+GitHub holds the code and starts the work, Supabase runs the backend, and EAS builds and submits the apps.
+
+| Workflow | Starts | Does |
+| --- | --- | --- |
+| CI | Every push and pull request | Types, lint, tests, Expo configuration, app bundles, Edge Functions, database privacy tests |
+| Deploy backend | By hand | Applies migrations and publishes the AI functions to Supabase |
+| Android build / iOS build | By hand | Starts an EAS build for the chosen profile |
+| Production release | By hand, from `main` | Runs CI, builds both apps and submits them to the stores |
+
+GitHub shows the "Run workflow" button only for workflows that exist on the default branch.
+
+## 1. Supabase
+
+Use separate Supabase projects for development and production, so testing never touches real relationships.
+
+In GitHub, open **Settings → Environments** and create `development`, `preview` and `production`. Add a required reviewer to `production` if you want to approve each release (on private repositories this depends on your GitHub plan). Give each environment these secrets:
+
+| Secret | Where to find it |
+| --- | --- |
+| `SUPABASE_PROJECT_REF` | The ID in your project URL: `https://<this part>.supabase.co` |
+| `SUPABASE_DB_PASSWORD` | Chosen when you created the project; reset it under **Database → Settings** |
+| `SUPABASE_ACCESS_TOKEN` | supabase.com → **Account → Access Tokens** |
+
+Run **Deploy backend**. It starts as a dry run that only lists the changes; run it again with "Only show…" switched off to apply them. Use an empty project: existing tables with the same names make the migration fail.
+
+Then finish the dashboard steps in the [README](../README.md#1-database-and-ai-functions): the Anthropic key and the email templates.
+
+## 2. Expo and EAS
+
+1. Create an account at expo.dev and run:
+
+   ```bash
+   npx eas-cli@latest login
+   ```
+   ```bash
+   npx eas-cli@latest init
+   ```
+
+2. Copy the project ID it shows into `app.json`, at `expo.extra.eas.projectId`, and commit it. It is not a secret. Without the terminal: create the project on expo.dev with the slug `freeflow` and copy its ID. If the project belongs to an organisation, also add `"owner": "organisation-name"`.
+3. On expo.dev, under **Environment variables**, add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` to each of the development, preview and production environments, with the values of the matching Supabase project. Use "Plain text" or "Sensitive" visibility, not "Secret". A build stops with a clear message when they are missing.
+4. On expo.dev, create an access token under **Account settings → Access tokens**. In GitHub, add it as the repository secret `EXPO_TOKEN` (**Settings → Secrets and variables → Actions**).
+
+### App identity
+
+`app.config.ts` gives each environment its own name and identifier, so all three can be installed on one phone:
+
+| Profile | Name | Android and iOS identifier |
+| --- | --- | --- |
+| development | FreeFlow Dev | `app.freeflow.couples.dev` |
+| preview | FreeFlow Preview | `app.freeflow.couples.preview` |
+| production | FreeFlow | `app.freeflow.couples` |
+
+Change `APP_ID` there before your first store release if you want another identifier. **It can't be changed afterwards.**
+
+## 3. Signing credentials
+
+EAS creates and stores signing credentials. The **first** build for each platform and profile has to be interactive, because GitHub Actions can't answer questions or sign in to Apple:
+
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+```bash
+npx eas-cli@latest build --platform ios --profile preview
+```
+
+Repeat for each profile you plan to use. After that, GitHub Actions can run them. Development and preview builds for iPhone only install on devices you have registered:
+
+```bash
+npx eas-cli@latest device:create
+```
+
+## 4. Apple
+
+You need an Apple Developer Program membership (paid, yearly).
+
+1. In App Store Connect, create an app with the bundle ID `app.freeflow.couples`.
+2. Copy its **Apple ID** (a number, under App Information) into `eas.json`:
+
+   ```json
+   "ios": { "ascAppId": "1234567890" }
+   ```
+
+3. Let EAS create and store an App Store Connect API key, so submissions need no Apple password. Choose iOS → production → App Store Connect API Key:
+
+   ```bash
+   npx eas-cli@latest credentials
+   ```
+
+Submitted builds appear in TestFlight. Sending one to App Review stays a manual step in App Store Connect.
+
+## 5. Google Play
+
+You need a Google Play Developer account (one-time fee).
+
+1. In Play Console, create the app **FreeFlow**.
+2. Upload the first production `.aab` by hand to the internal testing track. Google requires this once before its API accepts uploads. Build it with:
+
+   ```bash
+   npx eas-cli@latest build --platform android --profile production
+   ```
+
+3. Create a Google service account with access to the app, following [Expo's guide](https://github.com/expo/fyi/blob/main/creating-google-service-account.md). Upload its JSON key to EAS with `npx eas-cli@latest credentials` (Android → production → Google Service Account). Never commit the file.
+
+Releases arrive as a draft on the internal testing track. To change that, edit `track` and `releaseStatus` in `eas.json`.
+
+## 6. Building
+
+**From GitHub:** Actions → **Android build** or **iOS build** → Run workflow → choose a profile. The job ends once EAS has accepted the build; follow it on expo.dev.
+
+**From a terminal:**
+
+```bash
+npx eas-cli@latest build --platform all --profile preview
+```
+
+| Profile | Result |
+| --- | --- |
+| `development` | Development client for testing with `npm start` |
+| `development-simulator` | The same, for the iOS simulator |
+| `preview` | Installable app for testers (APK on Android) |
+| `production` | Store builds (AAB and IPA) with an automatically increasing build number |
+
+## 7. Releasing
+
+1. Raise `version` in `app.json` and merge to `main`.
+2. Deploy backend changes to `production` first.
+3. Actions → **Production release** → Run workflow.
+
+Or from a terminal:
+
+```bash
+npx eas-cli@latest build --platform all --profile production --auto-submit
+```
+
+Before the first review, both stores also ask for a privacy policy URL, screenshots and data-safety answers. Declare that the app collects personal messages, and that AI features send text to Anthropic. In-app account deletion, which both stores require, is under Account; Google Play also asks for a web page where people can request it.
+
+## App permissions
+
+FreeFlow never shows a permission prompt. It uses only internet access and vibration, with no camera, location, contacts, microphone or notifications. Android cloud backup is switched off so sign-in data stays on the phone.

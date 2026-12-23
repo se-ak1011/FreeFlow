@@ -1,15 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Tabs } from 'expo-router/js-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accents, colors, fonts } from '@/theme';
 
+export const unstable_settings = { initialRouteName: 'home' };
+
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs screenOptions={{
       headerShown: false,
       tabBarInactiveTintColor: colors.muted,
-      tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
-      tabBarLabelStyle: { fontFamily: fonts.strong, fontSize: 12 },
       tabBarLabelPosition: 'below-icon',
+      tabBarStyle: { height: 60 + insets.bottom, paddingTop: 4, backgroundColor: colors.surface, borderTopColor: colors.line },
+      tabBarLabelStyle: { fontFamily: fonts.strong, fontSize: 12 },
     }}>
       <Tabs.Screen name="home" options={{
         title: 'Our Home', tabBarActiveTintColor: accents.home.strong,
