@@ -1,0 +1,114 @@
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Chips, DateField, Field, Sheet } from '@/components/forms';
+import { Button, Icon, T } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { useAction } from '@/lib/data';
+import { today } from '@/lib/dates';
+import { confirm } from '@/lib/dialogs';
+import { success } from '@/lib/haptics';
+import { parseAmount, pounds } from '@/lib/money';
+import { removePhotos, usePhoto } from '@/lib/photos';
+import type { Business, BusinessEntry } from '@/lib/types';
+import { colors, radius, space } from '@/theme';
+import { deleteBusiness, deleteEntry, saveBusiness, saveEntry, type BusinessDraft, type EntryDraft } from './api';
+import { expenseCategories, shares, stages } from './content';
+import { claimable, setAside } from './tax';
+
+export function BusinessSheet({ business, onClose, onSaved }: { business?: Business; onClose: () => void; onSaved: (id: string) => void }) {
+  const { me, partner, relationshipId } = useCouple();
+  const { act, busy } = useAction();
+  const [draft, setDraft] = useState<BusinessDraft>(business
+    ? { id: business.id, name: business.name, about: business.about, stage: business.stage, tax_rate: business.tax_rate, shared: !business.owner_id }
+    : { name: '', about: '', stage: 'idea', tax_rate: 30, shared: Boolean(relationshipId) });
+  const mine = !business || business.created_by === me.id;
+  const save = () => act(async () => {
+    const id = await saveBusiness({ ...draft, name: draft.name.trim(), about: draft.about.trim() }, me.id, relationshipId);
+    success();
+    onClose();
+    onSaved(id);
+  });
+  return (
+    <Sheet title={business ? 'Edit business' : 'New business idea'} onClose={onClose}>
+      <Field label="Name" value={draft.name} onChangeText={(name) => setDraft({ ...draft, name })} maxLength={100} />
+      <Field label="What is the idea?" multiline value={draft.about} onChangeText={(about) => setDraft({ ...draft, about })} maxLength={10000} />
+      <Chips label="Where is it at?" options={stages} value={draft.stage} onChange={(stage) => setDraft({ ...draft, stage })} />
+      {relationshipId && mine ? (
+        <Chips label="Who can see it?" value={draft.shared} onChange={(shared) => setDraft({ ...draft, shared })}
+          options={[{ value: true, label: partner ? `${partner.display_name} and me` : 'My partner and me' }, { value: false, label: 'Only me' }]} />
+      ) : <T kind="small">{draft.shared ? 'You can both see and change this.' : 'Only you can see this.'}</T>}
+      <Button label="Save business" busy={busy} disabled={!draft.name.trim()} onPress={() => void save()} />
+      {business ? (
+        <Button label="Delete business" kind="danger" onPress={() => confirm(`Delete ${business.name}?`, `Its to-dos, income, expenses and receipts are deleted too${business.owner_id ? '' : ', for both of you'}. Receipts often have to be kept for years for the tax office.`, 'Delete',
+          async () => { if (await act(() => deleteBusiness(business))) onClose(); })} />
+      ) : null}
+    </Sheet>
+  );
+}
+
+export const newIncome = (business: Business): EntryDraft => ({
+  business_id: business.id, direction: 'in', title: '', amount: 0, happened_on: today(), category: 'sales', paid: true, tax_rate: business.tax_rate,
+  business_share: 100, receipt_path: null, needs_review: false,
+});
+export const newExpense = (business: Business): EntryDraft => ({ ...newIncome(business), direction: 'out', category: 'other', tax_rate: 0 });
+
+export function EntrySheet({ initial, note, onClose }: { initial: EntryDraft; note?: string; onClose: () => void }) {
+  const { act, busy } = useAction();
+  const [entry, setEntry] = useState(initial);
+  const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : '');
+  const { id, direction, receipt_path } = entry;
+  const income = direction === 'in';
+  const value = parseAmount(amount);
+  const save = async () => {
+    if (!await act(() => saveEntry({ ...entry, title: entry.title.trim(), amount: value! }))) return;
+    success();
+    onClose();
+  };
+  const cancel = () => {
+    // The photo of a new receipt is already stored. Don't leave it behind.
+    if (!id && receipt_path) void removePhotos('receipts', [receipt_path]).catch(() => {});
+    onClose();
+  };
+  return (
+    <Sheet title={income ? 'Money in' : id ? 'Expense' : 'New expense'} onClose={cancel}>
+      {receipt_path ? <Receipt path={receipt_path} style={styles.photo} contain /> : null}
+      {note ? <T kind="small">{note}</T> : null}
+      <Field label={income ? 'Who paid you?' : 'Where did you buy it?'} value={entry.title} onChangeText={(title) => setEntry({ ...entry, title })} maxLength={200} />
+      <Field label="Amount in pounds" keyboardType="decimal-pad" placeholder="0.00" value={amount} onChangeText={setAmount} maxLength={13} />
+      <DateField label="Date" value={entry.happened_on} onChange={(day) => day && setEntry({ ...entry, happened_on: day })} />
+      {income ? (
+        <>
+          <Chips label="Has it been paid?" options={[{ value: true, label: 'Yes' }, { value: false, label: 'Not yet' }]} value={entry.paid} onChange={(paid) => setEntry({ ...entry, paid })} />
+          {value ? <T kind="label">{`Put ${pounds(setAside(value, entry.tax_rate))} aside for tax (${entry.tax_rate}%)`}</T> : null}
+        </>
+      ) : (
+        <>
+          <Chips label="What was it?" options={expenseCategories} value={entry.category} onChange={(category) => setEntry({ ...entry, category })} />
+          <Chips label="How much was for the business?" options={shares.some((s) => s.value === entry.business_share) ? shares : [...shares, { value: entry.business_share, label: `${entry.business_share}%` }]}
+            value={entry.business_share} onChange={(business_share) => setEntry({ ...entry, business_share })} />
+          {value ? <T kind="label">{`You may be able to claim ${pounds(claimable({ amount: value, business_share: entry.business_share }))}`}</T> : null}
+          <Chips label="Is this right?" options={[{ value: false, label: 'Yes' }, { value: true, label: 'Check it later' }]} value={entry.needs_review} onChange={(needs_review) => setEntry({ ...entry, needs_review })} />
+        </>
+      )}
+      <Button label="Save" busy={busy} disabled={!entry.title.trim() || !value} onPress={() => void save()} />
+      {id ? (
+        <Button label="Delete" kind="danger" onPress={() => confirm('Delete this?', receipt_path ? 'Its receipt is deleted too. This can’t be undone.' : 'This can’t be undone.', 'Delete',
+          async () => { if (await act(() => deleteEntry(entry as BusinessEntry))) onClose(); })} />
+      ) : null}
+    </Sheet>
+  );
+}
+
+/** A receipt photo, or a plain icon for an expense without one. */
+export function Receipt({ path, style, contain }: { path: string | null; style: object; contain?: boolean }) {
+  const source = usePhoto('receipts', path);
+  if (!path) return <View style={[style, styles.none]}><Icon name="file-minus" size={18} color={colors.muted} /></View>;
+  return <Image source={source} style={[styles.receipt, style]} contentFit={contain ? 'contain' : 'cover'} accessibilityLabel="Photo of the receipt" />;
+}
+
+const styles = StyleSheet.create({
+  photo: { width: '100%', height: 220, marginBottom: space.xs },
+  receipt: { backgroundColor: colors.surface, borderRadius: radius.s },
+  none: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(35, 26, 58, 0.06)', borderRadius: radius.s },
+});

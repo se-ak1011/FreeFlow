@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
-import { colors, fonts } from '@/theme';
-import { T } from './ui';
+import { colors } from '@/theme';
+import { T, useAccent } from './ui';
 
-const size = 156;
-const thickness = 30;
+const size = 136;
+const thickness = 27;
 const r = (size - thickness) / 2;
 const around = 2 * Math.PI * r;
 const gap = 3 / around;
@@ -37,6 +37,7 @@ export function Pie<K extends string>({ slices, selected, onSelect, value, capti
   /** The whole chart in words, for screen readers. */
   label: string;
 }) {
+  const { page } = useAccent();
   const present = slices.filter((s) => s.value);
   const sum = (some: Slice<K>[]) => some.reduce((n, s) => n + s.value, 0);
   const ends = present.map((_, i) => sum(present.slice(0, i + 1)) / sum(present));
@@ -56,7 +57,7 @@ export function Pie<K extends string>({ slices, selected, onSelect, value, capti
   return (
     <View style={{ width: size, height: size }} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width={size} height={size} style={{ pointerEvents: 'none' }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={colors.background} strokeWidth={thickness} />
+        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={page} strokeWidth={thickness} />
         <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
           {layers.map(({ slice, end }) => (
             <G key={slice.key}>
@@ -68,7 +69,7 @@ export function Pie<K extends string>({ slices, selected, onSelect, value, capti
         </G>
       </Svg>
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-        <T style={{ fontFamily: fonts.heading, fontSize: 30, lineHeight: 34 }}>{value}</T>
+        <T kind="heading" size={26} accessibilityRole="none">{value}</T>
         <T kind="small">{caption}</T>
       </View>
       <Pressable testID="pie" accessible={false} tabIndex={-1} onPress={press} style={{ position: 'absolute', inset: 0 }} />

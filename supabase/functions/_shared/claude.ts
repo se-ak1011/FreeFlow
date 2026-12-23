@@ -8,7 +8,7 @@ const DEFAULT_MODEL = 'claude-opus-5-6';
 /** One Claude call that returns data matching `schema`. */
 export async function ask<T extends z.ZodType>(options: {
   system: string;
-  input: string;
+  input: string | Anthropic.Beta.BetaContentBlockParam[];
   schema: T;
 }): Promise<z.infer<T>> {
   if (!Deno.env.get('ANTHROPIC_API_KEY')) throw new AppError('ai_not_configured', 503);
@@ -54,9 +54,9 @@ export function material(tag: string, text: string): string {
   return `<${tag}>\n${text.replaceAll('<', '‹').replaceAll('>', '›')}\n</${tag}>`;
 }
 
-/** Principles every FreeFlow assistant follows. */
+/** Principles every Free-Flow assistant follows. */
 export const PRINCIPLES = `
-You work inside FreeFlow, a private app for two partners in a relationship. Write in plain, warm, adult language, addressed to the reader as "you". Be concrete and brief. Reply in the language the person writes in.
+You work inside Free-Flow, a private app for two partners in a relationship. Write in plain, warm, adult language, addressed to the reader as "you". Be concrete and brief. Reply in the language the person writes in.
 
 How to reason:
 - Keep facts, interpretations and assumptions apart. A fact is something the text states. Never present a guess about someone's feelings or motives as knowledge.

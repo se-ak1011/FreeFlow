@@ -22,7 +22,7 @@ export default function SignIn() {
   return (
     <Screen root>
       <View style={{ gap: space.s, marginTop: space.xl }}>
-        <T kind="title" style={{ fontSize: 44, lineHeight: 50 }}>FreeFlow</T>
+        <T kind="title" size={44}>Free-Flow</T>
         <T color={colors.muted}>Run your home, understand each other, and keep a space of your own.</T>
       </View>
       <View style={{ gap: space.l }}>

@@ -12,6 +12,8 @@ const messages: Record<string, string> = {
   same_password: 'Choose a password you haven’t used here before.',
   otp_expired: 'That code is wrong or has expired. Request a new one.',
   over_email_send_rate_limit: 'Too many emails were sent. Wait a few minutes and try again.',
+  // Photos
+  camera_denied: 'Free-Flow can’t use your camera. You can allow it in your phone’s settings, or choose a photo instead.',
   // AI
   ai_not_configured: 'The AI isn’t set up yet. Add the Anthropic key to the Supabase functions.',
   ai_busy: 'The AI is busy right now. Try again in a minute.',

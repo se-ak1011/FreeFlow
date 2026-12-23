@@ -5,19 +5,20 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addMonths, dayLabel, monthGrid, monthLabel, today } from '@/lib/dates';
-import { colors, fonts, radius, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 import { tick } from '@/lib/haptics';
 import { Press } from './motion';
-import { Button, Icon, IconButton, T, useAccent } from './ui';
+import { Button, Icon, IconButton, T, useAccent, useLook } from './ui';
 
 /** Bottom sheet for creating and editing. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const { page } = useAccent();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.l }]}>
+        <View style={[styles.sheet, { backgroundColor: page, paddingBottom: insets.bottom + space.l }]}>
           <View style={styles.sheetHead}>
             <T kind="heading" style={{ flex: 1 }}>{title}</T>
             <IconButton name="x" label="Close" onPress={onClose} color={colors.muted} />
@@ -31,6 +32,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
 export function Field({ label, hint, multiline, style, ...input }: TextInputProps & { label: string; hint?: string }) {
   const accent = useAccent();
+  const { lettering } = useLook();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -38,13 +40,13 @@ export function Field({ label, hint, multiline, style, ...input }: TextInputProp
       {hint ? <T kind="small">{hint}</T> : null}
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#8A9494"
+        placeholderTextColor={colors.muted}
         multiline={multiline}
         textAlignVertical={multiline ? 'top' : 'center'}
         {...input}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[styles.input, multiline && styles.multiline, focused && { borderColor: accent.strong }, style]}
+        style={[styles.input, { fontFamily: lettering.body, fontSize: 16 * lettering.bodyScale }, multiline && styles.multiline, focused && { borderColor: accent.strong }, style]}
       />
     </View>
   );
@@ -67,7 +69,7 @@ export function Chips<V extends string | number | boolean | null>({ label, optio
             <Press key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
               onPress={() => { tick(); onChange(option.value); }}
               style={[styles.chip, on && { backgroundColor: accent.strong, borderColor: accent.strong }]}>
-              <T kind="small" color={on ? '#FFFFFF' : colors.ink} style={{ fontFamily: fonts.medium }}>{option.label}</T>
+              <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{option.label}</T>
             </Press>
           );
         })}
@@ -201,10 +203,10 @@ export function TimeField({ label, value, onChange }: { label: string; value: st
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31,42,46,0.4)' },
-  sheet: { maxHeight: '90%', width: '100%', maxWidth: 680, alignSelf: 'center', backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.l, gap: space.m },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(35,26,58,0.45)' },
+  sheet: { maxHeight: '90%', width: '100%', maxWidth: 680, alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.l, gap: space.m },
   sheetHead: { flexDirection: 'row', alignItems: 'center' },
-  input: { outlineWidth: 0, minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: radius.s, backgroundColor: colors.surface, paddingHorizontal: space.m, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  input: { outlineWidth: 0, minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: radius.s, backgroundColor: colors.surface, paddingHorizontal: space.m, color: colors.ink },
   multiline: { minHeight: 110, paddingVertical: space.m, lineHeight: 23 },
   picker: { flexDirection: 'row', alignItems: 'center', paddingRight: 0 },
   pickerHit: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s },

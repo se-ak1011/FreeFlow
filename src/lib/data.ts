@@ -36,7 +36,8 @@ export function useAction() {
       setBusy(true);
       try {
         await change();
-        await client.invalidateQueries();
+        // Links to photos stay valid whatever changes.
+        await client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'photo' });
         return true;
       } catch (error) {
         notify(errorMessage(error));

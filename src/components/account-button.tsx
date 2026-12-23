@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useCouple } from '@/features/account/session';
-import { colors, people } from '@/theme';
-import { T } from './ui';
+import { colors } from '@/theme';
+import { T, useLook } from './ui';
 
-/** Each partner has a purple, the same on both phones. */
+/** Each partner has a colour, the same on both phones. */
 function usePersonTone() {
   const { me, partner } = useCouple();
+  const { people } = useLook();
   const first = !partner || me.id < partner.id ? me.id : partner.id;
   return (id: string) => people[id === first ? 0 : 1];
 }
@@ -22,7 +23,7 @@ export function Avatar({ id, size = 30, ring }: { id: string; size?: number; rin
       { width: size, height: size, borderRadius: size / 2, backgroundColor: tone.background, alignItems: 'center', justifyContent: 'center' },
       ring ? { borderWidth: 2, borderColor: ring } : null,
     ]}>
-      <T kind="label" color={tone.text} style={{ fontSize: size * 0.42, lineHeight: size * 0.55 }}>{[...name][0].toUpperCase()}</T>
+      <T kind="label" color={tone.text} size={size * 0.42}>{[...name][0].toUpperCase()}</T>
     </View>
   );
 }
@@ -31,7 +32,7 @@ export function Avatar({ id, size = 30, ring }: { id: string; size?: number; rin
 export function AccountButton({ alone }: { alone?: boolean }) {
   const { me, partner } = useCouple();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Account and partner" onPress={() => router.push('/account')} hitSlop={6}
+    <Pressable accessibilityRole="button" accessibilityLabel="Settings and partner" onPress={() => router.push('/account')} hitSlop={6}
       style={{ flexDirection: 'row' }}>
       <Avatar id={me.id} size={44} ring={colors.surface} />
       {partner && !alone ? <View style={{ marginLeft: -12 }}><Avatar id={partner.id} size={44} ring={colors.surface} /></View> : null}

@@ -47,7 +47,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check
         run: |
-          for name in interpret conversation-assist personal-insight; do
+          for name in interpret conversation-assist personal-insight read-receipt; do
             (cd "supabase/functions/$name" && deno check --no-lock index.ts)
           done
 
@@ -61,6 +61,6 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Apply migrations to a local Supabase
-        run: npx --yes supabase@2 start --exclude studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor
+        run: npx --yes supabase@2 start --exclude studio,imgproxy,realtime,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor
       - name: Run privacy tests
         run: npx --yes supabase@2 test db

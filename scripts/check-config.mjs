@@ -23,7 +23,7 @@ for (const variant of ['development', 'preview', 'production']) {
   if (eas.build[variant]?.env?.APP_VARIANT !== variant) problems.push(`eas.json: profile "${variant}" must set APP_VARIANT to "${variant}"`);
   if (eas.build[variant]?.environment !== variant) problems.push(`eas.json: profile "${variant}" must use the "${variant}" EAS environment`);
 }
-if (config.name !== 'FreeFlow') problems.push(`The production app is named "${config.name}" instead of FreeFlow`);
+if (config.name !== 'Free-Flow') problems.push(`The production app is named "${config.name}" instead of Free-Flow`);
 for (const file of [config.icon, config.android.adaptiveIcon.foregroundImage, config.android.adaptiveIcon.monochromeImage]) {
   if (!existsSync(file)) problems.push(`Missing image ${file}`);
 }

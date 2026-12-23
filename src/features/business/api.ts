@@ -1,0 +1,46 @@
+import { removePhotos } from '@/lib/photos';
+import { run, supabase } from '@/lib/supabase';
+import type { Business, BusinessEntry, Stage } from '@/lib/types';
+
+/** Your own businesses and the ones the two of you share, with everything inside them. */
+export const businesses = () =>
+  run(supabase.from('businesses')
+    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, business_tasks(id, business_id, title, completed_at), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
+    .order('created_at')
+    .order('created_at', { referencedTable: 'business_tasks' })
+    .order('happened_on', { referencedTable: 'business_entries', ascending: false })
+    .order('created_at', { referencedTable: 'business_entries', ascending: false })
+    .returns<Business[]>());
+
+export interface BusinessDraft { id?: string; name: string; about: string; stage: Stage; tax_rate: number; shared: boolean }
+export async function saveBusiness({ id, shared, ...values }: BusinessDraft, me: string, relationshipId: string): Promise<string> {
+  const row = { ...values, owner_id: shared ? null : me, relationship_id: shared ? relationshipId : null };
+  const query = id ? supabase.from('businesses').update(row).eq('id', id) : supabase.from('businesses').insert(row);
+  return (await run(query.select('id').single<{ id: string }>())).id;
+}
+export const updateBusiness = (id: string, values: Partial<Pick<Business, 'stage' | 'tax_rate'>>) =>
+  run(supabase.from('businesses').update(values).eq('id', id));
+export async function deleteBusiness(business: Business) {
+  await removePhotos('receipts', receiptsOf([business])); // first, while we may still touch them
+  await run(supabase.from('businesses').delete().eq('id', business.id));
+}
+
+export const addBusinessTask = (business_id: string, title: string) => run(supabase.from('business_tasks').insert({ business_id, title }));
+export const setBusinessTaskDone = (id: string, done: boolean) =>
+  run(supabase.from('business_tasks').update({ completed_at: done ? new Date().toISOString() : null }).eq('id', id));
+export const clearBusinessTasks = (business_id: string) =>
+  run(supabase.from('business_tasks').delete().eq('business_id', business_id).not('completed_at', 'is', null));
+
+export type EntryDraft = Omit<BusinessEntry, 'id'> & { id?: string };
+export const saveEntry = ({ id, ...values }: EntryDraft) =>
+  run(id ? supabase.from('business_entries').update(values).eq('id', id) : supabase.from('business_entries').insert(values));
+export async function deleteEntry(entry: BusinessEntry) {
+  await run(supabase.from('business_entries').delete().eq('id', entry.id));
+  if (entry.receipt_path) await removePhotos('receipts', [entry.receipt_path]);
+}
+
+const receiptsOf = (some: Business[]) => some.flatMap((b) => b.business_entries.map((e) => e.receipt_path).filter((path) => path !== null));
+/** Photos aren't removed together with the rows that mention them, so clear them before leaving. */
+export async function removeReceipts(which: 'private' | 'shared' | 'all') {
+  await removePhotos('receipts', receiptsOf((await businesses()).filter((b) => which === 'all' || (which === 'private') === Boolean(b.owner_id))));
+}

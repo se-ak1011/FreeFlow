@@ -28,6 +28,11 @@ export const shoppingLists = () =>
   run(supabase.from('shopping_lists').select(listFields).order('created_at')
     .order('created_at', { referencedTable: 'shopping_items' }).returns<ShoppingList[]>());
 export const saveList = (rel: string, list: { id?: string; name: string }) => save('shopping_lists', rel, list);
+/** Starts a first list with its first item. */
+export async function saveListWithItem(relationship_id: string, list: string, name: string) {
+  const { id } = await run(supabase.from('shopping_lists').insert({ relationship_id, name: list }).select('id').single<{ id: string }>());
+  return saveItem(relationship_id, { list_id: id, name, quantity: '' });
+}
 export const deleteList = remove('shopping_lists');
 export const saveItem = (rel: string, item: { id?: string; list_id: string; name: string; quantity: string }) =>
   save('shopping_items', rel, item);

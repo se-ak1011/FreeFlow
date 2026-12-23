@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "FreeFlow",
+    "name": "Free-Flow",
     "slug": "freeflow",
     "owner": "drained",
     "version": "1.0.0",
@@ -30,6 +30,11 @@
     "plugins": [
       "expo-router",
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }],
+      ["expo-image-picker", {
+        "cameraPermission": "Free-Flow uses the camera when you take a photo of a receipt.",
+        "photosPermission": "Free-Flow opens the photos you choose as a background or a receipt.",
+        "microphonePermission": false
+      }],
       ["expo-splash-screen", { "backgroundColor": "#FAF6FF", "image": "./assets/splash-icon.png", "imageWidth": 160 }]
     ],
     "experiments": { "typedRoutes": true },

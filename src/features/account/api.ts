@@ -1,3 +1,5 @@
+import { removeReceipts } from '@/features/business/api';
+import { removePhotos } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { Invitation } from '@/lib/types';
 
@@ -28,7 +30,10 @@ export const verifyReset = (email: string, token: string) =>
 export const setPassword = (password: string) => auth(supabase.auth.updateUser({ password }));
 
 export const signOut = () => auth(supabase.auth.signOut({ scope: 'local' }));
-export async function deleteAccount() {
+/** `alone`: nobody stays behind who still uses what was shared. */
+export async function deleteAccount(alone: boolean, backgrounds: string[]) {
+  await removeReceipts(alone ? 'all' : 'private');
+  await removePhotos('backgrounds', backgrounds);
   await run(supabase.rpc('delete_my_account'));
   await supabase.auth.signOut({ scope: 'local' });
 }
@@ -38,6 +43,9 @@ export const rename = (id: string, display_name: string) =>
 
 export const createInvitation = () => run(supabase.rpc('create_invitation')) as Promise<Invitation>;
 export const acceptInvitation = (code: string) => run(supabase.rpc('accept_invitation', { invite_code: code }));
-export const leaveRelationship = () => run(supabase.rpc('leave_relationship'));
+export async function leaveRelationship(alone: boolean) {
+  if (alone) await removeReceipts('shared');
+  await run(supabase.rpc('leave_relationship'));
+}
 export const setCheckInRhythm = (id: string, days: number) =>
   run(supabase.from('relationships').update({ check_in_every_days: days }).eq('id', id));

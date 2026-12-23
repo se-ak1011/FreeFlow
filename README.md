@@ -1,10 +1,14 @@
-# FreeFlow
+# Free-Flow
 
-A private app for two partners, with three connected spaces:
+A private app for two partners, with connected spaces:
 
 - **Our Home**: tasks, shopping lists, calendar and family administration, shared by both.
 - **Us**: an AI communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
+- **Money**: subscriptions, bills and income, shared by both, with what is left each month.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
+- **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.
+
+Each person chooses their own colours, lettering and background photos.
 
 One codebase for iOS and Android, built with Expo, TypeScript and Expo Router. The backend is Supabase (accounts, Postgres with Row Level Security, Edge Functions). AI runs on Claude, called only from the Edge Functions.
 
@@ -89,7 +93,7 @@ The database enforces privacy, not the app:
 - After a partner leaves, a new partner can never join the old shared history.
 - The interpreter never reads anything from Me. Personal insights never read anything shared.
 
-AI features send the text shown on that screen to Anthropic when the person presses the button. The default model requires Anthropic's 30-day data retention, so mention that in your privacy policy.
+AI features send the text shown on that screen, or the receipt photo, to Anthropic when the person presses the button. The default model requires Anthropic's 30-day data retention, so mention that in your privacy policy.
 
 ## Checks
 

@@ -1,4 +1,4 @@
-# Building and releasing FreeFlow
+# Building and releasing Free-Flow
 
 GitHub holds the code and starts the work, Supabase runs the backend, and EAS builds and submits the apps.
 
@@ -48,9 +48,9 @@ Then finish the dashboard steps in the [README](../README.md#1-database-and-ai-f
 
 | Profile | Name | Android and iOS identifier |
 | --- | --- | --- |
-| development | FreeFlow Dev | `com.ffnr.app.dev` |
-| preview | FreeFlow Preview | `com.ffnr.app.preview` |
-| production | FreeFlow | `com.ffnr.app` |
+| development | Free-Flow Dev | `com.ffnr.app.dev` |
+| preview | Free-Flow | `com.ffnr.app.preview` |
+| production | Free-Flow | `com.ffnr.app` |
 
 The production identifier matches the bundle ID registered with Apple. **It can't be changed after the first store release.**
 
@@ -110,7 +110,7 @@ Submitted builds appear in TestFlight. Sending one to App Review stays a manual 
 
 You need a Google Play Developer account (one-time fee).
 
-1. In Play Console, create the app **FreeFlow**.
+1. In Play Console, create the app **Free-Flow**.
 2. Upload the first production `.aab` by hand to the internal testing track. Google requires this once before its API accepts uploads. Build it with:
 
    ```bash
@@ -150,8 +150,8 @@ Or from a terminal:
 npx eas-cli@latest build --platform all --profile production --auto-submit
 ```
 
-Before the first review, both stores also ask for a privacy policy URL, screenshots and data-safety answers. Declare that the app collects personal messages, and that AI features send text to Anthropic. In-app account deletion, which both stores require, is under Account; Google Play also asks for a web page where people can request it.
+Before the first review, both stores also ask for a privacy policy URL, screenshots and data-safety answers. Declare that the app collects personal messages, and photos and financial information, and that AI features send text and receipt photos to Anthropic. In-app account deletion, which both stores require, is under Account; Google Play also asks for a web page where people can request it.
 
 ## App permissions
 
-FreeFlow never shows a permission prompt. It uses only internet access and vibration, with no camera, location, contacts, microphone or notifications. Android cloud backup is switched off so sign-in data stays on the phone.
+Free-Flow asks for the camera when someone first scans a receipt. Choosing a photo uses the phone's own picker. It uses no location, contacts, microphone or notifications. Android cloud backup is switched off so sign-in data stays on the phone.

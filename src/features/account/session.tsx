@@ -1,9 +1,11 @@
 import type { Session } from '@supabase/supabase-js';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { queryClient } from '@/lib/data';
+import { notify } from '@/lib/dialogs';
+import { errorMessage } from '@/lib/errors';
 import { run, supabase } from '@/lib/supabase';
-import type { Invitation, Profile, Relationship } from '@/lib/types';
+import type { Invitation, PersonalSettings, Profile, Relationship } from '@/lib/types';
 
 const SessionContext = createContext<{ session: Session | null; ready: boolean }>({ session: null, ready: false });
 export const useSession = () => use(SessionContext);
@@ -23,15 +25,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return <SessionContext value={state}>{children}</SessionContext>;
 }
 
+const defaultSettings: PersonalSettings = { palette: 'purple', lettering: 'handwritten', backgrounds: {}, business: false };
+
 async function loadCouple(userId: string) {
-  const [people, relationship, invitation] = await Promise.all([
+  const [people, relationship, invitation, settings] = await Promise.all([
     run(supabase.from('profiles').select('id, display_name').returns<Profile[]>()),
     supabase.from('relationships').select('id, check_in_every_days, closed').maybeSingle<Relationship>(),
     supabase.from('partner_invitations').select('id, code, expires_at, accepted_at').is('accepted_at', null)
       .gt('expires_at', new Date().toISOString()).maybeSingle<Invitation>(),
+    supabase.from('personal_settings').select('palette, lettering, backgrounds, business').maybeSingle<PersonalSettings>(),
   ]);
   if (relationship.error) throw relationship.error;
   if (invitation.error) throw invitation.error;
+  if (settings.error) throw settings.error;
   const me = people.find((p) => p.id === userId);
   if (!me) throw new Error('Profile missing');
   return {
@@ -39,6 +45,7 @@ async function loadCouple(userId: string) {
     partner: people.find((p) => p.id !== userId) ?? null,
     relationship: relationship.data,
     invitation: invitation.data,
+    settings: settings.data ?? defaultSettings,
   };
 }
 
@@ -70,4 +77,26 @@ export function useCouple() {
     /** Present on every shared screen: the layouts for OUR HOME and US require it. */
     relationshipId: relationship?.id ?? '',
   };
+}
+
+/** Changes how the app looks for this person: at once here, then saved for next time. Goes back if saving fails. */
+export function useSettings() {
+  const { me, settings } = useCouple();
+  const client = useQueryClient();
+  const change = async (values: Partial<PersonalSettings>) => {
+    const show = (next: PersonalSettings) =>
+      client.setQueryData<Awaited<ReturnType<typeof loadCouple>>>(['couple', me.id], (couple) => couple && { ...couple, settings: next });
+    const next = { ...settings, ...values };
+    await client.cancelQueries({ queryKey: ['couple', me.id] });
+    show(next);
+    try {
+      await run(supabase.from('personal_settings').upsert({ user_id: me.id, ...next }));
+      return true;
+    } catch (error) {
+      show(settings);
+      notify(errorMessage(error));
+      return false;
+    }
+  };
+  return { settings, change };
 }

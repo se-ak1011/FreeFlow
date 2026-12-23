@@ -14,11 +14,11 @@ enable_confirmations = true
 # The app verifies emails and resets passwords with typed codes, so both
 # templates must contain {{ .Token }}. Mirror them in the hosted dashboard.
 [auth.email.template.confirmation]
-subject = "Your FreeFlow code"
+subject = "Your Free-Flow code"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Reset your FreeFlow password"
+subject = "Reset your Free-Flow password"
 content_path = "./supabase/templates/recovery.html"
 
 # Each function verifies the caller itself (see _shared/http.ts), which works
@@ -28,4 +28,6 @@ verify_jwt = false
 [functions.conversation-assist]
 verify_jwt = false
 [functions.personal-insight]
+verify_jwt = false
+[functions.read-receipt]
 verify_jwt = false

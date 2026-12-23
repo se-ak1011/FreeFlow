@@ -5,12 +5,12 @@ import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips, Field, Sheet } from '@/components/forms';
 import { Press } from '@/components/motion';
-import { Button, Icon, T } from '@/components/ui';
+import { Button, Icon, T, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { success, tick } from '@/lib/haptics';
-import { colors, space, tones } from '@/theme';
+import { colors, space } from '@/theme';
 import { deleteQuickNote, saveQuickNote, type NoteValues } from './api';
 
 export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = true, seeAll }: {
@@ -53,6 +53,7 @@ const empty: NoteValues = { body: '', shared: false };
 /** The + in the corner of every page: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
 export function QuickNoteButton() {
   const insets = useSafeAreaInsets();
+  const { tones } = useLook();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const onNotes = usePathname() === '/notes';
   const [open, setOpen] = useState(false);
@@ -65,8 +66,8 @@ export function QuickNoteButton() {
   return (
     <>
       {typing ? null : (
-        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: insets.bottom + (inTabs ? 6 : space.l) }]}>
-          <Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={styles.button}>
+        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: insets.bottom + (inTabs ? 7 : space.l), right: inTabs ? 10 : space.l }]}>
+          <Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={[styles.button, { backgroundColor: tones.aubergine.strong }]}>
             <Icon name="plus" size={28} color="#FFFFFF" />
           </Press>
         </Animated.View>
@@ -80,9 +81,9 @@ export function QuickNoteButton() {
 }
 
 const styles = StyleSheet.create({
-  place: { position: 'absolute', right: space.l },
+  place: { position: 'absolute' },
   button: {
-    width: 54, height: 54, borderRadius: 27, backgroundColor: tones.aubergine.strong, borderWidth: 3, borderColor: colors.surface,
+    width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(69, 26, 94, 0.35)',
   },
 });

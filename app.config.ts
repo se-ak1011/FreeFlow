@@ -3,9 +3,9 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 // Shared settings live in app.json. This file adds what differs per environment,
 // so development, preview and production builds install side by side.
 const variants = {
-  development: { name: 'FreeFlow Dev', suffix: '.dev', scheme: 'freeflow-dev' },
-  preview: { name: 'FreeFlow Preview', suffix: '.preview', scheme: 'freeflow-preview' },
-  production: { name: 'FreeFlow', suffix: '', scheme: 'freeflow' },
+  development: { name: 'Free-Flow Dev', suffix: '.dev', scheme: 'freeflow-dev' },
+  preview: { name: 'Free-Flow', suffix: '.preview', scheme: 'freeflow-preview' },
+  production: { name: 'Free-Flow', suffix: '', scheme: 'freeflow' },
 };
 
 // The store identity of the app. It cannot change after the first store release.

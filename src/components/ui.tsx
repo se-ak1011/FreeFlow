@@ -10,30 +10,33 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, with
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/lib/errors';
 import { success, tick } from '@/lib/haptics';
-import { accents, colors, fonts, planColors, radius, space, tones, type Accent, type Tone } from '@/theme';
+import { colors, radius, space, type Tone } from '@/theme';
+import { Backdrop } from './backdrop';
+import { AccentContext, useAccent, useLook } from './look';
 import { Burst, Press, Waves } from './motion';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
-const AccentContext = createContext<Accent>(accents.home);
 export const AccentProvider = AccentContext;
-export const useAccent = () => use(AccentContext);
+export { useAccent, useLook };
 
-const textStyles = StyleSheet.create({
-  title: { fontFamily: fonts.heading, fontSize: 31, lineHeight: 38, color: colors.ink },
-  heading: { fontFamily: fonts.heading, fontSize: 21, lineHeight: 28, color: colors.ink },
-  label: { fontFamily: fonts.strong, fontSize: 15, lineHeight: 21, color: colors.ink },
-  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.ink },
-  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
-});
+const sizes = { title: 30, heading: 21, label: 15, body: 16, small: 14 };
 
-export function T({ kind = 'body', color, style, children, ...rest }: ComponentProps<typeof Text> & {
-  kind?: keyof typeof textStyles;
+/** Text in the person's own lettering. `size` is the size it would have in a plain font; each lettering scales it to look the same. */
+export function T({ kind = 'body', size = sizes[kind], strong, color, style, children, ...rest }: ComponentProps<typeof Text> & {
+  kind?: keyof typeof sizes;
+  size?: number;
+  strong?: boolean;
   color?: string;
 }) {
+  const { lettering } = useLook();
   const heading = kind === 'title' || kind === 'heading';
+  const fontSize = Math.round(size * (heading ? lettering.headingScale : lettering.bodyScale) * 2) / 2;
   return (
-    <Text accessibilityRole={heading ? 'header' : undefined} {...rest} style={[textStyles[kind], color ? { color } : null, style]}>
+    <Text accessibilityRole={heading ? 'header' : undefined} {...rest} style={[{
+      fontFamily: heading ? lettering.heading : strong || kind === 'label' ? lettering.strong : lettering.body,
+      fontSize, lineHeight: Math.round(fontSize * (heading ? 1.15 : 1.42)), color: color ?? (kind === 'small' ? colors.muted : colors.ink),
+    }, style]}>
       {children}
     </Text>
   );
@@ -59,6 +62,9 @@ interface LoadState { isPending: boolean; error: unknown; refetch: () => unknown
 /** White clock and battery, for as long as this screen's coloured header is behind them. */
 const LightStatusBar = () => (useIsFocused() ? <StatusBar style="light" /> : null);
 
+/** Whether what is on this page lies on top of a photo, where loose text would be hard to read. */
+const OverPhoto = createContext(false);
+
 /** Page scaffold: scrolling, keyboard, pull to refresh, loading and error states. */
 export function Screen({ title, audience, locked = audience === 'me', root, action, loads = [], children }: {
   title?: string;
@@ -76,6 +82,9 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   const failed = loads.find((q) => q.error && q.data === undefined);
   const pending = loads.some((q) => q.isPending);
   const hero = Boolean(root && title);
+  const photo = useLook().backgrounds[accent.area];
+  const overPhoto = hero && Boolean(photo);
+  const heroColor = overPhoto ? `${accent.strong}CC` : accent.strong;
   const heading = title ? (
     <View style={styles.titleRow}>
       <View style={styles.fill}>
@@ -87,32 +96,35 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   ) : null;
   const reload = () => loads.forEach((q) => void q.refetch());
   return (
-    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={root ? 0 : 90}>
-      {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: accent.strong }} /></> : null}
-      <ScrollView
-        style={styles.fill}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={loads.length ? <RefreshControl refreshing={false} onRefresh={reload} tintColor={hero ? '#FFFFFF' : accent.strong} colors={[accent.strong]} /> : undefined}
-      >
-        {hero ? (
-          <View>
-            <View style={[styles.hero, { backgroundColor: accent.strong }]}><View style={styles.heroInner}>{heading}</View></View>
-            <Waves accent={accent} />
+    <OverPhoto value={overPhoto}>
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={root ? 0 : 90}>
+        {overPhoto ? <Backdrop path={photo!} /> : null}
+        {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: heroColor }} /></> : null}
+        <ScrollView
+          style={styles.fill}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={loads.length ? <RefreshControl refreshing={false} onRefresh={reload} tintColor={hero ? '#FFFFFF' : accent.strong} colors={[accent.strong]} /> : undefined}
+        >
+          {hero ? (
+            <View>
+              <View style={[styles.hero, { backgroundColor: heroColor }, overPhoto && styles.heroOverPhoto]}><View style={styles.heroInner}>{heading}</View></View>
+              {overPhoto ? null : <Waves accent={accent} />}
+            </View>
+          ) : null}
+          <View style={[styles.page, root && !hero && { paddingTop: insets.top + space.l }]}>
+            {hero ? null : heading}
+            {failed ? (
+              <Card>
+                <T>{errorMessage(failed.error)}</T>
+                <Button label="Try again" kind="soft" onPress={reload} />
+              </Card>
+            ) : pending ? (
+              <ActivityIndicator color={accent.strong} style={{ marginTop: space.xxl }} accessibilityLabel="Loading" />
+            ) : children}
           </View>
-        ) : null}
-        <View style={[styles.page, root && !hero && { paddingTop: insets.top + space.l }]}>
-          {hero ? null : heading}
-          {failed ? (
-            <Card>
-              <T>{errorMessage(failed.error)}</T>
-              <Button label="Try again" kind="soft" onPress={reload} />
-            </Card>
-          ) : pending ? (
-            <ActivityIndicator color={accent.strong} style={{ marginTop: space.xxl }} accessibilityLabel="Loading" />
-          ) : children}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </OverPhoto>
   );
 }
 
@@ -122,8 +134,9 @@ export function Card({ children, style, tint }: { children: ReactNode; style?: S
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  const overPhoto = use(OverPhoto);
   return (
-    <View style={{ gap: space.m }}>
+    <View style={[{ gap: space.m }, overPhoto && styles.panel]}>
       <View style={styles.sectionHead}>
         <T kind="heading" style={styles.fill}>{title}</T>
         {action}
@@ -133,13 +146,14 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
-export function Button({ label, onPress, kind = 'solid', icon, busy, disabled }: {
+export function Button({ label, onPress, kind = 'solid', icon, busy, disabled, small }: {
   label: string;
   onPress: () => void;
   kind?: 'solid' | 'soft' | 'plain' | 'danger';
   icon?: IconName;
   busy?: boolean;
   disabled?: boolean;
+  small?: boolean;
 }) {
   const accent = useAccent();
   const color = { solid: '#FFFFFF', soft: accent.strong, plain: accent.strong, danger: colors.danger }[kind];
@@ -152,10 +166,11 @@ export function Button({ label, onPress, kind = 'solid', icon, busy, disabled }:
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={onPress}
-      style={[styles.button, { backgroundColor, opacity: disabled ? 0.45 : 1 }]}
+      hitSlop={small ? 4 : 0}
+      style={[styles.button, small && styles.buttonSmall, { backgroundColor, opacity: disabled ? 0.45 : 1 }]}
     >
       {busy ? <ActivityIndicator color={color} size="small" /> : icon ? <Icon name={icon} size={18} color={color} /> : null}
-      <Text style={[styles.buttonText, { color }]}>{label}</Text>
+      <T strong size={small ? 14 : 16} color={color} style={{ textAlign: 'center' }}>{label}</T>
     </Press>
   );
 }
@@ -187,6 +202,7 @@ export function Row({ title, lines, detail, icon, tone, onPress, href, right, do
   below?: ReactNode;
 }) {
   const accent = useAccent();
+  const { tones } = useLook();
   const tint = tone ? tones[tone] : accent;
   const press = onPress ?? (href ? () => router.push(href) : undefined);
   const content = (
@@ -213,8 +229,9 @@ export function List({ children }: { children: ReactNode }) {
 }
 
 /** Ticks at once, while `onPress` is still saving. Falls back to `checked` if saving fails. */
-export function Checkbox({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => unknown }) {
+export function Checkbox({ checked, label, onPress, small }: { checked: boolean; label: string; onPress: () => unknown; small?: boolean }) {
   const accent = useAccent();
+  const { planColors } = useLook();
   const [next, setNext] = useState<boolean | null>(null);
   const [ticks, setTicks] = useState(0);
   const on = next ?? checked;
@@ -234,42 +251,24 @@ export function Checkbox({ checked, label, onPress }: { checked: boolean; label:
     setNext(null);
   };
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => void press()} style={styles.checkHit}>
-      <Burst count={ticks} colors={burstColors} />
-      <Animated.View style={[styles.check, { borderColor: accent.strong }, on && { backgroundColor: accent.strong }, bounce]}>
-        {on ? <Icon name="check" size={16} color="#FFFFFF" /> : null}
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => void press()}
+      hitSlop={small ? 6 : 0} style={[styles.checkHit, small && styles.checkHitSmall]}>
+      <Burst count={ticks} colors={Object.values(planColors).map((c) => c.fill)} />
+      <Animated.View style={[styles.check, small && styles.checkSmall, { borderColor: accent.strong }, on && { backgroundColor: accent.strong }, bounce]}>
+        {on ? <Icon name="check" size={small ? 14 : 16} color="#FFFFFF" /> : null}
       </Animated.View>
     </Pressable>
   );
 }
-const burstColors = Object.values(planColors).map((c) => c.fill);
 
-/** Big coloured button to a part of the app, with a line about what is going on there. Put them inside <Tiles>. */
-export function Tile({ title, detail, icon, tone, href, onPress }: {
-  title: string; detail?: string; icon: IconName; tone: Tone; href?: Href; onPress?: () => void;
-}) {
-  const { strong, soft } = tones[tone];
-  return (
-    <Press accessibilityRole="button" accessibilityLabel={detail ? `${title}, ${detail}` : title} style={[styles.tile, { backgroundColor: soft }]}
-      onPress={onPress ?? (() => router.push(href!))}>
-      <View style={[styles.tileIcon, { backgroundColor: strong }]}><Icon name={icon} size={20} color="#FFFFFF" /></View>
-      <View>
-        <T style={styles.tileTitle} color={strong}>{title}</T>
-        {detail ? <T kind="small" color={colors.ink} numberOfLines={2}>{detail}</T> : null}
-      </View>
-    </Press>
-  );
-}
-export const Tiles = ({ children }: { children: ReactNode }) => <View style={styles.tiles}>{children}</View>;
-
-export function Progress({ done, total, tone }: { done: number; total: number; tone: Tone }) {
-  const { strong, soft } = tones[tone];
+export function Progress({ done, total, tone, label = `${done} of ${total} done` }: { done: number; total: number; tone: Tone; label?: string }) {
+  const { strong } = useLook().tones[tone];
   const width = useSharedValue(0);
-  const share = total ? done / total : 0;
+  const share = total ? Math.min(1, done / total) : 0;
   useEffect(() => { width.set(withDelay(150, withTiming(share, { duration: 700 }))); }, [share, width]);
   const style = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
   return (
-    <View style={[styles.track, { backgroundColor: soft }]} accessible accessibilityRole="progressbar" accessibilityLabel={`${done} of ${total} done`}>
+    <View style={[styles.track, { backgroundColor: `${strong}26` }]} accessible accessibilityRole="progressbar" accessibilityLabel={label}>
       <Animated.View style={[styles.bar, { backgroundColor: strong }, style]} />
     </View>
   );
@@ -302,7 +301,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   hero: { paddingTop: space.l, paddingBottom: space.s, marginTop: -600, borderTopWidth: 0 },
   heroInner: { marginTop: 600, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: space.l },
-  page: { padding: space.l, paddingTop: space.s, paddingBottom: 112, gap: space.xl, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  heroOverPhoto: { paddingBottom: space.l, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  panel: { backgroundColor: 'rgba(255, 255, 255, 0.88)', borderRadius: radius.m, padding: space.m },
+  page: { padding: space.l, paddingTop: space.s, paddingBottom: 112, gap: space.l, width: '100%', maxWidth: 680, alignSelf: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.m },
   audience: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.xs },
   sectionHead: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
@@ -312,14 +313,12 @@ const styles = StyleSheet.create({
   rowIcon: { width: 40, height: 40, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
   done: { textDecorationLine: 'line-through', color: colors.muted },
   button: { minHeight: 48, borderRadius: radius.pill, paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s },
-  buttonText: { fontFamily: fonts.strong, fontSize: 16 },
+  buttonSmall: { minHeight: 38, paddingHorizontal: space.m },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   checkHit: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
   check: { width: 27, height: 27, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
-  tile: { flexGrow: 1, flexBasis: '45%', minHeight: 132, borderRadius: radius.m, padding: space.l, gap: space.m, justifyContent: 'space-between' },
-  tileIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  tileTitle: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 24 },
+  checkHitSmall: { width: 26, height: 28, marginLeft: 0 },
+  checkSmall: { width: 22, height: 22, borderRadius: 11 },
   track: { height: 10, borderRadius: 5, overflow: 'hidden', marginTop: space.s },
   bar: { height: 10, borderRadius: 5 },
   empty: { gap: space.m, alignItems: 'flex-start' },

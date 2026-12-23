@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Chips, Field } from '@/components/forms';
-import { Button, Card, Screen, Section, T } from '@/components/ui';
+import { Button, Card, List, Row, Screen, Section, T } from '@/components/ui';
 import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, signOut } from '@/features/account/api';
 import { EnterCode, Invite } from '@/features/account/connect';
-import { useCouple, useSession } from '@/features/account/session';
+import { useCouple, useSession, useSettings } from '@/features/account/session';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { colors } from '@/theme';
@@ -15,22 +15,33 @@ export default function Account() {
   const { me, partner, relationship } = useCouple();
   const [name, setName] = useState(me.display_name);
   const { act, busy } = useAction();
+  const { settings, change } = useSettings();
 
   const leave = () => confirm(
     partner ? `Disconnect from ${partner.display_name}?` : 'Leave this space?',
     partner
-      ? `You lose access to Our Home and Us. ${partner.display_name} keeps the shared content, including what you shared in check-ins and conversations. Your Me space is not affected.`
-      : 'Everything in Our Home and Us will be deleted, because nobody else is connected. Your Me space is not affected.',
-    partner ? 'Disconnect' : 'Leave', () => act(leaveRelationship));
+      ? `You lose access to Our Home, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including what you shared in check-ins and conversations. Your Me space is not affected.`
+      : 'Everything in Our Home, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
+    partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner)));
 
   return (
-    <Screen title="Account">
+    <Screen title="Settings">
       <Section title="You">
         <Card>
           <Field label="Name" value={name} onChangeText={setName} maxLength={60} />
           <T kind="small">{session?.user.email}</T>
           <Button label="Save name" kind="soft" busy={busy} disabled={!name.trim() || name.trim() === me.display_name}
             onPress={() => act(() => rename(me.id, name.trim()))} />
+        </Card>
+      </Section>
+
+      <Section title="Your app">
+        <List>
+          <Row icon="droplet" title="Make it yours" detail="Colours, lettering and your own photos" href="/look" />
+        </List>
+        <Card>
+          <Chips label="Business space" options={[{ value: true, label: 'On' }, { value: false, label: 'Off' }]} value={settings.business} onChange={(business) => void change({ business })} />
+          <T kind="small">A tab for your business ideas, with to-dos, a tax pot and a vault for receipts. Switching it off only hides it.</T>
         </Card>
       </Section>
 
@@ -61,7 +72,7 @@ export default function Account() {
 
       <Section title="Privacy">
         <T color={colors.muted}>
-          Your partner can never open your journal, reflections or insights. When you use an AI feature, the text it needs is
+          Your partner can never open your journal, reflections, insights, private notes or private businesses. When you use an AI feature, the text it needs is
           sent to Anthropic to be answered. That happens only when you press the button, and each screen says what is sent.
         </T>
       </Section>
@@ -69,8 +80,8 @@ export default function Account() {
       <Button label="Sign out" kind="soft" icon="log-out" onPress={() => act(signOut)} />
       <Button label="Delete my account" kind="danger" onPress={() => confirm(
         'Delete your account?',
-        'Your profile and everything in your Me space will be permanently deleted. This can’t be undone.',
-        'Delete account', () => act(deleteAccount))} />
+        'Your profile, everything in your Me space, your private businesses and your photos will be permanently deleted. This can’t be undone.',
+        'Delete account', () => act(() => deleteAccount(!partner, Object.values(settings.backgrounds))))} />
     </Screen>
   );
 }

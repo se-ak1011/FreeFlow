@@ -5,7 +5,7 @@ import { Button, Card, Screen, T, useAccent } from '@/components/ui';
 import { AccountButton } from '@/components/account-button';
 import { useAction } from '@/lib/data';
 import { dayLabel, toDay } from '@/lib/dates';
-import { colors, fonts, space } from '@/theme';
+import { colors, space } from '@/theme';
 import { acceptInvitation, createInvitation } from './api';
 import { useCouple } from './session';
 
@@ -16,7 +16,7 @@ export function Connect() {
   return (
     <View style={{ flex: 1, backgroundColor: accent.page }}>
       <Screen root title={`Hello, ${me.display_name}`} action={<AccountButton />}>
-        <T>Our Home and Us are shared with your partner. One of you creates an invitation, and the other enters the code. Your Me space is ready now and always stays private.</T>
+        <T>Our Home, Us and Money are shared with your partner. One of you creates an invitation, and the other enters the code. Your Me space is ready now and always stays private.</T>
         <Invite />
         <EnterCode />
       </Screen>
@@ -42,10 +42,10 @@ export function Invite() {
     <Card tint>
       <T kind="heading">Your partner’s code</T>
       <T selectable accessibilityLabel={`Invitation code ${invitation.code.split('').join(' ')}`}
-        style={{ fontFamily: fonts.strong, fontSize: 32, lineHeight: 40, letterSpacing: 3 }}>{code}</T>
+        strong size={30} style={{ letterSpacing: 3 }}>{code}</T>
       <T kind="small">Works once, until {dayLabel(toDay(new Date(invitation.expires_at)))}. Your partner creates an account and enters it there.</T>
       <Button label="Send the code" icon="share" onPress={() => void Share.share({
-        message: `Join me on FreeFlow. Create your account in the app, then enter this code: ${code}`,
+        message: `Join me on Free-Flow. Create your account in the app, then enter this code: ${code}`,
       }).catch(() => {})} />
       <Button label="Make a new code" kind="plain" busy={busy} onPress={() => act(createInvitation)} />
     </Card>
@@ -61,7 +61,7 @@ export function EnterCode() {
     <Card>
       <T kind="heading">Have a code?</T>
       {relationship && !relationship.closed ? (
-        <T color={colors.muted}>What you have already added to Our Home and Us moves into your shared space, where your partner can see it.</T>
+        <T color={colors.muted}>What you have already added to the shared spaces moves into your shared space, where your partner can see it.</T>
       ) : null}
       <View style={{ gap: space.m }}>
         <Field label="Your partner’s code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={12} />

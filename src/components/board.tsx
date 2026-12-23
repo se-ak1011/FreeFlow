@@ -1,0 +1,136 @@
+import { router, type Href } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { tick } from '@/lib/haptics';
+import { colors, radius, space, type Tone } from '@/theme';
+import { Moving } from './motion';
+import { Checkbox, Icon, T, useAccent, useLook, type IconName } from './ui';
+
+/** Cards side by side in two columns, or in one where there is no room for that. */
+export function Board({ left, right }: { left: ReactNode; right: ReactNode }) {
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 330;
+  return (
+    <View style={[styles.board, narrow && { flexDirection: 'column' }]}>
+      <View style={[styles.column, narrow && { flex: undefined }]}>{left}</View>
+      <View style={[styles.column, narrow && { flex: undefined }]}>{right}</View>
+    </View>
+  );
+}
+
+/** One subject on a dashboard, where you can see and do the most common things. The title opens its full page, if it has one. */
+export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }: {
+  title: string; icon: IconName; tone: Tone; href?: Href; onAdd?: () => void; addLabel?: string; children: ReactNode;
+}) {
+  const { strong, soft } = useLook().tones[tone];
+  const head = (
+    <>
+      <Icon name={icon} size={17} color={strong} />
+      <T kind="heading" size={15.5} color={strong} style={{ flexShrink: 1 }}>{title}</T>
+      {href ? <Icon name="chevron-right" size={15} color={strong} /> : null}
+    </>
+  );
+  return (
+    <View style={[styles.card, { backgroundColor: soft }]}>
+      <View style={styles.head}>
+        {href
+          ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title.toLowerCase()}`} hitSlop={6} onPress={() => router.push(href)} style={styles.title}>{head}</Pressable>
+          : <View style={styles.title}>{head}</View>}
+        {onAdd ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={addLabel} hitSlop={8} onPress={() => { tick(); onAdd(); }}
+            style={({ pressed }) => [styles.add, { backgroundColor: strong }, pressed && { opacity: 0.6 }]}>
+            <Icon name="plus" size={18} color="#FFFFFF" />
+          </Pressable>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** A line on a card: a tick in front if it can be ticked, and an amount or initial at the end. */
+export function Item({ title, detail, done, check, onCheck, onPress, end }: {
+  title: string; detail?: string; done?: boolean;
+  /** What ticking it does, in words. */
+  check?: string;
+  onCheck?: () => unknown;
+  onPress?: () => void;
+  end?: ReactNode;
+}) {
+  const text = (
+    <View style={styles.text}>
+      <View style={{ flex: 1 }}>
+        <T kind="small" color={done ? colors.muted : colors.ink} numberOfLines={3} style={done ? { textDecorationLine: 'line-through' } : null}>{title}</T>
+        {detail ? <T kind="small" size={12} numberOfLines={2}>{detail}</T> : null}
+      </View>
+      {end}
+    </View>
+  );
+  return (
+    <Moving>
+      <View style={styles.item}>
+        {onCheck ? <Checkbox small checked={Boolean(done)} label={check!} onPress={onCheck} /> : null}
+        {onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.6 }]}>{text}</Pressable> : text}
+      </View>
+    </Moving>
+  );
+}
+
+/** The first few items, and the rest once you ask for them. */
+export function Few<I>({ items, max = 4, children }: { items: I[]; max?: number; children: (item: I) => ReactNode }) {
+  const accent = useAccent();
+  const [all, setAll] = useState(false);
+  const extra = items.length - max;
+  return (
+    <>
+      {(all ? items : items.slice(0, max)).map(children)}
+      {extra > 0 ? (
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAll(!all)}>
+          <T kind="small" size={13} strong color={accent.strong}>{all ? 'Show fewer' : `Show ${extra} more`}</T>
+        </Pressable>
+      ) : null}
+    </>
+  );
+}
+
+/** Type and press return: adds something without opening anything, and stays ready for the next. */
+export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onAdd: (text: string) => Promise<boolean>; maxLength?: number }) {
+  const accent = useAccent();
+  const { lettering } = useLook();
+  const [text, setText] = useState('');
+  const add = async () => {
+    const value = text.trim();
+    if (!value) return;
+    setText('');
+    if (await onAdd(value)) tick();
+    else setText(value);
+  };
+  return (
+    <View style={styles.quick}>
+      <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.muted} value={text} onChangeText={setText}
+        maxLength={maxLength} returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => void add()}
+        style={[styles.input, { fontFamily: lettering.body, fontSize: 14 * lettering.bodyScale }]} />
+      {text.trim() ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${label}: save`} hitSlop={8} onPress={() => void add()} style={styles.send}>
+          <Icon name="arrow-up-circle" size={22} color={accent.strong} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export const Hint = ({ children }: { children: string }) => <T kind="small" size={13}>{children}</T>;
+
+const styles = StyleSheet.create({
+  board: { flexDirection: 'row', gap: space.m },
+  column: { flex: 1, gap: space.m },
+  card: { borderRadius: radius.m, padding: space.m, gap: space.s },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
+  title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  add: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.s, minHeight: 32 },
+  text: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.s, paddingVertical: 4 },
+  quick: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.75)', borderRadius: radius.s, paddingHorizontal: space.s },
+  input: { flex: 1, minWidth: 0, minHeight: 40, outlineWidth: 0, color: colors.ink, padding: 0 },
+  send: { paddingLeft: 4 },
+});

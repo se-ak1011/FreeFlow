@@ -1,3 +1,5 @@
+import type { Area } from '../theme.ts';
+
 // Row shapes for the tables in supabase/migrations.
 
 export interface Profile { id: string; display_name: string }
@@ -96,4 +98,29 @@ export interface Insight {
     entries_used: number;
     entries_found: number;
   };
+}
+
+export type Repeats = 'once' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+export interface MoneyItem {
+  id: string; direction: 'in' | 'out'; title: string; amount: number; category: string; repeats: Repeats;
+  starts_on: string; ends_on: string | null; paid_by: string | null;
+}
+
+export type Stage = 'idea' | 'building' | 'running' | 'paused';
+export interface BusinessTask { id: string; business_id: string; title: string; completed_at: string | null }
+export interface BusinessEntry {
+  id: string; business_id: string; direction: 'in' | 'out'; title: string; amount: number; happened_on: string; category: string;
+  paid: boolean; tax_rate: number; business_share: number; receipt_path: string | null; needs_review: boolean;
+}
+/** Private when `owner_id` is set, shared when `relationship_id` is. */
+export interface Business {
+  id: string; owner_id: string | null; relationship_id: string | null; name: string; about: string; stage: Stage;
+  tax_rate: number; created_by: string | null; business_tasks: BusinessTask[]; business_entries: BusinessEntry[];
+}
+export interface ReceiptReading {
+  shop: string | null; total: number | null; date: string | null; category: string; business_share: number; needs_review: boolean;
+}
+
+export interface PersonalSettings {
+  palette: string; lettering: string; backgrounds: Partial<Record<Area, string>>; business: boolean;
 }

@@ -35,12 +35,17 @@ insert into ids select 'ben_rel', relationship_id, code from create_invitation()
 insert into shopping_lists (relationship_id, name) select id, 'Ben list' from ids where key = 'ben_rel';
 insert into shopping_items (relationship_id, list_id, name) select relationship_id, id, 'Milk' from shopping_lists;
 insert into quick_notes (relationship_id, body) select id, 'Ben prepared note' from ids where key = 'ben_rel';
+insert into money_items (relationship_id, direction, title, amount, category, repeats, starts_on)
+  select id, 'in', 'Pay', 1000, 'salary', 'monthly', '2026-01-01' from ids where key = 'ben_rel';
+insert into businesses (relationship_id, name) select id, 'Ben shop' from ids where key = 'ben_rel';
 select throws_ok($$ select accept_invitation('WRONGCODE') $$, 'invalid_invitation', 'unknown codes are refused');
 select lives_ok($$ select accept_invitation(lower((select code from ids where key = 'rel'))) $$, 'partner can accept');
 select is((select count(*) from relationship_members), 2::bigint, 'both are members');
 select is((select relationship_id from shopping_items), (select id from ids where key = 'rel'), 'solo space moves into the shared one');
 select is((select relationship_id from quick_notes), (select id from ids where key = 'rel'), 'so do shared quick notes');
-delete from quick_notes;
+select results_eq($$ select relationship_id from money_items union all select relationship_id from businesses $$,
+  $$ select id from ids, generate_series(1, 2) where key = 'rel' $$, 'and finances and businesses');
+delete from quick_notes; delete from money_items; delete from businesses;
 select is((select count(*) from tasks), 1::bigint, 'partner sees shared tasks');
 select throws_ok($$ select create_invitation() $$, 'already_connected', 'a couple cannot invite a third person');
 
@@ -124,10 +129,39 @@ select is((select count(*) from quick_notes), 0::bigint, 'making a note private 
 select pg_temp.become('a');
 update quick_notes set owner_id = null, relationship_id = (select id from ids where key = 'rel') where body = 'Alice shared note';
 
+-- Finances, businesses and looks -----------------------------------------------------
+select pg_temp.become('a');
+insert into money_items (relationship_id, direction, title, amount, category, repeats, starts_on)
+  select id, 'out', 'Films', 10.99, 'subscription', 'monthly', '2026-01-31' from ids where key = 'rel';
+insert into personal_settings (palette) values ('ocean');
+insert into businesses (owner_id, name) values (auth.uid(), 'Alice secret shop');
+insert into businesses (relationship_id, name) select id, 'Joint shop' from ids where key = 'rel';
+insert into business_tasks (business_id, title) select id, 'For ' || name from businesses;
+insert into business_entries (business_id, direction, title, amount, happened_on, category, receipt_path)
+  select id, 'out', 'For ' || name, 5, '2026-01-01', 'other', id || '/a.jpg' from businesses;
+insert into storage.objects (bucket_id, name) select 'receipts', id || '/a.jpg' from businesses;
+insert into storage.objects (bucket_id, name) values ('backgrounds', auth.uid() || '/a.jpg');
+insert into ids select 'secret_shop', id from businesses where name = 'Alice secret shop';
+insert into ids select 'joint_shop', id from businesses where name = 'Joint shop';
+select throws_ok($$ insert into businesses (owner_id, name) values ('00000000-0000-0000-0000-00000000000b', 'x') $$, '42501', null, 'cannot create a business for someone else');
+select throws_ok($$ update business_entries set receipt_path = 'elsewhere/a.jpg' $$, '23514', null, 'a receipt stays in the folder of its business');
+select pg_temp.become('b');
+select is((select title from money_items), 'Films', 'finances are shared');
+select is((select count(*) from personal_settings), 0::bigint, 'looks are personal');
+select results_eq($$ select name from businesses $$, $$ values ('Joint shop') $$, 'the partner sees only shared businesses');
+select results_eq($$ select title from business_tasks union all select title from business_entries $$, $$ values ('For Joint shop'), ('For Joint shop') $$, 'and only what is inside those');
+select results_eq($$ select name from storage.objects $$, $$ select id || '/a.jpg' from ids where key = 'joint_shop' $$, 'and only their receipts, and no backgrounds');
+select throws_ok($$ insert into business_tasks (business_id, title) select id, 'x' from ids where key = 'secret_shop' $$, '42501', null, 'cannot add to a private business of the partner');
+select throws_ok($$ insert into storage.objects (bucket_id, name) select 'receipts', id || '/b.jpg' from ids where key = 'secret_shop' $$, '42501', null, 'nor store a receipt there');
+select pg_temp.become('c');
+select is((select count(*) from money_items) + (select count(*) from businesses) + (select count(*) from business_tasks)
+  + (select count(*) from business_entries) + (select count(*) from storage.objects), 0::bigint, 'a stranger sees none of it');
+
 -- Leaving ---------------------------------------------------------------------------
 select pg_temp.become('b');
 select leave_relationship();
-select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes), 0::bigint, 'leaving ends access to shared data');
+select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes)
+  + (select count(*) from money_items) + (select count(*) from businesses), 0::bigint, 'leaving ends access to shared data');
 select is((select count(*) from communication_profiles), 0::bigint, 'and to the former partner''s profile');
 select pg_temp.become('a');
 select is((select count(*) from profiles), 1::bigint, 'the former partner''s profile is no longer readable');

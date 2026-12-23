@@ -2,7 +2,7 @@ import { Alert, Platform } from 'react-native';
 
 export function notify(message: string) {
   if (Platform.OS === 'web') window.alert(message);
-  else Alert.alert('FreeFlow', message);
+  else Alert.alert('Free-Flow', message);
 }
 
 export function confirm(title: string, message: string, action: string, onConfirm: () => void) {
