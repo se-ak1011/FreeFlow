@@ -6,7 +6,7 @@ import { Card, Icon, T } from './ui';
 export function Safety({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <Card style={{ backgroundColor: colors.dangerSoft, borderColor: colors.dangerSoft }}>
+    <Card style={{ backgroundColor: colors.dangerSoft }}>
       <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
         <Icon name="alert-circle" color={colors.danger} />
         <T kind="heading" color={colors.danger}>Your safety comes first</T>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 import { Field } from '@/components/forms';
-import { Button, Card, Screen, T } from '@/components/ui';
+import { Button, Card, Screen, T, useAccent } from '@/components/ui';
 import { AccountButton } from '@/components/account-button';
 import { useAction } from '@/lib/data';
 import { dayLabel, toDay } from '@/lib/dates';
@@ -12,8 +12,9 @@ import { useCouple } from './session';
 /** Shown in place of the shared areas until this person has started or joined a relationship. */
 export function Connect() {
   const { me } = useCouple();
+  const accent = useAccent();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: accent.page }}>
       <Screen root title={`Hello, ${me.display_name}`} action={<AccountButton />}>
         <T>Our Home and Us are shared with your partner. One of you creates an invitation, and the other enters the code. Your Me space is ready now and always stays private.</T>
         <Invite />

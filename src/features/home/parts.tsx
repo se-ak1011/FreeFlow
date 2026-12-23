@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
+import { Avatar } from '@/components/account-button';
 import { Chips, DateField, Field, Sheet, TimeField } from '@/components/forms';
 import { Button, Checkbox, Row, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
 import { dayLabel, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
-import type { HouseEvent, HouseholdNote, Task } from '@/lib/types';
+import type { Commitment, HouseEvent, HouseholdNote, Task } from '@/lib/types';
+import { setCommitmentDone } from '@/features/us/api';
 import { colors } from '@/theme';
 import {
   deleteEvent, deleteNote, deleteTask, eventTime, saveEvent, saveNote, saveTask, setReminderDone, setTaskDone, type Draft,
@@ -15,21 +18,35 @@ export function dueText(day: string) {
   return day < today() ? `Overdue, ${dayLabel(day)}` : `Due ${dayLabel(day).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase())}`;
 }
 
+/** Who has taken something on, next to its checkbox. */
+const Assigned = ({ to, children }: { to: string | null; children: ReactNode }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{to ? <Avatar id={to} /> : null}{children}</View>
+);
+
+export function StepRow({ step, goalTitle, onOpen }: { step: Commitment; goalTitle: string; onOpen: () => void }) {
+  const { act } = useAction();
+  const done = Boolean(step.done_at);
+  return (
+    <Row title={step.body} done={done} detail={`For ${goalTitle}`} onPress={onOpen}
+      right={<Assigned to={step.assigned_to}><Checkbox checked={done} label={`${done ? 'Reopen' : 'Complete'} ${step.body}`} onPress={() => act(() => setCommitmentDone(step.id, !done))} /></Assigned>} />
+  );
+}
+
 export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const { nameOf } = useCouple();
   const { act } = useAction();
   const done = Boolean(task.completed_at);
   return (
     <Row title={task.title} done={done} onPress={onEdit}
-      detail={[nameOf(task.assigned_to), task.due_on && !done ? dueText(task.due_on).toLowerCase() : null].filter(Boolean).join(', ')}
-      right={<Checkbox checked={done} label={`${done ? 'Reopen' : 'Complete'} ${task.title}`} onPress={() => act(() => setTaskDone(task.id, !done))} />} />
+      detail={[nameOf(task.assigned_to), task.due_on && !done ? dueText(task.due_on).replace(/^./, (c) => c.toLowerCase()) : null].filter(Boolean).join(', ')}
+      right={<Assigned to={task.assigned_to}><Checkbox checked={done} label={`${done ? 'Reopen' : 'Complete'} ${task.title}`} onPress={() => act(() => setTaskDone(task.id, !done))} /></Assigned>} />
   );
 }
 
 export function EventRow({ event, showDay, onEdit }: { event: HouseEvent; showDay?: boolean; onEdit?: () => void }) {
   const { nameOf } = useCouple();
   return (
-    <Row title={event.title} icon="calendar" onPress={onEdit}
+    <Row title={event.title} icon="calendar" tone="sky" onPress={onEdit}
       detail={[showDay ? dayLabel(event.event_date) : null, eventTime(event), event.assigned_to ? nameOf(event.assigned_to) : null].filter(Boolean).join(', ')} />
   );
 }

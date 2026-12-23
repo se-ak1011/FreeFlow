@@ -24,7 +24,7 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="account" options={{
         headerShown: true, title: '', headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
-        headerStyle: { backgroundColor: colors.background }, headerTintColor: accents.home.strong,
+        headerStyle: { backgroundColor: accents.home.page }, contentStyle: { backgroundColor: accents.home.page }, headerTintColor: accents.home.strong,
       }} />
     </Stack>
   );

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { AccountButton } from '@/components/account-button';
-import { Button, Card, Empty, List, Row, Screen, Section, T } from '@/components/ui';
+import { Button, Card, List, Row, Screen, Section, T, Tile, Tiles } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { checkIns, communicationProfiles, conversations, goals, submissions } from '@/features/us/api';
 import { profileFields } from '@/features/us/content';
+import { GoalRow } from '@/features/us/goal-row';
 import { checkInStatus } from '@/features/us/status';
 import { useLive } from '@/lib/data';
 
@@ -30,38 +31,26 @@ export default function UsDashboard() {
         <Button label="Open the interpreter" icon="message-circle" onPress={() => router.push('/us/interpreter')} />
       </Card>
 
-      {filled < profileFields.length ? (
-        <List>
-          <Row icon="user" title={filled ? 'Finish your communication profile' : 'Create your communication profile'}
-            detail={`${filled} of ${profileFields.length} parts filled in. The more it knows, the better the interpreter gets.`} href="/us/profiles/edit" />
-        </List>
+      <Tiles>
+        <Tile icon="heart" tone="berry" title="Check-ins" detail={checkIn.title} href="/us/check-ins" />
+        <Tile icon="message-square" tone="sky" title="Conversations" href="/us/conversations"
+          detail={openTalks.length ? `${openTalks.length} open` : 'Guided questions for the two of you'} />
+        <Tile icon="flag" tone="leaf" title="Goals" href="/us/goals" detail={activeGoals.length ? `${activeGoals.length} active` : 'And what you have agreed'} />
+        <Tile icon="users" tone="sun" title="Profiles" href="/us/profiles"
+          detail={filled < profileFields.length ? `Yours: ${filled} of ${profileFields.length} parts` : 'Yours is complete'} />
+      </Tiles>
+
+      {openTalks.length ? (
+        <Section title="Open conversations">
+          <List>{openTalks.slice(0, 3).map((c) => <Row key={c.id} icon="message-square" tone="sky" title={c.title} href={{ pathname: '/us/conversations/[id]', params: { id: c.id } }} />)}</List>
+        </Section>
       ) : null}
 
-      <Section title="Check-in">
-        <List><Row icon="heart" title={checkIn.title} detail={checkIn.detail} href="/us/check-ins" /></List>
-      </Section>
-
-      <Section title="Open conversations">
-        {openTalks.length ? (
-          <List>{openTalks.slice(0, 3).map((c) => <Row key={c.id} icon="message-square" title={c.title} href={{ pathname: '/us/conversations/[id]', params: { id: c.id } }} />)}</List>
-        ) : <Empty text="No conversation open right now." />}
-      </Section>
-
-      <Section title="Working on">
-        {activeGoals.length ? (
-          <List>{activeGoals.slice(0, 3).map((g) => <Row key={g.id} icon="flag" title={g.title} href={{ pathname: '/us/goals/[id]', params: { id: g.id } }} />)}</List>
-        ) : <Empty text="No goals or agreements yet." />}
-      </Section>
-
-      <Section title="Explore">
-        <List>
-          <Row icon="message-circle" title="Communication interpreter" href="/us/interpreter" />
-          <Row icon="users" title="Communication profiles" href="/us/profiles" />
-          <Row icon="message-square" title="Guided conversations" href="/us/conversations" />
-          <Row icon="heart" title="Relationship check-ins" href="/us/check-ins" />
-          <Row icon="flag" title="Goals and agreements" href="/us/goals" />
-        </List>
-      </Section>
+      {activeGoals.length ? (
+        <Section title="Working on">
+          <List>{activeGoals.slice(0, 3).map((g) => <GoalRow key={g.id} goal={g} />)}</List>
+        </Section>
+      ) : null}
     </Screen>
   );
 }

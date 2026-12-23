@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Chips, Field, Sheet } from '@/components/forms';
 import { Button, Empty, List, Row, Screen, Section } from '@/components/ui';
@@ -11,7 +12,9 @@ import type { ReflectionKind } from '@/lib/types';
 export default function Reflections() {
   const all = useLive(['reflections'], reflections);
   const [filter, setFilter] = useState<ReflectionKind | null>(null);
-  const [draft, setDraft] = useState<ReflectionDraft | null>(null);
+  // Arriving from a mood on the dashboard: start writing about it straight away.
+  const { mood } = useLocalSearchParams<{ mood?: string }>();
+  const [draft, setDraft] = useState<ReflectionDraft | null>(mood ? { kind: 'emotion', body: '', mood: Number(mood) } : null);
   const { act, busy } = useAction();
   const shown = (all.data ?? []).filter((r) => !filter || r.kind === filter);
   const finish = async (change: () => Promise<unknown>) => { if (await act(change)) setDraft(null); };

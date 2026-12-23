@@ -30,7 +30,7 @@
     "plugins": [
       "expo-router",
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }],
-      ["expo-splash-screen", { "backgroundColor": "#F4F5F2", "image": "./assets/splash-icon.png", "imageWidth": 160 }]
+      ["expo-splash-screen", { "backgroundColor": "#F0FAF7", "image": "./assets/splash-icon.png", "imageWidth": 160 }]
     ],
     "experiments": { "typedRoutes": true },
     "extra": { "eas": { "projectId": "10ba0511-7a02-4acb-be50-80b9f45effb5" } }

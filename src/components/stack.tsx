@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { colors, type Accent } from '@/theme';
+import type { Accent } from '@/theme';
 import { AccentProvider } from './ui';
 
 /** Stack for one area of the app: plain header with a back button, tinted in the area's colour. The `root` screen has none. */
@@ -10,10 +10,10 @@ export function AreaStack({ accent, root }: { accent: Accent; root: string }) {
         screenOptions={{
           title: '',
           headerShadowVisible: false,
-          headerStyle: { backgroundColor: colors.background },
+          headerStyle: { backgroundColor: accent.page },
           headerTintColor: accent.strong,
           headerBackButtonDisplayMode: 'minimal',
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: { backgroundColor: accent.page },
         }}
       >
         <Stack.Screen name={root} options={{ headerShown: false }} />

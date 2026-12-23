@@ -9,7 +9,8 @@ export const reflectionKinds: { value: ReflectionKind; label: string; prompt: st
   { value: 'goal', label: 'A personal goal', prompt: 'What do you want for yourself?' },
 ];
 export const moods = [
-  { value: 1, label: 'Very low' }, { value: 2, label: 'Low' }, { value: 3, label: 'Okay' }, { value: 4, label: 'Good' }, { value: 5, label: 'Very good' },
+  { value: 1, label: 'Very low', face: '😞' }, { value: 2, label: 'Low', face: '😕' }, { value: 3, label: 'Okay', face: '😐' },
+  { value: 4, label: 'Good', face: '🙂' }, { value: 5, label: 'Very good', face: '😄' },
 ];
 export const insightStarters = [
   'What patterns do you see in how I’ve been feeling?',

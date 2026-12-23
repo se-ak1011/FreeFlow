@@ -6,6 +6,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addMonths, dayLabel, monthGrid, monthLabel, today } from '@/lib/dates';
 import { colors, fonts, radius, space } from '@/theme';
+import { tick } from '@/lib/haptics';
+import { Press } from './motion';
 import { Button, Icon, IconButton, T, useAccent } from './ui';
 
 /** Bottom sheet for creating and editing. */
@@ -62,11 +64,11 @@ export function Chips<V extends string | number | null>({ label, options, value,
         {options.map((option) => {
           const on = option.value === value;
           return (
-            <Pressable key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
-              onPress={() => onChange(option.value)}
+            <Press key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
+              onPress={() => { tick(); onChange(option.value); }}
               style={[styles.chip, on && { backgroundColor: accent.strong, borderColor: accent.strong }]}>
               <T kind="small" color={on ? '#FFFFFF' : colors.ink} style={{ fontFamily: fonts.medium }}>{option.label}</T>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -84,11 +86,11 @@ export function Scale({ label, low, high, value, onChange }: {
       <T kind="label">{label}</T>
       <View style={{ flexDirection: 'row', gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel={label}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} accessibilityRole="radio" accessibilityLabel={`${label} ${n} of 5`} accessibilityState={{ checked: value === n }} aria-checked={value === n}
-            onPress={() => onChange(n)}
+          <Press key={n} accessibilityRole="radio" accessibilityLabel={`${label} ${n} of 5`} accessibilityState={{ checked: value === n }} aria-checked={value === n}
+            onPress={() => { tick(); onChange(n); }}
             style={[styles.step, value === n && { backgroundColor: accent.strong, borderColor: accent.strong }]}>
             <T kind="label" color={value === n ? '#FFFFFF' : colors.ink}>{n}</T>
-          </Pressable>
+          </Press>
         ))}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/focused-albattani-7w4ecs']
-    paths: ['.github/workflows/ios-testflight.yml']
+    paths: ['docs/CHANGELOG.md', '.github/workflows/ios-testflight.yml']
 
 permissions:
   contents: read

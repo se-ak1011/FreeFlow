@@ -1,7 +1,7 @@
 import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
 import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
-import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
+import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
@@ -16,7 +16,7 @@ import { colors } from '@/theme';
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Newsreader_500Medium, Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({ Fredoka_600SemiBold, Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold });
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
