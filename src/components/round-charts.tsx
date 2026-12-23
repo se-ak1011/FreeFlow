@@ -6,10 +6,10 @@ import type { Slice } from './pie';
 import { arch, areaRadius, shares, wedge } from './shapes';
 import { T, useAccent } from './ui';
 
-const size = 136;
+const size = 200;
 const middle = size / 2;
-const band = 11;
-const step = band + 4;
+const band = 16;
+const step = band + 5;
 
 interface RoundChart<K extends string> {
   slices: Slice<K>[];
@@ -43,7 +43,7 @@ export function Wheel<K extends string>({ petals, slices, selected, onSelect, la
       <Svg width={size} height={size} style={{ pointerEvents: 'none' }}>
         <Circle cx={middle} cy={middle} r={middle - 2} fill={page} />
         {slices.map((s, i) => s.value ? (
-          <Path key={s.key} d={wedge(middle, petals ? Math.max(14, areaRadius(s.value, max, middle - 2)) : middle - 2, i ? ends[i - 1] : 0, ends[i])}
+          <Path key={s.key} d={wedge(middle, petals ? Math.max(20, areaRadius(s.value, max, middle - 2)) : middle - 2, i ? ends[i - 1] : 0, ends[i])}
             fill={selected && selected !== s.key ? s.faded : s.color} stroke={colors.surface} strokeWidth={slices.filter((o) => o.value).length > 1 ? 2.5 : 0} strokeLinejoin="round" />
         ) : null)}
       </Svg>

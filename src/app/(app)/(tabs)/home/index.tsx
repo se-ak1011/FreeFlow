@@ -4,9 +4,9 @@ import { Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { AllTodosCard, PotGlance } from '@/features/business/cards';
 import {
-  useBusinesses, useCheckIns, useCompletedTasks, useConversations, useEvents, useGoals, useHouseholdNotes, useJournal, useLists, useMoney, useOpenTasks, useQuickNotes, useSubmissions,
+  useBusinesses, useCheckIns, useConversations, useEvents, useGoals, useHouseholdNotes, useJournal, useLists, useMoney, useOpenTasks, useQuickNotes, useSubmissions,
 } from '@/features/dashboard/data';
-import { EventsCard, InfoCard, PlansChart, RemindersCard, ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
+import { EventsCard, InfoCard, RemindersCard, ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { JournalCard, MoodCard, WriteCard } from '@/features/dashboard/me-cards';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard } from '@/features/dashboard/us-cards';
@@ -23,11 +23,11 @@ export default function HomeDashboard() {
   const { me, settings } = useCouple();
   const businesses = useBusinesses();
   const loads = [
-    useOpenTasks(), useCompletedTasks(), useEvents(), useLists(), useHouseholdNotes(), useGoals(), useCheckIns(), useSubmissions(), useConversations(),
+    useOpenTasks(), useEvents(), useLists(), useHouseholdNotes(), useGoals(), useCheckIns(), useSubmissions(), useConversations(),
     useMoney(), useQuickNotes(), useJournal(), ...(settings.business ? [businesses] : []),
   ];
   const { arrange, page } = useLayout('home', {
-    piles: { title: 'What’s piling up', icon: 'layers', node: (chart) => <PileCard chart={chart} />, full: true },
+    piles: { title: 'My chart', icon: 'pie-chart', node: (chart) => <PileCard chart={chart} />, full: true },
     tasks: { title: 'My tasks', icon: 'check-square', node: <TasksCard own /> },
     events: { title: 'Coming up', icon: 'calendar', node: <EventsCard /> },
     notes: { title: 'Quick notes', icon: 'edit-3', node: <NotesCard /> },
@@ -44,7 +44,6 @@ export default function HomeDashboard() {
     conversations: { title: 'Conversations', icon: 'message-square', node: <ConversationsCard /> },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
     interpreter: { title: 'Interpreter', icon: 'message-circle', node: <InterpreterCard />, full: true },
-    plans: { title: 'How our plans are going', icon: 'pie-chart', node: (chart) => <PlansChart chart={chart} />, full: true },
   }, [{ id: 'piles', chart: 'piles' }, { id: 'tasks' }, { id: 'events' }, { id: 'shopping' }, { id: 'notes' }, { id: 'business' }, { id: 'pot' }, { id: 'money' }, { id: 'checkin' }, { id: 'mood' }]);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} audience="Arranged your way" locked action={<>{arrange}<AccountButton alone /></>} loads={loads}>

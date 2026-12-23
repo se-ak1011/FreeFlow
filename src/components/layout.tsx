@@ -9,6 +9,7 @@ import { CardTone } from './board';
 import { chartStyles } from './chart';
 import { Chips, Sheet } from './forms';
 import { Moving, Press } from './motion';
+import { railWidth } from './tab-bar';
 import { Button, Card, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 /** A card that people can put on a page. */
@@ -35,12 +36,13 @@ export function useLayout(area: Area, widgets: Record<string, Widget | false>, s
   const { width, fontScale } = useWindowDimensions();
   const [draft, setDraft] = useState<Placed[] | null>(null);
   const [options, setOptions] = useState<string | null>(null);
-  const { gap, corner } = useLook();
+  const { gap, corner, tabs } = useLook();
   const saved = Array.isArray(settings.layouts[area]) ? settings.layouts[area] : standard;
   const cards = draft ?? saved;
   const seen = (id: string) => Boolean(widgets[id]);
   const shown = cards.filter((c) => seen(c.id));
-  const narrow = width / fontScale < 330;
+  const room = width - (tabs === 'left' || tabs === 'right' ? railWidth : 0);
+  const narrow = room / fontScale < 330;
   const isWide = (c: Placed) => narrow || Boolean(c.wide) || Boolean((widgets[c.id] as Widget).full);
   const edit = (id: string, values: Partial<Placed>) => { tick(); setDraft(cards.map((c) => (c.id === id ? { ...c, ...values } : c))); };
   const done = async () => {

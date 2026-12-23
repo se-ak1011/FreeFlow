@@ -110,6 +110,7 @@ export type Lettering = (typeof letterings)[number];
 
 /** Choices about shape and space, for the whole app. */
 export const styleOptions = {
+  tabs: [{ value: 'bottom', label: 'Bottom' }, { value: 'grouped', label: 'Grouped' }, { value: 'left', label: 'Left side' }, { value: 'right', label: 'Right side' }, { value: 'menu', label: 'Menu' }],
   header: [{ value: 'waves', label: 'Moving waves' }, { value: 'still', label: 'Still waves' }, { value: 'straight', label: 'Straight' }, { value: 'light', label: 'No colour' }],
   cards: [{ value: 'colour', label: 'Coloured' }, { value: 'white', label: 'White' }, { value: 'outline', label: 'Outlined' }],
   corners: [{ value: 'square', label: 'Square' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }, { value: 'extra', label: 'Extra round' }],
@@ -120,9 +121,13 @@ type Options = typeof styleOptions;
 export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** Lettering for titles, if it differs from the text. */
   titles?: string;
+  /** The order of the tabs, if someone changed it. */
+  tabOrder?: Area[];
+  /** Whether tabs have their name under the icon. They do unless this is false. */
+  tabNames?: boolean;
 };
 
-export const standardStyle = { header: 'waves', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
+export const standardStyle = { tabs: 'bottom', header: 'waves', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
 
 const cornerSizes = { round: 22, extra: 32, soft: 12, square: 3 };
 const spacings = { normal: { gap: 12, pad: 12, page: 16 }, roomy: { gap: 18, pad: 18, page: 22 }, compact: { gap: 7, pad: 9, page: 10 } };
@@ -234,6 +239,8 @@ export function makeLook({ palette = 'purple', lettering = 'handwritten', work_l
     corner: cornerSizes[style.corners!] ?? cornerSizes[standardStyle.corners],
     ...(spacings[style.spacing!] ?? spacings[standardStyle.spacing]),
     cards: style.cards ?? standardStyle.cards,
+    tabs: style.tabs ?? standardStyle.tabs,
+    tabNames: style.tabNames ?? true,
     header: style.header ?? standardStyle.header,
   };
 }

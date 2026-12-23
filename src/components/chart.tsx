@@ -50,9 +50,9 @@ export function Chart<K extends string>({ style, parts, selected, onSelect, valu
   });
 
   const legend = (
-    <View style={style === 'strip' ? styles.legendRows : styles.legend}>
+    <View style={styles.legend}>
       {parts.map((p) => (
-        <Press key={p.key} {...press(p)} hitSlop={{ top: 2, bottom: 2 }} style={[styles.key, style === 'strip' && { flexGrow: 1, flexBasis: '45%' }, selected === p.key && { backgroundColor: p.faded }]}>
+        <Press key={p.key} {...press(p)} hitSlop={{ top: 2, bottom: 2 }} style={[styles.key, selected === p.key && { backgroundColor: p.faded }]}>
           <View style={[styles.swatch, { backgroundColor: p.color }]} />
           <T kind="small" color={colors.ink} style={{ flex: 1 }}>{p.label}</T>
           <T kind="label">{p.value}</T>
@@ -165,7 +165,7 @@ export function Chart<K extends string>({ style, parts, selected, onSelect, valu
                 </Animated.View>
               </View>
             )}
-            <T kind="small" size={12} color={colors.ink} strong={selected === p.key} numberOfLines={2} style={{ textAlign: 'center', minHeight: 34, marginTop: 4 }}>{p.label}</T>
+            <T kind="small" size={12} color={colors.ink} strong={selected === p.key} numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center', marginTop: 4 }}>{p.label}</T>
           </Press>
         );
       })}
@@ -174,14 +174,13 @@ export function Chart<K extends string>({ style, parts, selected, onSelect, valu
 }
 
 const styles = StyleSheet.create({
-  ring: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.s },
-  legend: { flexGrow: 1, flexBasis: 170 },
-  legendRows: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s },
-  key: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 32, paddingHorizontal: space.s, borderRadius: radius.s },
+  ring: { alignItems: 'center', gap: space.m },
+  legend: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s },
+  key: { flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 32, paddingHorizontal: space.s, borderRadius: radius.s },
   swatch: { width: 12, height: 12, borderRadius: 6 },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 36 },
-  bar: { height: 16, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
-  strip: { flexDirection: 'row', height: 34, gap: 3 },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 42 },
+  bar: { height: 22, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  strip: { flexDirection: 'row', height: 52, gap: 3 },
   beads: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingVertical: 6 },
   bead: { width: 13, height: 13, borderRadius: 7 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },

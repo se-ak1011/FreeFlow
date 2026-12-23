@@ -5,6 +5,7 @@ import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips, Field, Sheet } from '@/components/forms';
 import { Press } from '@/components/motion';
+import { railWidth } from '@/components/tab-bar';
 import { Button, Icon, T, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
@@ -48,12 +49,13 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   );
 }
 
+const size = 52;
 const empty: NoteValues = { body: '', shared: false };
 
 /** The + in the corner of every page: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
 export function QuickNoteButton() {
   const insets = useSafeAreaInsets();
-  const { tones } = useLook();
+  const { tones, tabs } = useLook();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const onNotes = usePathname() === '/notes';
   const [open, setOpen] = useState(false);
@@ -63,10 +65,13 @@ export function QuickNoteButton() {
     const listeners = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
     return () => listeners.forEach((l) => l.remove());
   }, []);
+  // On the bar if it is there, in the corner otherwise.
+  const onBar = inTabs && (tabs === 'bottom' || tabs === 'grouped');
+  const right = onBar ? 10 : inTabs && tabs === 'right' ? (railWidth - size) / 2 : space.l;
   return (
     <>
       {typing ? null : (
-        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: insets.bottom + (inTabs ? 7 : space.l), right: inTabs ? 10 : space.l }]}>
+        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: insets.bottom + (onBar ? 7 : inTabs && tabs === 'right' ? space.s : space.l), right: insets.right + right }]}>
           <Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={[styles.button, { backgroundColor: tones.aubergine.strong }]}>
             <Icon name="plus" size={28} color="#FFFFFF" />
           </Press>
@@ -83,7 +88,7 @@ export function QuickNoteButton() {
 const styles = StyleSheet.create({
   place: { position: 'absolute' },
   button: {
-    width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: colors.surface,
+    width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(69, 26, 94, 0.35)',
   },
 });

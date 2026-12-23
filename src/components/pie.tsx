@@ -5,8 +5,8 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { colors } from '@/theme';
 import { T, useAccent } from './ui';
 
-const size = 136;
-const thickness = 27;
+const size = 200;
+const thickness = 38;
 const r = (size - thickness) / 2;
 const around = 2 * Math.PI * r;
 const gap = 3 / around;
@@ -69,7 +69,7 @@ export function Pie<K extends string>({ slices, selected, onSelect, value, capti
         </G>
       </Svg>
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-        <T kind="heading" size={26} accessibilityRole="none">{value}</T>
+        <T kind="heading" size={38} accessibilityRole="none">{value}</T>
         <T kind="small">{caption}</T>
       </View>
       <Pressable testID="pie" accessible={false} tabIndex={-1} onPress={press} style={{ position: 'absolute', inset: 0 }} />

@@ -7,8 +7,7 @@ import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
 import { dayLabel, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
-import type { Commitment, HouseEvent, HouseholdNote, Task } from '@/lib/types';
-import { setCommitmentDone } from '@/features/us/api';
+import type { HouseEvent, HouseholdNote, Task } from '@/lib/types';
 import { colors } from '@/theme';
 import {
   deleteEvent, deleteNote, deleteTask, eventTime, saveEvent, saveNote, saveTask, setReminderDone, setTaskDone, type Draft,
@@ -22,15 +21,6 @@ export function dueText(day: string) {
 const Assigned = ({ to, children }: { to: string | null; children: ReactNode }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{to ? <Avatar id={to} /> : null}{children}</View>
 );
-
-export function StepRow({ step, goalTitle, onOpen }: { step: Commitment; goalTitle: string; onOpen: () => void }) {
-  const { act } = useAction();
-  const done = Boolean(step.done_at);
-  return (
-    <Row title={step.body} done={done} detail={`For ${goalTitle}`} onPress={onOpen}
-      right={<Assigned to={step.assigned_to}><Checkbox checked={done} label={`${done ? 'Reopen' : 'Complete'} ${step.body}`} onPress={() => act(() => setCommitmentDone(step.id, !done))} /></Assigned>} />
-  );
-}
 
 export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const { nameOf } = useCouple();

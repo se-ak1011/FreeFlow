@@ -21,7 +21,7 @@ const finish: Record<NonNullable<Waiting['tick']>, (id: string) => Promise<unkno
 };
 const pages: Record<PileArea, Href> = { household: '/household', us: '/us', money: '/money', business: '/business' };
 
-/** What is piling up, in each part of life. */
+/** The heart of the dashboard: what is waiting in each part of life. The chart speaks for itself, so it has no title. */
 export function PileCard({ chart }: { chart: ChartStyle }) {
   const { me, settings } = useCouple();
   const { planColors } = useLook();
@@ -43,14 +43,11 @@ export function PileCard({ chart }: { chart: ChartStyle }) {
   const shown = waiting.filter((w) => w.area === chosen?.key);
   return (
     <Card style={{ padding: space.m }}>
-      <View>
-        <T kind="heading" size={19}>What’s piling up</T>
-        <T kind="small" color={late ? colors.danger : undefined}>
-          {!waiting.length ? 'Nothing at all. Enjoy it! 🎉' : late ? `${late} of ${waiting.length} ${late === 1 ? 'is' : 'are'} late` : `${waiting.length} waiting, nothing late`}
-        </T>
-      </View>
       <Chart style={chart} selected={chosen?.key ?? null} onSelect={(key) => { tick(); setArea(key); }} value={String(waiting.length)} caption="waiting"
         parts={areas.map((a) => ({ key: a.key, label: a.label, value: waiting.filter((w) => w.area === a.key).length, color: a.fill, faded: a.faded }))} />
+      <T kind="small" color={late ? colors.danger : undefined} style={{ textAlign: 'center' }}>
+        {!waiting.length ? 'Nothing waiting. Enjoy it! 🎉' : late ? `${late} of ${waiting.length} ${late === 1 ? 'is' : 'are'} late` : `${waiting.length} waiting, nothing late`}
+      </T>
       {chosen ? (
         <View style={{ gap: space.xs }}>
           <Few key={chosen.key} items={shown} max={6}>

@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { BoardCard, Item } from '@/components/board';
 import { Chips, Field } from '@/components/forms';
 import { LookContext } from '@/components/look';
-import { Press, Waves } from '@/components/motion';
-import { Button, Card, Screen, Section, T, useAccent, useLook } from '@/components/ui';
+import { Moving, Press, Waves } from '@/components/motion';
+import { moveTab, myTabs } from '@/components/tabs';
+import { Button, Card, Icon, Screen, Section, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
 import type { PersonalSettings } from '@/lib/types';
@@ -61,12 +62,14 @@ function ReadyMade() {
   const wear = (next: Picked) => {
     tick();
     setBefore(before ?? { palette: settings.palette, lettering: settings.lettering, style: settings.style });
-    void change(next);
+    // Where your tabs are is a habit, and text size a need: those stay.
+    const { text, tabs, tabOrder, tabNames } = settings.style;
+    void change({ ...next, style: { ...next.style, text, tabs, tabOrder, tabNames } });
   };
   const surprise = () => wear({
     palette: pickOne(palettes.map((p) => p.value), settings.palette),
     lettering: pickOne(letterings.map((l) => l.value), settings.lettering),
-    // Text size and movement are about comfort, so those stay as they are.
+    // So does whether things move.
     style: {
       ...settings.style, titles: undefined, corners: pickOne(styleOptions.corners).value, cards: pickOne(styleOptions.cards).value,
     },
@@ -76,13 +79,13 @@ function ReadyMade() {
       <View style={styles.options}>
         {readyMade.map((r) => (
           <LookContext key={r.label} value={makeLook(r)}>
-            <ReadyTile label={r.label} about={r.about} onPress={() => wear({ palette: r.palette, lettering: r.lettering, style: { ...r.style, text: settings.style.text } })} />
+            <ReadyTile label={r.label} about={r.about} onPress={() => wear({ palette: r.palette, lettering: r.lettering, style: r.style })} />
           </LookContext>
         ))}
       </View>
       <Button kind="soft" icon="shuffle" label="Surprise me" onPress={surprise} />
       {before ? <Button kind="plain" icon="rotate-ccw" label="Go back to what I had" onPress={() => { void change(before); setBefore(null); }} /> : null}
-      <T kind="small">You can change every part afterwards. Your cards stay where you put them.</T>
+      <T kind="small">You can change every part afterwards. Your cards and tabs stay where you put them.</T>
     </Section>
   );
 }
@@ -206,6 +209,76 @@ function Letters() {
   );
 }
 
+/** Little drawings of a phone, to see at a glance where the tabs go. */
+function Phone({ place, color, soft }: { place: Place; color: string; soft: string }) {
+  const side = place === 'left' || place === 'right';
+  const dots = Array.from({ length: place === 'grouped' ? 3 : 5 }, (_, i) => <View key={i} style={{ width: place === 'grouped' ? 9 : 4, height: 4, borderRadius: 2, backgroundColor: color }} />);
+  return (
+    <View style={[styles.phone, { borderColor: color, flexDirection: side ? 'row' : 'column', justifyContent: place === 'right' || !side ? 'flex-end' : 'flex-start' }]}>
+      {place === 'menu' ? (
+        <View style={{ margin: 4, gap: 2.5 }}>{[0, 1, 2].map((i) => <View key={i} style={{ width: 12, height: 2.5, borderRadius: 1, backgroundColor: color }} />)}</View>
+      ) : <View style={{ backgroundColor: soft, padding: 4, alignItems: 'center', justifyContent: 'space-evenly', flexDirection: side ? 'column' : 'row' }}>{dots}</View>}
+    </View>
+  );
+}
+
+type Place = NonNullable<Style['tabs']>;
+const explain: Record<Place, string> = {
+  bottom: 'Every tab along the bottom.',
+  grouped: 'Fewer buttons at the bottom. Together holds Household, Us and Money. Work holds Business and Tax pot.',
+  left: 'Down the left side. Pages get a little narrower.',
+  right: 'Down the right side. Pages get a little narrower.',
+  menu: 'Three lines in the corner that open the menu. The page gets all the space.',
+};
+
+function TabPlaces() {
+  const { settings, change } = useSettings();
+  const accent = useAccent();
+  const { style } = settings;
+  const place = style.tabs ?? standardStyle.tabs;
+  const list = myTabs({ ...settings, order: style.tabOrder });
+  const set = (values: Style) => { tick(); void change({ style: { ...style, ...values } }); };
+  return (
+    <Section title="Tabs">
+      <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Tabs">
+        {styleOptions.tabs.map((o) => {
+          const on = place === o.value;
+          return (
+            <Press key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => set({ tabs: o.value })} style={[styles.option, on && { borderColor: accent.strong }]}>
+              <Phone place={o.value} color={accent.strong} soft={accent.soft} />
+              <T kind="label" size={13.5}>{o.label}</T>
+            </Press>
+          );
+        })}
+      </View>
+      <T kind="small">{explain[place]}</T>
+      <Card>
+        {place === 'menu' ? null : <Chips label="Names under the icons" options={[{ value: true, label: 'Shown' }, { value: false, label: 'Only icons' }]} value={style.tabNames ?? true} onChange={(tabNames) => set({ tabNames })} />}
+        <T kind="label">Order</T>
+        {list.map((t, i) => (
+          <Moving key={t.area}>
+            <View style={styles.tabRow}>
+              <Icon name={t.icon} size={18} color={accent.strong} />
+              <T style={{ flex: 1 }}>{t.title}</T>
+              {([-1, 1] as const).map((step) => {
+                const end = i === (step < 0 ? 0 : list.length - 1);
+                return (
+                  <Press key={step} accessibilityRole="button" accessibilityLabel={`Move ${t.title} ${step < 0 ? 'up' : 'down'}`} accessibilityState={{ disabled: end }} disabled={end}
+                    onPress={() => set({ tabOrder: moveTab(list, t.area, step) })} style={[styles.arrow, { backgroundColor: accent.soft, opacity: end ? 0.35 : 1 }]}>
+                    <Icon name={step < 0 ? 'arrow-up' : 'arrow-down'} size={16} color={accent.strong} />
+                  </Press>
+                );
+              })}
+            </View>
+          </Moving>
+        ))}
+        {style.tabOrder ? <Button small kind="plain" label="Usual order" onPress={() => set({ tabOrder: undefined })} /> : null}
+      </Card>
+      <T kind="small">Switch the Money, Business and Tax pot tabs on or off in Settings.</T>
+    </Section>
+  );
+}
+
 const shapes = [
   { key: 'header', label: 'Top of each page' }, { key: 'cards', label: 'Cards' }, { key: 'corners', label: 'Corners' }, { key: 'spacing', label: 'Space between things' },
 ] as const;
@@ -213,14 +286,17 @@ const shapes = [
 function Shapes() {
   const { settings, change } = useSettings();
   return (
-    <Section title="Layout">
-      <Card>
-        {shapes.map(({ key, label }) => (
-          <Chips<string> key={key} label={label} options={styleOptions[key]} value={settings.style[key] ?? standardStyle[key]} onChange={(value) => void change({ style: { ...settings.style, [key]: value } as Style })} />
-        ))}
-      </Card>
-      <T kind="small">To move, fold or recolour cards and to change a chart, tap the sliders at the top of any tab.</T>
-    </Section>
+    <>
+      <TabPlaces />
+      <Section title="Shapes and space">
+        <Card>
+          {shapes.map(({ key, label }) => (
+            <Chips<string> key={key} label={label} options={styleOptions[key]} value={settings.style[key] ?? standardStyle[key]} onChange={(value) => void change({ style: { ...settings.style, [key]: value } as Style })} />
+          ))}
+        </Card>
+        <T kind="small">To move, fold or recolour cards and to change a chart, tap the sliders at the top of any tab.</T>
+      </Section>
+    </>
   );
 }
 
@@ -229,6 +305,9 @@ const styles = StyleSheet.create({
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
   option: { flexGrow: 1, flexBasis: '28%', minHeight: 84, padding: space.s, gap: space.xs, borderRadius: radius.m, borderWidth: 3, borderColor: colors.surface, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.surface },
+  phone: { width: 40, height: 58, borderRadius: 8, borderWidth: 2, overflow: 'hidden', backgroundColor: colors.surface },
+  tabRow: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 },
+  arrow: { width: 44, height: 36, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 2 },
   swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   swatchFill: { width: 27, height: 27, borderRadius: 14 },
