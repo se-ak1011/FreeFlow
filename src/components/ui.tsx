@@ -171,8 +171,10 @@ export function IconButton({ name, label, onPress, color }: { name: IconName; la
 }
 
 /** A tappable line in a list. Put several inside a <List>. */
-export function Row({ title, detail, icon, tone, onPress, href, right, done, below }: {
+export function Row({ title, lines, detail, icon, tone, onPress, href, right, done, below }: {
   title: string;
+  /** Cut the title off after this many lines. */
+  lines?: number;
   detail?: string;
   icon?: IconName;
   /** Icon colour. The area's own by default. */
@@ -191,7 +193,7 @@ export function Row({ title, detail, icon, tone, onPress, href, right, done, bel
     <>
       {icon ? <View style={[styles.rowIcon, { backgroundColor: tint.soft }]}><Icon name={icon} size={19} color={tint.strong} /></View> : null}
       <View style={styles.fill}>
-        <T kind="label" style={done ? styles.done : null}>{title}</T>
+        <T kind="label" numberOfLines={lines} style={done ? styles.done : null}>{title}</T>
         {detail ? <T kind="small" numberOfLines={2}>{detail}</T> : null}
         {below}
       </View>
@@ -300,7 +302,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   hero: { paddingTop: space.l, paddingBottom: space.s, marginTop: -600, borderTopWidth: 0 },
   heroInner: { marginTop: 600, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: space.l },
-  page: { padding: space.l, paddingTop: space.s, paddingBottom: 64, gap: space.xl, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  page: { padding: space.l, paddingTop: space.s, paddingBottom: 112, gap: space.xl, width: '100%', maxWidth: 680, alignSelf: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.m },
   audience: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.xs },
   sectionHead: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },

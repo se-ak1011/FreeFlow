@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useCouple } from '@/features/account/session';
-import { colors, tones } from '@/theme';
+import { colors, people } from '@/theme';
 import { T } from './ui';
 
-/** Each partner has a colour, the same on both phones. */
+/** Each partner has a purple, the same on both phones. */
 function usePersonTone() {
   const { me, partner } = useCouple();
   const first = !partner || me.id < partner.id ? me.id : partner.id;
-  return (id: string) => tones[id === first ? 'sun' : 'sky'];
+  return (id: string) => people[id === first ? 0 : 1];
 }
 
 /** Round initial for one of the two partners. */
@@ -19,10 +19,10 @@ export function Avatar({ id, size = 30, ring }: { id: string; size?: number; rin
   if (!name) return null;
   return (
     <View aria-hidden style={[
-      { width: size, height: size, borderRadius: size / 2, backgroundColor: tone.soft, alignItems: 'center', justifyContent: 'center' },
+      { width: size, height: size, borderRadius: size / 2, backgroundColor: tone.background, alignItems: 'center', justifyContent: 'center' },
       ring ? { borderWidth: 2, borderColor: ring } : null,
     ]}>
-      <T kind="label" color={tone.strong} style={{ fontSize: size * 0.42, lineHeight: size * 0.55 }}>{[...name][0].toUpperCase()}</T>
+      <T kind="label" color={tone.text} style={{ fontSize: size * 0.42, lineHeight: size * 0.55 }}>{[...name][0].toUpperCase()}</T>
     </View>
   );
 }

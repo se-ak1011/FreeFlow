@@ -46,7 +46,7 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
 export function EventRow({ event, showDay, onEdit }: { event: HouseEvent; showDay?: boolean; onEdit?: () => void }) {
   const { nameOf } = useCouple();
   return (
-    <Row title={event.title} icon="calendar" tone="sky" onPress={onEdit}
+    <Row title={event.title} icon="calendar" tone="periwinkle" onPress={onEdit}
       detail={[showDay ? dayLabel(event.event_date) : null, eventTime(event), event.assigned_to ? nameOf(event.assigned_to) : null].filter(Boolean).join(', ')} />
   );
 }

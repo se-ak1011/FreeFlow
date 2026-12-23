@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
 import { useCoupleQuery } from '@/features/account/session';
+import { QuickNoteButton } from '@/features/notes/quick-note';
 import { errorMessage } from '@/lib/errors';
 import { accents, colors } from '@/theme';
 
@@ -19,13 +20,18 @@ export default function AppLayout() {
       </Screen>
     ) : null;
   }
+  const plainHeader = {
+    headerShown: true, title: '', headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' as const,
+    headerStyle: { backgroundColor: accents.home.page }, contentStyle: { backgroundColor: accents.home.page }, headerTintColor: accents.home.strong,
+  };
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="account" options={{
-        headerShown: true, title: '', headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
-        headerStyle: { backgroundColor: accents.home.page }, contentStyle: { backgroundColor: accents.home.page }, headerTintColor: accents.home.strong,
-      }} />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="account" options={plainHeader} />
+        <Stack.Screen name="notes" options={plainHeader} />
+      </Stack>
+      <QuickNoteButton />
+    </>
   );
 }

@@ -36,9 +36,10 @@ export default function MeDashboard() {
         <Button label="Write in your journal" icon="edit-3" onPress={() => router.push({ pathname: '/me/journal/[id]', params: { id: 'new' } })} />
       </Card>
       <Tiles>
-        <Tile icon="book-open" tone="grape" title="Journal" detail="Only yours to read" href="/me/journal" />
-        <Tile icon="sun" tone="sun" title="Reflections" detail="A feeling or a thought" href="/me/reflections" />
-        <Tile icon="compass" tone="coral" title="Insights" detail={ai.data?.[0] ? `Last one: ${stampLabel(ai.data[0].created_at)}` : 'Explore the patterns in what you wrote'} href="/me/insights" />
+        <Tile icon="book-open" tone="indigo" title="Journal" detail="Only yours to read" href="/me/journal" />
+        <Tile icon="sun" tone="lilac" title="Reflections" detail="A feeling or a thought" href="/me/reflections" />
+        <Tile icon="compass" tone="aubergine" title="Insights" detail={ai.data?.[0] ? `Last one: ${stampLabel(ai.data[0].created_at)}` : 'Explore your patterns'} href="/me/insights" />
+        <Tile icon="edit-3" tone="plum" title="Quick notes" detail="Yours and shared ones" href="/notes" />
       </Tiles>
       <Section title="Recent journal">
         {journal.data?.length ? (
@@ -47,7 +48,7 @@ export default function MeDashboard() {
       </Section>
       <Section title="Recent reflections">
         {thoughts.data?.length ? (
-          <List>{thoughts.data.slice(0, 3).map((r) => <Row key={r.id} icon="sun" tone="sun" title={r.body.slice(0, 60)} detail={`${reflectionKinds.find((k) => k.value === r.kind)?.label}, ${stampLabel(r.created_at)}`} href="/me/reflections" />)}</List>
+          <List>{thoughts.data.slice(0, 3).map((r) => <Row key={r.id} icon="sun" tone="lilac" title={r.body.slice(0, 60)} detail={`${reflectionKinds.find((k) => k.value === r.kind)?.label}, ${stampLabel(r.created_at)}`} href="/me/reflections" />)}</List>
         ) : <Empty text="Capture an emotion, a thought or a goal in a sentence or two." />}
       </Section>
     </Screen>

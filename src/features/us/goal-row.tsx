@@ -11,8 +11,8 @@ export function GoalRow({ goal }: { goal: Goal }) {
     goal.goal_reviews[0] ? ratings.find((r) => r.value === goal.goal_reviews[0].rating)?.label.toLowerCase() : null,
   ].filter(Boolean).join(', ');
   return (
-    <Row icon={goal.kind === 'goal' ? 'flag' : 'check-circle'} tone="leaf" title={goal.title} detail={detail}
-      below={total ? <Progress done={done} total={total} tone="leaf" /> : null}
+    <Row icon={goal.kind === 'goal' ? 'flag' : 'check-circle'} tone="violet" title={goal.title} detail={detail}
+      below={total ? <Progress done={done} total={total} tone="violet" /> : null}
       href={{ pathname: '/us/goals/[id]', params: { id: goal.id } }} />
   );
 }

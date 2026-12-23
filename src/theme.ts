@@ -1,38 +1,44 @@
 export const colors = {
-  background: '#F5F6FA',
+  background: '#F6F3FC',
   surface: '#FFFFFF',
-  ink: '#1E2433',
-  muted: '#5A6275',
-  line: '#DDE1EA',
+  ink: '#231A3A',
+  muted: '#5F587A',
+  line: '#DDD6EC',
   danger: '#B3261E',
   dangerSoft: '#FCE4E1',
 };
 
-/** Each area has its own colour, so you always know whether you are in shared or private space. */
+/** Each area has its own purple, so you always know whether you are in shared or private space. */
 export const accents = {
-  home: { strong: '#0B7A63', soft: '#CDF1E6', page: '#F0FAF7', wave: '#2BA88B' },
-  us: { strong: '#C2255C', soft: '#FFDCE7', page: '#FFF4F7', wave: '#E2557F' },
-  me: { strong: '#5A3FD0', soft: '#E3DDFF', page: '#F6F4FF', wave: '#8168E8' },
+  home: { strong: '#7440C6', soft: '#E3D3FC', page: '#FAF6FF', wave: '#9A6CE2' },
+  us: { strong: '#6E2F80', soft: '#E8D0F1', page: '#FBF6FD', wave: '#9455A7' },
+  me: { strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
 };
 export type Accent = (typeof accents)[keyof typeof accents];
 
-/** Colours for tiles and people. `strong` is readable as text on `soft` and behind white icons. */
+/** Purples for tiles and rows. `strong` is readable as text on `soft` and behind white icons. */
 export const tones = {
-  leaf: { strong: '#0B7A63', soft: '#CDF1E6' },
-  sun: { strong: '#8F5600', soft: '#FFE7A8' },
-  sky: { strong: '#1B5FB8', soft: '#D3E6FF' },
-  coral: { strong: '#B23A17', soft: '#FFDACE' },
-  berry: { strong: '#C2255C', soft: '#FFDCE7' },
-  grape: { strong: '#5A3FD0', soft: '#E3DDFF' },
+  violet: { strong: '#7440C6', soft: '#E3D3FC' },
+  lilac: { strong: '#7A46A6', soft: '#EFE1FD' },
+  periwinkle: { strong: '#564ABE', soft: '#D8D5FD' },
+  aubergine: { strong: '#451A5E', soft: '#CFB9E8' },
+  plum: { strong: '#6E2F80', soft: '#E8D0F1' },
+  indigo: { strong: '#51409F', soft: '#D9D1F8' },
 };
 export type Tone = keyof typeof tones;
 
-/** Slices of the plans chart, in the order they are drawn. Checked for colour blindness in this order; `faded` is for slices that are not selected. */
+/** One bubble is light and the other dark, so the two of you are easy to tell apart. */
+export const people = [
+  { background: '#DCC8FF', text: '#451A5E' },
+  { background: '#5F4BC9', text: '#FFFFFF' },
+];
+
+/** Slices of the plans chart, in the order they are drawn. They differ in lightness as well as hue; `faded` is for slices that are not selected. */
 export const planColors = {
-  done: { fill: '#00A37F', faded: '#BFE8DF' },
-  todo: { fill: '#257DE0', faded: '#C9DFF7' },
-  today: { fill: '#F2A600', faded: '#FCE9BF' },
-  overdue: { fill: '#EC4647', faded: '#FAD1D1' },
+  done: { fill: '#9A5CE0', faded: '#EADDF9' },
+  todo: { fill: '#D3C2F8', faded: '#F3EDFD' },
+  today: { fill: '#5A48C8', faded: '#D7D2F3' },
+  overdue: { fill: '#451A5E', faded: '#D3C8DA' },
 };
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 36 };

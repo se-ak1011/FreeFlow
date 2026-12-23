@@ -80,13 +80,13 @@ export default function HomeDashboard() {
             <Empty text="Add your first task, reminder or goal, and this fills with colour as you get things done."
               action={<Button label="Add a task" icon="plus" onPress={() => setTask(newTask)} />} />
           )}
-          {plans.length && !left ? <T kind="label" color={tones.leaf.strong}>Everything is done. Enjoy your time together! 🎉</T> : null}
+          {plans.length && !left ? <T kind="label" color={tones.violet.strong}>Everything is done. Enjoy your time together! 🎉</T> : null}
         </Card>
 
         <View style={styles.quick}>
-          <QuickAdd icon="check" tone="leaf" text="Task" label="New task" onPress={() => setTask(newTask)} />
-          <QuickAdd icon="calendar" tone="sky" text="Event" label="New event" onPress={() => setEvent(newEvent(today()))} />
-          <QuickAdd icon="bell" tone="coral" text="Reminder" label="New reminder" onPress={() => setNote({ kind: 'reminder', title: '', body: '', remind_on: null })} />
+          <QuickAdd icon="check" tone="violet" text="Task" label="New task" onPress={() => setTask(newTask)} />
+          <QuickAdd icon="calendar" tone="periwinkle" text="Event" label="New event" onPress={() => setEvent(newEvent(today()))} />
+          <QuickAdd icon="bell" tone="aubergine" text="Reminder" label="New reminder" onPress={() => setNote({ kind: 'reminder', title: '', body: '', remind_on: null })} />
         </View>
 
         {plans.length ? (
@@ -107,10 +107,11 @@ export default function HomeDashboard() {
         </Section>
 
         <Tiles>
-          <Tile icon="check-square" tone="leaf" title="Tasks" detail={open.data?.length ? `${open.data.length} open` : 'All clear'} href="/home/tasks" />
-          <Tile icon="shopping-cart" tone="sun" title="Shopping" detail={toBuy.length ? `${toBuy.length} to buy: ${toBuy.map((i) => i.name).join(', ')}` : 'Nothing left to buy'} href="/home/shopping" />
-          <Tile icon="calendar" tone="sky" title="Calendar" detail={eventsThisWeek ? `${eventsThisWeek} this week` : 'A quiet week'} href="/home/calendar" />
-          <Tile icon="folder" tone="grape" title="Family admin" detail="Notes and important info" href="/home/admin" />
+          <Tile icon="check-square" tone="violet" title="Tasks" detail={open.data?.length ? `${open.data.length} open` : 'All clear'} href="/home/tasks" />
+          <Tile icon="shopping-cart" tone="lilac" title="Shopping" detail={toBuy.length ? `${toBuy.length} to buy: ${toBuy.map((i) => i.name).join(', ')}` : 'Nothing left to buy'} href="/home/shopping" />
+          <Tile icon="calendar" tone="periwinkle" title="Calendar" detail={eventsThisWeek ? `${eventsThisWeek} this week` : 'A quiet week'} href="/home/calendar" />
+          <Tile icon="folder" tone="indigo" title="Family admin" detail="Notes and important info" href="/home/admin" />
+          <Tile icon="edit-3" tone="plum" title="Quick notes" detail="Write one from anywhere with the + button" href="/notes" />
         </Tiles>
       </Screen>
       {task ? <TaskSheet initial={task} onClose={() => setTask(null)} /> : null}
@@ -137,7 +138,7 @@ function QuickAdd({ icon, tone, text, label, onPress }: { icon: IconName; tone: 
 
 function EventCard({ event, onPress }: { event: HouseEvent; onPress: () => void }) {
   const day = fromDay(event.event_date);
-  const tone = event.event_date === today() ? tones.sun : tones.sky;
+  const tone = event.event_date === today() ? tones.lilac : tones.periwinkle;
   return (
     <Press accessibilityRole="button" accessibilityLabel={`${event.title}, ${dayLabel(event.event_date)}, ${eventTime(event)}`} onPress={onPress} style={styles.event}>
       <View style={styles.eventTop}>

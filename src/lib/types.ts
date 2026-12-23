@@ -21,6 +21,11 @@ export interface HouseholdNote {
   id: string; kind: NoteKind; title: string; body: string; remind_on: string | null; done_at: string | null;
 }
 
+/** Private when `owner_id` is set, shared when `relationship_id` is. */
+export interface QuickNote {
+  id: string; owner_id: string | null; relationship_id: string | null; body: string; created_by: string | null; created_at: string;
+}
+
 export type ProfileField =
   | 'communication_style' | 'personality' | 'emotional_needs' | 'conflict_responses'
   | 'communication_difficulties' | 'common_misunderstandings' | 'sensitivities'

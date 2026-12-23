@@ -50,7 +50,7 @@ export function Field({ label, hint, multiline, style, ...input }: TextInputProp
   );
 }
 
-export function Chips<V extends string | number | null>({ label, options, value, onChange }: {
+export function Chips<V extends string | number | boolean | null>({ label, options, value, onChange }: {
   label?: string;
   options: readonly { value: V; label: string }[];
   value: V;

@@ -28,7 +28,8 @@ export default function TabsLayout() {
       headerShown: false,
       tabBarInactiveTintColor: colors.muted,
       tabBarLabelPosition: 'below-icon',
-      tabBarStyle: { height: 66 + insets.bottom, paddingTop: 6, backgroundColor: colors.surface, borderTopWidth: 0 },
+      // The space on the right is for the quick note button.
+      tabBarStyle: { height: 66 + insets.bottom, paddingTop: 6, paddingRight: 84, backgroundColor: colors.surface, borderTopWidth: 0 },
       tabBarLabelStyle: { fontFamily: fonts.strong, fontSize: 12, marginTop: 2 },
       tabBarIconStyle: { width: 60, height: 32 },
     }}>

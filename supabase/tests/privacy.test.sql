@@ -34,10 +34,13 @@ select is((select count(*) from tasks), 0::bigint, 'nothing is shared before con
 insert into ids select 'ben_rel', relationship_id, code from create_invitation();
 insert into shopping_lists (relationship_id, name) select id, 'Ben list' from ids where key = 'ben_rel';
 insert into shopping_items (relationship_id, list_id, name) select relationship_id, id, 'Milk' from shopping_lists;
+insert into quick_notes (relationship_id, body) select id, 'Ben prepared note' from ids where key = 'ben_rel';
 select throws_ok($$ select accept_invitation('WRONGCODE') $$, 'invalid_invitation', 'unknown codes are refused');
 select lives_ok($$ select accept_invitation(lower((select code from ids where key = 'rel'))) $$, 'partner can accept');
 select is((select count(*) from relationship_members), 2::bigint, 'both are members');
 select is((select relationship_id from shopping_items), (select id from ids where key = 'rel'), 'solo space moves into the shared one');
+select is((select relationship_id from quick_notes), (select id from ids where key = 'rel'), 'so do shared quick notes');
+delete from quick_notes;
 select is((select count(*) from tasks), 1::bigint, 'partner sees shared tasks');
 select throws_ok($$ select create_invitation() $$, 'already_connected', 'a couple cannot invite a third person');
 
@@ -102,10 +105,29 @@ select is((select count(*) from check_ins), 1::bigint, 'a check-in with answers 
 
 select throws_ok($$ insert into tasks (relationship_id, title, assigned_to) select id, 'x', '00000000-0000-0000-0000-00000000000c' from ids where key = 'rel' $$, '23503', null, 'tasks can only go to one of the two partners');
 
+-- Quick notes -----------------------------------------------------------------------
+select pg_temp.become('a');
+insert into quick_notes (owner_id, body) values (auth.uid(), 'Alice private note');
+insert into quick_notes (relationship_id, body) select id, 'Alice shared note' from ids where key = 'rel';
+select throws_ok($$ insert into quick_notes (owner_id, body) values ('00000000-0000-0000-0000-00000000000b', 'x') $$, '42501', null, 'cannot write into someone else''s private notes');
+select throws_ok($$ insert into quick_notes (owner_id, relationship_id, body) select auth.uid(), id, 'x' from ids where key = 'rel' $$, '23514', null, 'a note is private or shared, never both');
+select throws_ok($$ update quick_notes set created_by = '00000000-0000-0000-0000-00000000000b' $$, '42501', null, 'the writer of a note cannot be changed');
+select pg_temp.become('b');
+select results_eq($$ select body from quick_notes $$, $$ values ('Alice shared note') $$, 'the partner sees only shared quick notes');
+select pg_temp.become('c');
+select is((select count(*) from quick_notes), 0::bigint, 'a stranger sees no quick notes');
+select throws_ok($$ insert into quick_notes (relationship_id, body) select id, 'x' from ids where key = 'rel' $$, '42501', null, 'a stranger cannot add shared quick notes');
+select pg_temp.become('a');
+update quick_notes set owner_id = auth.uid(), relationship_id = null where body = 'Alice shared note';
+select pg_temp.become('b');
+select is((select count(*) from quick_notes), 0::bigint, 'making a note private hides it from the partner');
+select pg_temp.become('a');
+update quick_notes set owner_id = null, relationship_id = (select id from ids where key = 'rel') where body = 'Alice shared note';
+
 -- Leaving ---------------------------------------------------------------------------
 select pg_temp.become('b');
 select leave_relationship();
-select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins), 0::bigint, 'leaving ends access to shared data');
+select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes), 0::bigint, 'leaving ends access to shared data');
 select is((select count(*) from communication_profiles), 0::bigint, 'and to the former partner''s profile');
 select pg_temp.become('a');
 select is((select count(*) from profiles), 1::bigint, 'the former partner''s profile is no longer readable');
@@ -122,6 +144,7 @@ reset role;
 select is((select count(*) from auth.users where email = 'alice@example.com'), 0::bigint, 'account is deleted');
 select is((select count(*) from journal_entries), 0::bigint, 'with its private content');
 select is((select count(*) from tasks), 1::bigint, 'shared household data stays for the partner');
+select results_eq($$ select body from quick_notes $$, $$ values ('Alice shared note') $$, 'shared quick notes stay, private ones are gone');
 
 -- Usage limit
 select ok(claim_ai_request('00000000-0000-0000-0000-00000000000b', 'x', 1), 'first request is allowed');

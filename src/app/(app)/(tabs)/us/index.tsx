@@ -32,17 +32,17 @@ export default function UsDashboard() {
       </Card>
 
       <Tiles>
-        <Tile icon="heart" tone="berry" title="Check-ins" detail={checkIn.title} href="/us/check-ins" />
-        <Tile icon="message-square" tone="sky" title="Conversations" href="/us/conversations"
+        <Tile icon="heart" tone="plum" title="Check-ins" detail={checkIn.title} href="/us/check-ins" />
+        <Tile icon="message-square" tone="periwinkle" title="Conversations" href="/us/conversations"
           detail={openTalks.length ? `${openTalks.length} open` : 'Guided questions for the two of you'} />
-        <Tile icon="flag" tone="leaf" title="Goals" href="/us/goals" detail={activeGoals.length ? `${activeGoals.length} active` : 'And what you have agreed'} />
-        <Tile icon="users" tone="sun" title="Profiles" href="/us/profiles"
+        <Tile icon="flag" tone="violet" title="Goals" href="/us/goals" detail={activeGoals.length ? `${activeGoals.length} active` : 'And what you have agreed'} />
+        <Tile icon="users" tone="lilac" title="Profiles" href="/us/profiles"
           detail={filled < profileFields.length ? `Yours: ${filled} of ${profileFields.length} parts` : 'Yours is complete'} />
       </Tiles>
 
       {openTalks.length ? (
         <Section title="Open conversations">
-          <List>{openTalks.slice(0, 3).map((c) => <Row key={c.id} icon="message-square" tone="sky" title={c.title} href={{ pathname: '/us/conversations/[id]', params: { id: c.id } }} />)}</List>
+          <List>{openTalks.slice(0, 3).map((c) => <Row key={c.id} icon="message-square" tone="periwinkle" title={c.title} href={{ pathname: '/us/conversations/[id]', params: { id: c.id } }} />)}</List>
         </Section>
       ) : null}
 
