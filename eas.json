@@ -1,7 +1,13 @@
 {
   "cli": { "version": ">=16.0.0", "appVersionSource": "remote", "promptToConfigurePushNotifications": false },
   "build": {
-    "base": { "node": "22.24.0" },
+    "base": {
+      "node": "22.24.0",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ztvgiwsbhomuyzowfkkc.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_Q9OPDFMSEzERS3vmWyY7HQ_T7jfn88j"
+      }
+    },
     "development": {
       "extends": "base",
       "developmentClient": true,

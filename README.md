@@ -44,7 +44,7 @@ npm install
 cp .env.example .env.local
 ```
 
-Fill in the project URL and publishable key (**Project Settings → API Keys**), then:
+It already holds the project URL and publishable key. Then:
 
 ```bash
 npm run start:go
@@ -56,8 +56,8 @@ Scan the code with Expo Go. Use `npm start` once you have a development build, o
 
 | Name | Where | Secret? |
 | --- | --- | --- |
-| `EXPO_PUBLIC_SUPABASE_URL` | `.env.local`, EAS environments | No |
-| `EXPO_PUBLIC_SUPABASE_KEY` | `.env.local`, EAS environments (publishable or anon key) | No |
+| `EXPO_PUBLIC_SUPABASE_URL` | `.env.local`, `eas.json` | No |
+| `EXPO_PUBLIC_SUPABASE_KEY` | `.env.local`, `eas.json` (publishable key) | No |
 | `APP_VARIANT` | Set by each profile in `eas.json` | No |
 | `ANTHROPIC_API_KEY` | Supabase Edge Function secrets | **Yes** |
 | `ANTHROPIC_MODEL` | Supabase Edge Function secrets, optional | No |

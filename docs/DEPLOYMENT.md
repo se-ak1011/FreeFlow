@@ -39,7 +39,7 @@ Then finish the dashboard steps in the [README](../README.md#1-database-and-ai-f
    ```
 
 2. Copy the project ID it shows into `app.json`, at `expo.extra.eas.projectId`, and commit it. It is not a secret. Without the terminal: create the project on expo.dev with the slug `freeflow` and copy its ID. If the project belongs to an organisation, also add `"owner": "organisation-name"`.
-3. On expo.dev, under **Environment variables**, add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` to each of the development, preview and production environments, with the values of the matching Supabase project. Use "Plain text" or "Sensitive" visibility, not "Secret". A build stops with a clear message when they are missing.
+3. The Supabase URL and publishable key are already in `eas.json`, under `build.base.env`, and every profile uses them. Both are public by design. Once the app has real users, create a second Supabase project for testing and set its two values in the `env` of the `development` and `preview` profiles, so testing stays away from real data.
 4. On expo.dev, create an access token under **Account settings → Access tokens**. In GitHub, add it as the repository secret `EXPO_TOKEN` (**Settings → Secrets and variables → Actions**).
 
 ### App identity
