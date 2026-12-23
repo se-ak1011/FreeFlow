@@ -1,0 +1,216 @@
+import { useState, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,
+  type TextInputProps,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { addMonths, dayLabel, monthGrid, monthLabel, today } from '@/lib/dates';
+import { colors, fonts, radius, space } from '@/theme';
+import { Button, Icon, IconButton, T, useAccent } from './ui';
+
+/** Bottom sheet for creating and editing. */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.l }]}>
+          <View style={styles.sheetHead}>
+            <T kind="heading" style={{ flex: 1 }}>{title}</T>
+            <IconButton name="x" label="Close" onPress={onClose} color={colors.muted} />
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.l }}>{children}</ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+export function Field({ label, hint, multiline, style, ...input }: TextInputProps & { label: string; hint?: string }) {
+  const accent = useAccent();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <T kind="label">{label}</T>
+      {hint ? <T kind="small">{hint}</T> : null}
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor="#8A9494"
+        multiline={multiline}
+        textAlignVertical={multiline ? 'top' : 'center'}
+        {...input}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.input, multiline && styles.multiline, focused && { borderColor: accent.strong }, style]}
+      />
+    </View>
+  );
+}
+
+export function Chips<V extends string | number | null>({ label, options, value, onChange }: {
+  label?: string;
+  options: readonly { value: V; label: string }[];
+  value: V;
+  onChange: (value: V) => void;
+}) {
+  const accent = useAccent();
+  return (
+    <View style={{ gap: space.s }}>
+      {label ? <T kind="label">{label}</T> : null}
+      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
+        {options.map((option) => {
+          const on = option.value === value;
+          return (
+            <Pressable key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
+              onPress={() => onChange(option.value)}
+              style={[styles.chip, on && { backgroundColor: accent.strong, borderColor: accent.strong }]}>
+              <T kind="small" color={on ? '#FFFFFF' : colors.ink} style={{ fontFamily: fonts.medium }}>{option.label}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** One-to-five answer with a word at each end. */
+export function Scale({ label, low, high, value, onChange }: {
+  label: string; low: string; high: string; value: number | null; onChange: (value: number) => void;
+}) {
+  const accent = useAccent();
+  return (
+    <View style={{ gap: space.s }}>
+      <T kind="label">{label}</T>
+      <View style={{ flexDirection: 'row', gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Pressable key={n} accessibilityRole="radio" accessibilityLabel={`${label} ${n} of 5`} accessibilityState={{ checked: value === n }} aria-checked={value === n}
+            onPress={() => onChange(n)}
+            style={[styles.step, value === n && { backgroundColor: accent.strong, borderColor: accent.strong }]}>
+            <T kind="label" color={value === n ? '#FFFFFF' : colors.ink}>{n}</T>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <T kind="small">{low}</T>
+        <T kind="small">{high}</T>
+      </View>
+    </View>
+  );
+}
+
+export function MonthGrid({ month, onMonth, selected, onSelect, marked }: {
+  month: string;
+  onMonth: (month: string) => void;
+  selected: string | null;
+  onSelect: (day: string) => void;
+  marked?: Set<string>;
+}) {
+  const accent = useAccent();
+  const now = today();
+  return (
+    <View style={{ gap: space.s }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <IconButton name="chevron-left" label="Previous month" onPress={() => onMonth(addMonths(month, -1))} />
+        <T kind="label" style={{ flex: 1, textAlign: 'center' }}>{monthLabel(month)}</T>
+        <IconButton name="chevron-right" label="Next month" onPress={() => onMonth(addMonths(month, 1))} />
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
+          <T key={d} kind="small" style={styles.weekday}>{d}</T>
+        ))}
+      </View>
+      {monthGrid(month).map((week, i) => (
+        <View key={i} style={{ flexDirection: 'row' }}>
+          {week.map((day, j) => {
+            if (!day) return <View key={j} style={styles.day} />;
+            const on = day === selected;
+            return (
+              <Pressable key={j} style={styles.day} accessibilityRole="button" onPress={() => onSelect(day)}
+                accessibilityLabel={`${dayLabel(day)}${marked?.has(day) ? ', has events' : ''}`} accessibilityState={{ selected: on }}>
+                <View style={[styles.dayInner, day === now && { backgroundColor: accent.soft }, on && { backgroundColor: accent.strong }]}>
+                  <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{Number(day.slice(8))}</T>
+                  <View style={[styles.mark, marked?.has(day) && { backgroundColor: on ? '#FFFFFF' : accent.strong }]} />
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Picker({ label, text, icon, onOpen, onClear }: {
+  label: string; text: string | null; icon: 'calendar' | 'clock'; onOpen: () => void; onClear?: () => void;
+}) {
+  return (
+    <View style={{ gap: 6, flex: 1 }}>
+      <T kind="label">{label}</T>
+      <View style={[styles.input, styles.picker]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${text ?? 'not set'}`} onPress={onOpen} style={styles.pickerHit}>
+          <Icon name={icon} size={18} color={colors.muted} />
+          <T color={text ? colors.ink : colors.muted}>{text ?? 'Not set'}</T>
+        </Pressable>
+        {text && onClear ? <IconButton name="x" label={`Clear ${label.toLowerCase()}`} onPress={onClear} color={colors.muted} /> : null}
+      </View>
+    </View>
+  );
+}
+
+export function DateField({ label, value, onChange, optional }: {
+  label: string; value: string | null; onChange: (value: string | null) => void; optional?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [month, setMonth] = useState((value ?? today()).slice(0, 7));
+  return (
+    <>
+      <Picker label={label} icon="calendar" text={value ? dayLabel(value) : null}
+        onOpen={() => { setMonth((value ?? today()).slice(0, 7)); setOpen(true); }}
+        onClear={optional ? () => onChange(null) : undefined} />
+      {open ? (
+        <Sheet title={label} onClose={() => setOpen(false)}>
+          <MonthGrid month={month} onMonth={setMonth} selected={value} onSelect={(day) => { onChange(day); setOpen(false); }} />
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
+
+const hours = Array.from({ length: 24 }, (_, i) => ({ value: String(i).padStart(2, '0'), label: String(i).padStart(2, '0') }));
+const minutes = Array.from({ length: 12 }, (_, i) => ({ value: String(i * 5).padStart(2, '0'), label: String(i * 5).padStart(2, '0') }));
+
+/** Time of day as 'HH:MM'. */
+export function TimeField({ label, value, onChange }: { label: string; value: string | null; onChange: (value: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [h, m] = (value ?? '09:00').split(':');
+  return (
+    <>
+      <Picker label={label} icon="clock" text={value} onOpen={() => { if (!value) onChange('09:00'); setOpen(true); }} onClear={() => onChange(null)} />
+      {open ? (
+        <Sheet title={`${label}: ${h}:${m}`} onClose={() => setOpen(false)}>
+          <Chips label="Hour" options={hours} value={h} onChange={(v) => onChange(`${v}:${m}`)} />
+          <Chips label="Minutes" options={minutes} value={m} onChange={(v) => onChange(`${h}:${v}`)} />
+          <Button label="Done" onPress={() => setOpen(false)} />
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31,42,46,0.4)' },
+  sheet: { maxHeight: '90%', width: '100%', maxWidth: 680, alignSelf: 'center', backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.l, gap: space.m },
+  sheetHead: { flexDirection: 'row', alignItems: 'center' },
+  input: { minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: radius.s, backgroundColor: colors.surface, paddingHorizontal: space.m, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  multiline: { minHeight: 110, paddingVertical: space.m, lineHeight: 23 },
+  picker: { flexDirection: 'row', alignItems: 'center', paddingRight: 0 },
+  pickerHit: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  step: { flex: 1, height: 48, borderRadius: radius.s, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  weekday: { flex: 1, textAlign: 'center' },
+  day: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dayInner: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
+});

@@ -1,0 +1,30 @@
+const messages: Record<string, string> = {
+  // Connecting
+  invalid_invitation: 'That code isn’t valid. It may have expired or already been used, so ask your partner for a new one.',
+  own_invitation: 'That is your own code. Your partner needs to enter it on their phone.',
+  already_connected: 'You are already connected to a partner.',
+  relationship_closed: 'This space belongs to an earlier relationship. Your partner needs to start a new one first.',
+  // Signing in
+  invalid_credentials: 'That email and password don’t match.',
+  email_not_confirmed: 'Confirm your email first with the code we sent you.',
+  user_already_exists: 'There is already an account with this email. Try signing in.',
+  weak_password: 'Choose a stronger password, with at least 8 characters.',
+  same_password: 'Choose a password you haven’t used here before.',
+  otp_expired: 'That code is wrong or has expired. Request a new one.',
+  over_email_send_rate_limit: 'Too many emails were sent. Wait a few minutes and try again.',
+  // AI
+  ai_not_configured: 'The AI isn’t set up yet. Add the Anthropic key to the Supabase functions.',
+  ai_busy: 'The AI is busy right now. Try again in a minute.',
+  ai_unavailable: 'The AI couldn’t answer this time. Your text is still here, so try again.',
+  ai_declined: 'The AI can’t help with this text. If someone is at risk, contact local emergency services or a crisis line.',
+  daily_limit: 'You have reached today’s AI limit. It frees up again over the next 24 hours.',
+  not_ready: 'Both of you need to share your answers first.',
+};
+
+export function errorMessage(error: unknown): string {
+  const e = (error ?? {}) as { code?: string; message?: string };
+  const known = messages[e.code ?? ''] ?? messages[e.message ?? ''];
+  if (known) return known;
+  if (/network|fetch/i.test(e.message ?? '')) return 'No connection. Check your internet and try again.';
+  return 'Something went wrong. Please try again.';
+}

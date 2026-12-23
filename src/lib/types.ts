@@ -1,0 +1,94 @@
+// Row shapes for the tables in supabase/migrations.
+
+export interface Profile { id: string; display_name: string }
+export interface Relationship { id: string; check_in_every_days: number; closed: boolean }
+export interface Invitation { id: string; code: string; expires_at: string; accepted_at: string | null }
+
+export interface Task {
+  id: string; title: string; description: string; assigned_to: string | null;
+  due_on: string | null; completed_at: string | null;
+}
+export interface ShoppingItem {
+  id: string; list_id: string; name: string; quantity: string; purchased_at: string | null;
+}
+export interface ShoppingList { id: string; name: string; shopping_items: ShoppingItem[] }
+export interface HouseEvent {
+  id: string; title: string; description: string; event_date: string;
+  start_time: string | null; end_time: string | null; assigned_to: string | null;
+}
+export type NoteKind = 'note' | 'info' | 'reminder';
+export interface HouseholdNote {
+  id: string; kind: NoteKind; title: string; body: string; remind_on: string | null; done_at: string | null;
+}
+
+export type ProfileField =
+  | 'communication_style' | 'personality' | 'emotional_needs' | 'conflict_responses'
+  | 'communication_difficulties' | 'common_misunderstandings' | 'sensitivities'
+  | 'receiving_difficult_info' | 'stress_reactions' | 'expressing_frustration' | 'conflict_resolution';
+export type CommunicationProfile = { user_id: string } & Record<ProfileField, string>;
+
+export interface InterpretationResult {
+  meaning: string;
+  facts: string[];
+  interpretations: string[];
+  assumptions: string[];
+  emotions: { feeling: string; basis: string; certainty: 'stated' | 'likely' | 'possible' }[];
+  reception: string;
+  misunderstandings: { intended: string; perceived: string }[];
+  not_overlooked: string[];
+  clearer: { approach: string; text: string }[];
+  safety: string | null;
+}
+export type Direction = 'outgoing' | 'incoming';
+export interface Interpretation {
+  id: string; author_id: string; direction: Direction; message: string; context: string;
+  result: InterpretationResult; shared: boolean; created_at: string;
+}
+
+export interface ConversationSummary {
+  agreements: string[];
+  differences: { topic: string; views: { name: string; view: string }[] }[];
+  unspoken: string[];
+  next_step: string;
+  safety: string | null;
+}
+export interface Clarification { meaning: string; clearer: string; watch_for: string | null; safety: string | null }
+export interface Conversation {
+  id: string; title: string; questions: string[]; completed_at: string | null;
+  summary: ConversationSummary | null; created_by: string | null; created_at: string;
+}
+export interface ConversationResponse { user_id: string; answers: string[]; submitted_at: string | null }
+export interface ConversationMessage { id: string; author_id: string | null; body: string; created_at: string }
+
+export interface CheckIn { id: string; created_by: string | null; created_at: string }
+export interface CheckInResponse {
+  user_id: string; feeling: number | null; heard: number | null; supported: number | null;
+  difficulties: string; appreciation: string; improve: string; commitments: string; submitted_at: string | null;
+}
+export interface Submission { activity_id: string; user_id: string; submitted_at: string }
+
+export type GoalCategory = 'communication' | 'household' | 'time_together' | 'conflict' | 'other';
+export interface Commitment { id: string; body: string; assigned_to: string | null; done_at: string | null }
+export type Rating = 'struggling' | 'mixed' | 'on_track';
+export interface GoalReview { id: string; author_id: string | null; rating: Rating; note: string; created_at: string }
+export interface Goal {
+  id: string; kind: 'goal' | 'agreement'; category: GoalCategory; title: string; description: string;
+  target_on: string | null; status: 'active' | 'completed'; goal_commitments: Commitment[]; goal_reviews: GoalReview[];
+}
+
+export interface JournalEntry { id: string; entry_date: string; title: string; body: string; category: string | null }
+export type ReflectionKind = 'emotion' | 'experience' | 'thought' | 'relationship' | 'difficulty' | 'goal';
+export interface Reflection { id: string; kind: ReflectionKind; body: string; mood: number | null; created_at: string }
+export interface Insight {
+  id: string; prompt: string; created_at: string;
+  result: {
+    reflection: string;
+    patterns: { pattern: string; evidence: string }[];
+    emotions: string[];
+    questions: string[];
+    next_step: string | null;
+    safety: string | null;
+    entries_used: number;
+    entries_found: number;
+  };
+}

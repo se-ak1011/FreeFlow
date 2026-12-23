@@ -1,0 +1,40 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Field } from '@/components/forms';
+import { Button, Screen, T } from '@/components/ui';
+import { signIn } from '@/features/account/api';
+import { useAction } from '@/lib/data';
+import { colors, space } from '@/theme';
+
+export default function SignIn() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const { act, busy } = useAction();
+  const submit = () => act(async () => {
+    try {
+      await signIn(email, password);
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'email_not_confirmed') throw error;
+      router.push({ pathname: '/verify', params: { email: email.trim() } });
+    }
+  });
+  return (
+    <Screen>
+      <View style={{ gap: space.s, marginTop: space.xl }}>
+        <T kind="title" style={{ fontSize: 44, lineHeight: 50 }}>FreeFlow</T>
+        <T color={colors.muted}>Run your home, understand each other, and keep a space of your own.</T>
+      </View>
+      <View style={{ gap: space.l }}>
+        <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" inputMode="email" />
+        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" onSubmitEditing={submit} />
+        <Button label="Sign in" onPress={submit} busy={busy} disabled={!email.trim() || !password} />
+        <Button label="Forgot password?" kind="plain" onPress={() => router.push('/reset')} />
+      </View>
+      <View style={{ gap: space.m }}>
+        <T color={colors.muted} style={{ textAlign: 'center' }}>New here? Each partner makes their own account.</T>
+        <Button label="Create an account" kind="soft" onPress={() => router.push('/sign-up')} />
+      </View>
+    </Screen>
+  );
+}

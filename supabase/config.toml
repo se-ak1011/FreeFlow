@@ -1,0 +1,31 @@
+project_id = "freeflow"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "freeflow://"
+additional_redirect_urls = ["http://localhost:8081", "freeflow-dev://", "freeflow-preview://"]
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = true
+
+# The app verifies emails and resets passwords with typed codes, so both
+# templates must contain {{ .Token }}. Mirror them in the hosted dashboard.
+[auth.email.template.confirmation]
+subject = "Your FreeFlow code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your FreeFlow password"
+content_path = "./supabase/templates/recovery.html"
+
+# Each function verifies the caller itself (see _shared/http.ts), which works
+# with both legacy and asymmetric JWT signing keys.
+[functions.interpret]
+verify_jwt = false
+[functions.conversation-assist]
+verify_jwt = false
+[functions.personal-insight]
+verify_jwt = false

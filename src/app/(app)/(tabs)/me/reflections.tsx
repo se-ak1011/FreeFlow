@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { Chips, Field, Sheet } from '@/components/forms';
+import { Button, Empty, List, Row, Screen, Section } from '@/components/ui';
+import { deleteReflection, reflections, saveReflection, type ReflectionDraft } from '@/features/me/api';
+import { moods, reflectionKinds } from '@/features/me/content';
+import { useAction, useLive } from '@/lib/data';
+import { stampLabel } from '@/lib/dates';
+import { confirm } from '@/lib/dialogs';
+import type { ReflectionKind } from '@/lib/types';
+
+export default function Reflections() {
+  const all = useLive(['reflections'], reflections);
+  const [filter, setFilter] = useState<ReflectionKind | null>(null);
+  const [draft, setDraft] = useState<ReflectionDraft | null>(null);
+  const { act, busy } = useAction();
+  const shown = (all.data ?? []).filter((r) => !filter || r.kind === filter);
+  const finish = async (change: () => Promise<unknown>) => { if (await act(change)) setDraft(null); };
+  return (
+    <>
+      <Screen title="Reflections" audience="me" loads={[all]}>
+        <Section title="What’s on your mind?">
+          <List>{reflectionKinds.map((k) => <Row key={k.value} title={k.label} detail={k.prompt} onPress={() => setDraft({ kind: k.value, body: '', mood: null })} />)}</List>
+        </Section>
+        <Section title="Looking back">
+          <Chips options={[{ value: null as ReflectionKind | null, label: 'All' }, ...reflectionKinds]} value={filter} onChange={setFilter} />
+          {shown.length ? (
+            <List>
+              {shown.map((r) => (
+                <Row key={r.id} title={r.body} detail={[reflectionKinds.find((k) => k.value === r.kind)?.label, moods.find((m) => m.value === r.mood)?.label, stampLabel(r.created_at)].filter(Boolean).join(', ')}
+                  onPress={() => setDraft({ id: r.id, kind: r.kind, body: r.body, mood: r.mood })} />
+              ))}
+            </List>
+          ) : <Empty text="No reflections here yet." />}
+        </Section>
+      </Screen>
+      {draft ? (
+        <Sheet title={reflectionKinds.find((k) => k.value === draft.kind)!.label} onClose={() => setDraft(null)}>
+          <Field label={reflectionKinds.find((k) => k.value === draft.kind)!.prompt} multiline value={draft.body} onChangeText={(body) => setDraft({ ...draft, body })} maxLength={10000} style={{ minHeight: 160 }} />
+          <Chips label="Your mood (optional)" options={moods} value={draft.mood ?? 0} onChange={(mood) => setDraft({ ...draft, mood: mood === draft.mood ? null : mood })} />
+          <Button label="Save reflection" busy={busy} disabled={!draft.body.trim()} onPress={() => finish(() => saveReflection({ ...draft, body: draft.body.trim() }))} />
+          {draft.id ? <Button label="Delete" kind="danger" onPress={() => confirm('Delete this reflection?', 'This can’t be undone.', 'Delete', () => void finish(() => deleteReflection(draft.id!)))} /> : null}
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
