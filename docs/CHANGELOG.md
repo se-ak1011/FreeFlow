@@ -2,6 +2,18 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 23 December 2026: your energy, your layout
+
+- Energy is a new tab you can switch on in Settings: see how much a day holds, plan what fits and keep track of symptoms. Only you see it.
+- Put on a low energy or flare tag when you want your partner to know, with a message about what would help.
+- Home folds up on days with little energy.
+- Move your tabs to the bottom, either side, into groups or into a menu, in your own order.
+- Make your own palette, or pick from twelve. There are 18 fonts, text sizes, ready-made styles and new shapes.
+- The chart on Home is larger, has no title and comes in 13 styles. The second chart about plans is gone.
+- Fold cards up, or give them another colour.
+- Photos behind spaces are gone for now.
+- Letters are no longer cut off in large titles.
+
 ## 23 December 2026: make it yours
 
 - The app is now called Free-Flow.
