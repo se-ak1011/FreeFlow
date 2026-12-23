@@ -1,0 +1,72 @@
+name: iOS to TestFlight
+
+# Sets up signing on Expo if it is missing, builds the production app and sends it to TestFlight.
+# Needs the secrets EXPO_TOKEN, ASC_API_KEY_ID, ASC_API_KEY_ISSUER_ID and ASC_API_KEY_PRIVATE_KEY.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/focused-albattani-7w4ecs']
+    paths: ['.github/workflows/ios-testflight.yml']
+
+permissions:
+  contents: read
+
+concurrency: ios-testflight
+
+jobs:
+  testflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check secrets
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
+          ASC_API_KEY_PRIVATE_KEY: ${{ secrets.ASC_API_KEY_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for name in EXPO_TOKEN ASC_API_KEY_ID ASC_API_KEY_ISSUER_ID ASC_API_KEY_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Missing secret: $name"; missing=1; fi
+          done
+          exit $missing
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-config.mjs --submit ios
+      - run: npm install --global eas-cli@28.5.0
+      - name: Set up signing, build and submit
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
+          EXPO_ASC_API_KEY_PATH: ${{ runner.temp }}/asc.p8
+          EXPO_APPLE_TEAM_ID: 6R7SGGG57X
+          EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
+          # Keeps the capabilities already switched on for com.ffnr.app in the Apple portal.
+          EXPO_NO_CAPABILITY_SYNC: '1'
+          ASC_API_KEY_PRIVATE_KEY: ${{ secrets.ASC_API_KEY_PRIVATE_KEY }}
+        run: |
+          trap 'rm -f "$EXPO_ASC_API_KEY_PATH"' EXIT
+          (umask 077; printf '%s\n' "$ASC_API_KEY_PRIVATE_KEY" > "$EXPO_ASC_API_KEY_PATH")
+          unset ASC_API_KEY_PRIVATE_KEY
+          python3 scripts/ios-credentials.py eas credentials:configure-build --platform ios --profile production
+          # Submitting reads the key from eas.json, not from the environment. This edit stays in the runner.
+          node -e '
+            const fs = require("fs"), eas = JSON.parse(fs.readFileSync("eas.json", "utf8")), env = process.env;
+            Object.assign(eas.submit.production.ios, {
+              ascApiKeyPath: env.EXPO_ASC_API_KEY_PATH, ascApiKeyId: env.EXPO_ASC_KEY_ID, ascApiKeyIssuerId: env.EXPO_ASC_ISSUER_ID,
+            });
+            fs.writeFileSync("eas.json", JSON.stringify(eas, null, 2));'
+          # The full output names the Apple team, and these logs are public.
+          log="$RUNNER_TEMP/build.log"
+          if eas build --platform ios --profile production --non-interactive --no-wait --auto-submit > "$log" 2>&1; then
+            grep -o 'https://expo.dev/[^ ]*' "$log" | sort -u
+          else
+            grep -iE 'error|fail|unable|invalid|denied|missing|must' "$log" || true
+            echo "::error::Starting the build failed"
+            exit 1
+          fi
