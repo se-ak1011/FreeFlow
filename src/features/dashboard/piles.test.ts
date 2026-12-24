@@ -32,7 +32,7 @@ test('businesses pile up to-dos, receipts to check and unpaid income', () => {
   const entry = (id: string, more: Partial<BusinessEntry>): BusinessEntry =>
     ({ id, business_id: 'b', direction: 'in', title: id, amount: 1, happened_on: now, category: 'sales', paid: true, tax_rate: 0, business_share: 100, receipt_path: null, needs_review: false, ...more });
   const business: Business = {
-    id: 'b', owner_id: 'me', relationship_id: null, name: 'Shop', about: '', stage: 'running', tax_rate: 30, created_by: 'me',
+    id: 'b', owner_id: 'me', relationship_id: null, name: 'Shop', about: '', stage: 'running', tax_rate: 30, created_by: 'me', logo_path: null, logo_dark: false, business_photos: [],
     business_tasks: [{ id: 'todo', business_id: 'b', title: 'todo', completed_at: null }, { id: 'done', business_id: 'b', title: 'done', completed_at: now }],
     business_entries: [entry('paid', {}), entry('new', { paid: false }), entry('old', { paid: false, happened_on: '2026-04-01' }), entry('receipt', { direction: 'out', needs_review: true })],
   };

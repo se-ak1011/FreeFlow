@@ -9,6 +9,7 @@ import { CourierPrime_700Bold } from '@expo-google-fonts/courier-prime/700Bold';
 import { Delius_400Regular } from '@expo-google-fonts/delius/400Regular';
 import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { FingerPaint_400Regular } from '@expo-google-fonts/finger-paint/400Regular';
 import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { GochiHand_400Regular } from '@expo-google-fonts/gochi-hand/400Regular';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
@@ -28,6 +29,8 @@ import { PatrickHand_400Regular } from '@expo-google-fonts/patrick-hand/400Regul
 import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display/700Bold';
 import { Quicksand_500Medium } from '@expo-google-fonts/quicksand/500Medium';
 import { Quicksand_700Bold } from '@expo-google-fonts/quicksand/700Bold';
+import { RubikDirt_400Regular } from '@expo-google-fonts/rubik-dirt/400Regular';
+import { RubikMarkerHatch_400Regular } from '@expo-google-fonts/rubik-marker-hatch/400Regular';
 import { ShantellSans_400Regular } from '@expo-google-fonts/shantell-sans/400Regular';
 import { ShantellSans_600SemiBold } from '@expo-google-fonts/shantell-sans/600SemiBold';
 import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
@@ -54,7 +57,7 @@ export default function RootLayout() {
     Kalam_700Bold, Lexend_400Regular, Lexend_600SemiBold, Lora_600SemiBold, Manrope_400Regular, Manrope_700Bold,
     Nunito_400Regular, Nunito_700Bold, Nunito_800ExtraBold, PatrickHand_400Regular, PlayfairDisplay_700Bold, Quicksand_500Medium,
     Quicksand_700Bold, ShantellSans_400Regular, ShantellSans_600SemiBold, SourceSans3_400Regular, SourceSans3_600SemiBold,
-    SpaceGrotesk_400Regular, SpaceGrotesk_700Bold,
+    SpaceGrotesk_400Regular, SpaceGrotesk_700Bold, FingerPaint_400Regular, RubikDirt_400Regular, RubikMarkerHatch_400Regular,
   });
   return (
     <QueryClientProvider client={queryClient}>

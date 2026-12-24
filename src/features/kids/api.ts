@@ -5,7 +5,7 @@ import { newPath, removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { Child, KidItem, KidJob, KidPoint, KidProgress, KidTablet, KidWish } from '@/lib/types';
 
-const children = () => run(supabase.from('children').select('id, name, animal').order('created_at').returns<Child[]>());
+const children = () => run(supabase.from('children').select('id, name, animal, letters').order('created_at').returns<Child[]>());
 const items = () => run(supabase.from('kid_items').select('id, kind, title, path').order('created_at', { ascending: false }).returns<KidItem[]>());
 const progress = () => run(supabase.from('kid_progress').select('id, child_id, activity, detail, score, total, created_at').gte('created_at', addDays(today(), -28))
   .order('created_at', { ascending: false }).limit(500).returns<KidProgress[]>());

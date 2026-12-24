@@ -17,6 +17,7 @@ import { makeLook } from '@/theme';
 import { faceOf } from './animals';
 import { saveProgress, useChildren, useKidItems } from './api';
 import { coinName, findRound, purse, rounds, shopRound, spoken } from './coins';
+import { Letters, LettersContext } from './letters';
 import { CoinPicture, Drawing, Film, Tile } from './parts';
 import { crayons, pictures } from './pictures';
 import { LeaveSheet } from './pin';
@@ -38,7 +39,9 @@ type Log = (activity: 'coins' | 'colouring' | 'video', detail: string, score?: n
 /** All there is on the phone while it is in a child's hands. Nothing in here leads to the parents' pages. */
 export function KidSpace({ childId, relationshipId, own }: { childId: string; relationshipId: string; /** The child's own tablet, which has nothing else to go back to. */ own?: boolean }) {
   const { settings } = useCouple();
-  const child = useChildren().data?.find((c) => c.id === childId);
+  const children = useChildren();
+  const child = children.data?.find((c) => c.id === childId);
+  const ready = Boolean(child) || !children.isPending;
   const [page, setPage] = useState<Page>('home');
   const [leaving, setLeaving] = useState(false);
   const [colours, setColours] = useState<Record<string, Record<number, string>>>({});
@@ -46,6 +49,10 @@ export function KidSpace({ childId, relationshipId, own }: { childId: string; re
   // Always light and friendly, whatever the parents chose for themselves.
   const look = useMemo(() => makeLook({ ...settings, style: { ...settings.style, mode: 'light', text: 'normal' } }), [settings]);
   useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme('light'); }, []);
+
+  const title = page === 'home' ? `Hello${child ? `, ${child.name}` : ''}!` : titles[page];
+  // The coloured letters are about two thirds as wide as they are tall, and the title shares its line with a button.
+  const room = (useWindowDimensions().width - 140) / 0.7;
 
   const home = () => { void Speech.stop(); tick(); setPage('home'); };
   const back = useEffectEvent(() => { if (page !== 'home') home(); return true; });
@@ -56,7 +63,7 @@ export function KidSpace({ childId, relationshipId, own }: { childId: string; re
 
   return (
     <LookContext value={look}>
-      <AccentContext value={look.accents.home}>
+      <AccentContext value={look.accents.home}><LettersContext value={child?.letters ?? 'chalk'}>
         <StatusBar style="dark" />
         <NavigationBar style="dark" />
         <View style={{ flex: 1, backgroundColor: pageColor, paddingTop: insets.top + 8, paddingLeft: insets.left, paddingRight: insets.right }}>
@@ -66,7 +73,7 @@ export function KidSpace({ childId, relationshipId, own }: { childId: string; re
                 <Icon name="home" size={28} color="#4B3F73" />
               </Press>
             )}
-            <T kind="title" size={26} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>{page === 'home' ? `Hello${child ? `, ${child.name}` : ''}!` : titles[page]}</T>
+            <View style={{ flex: 1, alignItems: 'flex-start' }}>{ready ? <Letters size={Math.min(27, room / title.length)} fit header>{title}</Letters> : null}</View>
             {page === 'home' && !own ? (
               <Press accessibilityRole="button" accessibilityLabel="For parents" onPress={() => setLeaving(true)} style={{ minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="lock" size={20} color="#6A6186" />
@@ -82,7 +89,7 @@ export function KidSpace({ childId, relationshipId, own }: { childId: string; re
           </ScrollView>
         </View>
         {leaving ? <LeaveSheet onClose={() => setLeaving(false)} /> : null}
-      </AccentContext>
+      </LettersContext></AccentContext>
     </LookContext>
   );
 }
@@ -95,7 +102,7 @@ function Tiles({ childId, face, onOpen }: { childId: string; face: string; onOpe
   const tile = (page: Exclude<Page, 'home'>, picture: ReactNode) => (
     <Tile key={page} label={titles[page]} color={tints[page]} width="46.5%" height={tall} onPress={() => onOpen(page)}>
       {picture}
-      <T kind="heading" size={20} accessibilityRole="text">{titles[page]}</T>
+      <Letters size={19} fit>{titles[page]}</Letters>
     </Tile>
   );
   return (
@@ -124,11 +131,11 @@ function Coins({ log }: { log: Log }) {
       <Middle>
         <Tile label="Find the coin" color={tints.coins} width="100%" height={190} onPress={() => { tick(); setGame('find'); }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><CoinPicture coin={1} scale={3} /><CoinPicture coin={50} scale={3} /><CoinPicture coin={200} scale={3} /></View>
-          <T kind="heading" accessibilityRole="text">Find the coin</T>
+          <Letters>Find the coin</Letters>
         </Tile>
         <Tile label="Go to the shop" color={tints.colouring} width="100%" height={190} onPress={() => { tick(); setGame('shop'); }}>
           <T size={70} aria-hidden style={{ lineHeight: 88 }}>🍎🧸</T>
-          <T kind="heading" accessibilityRole="text">Go to the shop</T>
+          <Letters>Go to the shop</Letters>
         </Tile>
       </Middle>
     );
@@ -165,7 +172,7 @@ function Finished({ onAgain, onStop }: Omit<GameProps, 'onDone'>) {
   return (
     <Middle>
       <View><Burst count={1} colors={party} /><Animated.View entering={BounceIn.duration(700)}><T size={96} aria-hidden style={{ lineHeight: 118 }}>🎉</T></Animated.View></View>
-      <T kind="title">Well done!</T>
+      <Letters size={32} header>Well done!</Letters>
       <Button icon="rotate-cw" label="Again" onPress={onAgain} />
       <Button kind="soft" label="Something else" onPress={onStop} />
     </Middle>
@@ -203,7 +210,7 @@ function FindCoin({ onDone, onAgain, onStop }: GameProps) {
     <Middle>
       <Dots round={game.round} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <T kind="title" size={30}>Find {coinName(coin)}</T><Again text={ask} />
+        <Letters size={30} header>{`Find ${coinName(coin)}`}</Letters><Again text={ask} />
       </View>
       <View style={{ gap: 14, alignItems: 'center' }}>
         {options.map((option) => {
@@ -319,7 +326,7 @@ function Gallery({ kind, log }: { kind: KidItem['kind']; log: Log }) {
     return (
       <View style={{ gap: 16, alignItems: 'center' }}>
         <View style={{ alignSelf: 'stretch' }}>{kind === 'video' ? <Film key={item.id} path={item.path} height={size} onEnd={() => log('video', item.title || 'A video')} /> : <Photo path={item.path} height={size} fit="contain" />}</View>
-        {item.title ? <T kind="heading" accessibilityRole="text">{item.title}</T> : null}
+        {item.title ? <Letters lines={2}>{item.title}</Letters> : null}
         <View style={{ flexDirection: 'row', gap: 16 }}>
           {list.length > 1 ? <Round icon="arrow-left" label="Previous" onPress={() => move(-1)} /> : null}
           <Round icon="grid" label="All" onPress={() => setOpen(null)} />
@@ -328,7 +335,7 @@ function Gallery({ kind, log }: { kind: KidItem['kind']; log: Log }) {
       </View>
     );
   }
-  if (!list.length) return <Middle><Icon name={kind === 'video' ? 'film' : 'image'} size={64} color="#9A8FBC" /><T kind="heading" accessibilityRole="text" style={{ textAlign: 'center' }}>{items.isPending ? 'One moment…' : 'Nothing here yet'}</T></Middle>;
+  if (!list.length) return <Middle><Icon name={kind === 'video' ? 'film' : 'image'} size={64} color="#9A8FBC" /><Letters>{items.isPending ? 'One moment…' : 'Nothing here yet'}</Letters></Middle>;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between' }}>
       {list.map((i, at) => (

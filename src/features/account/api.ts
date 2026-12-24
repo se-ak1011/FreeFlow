@@ -1,5 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { removeReceipts } from '@/features/business/api';
+import { removeBusinessFiles } from '@/features/business/api';
 import { removePhotos } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { Invitation } from '@/lib/types';
@@ -58,7 +58,7 @@ async function removeFiles(which: 'private' | 'shared' | 'all') {
 
 /** `alone`: nobody stays behind who still uses what was shared. */
 export async function deleteAccount(alone: boolean, backgrounds: string[]) {
-  await removeReceipts(alone ? 'all' : 'private');
+  await removeBusinessFiles(alone ? 'all' : 'private');
   await removeFiles(alone ? 'all' : 'private');
   await removePhotos('backgrounds', backgrounds);
   await run(supabase.rpc('delete_my_account'));
@@ -71,7 +71,7 @@ export const rename = (id: string, display_name: string) =>
 export const createInvitation = () => run(supabase.rpc('create_invitation')) as Promise<Invitation>;
 export const acceptInvitation = (code: string) => run(supabase.rpc('accept_invitation', { invite_code: code }));
 export async function leaveRelationship(alone: boolean) {
-  if (alone) await removeReceipts('shared');
+  if (alone) await removeBusinessFiles('shared');
   if (alone) await removeFiles('shared');
   await run(supabase.rpc('leave_relationship'));
 }

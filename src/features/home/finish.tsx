@@ -8,7 +8,7 @@ import { Button, Icon, T } from '@/components/ui';
 import { NoteField } from '@/components/voice';
 import { useCouple } from '@/features/account/session';
 import { useMarkSeen } from '@/features/news/api';
-import { useAction } from '@/lib/data';
+import { show, useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
 import type { Outcome, Task } from '@/lib/types';
 import { radius, space, urgencies, type Urgency } from '@/theme';
@@ -32,7 +32,7 @@ export function FinishTasks({ children }: { children: ReactNode }) {
       {children}
       {task ? (
         <OutcomeSheet key={task.id} title={task.title} start={{ completed_by: me.id, outcome: '', urgency: null, outcome_voice_path: null }} button="Done" busy={busy} onClose={() => close(false)}
-          onSave={async (outcome) => { if (await act(async () => { await finishTask(task.id, outcome); await seen([task.id]); })) { success(); close(true); } }} />
+          onSave={async (outcome) => { if (await act(async () => { await finishTask(task.id, outcome); await seen([task.id]); }, () => show<Task[]>(['tasks', 'open'], (tasks) => tasks.filter((t) => t.id !== task.id)))) { success(); close(true); } }} />
       ) : null}
     </FinishContext>
   );

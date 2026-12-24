@@ -1,37 +1,57 @@
 import { Image } from 'expo-image';
+import type { ImagePickerAsset } from 'expo-image-picker';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Chips, DateField, Field, Sheet } from '@/components/forms';
+import { Chips, DateField, Field, Segments, Sheet } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Button, Icon, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
-import { confirm } from '@/lib/dialogs';
+import { confirm, notify } from '@/lib/dialogs';
+import { errorMessage } from '@/lib/errors';
 import { success } from '@/lib/haptics';
 import { parseAmount, pounds } from '@/lib/money';
-import { removePhotos, usePhoto } from '@/lib/photos';
+import { pickPhoto, removePhotos, usePhoto } from '@/lib/photos';
 import type { Business, BusinessEntry } from '@/lib/types';
 import { radius, space } from '@/theme';
-import { deleteBusiness, deleteEntry, saveBusiness, saveEntry, type BusinessDraft, type EntryDraft } from './api';
+import { deleteBusiness, deleteEntry, saveBusiness, saveEntry, setLogo, type BusinessDraft, type EntryDraft } from './api';
 import { expenseCategories, shares, stages } from './content';
+import { Logo } from './logo';
 import { claimable, setAside } from './tax';
 
 export function BusinessSheet({ business, onClose, onSaved }: { business?: Business; onClose: () => void; onSaved: (id: string) => void }) {
   const { me, partner, relationshipId } = useCouple();
   const { act, busy } = useAction();
   const [draft, setDraft] = useState<BusinessDraft>(business
-    ? { id: business.id, name: business.name, about: business.about, stage: business.stage, tax_rate: business.tax_rate, shared: !business.owner_id }
-    : { name: '', about: '', stage: 'idea', tax_rate: 30, shared: Boolean(relationshipId) });
+    ? { id: business.id, name: business.name, about: business.about, stage: business.stage, tax_rate: business.tax_rate, logo_dark: business.logo_dark, shared: !business.owner_id }
+    : { name: '', about: '', stage: 'idea', tax_rate: 30, logo_dark: false, shared: Boolean(relationshipId) });
+  /** A new one, null to take it off, and undefined as long as nothing changes. */
+  const [logo, setNewLogo] = useState<ImagePickerAsset | null>();
+  const has = logo === undefined ? Boolean(business?.logo_path) : Boolean(logo);
+  const choose = async () => { try { setNewLogo(await pickPhoto('library') ?? logo); } catch (error) { notify(errorMessage(error)); } };
   const mine = !business || business.created_by === me.id;
   const save = () => act(async () => {
     const id = await saveBusiness({ ...draft, name: draft.name.trim(), about: draft.about.trim() }, me.id, relationshipId);
+    setDraft((d) => ({ ...d, id })); // so that trying again after a failed logo doesn't make a second one
+    if (logo !== undefined) await setLogo({ id, logo_path: business?.logo_path ?? null }, logo);
     success();
     onClose();
     onSaved(id);
   });
   return (
     <Sheet title={business ? 'Edit business' : 'New business idea'} onClose={onClose}>
+      <View style={{ gap: space.s }}>
+        <T kind="label">Logo</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+          {has ? <Logo business={{ logo_path: business?.logo_path ?? null, logo_dark: draft.logo_dark }} fresh={logo?.uri} size={64} /> : null}
+          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+            <Button small kind="soft" icon="image" label={has ? 'Another logo' : 'Choose a logo'} onPress={() => void choose()} />
+            {has ? <Button small kind="plain" label="Remove logo" onPress={() => setNewLogo(null)} /> : null}
+          </View>
+        </View>
+        {has ? <Segments name="Behind the logo" options={[{ value: false, label: 'White behind it' }, { value: true, label: 'Black behind it' }]} value={draft.logo_dark} onChange={(logo_dark) => setDraft({ ...draft, logo_dark })} /> : null}
+      </View>
       <Field label="Name" value={draft.name} onChangeText={(name) => setDraft({ ...draft, name })} maxLength={100} />
       <Field label="What is the idea?" multiline value={draft.about} onChangeText={(about) => setDraft({ ...draft, about })} maxLength={10000} />
       <Chips label="Where is it at?" options={stages} value={draft.stage} onChange={(stage) => setDraft({ ...draft, stage })} />
@@ -41,7 +61,7 @@ export function BusinessSheet({ business, onClose, onSaved }: { business?: Busin
       ) : <T kind="small">{draft.shared ? 'You can both see and change this.' : 'Only you can see this.'}</T>}
       <Button label="Save business" busy={busy} disabled={!draft.name.trim()} onPress={() => void save()} />
       {business ? (
-        <Button label="Delete business" kind="danger" onPress={() => confirm(`Delete ${business.name}?`, `Its to-dos, income, expenses and receipts are deleted too${business.owner_id ? '' : ', for both of you'}. Receipts often have to be kept for years for the tax office.`, 'Delete',
+        <Button label="Delete business" kind="danger" onPress={() => confirm(`Delete ${business.name}?`, `Its to-dos, income, expenses, receipts and photos are deleted too${business.owner_id ? '' : ', for both of you'}. Receipts often have to be kept for years for the tax office.`, 'Delete',
           async () => { if (await act(() => deleteBusiness(business))) onClose(); })} />
       ) : null}
     </Sheet>

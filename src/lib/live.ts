@@ -1,0 +1,57 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { focusManager } from '@tanstack/react-query';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import { supabase } from './supabase';
+
+// Back in the app after using another one: what is on screen may be old. Browsers already tell this themselves.
+if (Platform.OS !== 'web') AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+
+let line: RealtimeChannel | null = null;
+/** One after the other: joining the same channel while still leaving it doesn't work. */
+let turn: Promise<unknown> = Promise.resolve();
+
+/** Tells the other phones that something changed, not what. If it gets lost, they find out when they look again. */
+export function announce() {
+  if (line?.state === 'joined') void line.send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {});
+}
+
+/** Calls `onChange` when something changed on another phone of the couple, while the app is open. */
+export function useOtherPhones(relationshipId: string | undefined, onChange: () => void) {
+  const [open, setOpen] = useState(AppState.currentState !== 'background');
+  const changed = useEffectEvent(onChange);
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => setOpen(state !== 'background'));
+    return () => listener.remove();
+  }, []);
+  useEffect(() => {
+    if (!relationshipId || !open) return;
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    let joinedBefore = false;
+    let stopped = false;
+    // Several changes in a row are one refresh.
+    const soon = () => { clearTimeout(wait); wait = setTimeout(() => changed(), 250); };
+    const channel = turn.then(() => {
+      if (stopped) return null;
+      const joined = supabase.channel(`couple:${relationshipId}`, { config: { private: true } });
+      joined.on('broadcast', { event: 'changed' }, soon).subscribe((status) => {
+        if (status !== 'SUBSCRIBED') return;
+        // The connection was gone for a while, so something may have been missed.
+        if (joinedBefore) soon();
+        joinedBefore = true;
+      });
+      line = joined;
+      return joined;
+    });
+    turn = channel;
+    return () => {
+      stopped = true;
+      clearTimeout(wait);
+      turn = channel.then(async (joined) => {
+        if (!joined) return;
+        if (line === joined) line = null;
+        await supabase.removeChannel(joined);
+      }).catch(() => {});
+    };
+  }, [relationshipId, open]);
+}

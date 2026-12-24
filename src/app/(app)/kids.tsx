@@ -9,6 +9,7 @@ import { Button, Card, Empty, Icon, IconButton, List, Row, Screen, T, useAccent 
 import { useCouple } from '@/features/account/session';
 import { animals, faceOf } from '@/features/kids/animals';
 import { addFile, chooseFiles, deleteChild, removeItem, renameItem, saveChild, useChildren, useKidItems, useKidProgress } from '@/features/kids/api';
+import { LettersPicker } from '@/features/kids/letters';
 import { useKidMode } from '@/features/kids/mode';
 import { NewPinSheet } from '@/features/kids/pin';
 import { ChildPoints, Jobs, Waiting } from '@/features/kids/rewards';
@@ -58,7 +59,7 @@ export default function Kids() {
           <T>Your own videos and photos, colouring and a coin game. No login, no adverts, no links, and nothing of yours: the only way out is your PIN.</T>
         </Card>
       )}
-      <Button kind={children.length ? 'soft' : 'solid'} icon="plus" label="Add a child" onPress={() => setChild({ name: '', animal: 'fox' })} />
+      <Button kind={children.length ? 'soft' : 'solid'} icon="plus" label="Add a child" onPress={() => setChild({ name: '', animal: 'fox', letters: 'chalk' })} />
       {children.length ? <Jobs items={children} relationshipId={relationshipId} /> : null}
       {children.length ? <Media items={items} /> : null}
       {children.length ? (
@@ -83,6 +84,7 @@ function ChildSheet({ start, relationshipId, onClose }: { start: ChildDraft; rel
     <Sheet title={start.id ? 'Edit profile' : 'Add a child'} onClose={onClose}>
       <Field label="Name or nickname" value={child.name} onChangeText={(name) => setChild({ ...child, name })} maxLength={40} autoFocus={!start.id} />
       <Chips label="Their animal" options={animals.map((a) => ({ value: a.value, label: `${a.face} ${a.label}` }))} value={child.animal} onChange={(animal) => setChild({ ...child, animal })} />
+      <LettersPicker name={child.name.trim()} value={child.letters} onChange={(letters) => setChild({ ...child, letters })} />
       <Button label="Save" busy={busy} disabled={!child.name.trim()} onPress={() => void save()} />
       {start.id ? <Button kind="danger" label="Remove profile" onPress={() => confirm(`Remove ${start.name}’s profile?`, 'What they did in the games is removed too. The videos and photos stay.', 'Remove', async () => { if (await act(() => deleteChild(start.id!))) onClose(); })} /> : null}
     </Sheet>

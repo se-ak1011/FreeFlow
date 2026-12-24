@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Field, Sheet } from '@/components/forms';
 import { Button, Checkbox, Empty, List, Row, Screen, Section } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { clearPurchased, deleteItem, deleteList, saveItem, saveList, setPurchased, shoppingLists } from '@/features/home/api';
+import { clearPurchased, deleteItem, deleteList, saveItem, saveList, setPurchased, shoppingLists, showPurchased } from '@/features/home/api';
 import { useAction, useLive } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import type { ShoppingItem } from '@/lib/types';
@@ -24,7 +24,7 @@ export default function ShoppingListScreen() {
   const row = (item: ShoppingItem) => {
     const done = Boolean(item.purchased_at);
     return <Row key={item.id} title={item.name} detail={item.quantity || undefined} done={done} onPress={() => setEditing(item)}
-      right={<Checkbox checked={done} label={`${done ? 'Put back' : 'Bought'} ${item.name}`} onPress={() => act(() => setPurchased(item.id, !done))} />} />;
+      right={<Checkbox checked={done} label={`${done ? 'Put back' : 'Bought'} ${item.name}`} onPress={() => act(() => setPurchased(item.id, !done), () => showPurchased(item.id, !done))} />} />;
   };
   const items = list?.shopping_items ?? [];
   const open = items.filter((i) => !i.purchased_at);

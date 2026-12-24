@@ -7,6 +7,7 @@ import { useLive } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
 import { notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
+import { announce } from '@/lib/live';
 import { run, supabase } from '@/lib/supabase';
 import type { EnergyDay, EnergyTag } from '@/lib/types';
 
@@ -39,6 +40,7 @@ export function useSaveDay() {
     try {
       // One after the other: the last tap is what stays.
       await (saving = saving.catch(() => {}).then(() => run(supabase.from('energy_days').upsert(next))));
+      announce();
     } catch (error) {
       notify(errorMessage(error));
       void client.invalidateQueries({ queryKey: key });

@@ -6,7 +6,7 @@ import { BoardCard, Few, Item, QuickAdd } from '@/components/board';
 import { useColors } from '@/components/look';
 import { Icon } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { saveItem, saveListWithItem, setPurchased, setReminderDone } from '@/features/home/api';
+import { saveItem, saveListWithItem, setPurchased, setReminderDone, showPurchased } from '@/features/home/api';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { dueText, newTask, NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
 import { useFinishTask } from '@/features/home/finish';
@@ -54,7 +54,7 @@ export function ShoppingCard() {
       <Few items={toBuy} max={5}>
         {(i) => (
           <Item key={i.id} title={i.quantity ? `${i.name}, ${i.quantity}` : i.name} detail={lists.length > 1 ? i.list : undefined}
-            check={`Bought ${i.name}`} onCheck={() => act(() => setPurchased(i.id, true))} />
+            check={`Bought ${i.name}`} onCheck={() => act(() => setPurchased(i.id, true), () => showPurchased(i.id, true))} />
         )}
       </Few>
       <QuickAdd label="Add to buy" onAdd={(name) => act(() => (lists[0]

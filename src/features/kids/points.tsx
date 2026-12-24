@@ -7,6 +7,7 @@ import { useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
 import type { KidJob, KidWish } from '@/lib/types';
 import { askForWish, didJob, saveKidWish, useKidBalances, useKidJobs, useKidPoints, useKidWishes } from './api';
+import { Letters } from './letters';
 import { Tile } from './parts';
 
 const purple = '#6B3FC0';
@@ -22,7 +23,7 @@ export function PointsTile({ childId, onPress }: { childId: string; onPress: () 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Icon name="star" size={46} color={purple} />
         <T kind="title" size={40}>{points}</T>
-        <T kind="heading" size={20} accessibilityRole="text">My points</T>
+        <View style={{ flexShrink: 1 }}><Letters size={20} fit>My points</Letters></View>
       </View>
     </Tile>
   );
@@ -64,7 +65,7 @@ export function Points({ childId, relationshipId, say }: { childId: string; rela
         <Icon name="star" size={52} color={purple} /><T kind="title" size={52}>{balance}</T>
       </View>
 
-      <T kind="heading">I can help</T>
+      <View style={{ alignItems: 'flex-start' }}><Letters header>I can help</Letters></View>
       {open.map((job) => {
         const did = latest(job);
         return (
@@ -83,7 +84,7 @@ export function Points({ childId, relationshipId, say }: { childId: string; rela
       })}
       {open.length ? null : <T>No jobs right now.</T>}
 
-      <T kind="heading" style={{ marginTop: 8 }}>I’m saving up for</T>
+      <View style={{ alignItems: 'flex-start', marginTop: 8 }}><Letters header>I’m saving up for</Letters></View>
       {wishes.map((w) => {
         const left = w.cost ? Math.max(0, w.cost - balance) : 0;
         const detail = !w.cost ? 'A grown-up will choose the points' : w.asked_at ? 'Waiting for a grown-up' : left ? `${spokenPoints(left)} to go` : 'You have enough!';

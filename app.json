@@ -31,7 +31,7 @@
       "expo-router",
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }],
       ["expo-image-picker", {
-        "cameraPermission": "Free-Flow uses the camera when you take a photo of a receipt.",
+        "cameraPermission": "Free-Flow uses the camera when you take a photo of a receipt or a note.",
         "photosPermission": "Free-Flow opens the photos and videos you choose.",
         "microphonePermission": "Free-Flow uses the microphone when you record a voice note."
       }],

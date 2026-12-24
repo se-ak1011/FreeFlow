@@ -156,6 +156,10 @@ insert into business_tasks (business_id, title) select id, 'For ' || name from b
 insert into business_entries (business_id, direction, title, amount, happened_on, category, receipt_path)
   select id, 'out', 'For ' || name, 5, '2026-01-01', 'other', id || '/a.jpg' from businesses;
 insert into storage.objects (bucket_id, name) select 'receipts', id || '/a.jpg' from businesses;
+insert into business_photos (business_id, path, caption) select id, id || '/p.jpg', 'For ' || name from businesses;
+select lives_ok($$ update businesses set logo_path = id || '/logo.png', logo_dark = true $$, 'a business gets a logo');
+select throws_ok($$ update businesses set logo_path = gen_random_uuid() || '/logo.png' $$, '23514', null, 'but not out of the folder of another');
+select throws_ok($$ insert into business_photos (business_id, path) select id, gen_random_uuid() || '/p.jpg' from businesses $$, '23514', null, 'and neither do photos');
 insert into storage.objects (bucket_id, name) values ('backgrounds', auth.uid() || '/a.jpg');
 insert into ids select 'secret_shop', id from businesses where name = 'Alice secret shop';
 insert into ids select 'joint_shop', id from businesses where name = 'Joint shop';
@@ -173,11 +177,17 @@ select results_eq($$ select message from energy_tags $$, $$ values ('Dinner?') $
 select throws_ok($$ insert into energy_tags (user_id, kind, until) values ('00000000-0000-0000-0000-00000000000a', 'low', current_date) $$, '42501', null, 'nor put one on for someone else');
 select results_eq($$ select name from businesses $$, $$ values ('Joint shop') $$, 'the partner sees only shared businesses');
 select results_eq($$ select title from business_tasks union all select title from business_entries $$, $$ values ('For Joint shop'), ('For Joint shop') $$, 'and only what is inside those');
+select results_eq($$ select caption from business_photos $$, $$ values ('For Joint shop') $$, 'and only their photos');
+select throws_ok($$ insert into business_photos (business_id, path) select id, id || '/x.jpg' from ids where key = 'secret_shop' $$, '42501', null, 'and adds none to a private one');
+select ok(is_our_channel((select 'couple:' || id from ids where key = 'rel')), 'both hear when something changes');
+select ok(not is_our_channel((select 'couple:' || id from ids where key = 'ben_rel')) and not is_our_channel('couple:') and is_our_channel(null) is not true, 'but nothing of a space they left');
 select results_eq($$ select name from storage.objects $$, $$ select id || '/a.jpg' from ids where key = 'joint_shop' $$, 'and only their receipts, and no backgrounds');
 select throws_ok($$ insert into business_tasks (business_id, title) select id, 'x' from ids where key = 'secret_shop' $$, '42501', null, 'cannot add to a private business of the partner');
 select throws_ok($$ insert into storage.objects (bucket_id, name) select 'receipts', id || '/b.jpg' from ids where key = 'secret_shop' $$, '42501', null, 'nor store a receipt there');
 select pg_temp.become('c');
 select is((select count(*) from event_tags) + (select count(*) from money_pots) + (select count(*) from money_steps), 0::bigint, 'a stranger sees no tags or money plans');
+select ok(not is_our_channel((select 'couple:' || id from ids where key = 'rel')), 'a stranger does not hear a couple');
+select is((select count(*) from business_photos), 0::bigint, 'or see photos of a business');
 select is((select count(*) from money_items) + (select count(*) from businesses) + (select count(*) from business_tasks)
   + (select count(*) from business_entries) + (select count(*) from storage.objects), 0::bigint, 'a stranger sees none of it');
 
@@ -322,6 +332,7 @@ select leave_relationship();
 select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes)
   + (select count(*) from money_items) + (select count(*) from businesses) + (select count(*) from energy_tags), 0::bigint, 'leaving ends access to shared data');
 select is(open_locked_notes('5678') -> 'notes', '[]', 'and to shared locked notes');
+select ok(not is_our_channel((select 'couple:' || id from ids where key = 'rel')), 'and to the sign that something changed');
 select is((select count(*) from communication_profiles), 0::bigint, 'and to the former partner''s profile');
 select pg_temp.become('a');
 select is((select count(*) from profiles), 1::bigint, 'the former partner''s profile is no longer readable');

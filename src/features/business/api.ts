@@ -1,18 +1,21 @@
-import { removePhotos } from '@/lib/photos';
+import type { ImagePickerAsset } from 'expo-image-picker';
+import { show } from '@/lib/data';
+import { removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
-import type { Business, BusinessEntry, Stage } from '@/lib/types';
+import type { Business, BusinessEntry, BusinessPhoto, Stage } from '@/lib/types';
 
 /** Your own businesses and the ones the two of you share, with everything inside them. */
 export const businesses = () =>
   run(supabase.from('businesses')
-    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, business_tasks(id, business_id, title, completed_at), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
+    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, logo_path, logo_dark, business_photos(id, business_id, path, caption, created_at), business_tasks(id, business_id, title, completed_at), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
     .order('created_at')
     .order('created_at', { referencedTable: 'business_tasks' })
     .order('happened_on', { referencedTable: 'business_entries', ascending: false })
     .order('created_at', { referencedTable: 'business_entries', ascending: false })
+    .order('created_at', { referencedTable: 'business_photos', ascending: false })
     .returns<Business[]>());
 
-export interface BusinessDraft { id?: string; name: string; about: string; stage: Stage; tax_rate: number; shared: boolean }
+export interface BusinessDraft { id?: string; name: string; about: string; stage: Stage; tax_rate: number; logo_dark: boolean; shared: boolean }
 export async function saveBusiness({ id, shared, ...values }: BusinessDraft, me: string, relationshipId: string): Promise<string> {
   const row = { ...values, owner_id: shared ? null : me, relationship_id: shared ? relationshipId : null };
   const query = id ? supabase.from('businesses').update(row).eq('id', id) : supabase.from('businesses').insert(row);
@@ -21,11 +24,15 @@ export async function saveBusiness({ id, shared, ...values }: BusinessDraft, me:
 export const updateBusiness = (id: string, values: Partial<Pick<Business, 'stage' | 'tax_rate'>>) =>
   run(supabase.from('businesses').update(values).eq('id', id));
 export async function deleteBusiness(business: Business) {
-  await removePhotos('receipts', receiptsOf([business])); // first, while we may still touch them
+  await removePhotos('receipts', filesOf([business])); // first, while we may still touch them
   await run(supabase.from('businesses').delete().eq('id', business.id));
 }
 
 export const addBusinessTask = (business_id: string, title: string) => run(supabase.from('business_tasks').insert({ business_id, title }));
+/** On every page at once. */
+export const showBusinessTaskDone = (id: string, done: boolean) => show<Business[]>(['businesses'], (all) => all.map((b) => ({
+  ...b, business_tasks: b.business_tasks.map((t) => (t.id === id ? { ...t, completed_at: done ? new Date().toISOString() : null } : t)),
+})));
 export const setBusinessTaskDone = (id: string, done: boolean) =>
   run(supabase.from('business_tasks').update({ completed_at: done ? new Date().toISOString() : null }).eq('id', id));
 export const clearBusinessTasks = (business_id: string) =>
@@ -39,8 +46,25 @@ export async function deleteEntry(entry: BusinessEntry) {
   if (entry.receipt_path) await removePhotos('receipts', [entry.receipt_path]);
 }
 
-const receiptsOf = (some: Business[]) => some.flatMap((b) => b.business_entries.map((e) => e.receipt_path).filter((path) => path !== null));
+/** Puts a logo on a business, or takes it off with null. */
+export async function setLogo({ id, logo_path }: Pick<Business, 'id' | 'logo_path'>, logo: ImagePickerAsset | null) {
+  const next = logo && await uploadPhoto('receipts', id, logo, true);
+  await run(supabase.from('businesses').update({ logo_path: next }).eq('id', id));
+  if (logo_path) await removePhotos('receipts', [logo_path]).catch(() => {});
+}
+
+export async function addPhoto(business_id: string, photo: ImagePickerAsset) {
+  const path = await uploadPhoto('receipts', business_id, photo);
+  await run(supabase.from('business_photos').insert({ business_id, path }));
+}
+export const describePhoto = (id: string, caption: string) => run(supabase.from('business_photos').update({ caption }).eq('id', id));
+export async function deletePhoto({ id, path }: BusinessPhoto) {
+  await run(supabase.from('business_photos').delete().eq('id', id));
+  await removePhotos('receipts', [path]);
+}
+
+const filesOf = (some: Business[]) => some.flatMap((b) => [b.logo_path, ...b.business_photos.map((p) => p.path), ...b.business_entries.map((e) => e.receipt_path)].filter((path) => path !== null));
 /** Photos aren't removed together with the rows that mention them, so clear them before leaving. */
-export async function removeReceipts(which: 'private' | 'shared' | 'all') {
-  await removePhotos('receipts', receiptsOf((await businesses()).filter((b) => which === 'all' || (which === 'private') === Boolean(b.owner_id))));
+export async function removeBusinessFiles(which: 'private' | 'shared' | 'all') {
+  await removePhotos('receipts', filesOf((await businesses()).filter((b) => which === 'all' || (which === 'private') === Boolean(b.owner_id))));
 }

@@ -1,8 +1,9 @@
-import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { notify } from './dialogs';
 import { errorMessage } from './errors';
+import { announce } from './live';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
@@ -25,20 +26,30 @@ export function useLive<T>(key: unknown[], load: () => Promise<T>, pollMs?: numb
   return query;
 }
 
-/** Runs a change, refreshes what is on screen, and explains failures. Resolves to false on failure. */
+/** Loads everything on screen again. Links to photos stay valid whatever changes. */
+export const refresh = () => queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'photo' });
+
+/** Changes loaded data in place, so that every page shows it before it is loaded again. */
+export const show = <T,>(key: unknown[], change: (old: T) => T) => { queryClient.setQueryData<T>(key, (old) => old && change(old)); };
+
+/**
+ * Runs a change, refreshes what is on screen here and on the partner's phone, and explains failures. Resolves to false on failure.
+ * `now` shows the result with `show` right away, and then nobody waits for the refresh.
+ */
 export function useAction() {
-  const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
   const act = useCallback(
-    async (change: () => Promise<unknown>): Promise<boolean> => {
+    async (change: () => Promise<unknown>, now?: () => void): Promise<boolean> => {
       if (running.current) return false;
       running.current = true;
       setBusy(true);
       try {
         await change();
-        // Links to photos stay valid whatever changes.
-        await client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'photo' });
+        now?.();
+        announce();
+        const loaded = refresh();
+        if (!now) await loaded;
         return true;
       } catch (error) {
         notify(errorMessage(error));
@@ -48,7 +59,7 @@ export function useAction() {
         setBusy(false);
       }
     },
-    [client],
+    [],
   );
   return { act, busy };
 }

@@ -53,7 +53,7 @@ export interface QuickNote {
 }
 
 /** A child's profile: no login, and only the parents fill it. */
-export interface Child { id: string; name: string; animal: string }
+export interface Child { id: string; name: string; animal: string; /** What titles are written with in their space. */ letters: string }
 export interface KidItem { id: string; kind: 'video' | 'photo'; title: string; path: string }
 export interface KidJob { id: string; /** Null: for all the kids. */ child_id: string | null; title: string; points: number; daily: boolean }
 export interface KidWish { id: string; child_id: string; title: string; /** Null until a parent says how many points it takes. */ cost: number | null; asked_at: string | null; got_at: string | null; created_at: string }
@@ -158,8 +158,10 @@ export interface BusinessEntry {
 /** Private when `owner_id` is set, shared when `relationship_id` is. */
 export interface Business {
   id: string; owner_id: string | null; relationship_id: string | null; name: string; about: string; stage: Stage;
-  tax_rate: number; created_by: string | null; business_tasks: BusinessTask[]; business_entries: BusinessEntry[];
+  tax_rate: number; created_by: string | null; logo_path: string | null; /** Whether the logo needs something dark behind it. */ logo_dark: boolean;
+  business_tasks: BusinessTask[]; business_entries: BusinessEntry[]; business_photos: BusinessPhoto[];
 }
+export interface BusinessPhoto { id: string; business_id: string; path: string; caption: string; created_at: string }
 export interface ReceiptReading {
   shop: string | null; total: number | null; date: string | null; category: string; business_share: number; needs_review: boolean;
 }

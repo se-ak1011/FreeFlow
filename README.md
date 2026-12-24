@@ -9,7 +9,7 @@ A private app for two partners, with connected spaces:
 - **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, savings targets, how much is enough to live on and UK rules of thumb. Generational: savings for children, what you would pass on and what to arrange. Each part has a wish list that says when you can afford each thing.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. Parents choose jobs at home that earn points; children tap what they did, save up for their wishes and ask for them, and nothing counts until a parent says yes. A child can use the space on a parent's phone, or on a tablet of their own that a parent connects with a code. Such a tablet has an account without an email of anyone, which Row Level Security limits to that child's space.
-- **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.
+- **Business** (optional, switched on in Settings): business ideas with a logo, to-dos, photos and notes on paper, a tax pot and a receipt vault. Each business is shared or private.
 
 **Locked notes** keep passwords and codes, for one person or shared. They open with a personal PIN that the database checks, with longer and longer waits after wrong tries. The app cannot read their tables, and what is in them is encrypted with a key from Supabase Vault.
 
@@ -98,6 +98,7 @@ The database enforces privacy, not the app:
 - Interpretations are private to their author until shared. When the AI flags a safety concern, the app does not offer sharing.
 - AI results can only be written by the Edge Functions, so nobody can forge one.
 - A recording can be opened only by whoever can see the note it belongs to. What someone has seen of the news is theirs alone.
+- After a change the app tells the couple's other phones, and a connected child's tablet, that something changed, over a private Supabase Realtime channel that only they can join. It never says what: each device loads what it may see itself (`src/lib/live.ts`).
 - The kids' space shows nothing from the other spaces, and no link or back button leads out of it.
 - A child's own tablet can read that child's profile, points and wishes and the photos and videos for the kids. It can't give itself points, set prices, remove files or make other accounts, and a parent can disconnect it at any time.
 - After a partner leaves, a new partner can never join the old shared history.
@@ -126,4 +127,4 @@ npm run test:db
 
 ## Not in version 1
 
-Push notifications (reminders appear in the app; the red tag is meant for them), repeating tasks, live updates (open screens refresh every few seconds where both partners are likely active, others when opened), offline use, bank connections.
+Push notifications (reminders appear in the app; the red tag is meant for them), repeating tasks, offline use, bank connections.

@@ -11,7 +11,9 @@ import { FinishTasks } from '@/features/home/finish';
 import { KidModeProvider, useKidMode } from '@/features/kids/mode';
 import { KidSpace } from '@/features/kids/space';
 import { QuickNoteButton } from '@/features/notes/quick-note';
+import { refresh } from '@/lib/data';
 import { errorMessage } from '@/lib/errors';
+import { useOtherPhones } from '@/lib/live';
 import { makeLook } from '@/theme';
 
 export const unstable_settings = { initialRouteName: '(tabs)' };
@@ -23,6 +25,7 @@ export default function AppLayout() {
   const { mode } = look;
   // The phone's own parts, such as the keyboard and questions, follow along.
   useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(mode); }, [mode]);
+  useOtherPhones(data?.tablet?.relationship_id ?? data?.relationship?.id, () => void refresh());
   if (error?.message === accountGone) return <Gone />;
   if (!data) {
     return error ? (

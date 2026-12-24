@@ -13,17 +13,23 @@ export async function pickPhoto(from: 'camera' | 'library'): Promise<ImagePicker
   return result.canceled ? null : result.assets[0];
 }
 
+/** Lets someone choose several photos at once. Empty when they change their mind. */
+export async function pickPhotos(): Promise<ImagePicker.ImagePickerAsset[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: 12 });
+  return result.canceled ? [] : result.assets;
+}
+
 /** A name nobody can guess. */
 export const newPath = (folder: string, ending: string) => `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}.${ending}`;
 
-/** Stores a photo as a JPEG that is large enough to read but quick to load, in `folder`, and returns its path. */
-export async function uploadPhoto(bucket: Bucket, folder: string, photo: ImagePicker.ImagePickerAsset): Promise<string> {
-  const longest = 1800;
+/** Stores a photo as a JPEG that is large enough to read but quick to load, in `folder`, and returns its path. A `logo` is small and may be see-through. */
+export async function uploadPhoto(bucket: Bucket, folder: string, photo: ImagePicker.ImagePickerAsset, logo = false): Promise<string> {
+  const longest = logo ? 512 : 1800;
   const image = ImageManipulator.manipulate(photo.uri);
   if (Math.max(photo.width, photo.height) > longest) image.resize(photo.width > photo.height ? { width: longest } : { height: longest });
-  const { uri } = await (await image.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.75 });
-  const path = newPath(folder, 'jpg');
-  await run(supabase.storage.from(bucket).upload(path, await (await fetch(uri)).arrayBuffer(), { contentType: 'image/jpeg' }));
+  const { uri } = await (await image.renderAsync()).saveAsync(logo ? { format: SaveFormat.PNG } : { format: SaveFormat.JPEG, compress: 0.75 });
+  const path = newPath(folder, logo ? 'png' : 'jpg');
+  await run(supabase.storage.from(bucket).upload(path, await (await fetch(uri)).arrayBuffer(), { contentType: logo ? 'image/png' : 'image/jpeg' }));
   return path;
 }
 

@@ -1,3 +1,4 @@
+import { show } from '@/lib/data';
 import { removeWithVoice } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { EventTag, HouseEvent, HouseholdNote, Outcome, ShoppingList, Task } from '@/lib/types';
@@ -38,6 +39,10 @@ export async function saveListWithItem(relationship_id: string, list: string, na
 export const deleteList = remove('shopping_lists');
 export const saveItem = (rel: string, item: { id?: string; list_id: string; name: string; quantity: string }) =>
   save('shopping_items', rel, item);
+/** On every page at once. */
+export const showPurchased = (id: string, purchased: boolean) => show<ShoppingList[]>(['shopping'], (lists) => lists.map((l) => ({
+  ...l, shopping_items: l.shopping_items.map((i) => (i.id === id ? { ...i, purchased_at: purchased ? now() : null } : i)),
+})));
 export const setPurchased = (id: string, purchased: boolean) =>
   run(supabase.from('shopping_items').update({ purchased_at: purchased ? now() : null }).eq('id', id));
 export const deleteItem = remove('shopping_items');
