@@ -61,9 +61,7 @@ export function PastTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
   const [editing, setEditing] = useState(false);
   if (editing) {
     return <OutcomeSheet title={task.title} start={task} button="Save" busy={busy} onClose={onClose} onSave={async ({ completed_by, outcome, urgency, outcome_voice_path }) => {
-      if (!await act(() => saveOutcome(task.id, { completed_by, outcome, urgency, outcome_voice_path }))) return;
-      void seen([task.id]);
-      onClose();
+      if (await act(async () => { await saveOutcome(task.id, { completed_by, outcome, urgency, outcome_voice_path }); await seen([task.id]); })) onClose();
     }} />;
   }
   return (

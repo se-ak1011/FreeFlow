@@ -8,11 +8,12 @@ import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Card, Icon, IconButton, Progress, Screen, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { useMoney, usePots, useSteps } from '@/features/dashboard/data';
+import { useMoney, usePots, useSteps, useWishes } from '@/features/dashboard/data';
 import type { MoneyDraft } from '@/features/money/api';
 import { inCategories, outCategories, repeatOptions, yearlyCost } from '@/features/money/content';
 import { MoneySheet, newMoney } from '@/features/money/money-sheet';
 import { ChildrenCard, EnoughCard, EstateCard, IdeasCard, OutlookCard, PotsCard, StartCard, StepsCard, TargetsCard } from '@/features/money/plan-cards';
+import { WishCard } from '@/features/money/wish-card';
 import { monthRange, paymentDates, paymentsBetween } from '@/features/money/schedule';
 import { addMonths, dayLabel, monthLabel, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
@@ -28,6 +29,7 @@ export default function Money() {
   const all = useMoney();
   const pots = usePots();
   const steps = useSteps();
+  const wishes = useWishes();
   const [month, setMonth] = useState(today().slice(0, 7));
   const [editing, setEditing] = useState<MoneyDraft | null>(null);
   const items = all.data ?? [];
@@ -78,6 +80,7 @@ export default function Money() {
         </T>
       </Card>
     ) },
+    wishes: { title: 'Wish list', icon: 'gift', full: true, node: <WishCard on="present" /> },
     where: { title: 'Where it goes', icon: 'pie-chart', full: true, node: (
       <BoardCard title="Where it goes" icon="pie-chart" tone="violet" addLabel="New bill or cost" onAdd={() => setEditing(newMoney('out', 'subscription'))}>
         {byCategory.map((c) => <Category key={c.value} name={c.label} spent={c.spent} most={byCategory[0].spent} count={c.items.length}
@@ -94,12 +97,14 @@ export default function Money() {
     pots: { title: 'What we have', icon: 'archive', full: true, node: <PotsCard /> },
   });
   const future = useLayout('future', {
+    wishes: { title: 'Wish list', icon: 'gift', full: true, node: <WishCard on="future" /> },
     outlook: { title: 'Where we’re heading', icon: 'trending-up', full: true, node: <OutlookCard /> },
     targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard /> },
     enough: { title: 'Enough to live on', icon: 'sun', full: true, node: <EnoughCard /> },
     ideas: { title: 'Worth a look', icon: 'compass', full: true, node: <IdeasCard /> },
   });
   const generations = useLayout('generations', {
+    wishes: { title: 'Wish list', icon: 'gift', full: true, node: <WishCard on="generations" /> },
     children: { title: 'For the children', icon: 'gift', full: true, node: <ChildrenCard /> },
     estate: { title: 'What we’d pass on', icon: 'home', full: true, node: <EstateCard /> },
     steps: { title: 'To arrange together', icon: 'check-square', full: true, node: <StepsCard /> },
@@ -108,7 +113,7 @@ export default function Money() {
 
   return (
     <>
-      <Screen root title="Money" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={[all, pots, steps]}>
+      <Screen root title="Money" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={[all, pots, steps, wishes]}>
         <Segments name="Which money" options={times} value={time} onChange={setTime} />
         {time !== 'present' && pots.data && !pots.data.length ? <StartCard onStart={() => setTime('present')} /> : null}
         {page}

@@ -11,14 +11,14 @@ const moved: Partial<Record<PageKey, Record<string, string | null>>> = {
   tax: { income: null, todos: null },
 };
 /** New cards for such pages, at the end. */
-const added: Partial<Record<PageKey, string>> = { money: 'pots', me: 'energy' };
+const added: Partial<Record<PageKey, string[]>> = { money: ['wishes', 'pots'], me: ['energy'] };
 
 /** Brings a page that was arranged with an earlier version up to date, and leaves others alone. */
 export function renew(page: PageKey, cards: Placed[]): Placed[] {
   const old = moved[page] ?? {};
   if (!cards.some((c) => c.id in old)) return cards;
   const result: Placed[] = [];
-  for (const card of [...cards, ...(added[page] ? [{ id: added[page] }] : [])]) {
+  for (const card of [...cards, ...(added[page] ?? []).map((id): Placed => ({ id }))]) {
     const id = card.id in old ? old[card.id] : card.id;
     if (id && !result.some((c) => c.id === id)) result.push(id === card.id ? card : { id, ...(card.wide && { wide: true }), ...(card.folded && { folded: true }) });
   }

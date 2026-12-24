@@ -36,19 +36,19 @@ export const pageTemplates: Record<PageKey, PageTemplate[]> = {
     { label: 'Calm', cards: [...wide('checkin'), ...folded('interpreter', 'conversations', 'goals', 'profiles')] },
   ],
   money: [
-    { label: 'Overview', cards: open('month', 'where', 'income', 'pots') },
-    { label: 'What we have', cards: [...open('pots', 'month'), ...folded('where', 'income')] },
-    { label: 'Calm', cards: [...open('month'), ...folded('where', 'income', 'pots')] },
+    { label: 'Overview', cards: open('month', 'wishes', 'where', 'income', 'pots') },
+    { label: 'What we have', cards: [...open('pots', 'month'), ...folded('wishes', 'where', 'income')] },
+    { label: 'Calm', cards: [...open('month'), ...folded('wishes', 'where', 'income', 'pots')] },
   ],
   future: [
-    { label: 'Overview', cards: open('outlook', 'targets', 'enough', 'ideas') },
-    { label: 'Savings first', cards: [...open('targets', 'ideas'), ...folded('outlook', 'enough')] },
-    { label: 'Calm', cards: [...open('outlook'), ...folded('targets', 'enough', 'ideas')] },
+    { label: 'Overview', cards: open('wishes', 'targets', 'outlook', 'enough', 'ideas') },
+    { label: 'Savings first', cards: [...open('targets', 'wishes'), ...folded('ideas', 'outlook', 'enough')] },
+    { label: 'Calm', cards: [...open('wishes'), ...folded('targets', 'outlook', 'enough', 'ideas')] },
   ],
   generations: [
-    { label: 'Overview', cards: open('children', 'estate', 'steps') },
-    { label: 'To arrange', cards: [...open('steps', 'children'), ...folded('estate')] },
-    { label: 'Calm', cards: [...open('children'), ...folded('estate', 'steps')] },
+    { label: 'Overview', cards: open('children', 'wishes', 'estate', 'steps') },
+    { label: 'To arrange', cards: [...open('steps', 'children'), ...folded('wishes', 'estate')] },
+    { label: 'Calm', cards: [...open('children'), ...folded('wishes', 'estate', 'steps')] },
   ],
   me: [
     { label: 'Overview', cards: open('energy', 'mood', 'journal', 'insights') },
@@ -82,7 +82,7 @@ export function follows(now: Placed[], template: PageTemplate, seen: (id: string
 
 /** The colour each card has of its own, for drawings of a page. */
 export const cardTones: Record<string, Tone> = {
-  tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac', kids: 'lilac',
+  tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac', kids: 'lilac', wishes: 'lilac',
   events: 'periwinkle', income: 'periwinkle', conversations: 'periwinkle', steps: 'periwinkle', business: 'aubergine', insights: 'aubergine', ideas: 'aubergine',
   notes: 'plum', checkin: 'plum', money: 'indigo', info: 'indigo', journal: 'indigo', pots: 'indigo',
 };

@@ -6,7 +6,7 @@ A private app for two partners, with connected spaces:
 - **Household**: tasks, shopping lists and family administration, shared by both. Finishing a task asks who did it, how it went and how much that matters: green, orange or red.
 - **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments. An event with an address opens the trip in Google Maps.
 - **Us**: a communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
-- **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, savings targets, how much is enough to live on and UK rules of thumb. Generational: savings for children, what you would pass on and what to arrange.
+- **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, savings targets, how much is enough to live on and UK rules of thumb. Generational: savings for children, what you would pass on and what to arrange. Each part has a wish list that says when you can afford each thing.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. Children have a profile but no login, and parents see what they did.
 - **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.

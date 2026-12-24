@@ -32,7 +32,7 @@ export function FinishTasks({ children }: { children: ReactNode }) {
       {children}
       {task ? (
         <OutcomeSheet key={task.id} title={task.title} start={{ completed_by: me.id, outcome: '', urgency: null, outcome_voice_path: null }} button="Done" busy={busy} onClose={() => close(false)}
-          onSave={async (outcome) => { if (await act(() => finishTask(task.id, outcome))) { void seen([task.id]); success(); close(true); } }} />
+          onSave={async (outcome) => { if (await act(async () => { await finishTask(task.id, outcome); await seen([task.id]); })) { success(); close(true); } }} />
       ) : null}
     </FinishContext>
   );

@@ -203,6 +203,19 @@ delete from kid_progress; delete from kid_items; delete from children; delete fr
 select pg_temp.become('b');
 select is((select count(*) from storage.objects where bucket_id in ('voice', 'kids')), 0::bigint, 'what is no longer shared can''t be opened any more');
 
+-- Wishes ----------------------------------------------------------------------------
+select pg_temp.become('a');
+insert into wishes (relationship_id, title, price) select id, 'Bike', 300 from ids where key = 'rel';
+update relationships set wish_saved = 350, wish_saved_on = current_date;
+select pg_temp.become('c');
+select is((select count(*) from wishes), 0::bigint, 'a stranger sees no wishes');
+select pg_temp.become('b');
+select lives_ok($$select buy_wish(id, 350, current_date) from wishes$$, 'a partner can say it was bought');
+select is((select wish_saved from relationships), 50::numeric, 'the price comes off what was put aside');
+select buy_wish(id, 50, current_date) from wishes;
+select is((select wish_saved from relationships), 50::numeric, 'only once');
+delete from wishes;
+
 -- Leaving ---------------------------------------------------------------------------
 select pg_temp.become('b');
 select leave_relationship();
