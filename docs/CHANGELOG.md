@@ -2,6 +2,15 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 24 December 2026: ready-made layouts
+
+- Every page has three or four ready-made layouts to choose from. You can still change everything afterwards.
+- Arranging a page has a screen of its own: tap a card, and its tools appear at the bottom.
+- Settings is shorter and clearer, with switches for your tabs.
+- Make it yours shows what tabs, corners, cards and spacing do with small drawings.
+- Words in titles no longer break in the middle.
+- Folded cards keep their own colours.
+
 ## 23 December 2026: your energy, your layout
 
 - Energy is a new tab you can switch on in Settings: see how much a day holds, plan what fits and keep track of symptoms. Only you see it.
