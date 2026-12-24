@@ -7,13 +7,14 @@ import { Press } from '@/components/motion';
 import { Button, Card, T, useAccent } from '@/components/ui';
 import { NoteField } from '@/components/voice';
 import { saveJournalEntry, saveReflection } from '@/features/me/api';
+import { Skull } from '@/components/skull';
 import { moods, reflectionKinds } from '@/features/me/content';
 import { useAction } from '@/lib/data';
 import { dayLabel, stampLabel, today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
 import { useInsights, useJournal, useReflections } from './data';
 
-/** Tap a face, add a few words if you like, done. What you saved earlier is folded away underneath. */
+/** Tap a skull, add a few words if you like, done. What you saved earlier is folded away underneath. */
 export function MoodCard() {
   const accent = useAccent();
   const { act, busy } = useAction();
@@ -34,7 +35,7 @@ export function MoodCard() {
         {moods.map((m) => (
           <Press key={m.value} accessibilityRole="radio" accessibilityLabel={m.label} accessibilityState={{ checked: mood === m.value }} aria-checked={mood === m.value}
             style={[styles.mood, mood === m.value ? accent.solid : { backgroundColor: accent.soft }]} onPress={() => { tick(); setMood(mood === m.value ? null : m.value); }}>
-            <T style={styles.face}>{m.face}</T>
+            <Skull mood={m.value} size={34} color={mood === m.value ? '#FFFFFF' : accent.strong} behind={mood === m.value ? accent.fill : accent.soft} />
           </Press>
         ))}
       </View>
@@ -46,7 +47,7 @@ export function MoodCard() {
       ) : null}
       <More label="Earlier feelings and thoughts">
         <Few items={thoughts.slice(0, 10)} max={3}>
-          {(r) => <Item key={r.id} title={`${moods.find((m) => m.value === r.mood)?.face ?? ''} ${r.body}`.trim()}
+          {(r) => <Item key={r.id} title={r.body} start={r.mood ? <Skull mood={r.mood} size={24} /> : undefined}
             detail={`${reflectionKinds.find((k) => k.value === r.kind)?.label}, ${stampLabel(r.created_at)}`} onPress={() => router.push('/me/reflections', { withAnchor: true })} />}
         </Few>
         <Button small kind="soft" label="Write a reflection" onPress={() => router.push('/me/reflections', { withAnchor: true })} />
@@ -96,5 +97,4 @@ export function InsightsCard() {
 
 const styles = StyleSheet.create({
   mood: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  face: { fontSize: 27, lineHeight: 35 },
 });

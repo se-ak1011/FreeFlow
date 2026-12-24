@@ -52,7 +52,7 @@ export function WishCard({ on }: { on: Horizon }) {
           <Item title={wish.title} onPress={() => setEditing(wish)} end={<><T kind="small" size={13} strong color={colors.ink}>{pounds(wish.price)}</T>{wish.for_id ? <Avatar id={wish.for_id} size={22} /> : null}</>} />
           <Progress done={Math.round(share * 100)} total={100} tone="lilac" label={`${wish.title}: ${Math.round(share * 100)}% there`} />
           <T kind="small" size={13} color={colors.ink}>
-            {day === now ? 'You can get it now 🎉' : day ? `${until(day, now).replace(/^./, (c) => c.toUpperCase())}, ${when(day, now)}` : budget.monthly ? 'More than a lifetime at this pace' : 'Choose a monthly amount to see when'}
+            {day === now ? 'You can get it now!' : day ? `${until(day, now).replace(/^./, (c) => c.toUpperCase())}, ${when(day, now)}` : budget.monthly ? 'More than a lifetime at this pace' : 'Choose a monthly amount to see when'}
           </T>
         </View>
       ))}
@@ -83,7 +83,7 @@ function WishSheet({ initial, wishes, budget, onClose }: { initial: WishDraft; w
   const [first, last] = [Math.min(0, ...places.map((p) => p - 1)), Math.max(0, ...places.map((p) => p + 1))];
   // Answers "how long until we can afford it?" while you type.
   const plan = amount ? planWishes([...wishes.filter((w) => w.id !== wish.id), { ...wish, id: 'this', price: amount, bought_at: null }], budget, now).find((p) => p.wish.id === 'this')! : null;
-  const answer = !plan ? null : plan.day === now ? 'You can get it now 🎉'
+  const answer = !plan ? null : plan.day === now ? 'You can get it now!'
     : plan.day ? `You can afford it ${until(plan.day, now)}: ${when(plan.day, now)}.${plan.first && plan.first < plan.day ? ` If it came first: ${until(plan.first, now)}.` : ''}`
     : budget.monthly ? 'At this pace it takes more than sixty years.' : 'There is nothing left over for it yet. Fill in what comes in and goes out under Present, or choose a monthly amount.';
   const done = async (change: () => Promise<unknown>) => { if (await act(change)) { success(); onClose(); } };

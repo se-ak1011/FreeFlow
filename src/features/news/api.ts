@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { useCouple } from '@/features/account/session';
 import { useBusinesses, useCheckIns, useConversations, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions } from '@/features/dashboard/data';
 import { stageOf } from '@/features/us/status';
+import { useKidsWaiting } from '@/features/kids/api';
 import { useLive } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
 import { run, supabase } from '@/lib/supabase';
@@ -47,11 +48,12 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const talks = (useConversations().data ?? []).filter((c) => !c.completed_at);
   const toAnswer = [...(checkIn ? [checkIn] : []), ...talks].filter((a) => stageOf(a.id, submissions, me.id) === 'answer');
   const toCheck = (useBusinesses().data ?? []).flatMap((b) => b.business_entries).filter((e) => e.needs_review);
+  const kids = useKidsWaiting();
   const dot = (levels: Level[]): Dot | undefined => (levels.length ? { count: levels.length, level: worst(levels) } : undefined);
   const of = (area: string) => news.filter((n) => n.area === area).map((n) => n.level);
   return {
     home: dot(news.map((n) => n.level)),
-    household: dot([...of('household'), ...late.map(() => 'orange' as const)]),
+    household: dot([...of('household'), ...late.map(() => 'orange' as const), ...[...kids.jobs, ...kids.prices, ...kids.wanted].map(() => 'new' as const)]),
     calendar: dot(of('calendar')),
     us: dot(toAnswer.map(() => 'new')),
     business: dot(toCheck.map(() => 'new')),

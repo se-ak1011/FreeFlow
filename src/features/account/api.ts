@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { removeReceipts } from '@/features/business/api';
 import { removePhotos } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
@@ -10,6 +11,17 @@ const auth = async (result: Promise<{ error: unknown }>) => {
 
 export const signIn = (email: string, password: string) =>
   auth(supabase.auth.signInWithPassword({ email: email.trim(), password }));
+
+/** On a child's own tablet: turns the code from a parent into an account that only opens that child's space. */
+export async function connectTablet(code: string) {
+  const { data, error } = await supabase.functions.invoke<{ email: string; password: string }>('child-login', { body: { code } });
+  if (error instanceof FunctionsHttpError) {
+    const reply = await (error.context as Response).json().catch(() => null);
+    throw Object.assign(new Error('Connecting failed'), { code: reply?.error });
+  }
+  if (error) throw error;
+  await signIn(data!.email, data!.password);
+}
 
 /** Returns true when the email still has to be confirmed with a code. */
 export async function signUp(name: string, email: string, password: string): Promise<boolean> {

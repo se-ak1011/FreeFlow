@@ -91,7 +91,7 @@ export function TargetsCard() {
       {pots.map((p) => {
         const { share, months, needed } = targetPlan(p, now);
         const late = Boolean(p.target_on && months !== 0 && (months === null || months > monthsBetween(now, p.target_on)));
-        const text = share >= 1 ? 'You’re there! 🎉'
+        const text = share >= 1 ? 'You’re there!'
           : late && needed ? `${pounds(needed)} a month gets you there by ${dayLabel(p.target_on!)}. Now it’s ${pounds(p.monthly)}.`
           : months === null ? 'Add a monthly amount to see when you’ll get there.' : `At this pace: ${monthName(months)}${p.target_on ? ', in time' : ''}.`;
         return (

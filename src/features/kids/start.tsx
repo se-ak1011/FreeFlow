@@ -1,13 +1,14 @@
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { BoardCard, Hint } from '@/components/board';
 import { Press } from '@/components/motion';
-import { Icon, T, useAccent } from '@/components/ui';
+import { Button, Icon, T, useAccent } from '@/components/ui';
 import { tick } from '@/lib/haptics';
 import { today } from '@/lib/dates';
 import type { Child } from '@/lib/types';
 import { faceOf } from './animals';
-import { useChildren, useKidProgress } from './api';
+import { useChildren, useKidProgress, useKidsWaiting } from './api';
 import { useKidMode } from './mode';
 import { NewPinSheet } from './pin';
 import { summarize } from './summary';
@@ -32,9 +33,12 @@ export function KidsCard() {
   const accent = useAccent();
   const children = useChildren().data ?? [];
   const progress = useKidProgress().data ?? [];
+  const waiting = useKidsWaiting();
+  const count = waiting.jobs.length + waiting.prices.length + waiting.wanted.length;
   const { start, sheet } = useStartKids();
   return (
     <BoardCard title="Kids" icon="smile" tone="lilac" href="/kids">
+      {count ? <Button small kind="soft" icon="bell" label={count === 1 ? 'Someone is waiting for your answer' : `${count} things wait for your answer`} onPress={() => router.push('/kids')} /> : null}
       {children.map((c) => (
         <Press key={c.id} accessibilityRole="button" accessibilityLabel={`Start the kids’ space for ${c.name}`} onPress={() => start(c.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
           <T size={26} aria-hidden style={{ lineHeight: 34 }}>{faceOf(c.animal)}</T>

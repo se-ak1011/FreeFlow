@@ -8,7 +8,7 @@ A private app for two partners, with connected spaces:
 - **Us**: a communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
 - **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, savings targets, how much is enough to live on and UK rules of thumb. Generational: savings for children, what you would pass on and what to arrange. Each part has a wish list that says when you can afford each thing.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
-- **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. Children have a profile but no login, and parents see what they did.
+- **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. Parents choose jobs at home that earn points; children tap what they did, save up for their wishes and ask for them, and nothing counts until a parent says yes. A child can use the space on a parent's phone, or on a tablet of their own that a parent connects with a code. Such a tablet has an account without an email of anyone, which Row Level Security limits to that child's space.
 - **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.
 
 Notes anywhere can be typed or said out loud: the recording is kept, and the phone writes out the words. A card on Home and dots on the tabs show what a partner did or added and what is waiting.
@@ -97,6 +97,7 @@ The database enforces privacy, not the app:
 - AI results can only be written by the Edge Functions, so nobody can forge one.
 - A recording can be opened only by whoever can see the note it belongs to. What someone has seen of the news is theirs alone.
 - The kids' space shows nothing from the other spaces, and no link or back button leads out of it.
+- A child's own tablet can read that child's profile, points and wishes and the photos and videos for the kids. It can't give itself points, set prices, remove files or make other accounts, and a parent can disconnect it at any time.
 - After a partner leaves, a new partner can never join the old shared history.
 - The interpreter never reads anything from Me. Personal insights never read anything shared.
 

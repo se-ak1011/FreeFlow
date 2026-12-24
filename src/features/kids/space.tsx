@@ -20,9 +20,10 @@ import { coinName, findRound, purse, rounds, shopRound, spoken } from './coins';
 import { CoinPicture, Drawing, Film, Tile } from './parts';
 import { crayons, pictures } from './pictures';
 import { LeaveSheet } from './pin';
+import { Points, PointsTile } from './points';
 
-type Page = 'home' | 'coins' | 'colouring' | 'video' | 'photo';
-const tints = { video: '#CFE3FF', photo: '#D9F2DC', colouring: '#FFE1C7', coins: '#FFF0B8' };
+type Page = 'home' | 'points' | 'coins' | 'colouring' | 'video' | 'photo';
+const tints = { points: '#E6DAFF', video: '#CFE3FF', photo: '#D9F2DC', colouring: '#FFE1C7', coins: '#FFF0B8' };
 const pageColor = '#F6F1FF';
 const party = ['#F2913D', '#5BB974', '#4778E6', '#9B6BE8', '#F7D046'];
 
@@ -35,8 +36,8 @@ function say(text: string) {
 type Log = (activity: 'coins' | 'colouring' | 'video', detail: string, score?: number, total?: number) => void;
 
 /** All there is on the phone while it is in a child's hands. Nothing in here leads to the parents' pages. */
-export function KidSpace({ childId }: { childId: string }) {
-  const { settings, relationshipId } = useCouple();
+export function KidSpace({ childId, relationshipId, own }: { childId: string; relationshipId: string; /** The child's own tablet, which has nothing else to go back to. */ own?: boolean }) {
+  const { settings } = useCouple();
   const child = useChildren().data?.find((c) => c.id === childId);
   const [page, setPage] = useState<Page>('home');
   const [leaving, setLeaving] = useState(false);
@@ -66,14 +67,15 @@ export function KidSpace({ childId }: { childId: string }) {
               </Press>
             )}
             <T kind="title" size={26} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>{page === 'home' ? `Hello${child ? `, ${child.name}` : ''}!` : titles[page]}</T>
-            {page === 'home' ? (
+            {page === 'home' && !own ? (
               <Press accessibilityRole="button" accessibilityLabel="For parents" onPress={() => setLeaving(true)} style={{ minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="lock" size={20} color="#6A6186" />
               </Press>
             ) : null}
           </View>
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, flexGrow: 1 }}>
-            {page === 'home' ? <Tiles face={child ? faceOf(child.animal) : '🦊'} onOpen={(p) => { tick(); say(titles[p]); setPage(p); }} /> : null}
+            {page === 'home' ? <Tiles childId={childId} face={child ? faceOf(child.animal) : '🦊'} onOpen={(p) => { tick(); say(titles[p]); setPage(p); }} /> : null}
+            {page === 'points' ? <Points childId={childId} relationshipId={relationshipId} say={say} /> : null}
             {page === 'coins' ? <Coins log={log} /> : null}
             {page === 'colouring' ? <Colouring colours={colours} onColours={setColours} log={log} /> : null}
             {page === 'video' || page === 'photo' ? <Gallery key={page} kind={page} log={log} /> : null}
@@ -85,9 +87,9 @@ export function KidSpace({ childId }: { childId: string }) {
   );
 }
 
-const titles: Record<Exclude<Page, 'home'>, string> = { coins: 'Coins', colouring: 'Colouring', video: 'Videos', photo: 'Photos' };
+const titles: Record<Exclude<Page, 'home'>, string> = { points: 'My points', coins: 'Coins', colouring: 'Colouring', video: 'Videos', photo: 'Photos' };
 
-function Tiles({ face, onOpen }: { face: string; onOpen: (page: Exclude<Page, 'home'>) => void }) {
+function Tiles({ childId, face, onOpen }: { childId: string; face: string; onOpen: (page: Exclude<Page, 'home'>) => void }) {
   const { height } = useWindowDimensions();
   const tall = Math.max(150, Math.min(230, (height - 330) / 2));
   const tile = (page: Exclude<Page, 'home'>, picture: ReactNode) => (
@@ -100,6 +102,7 @@ function Tiles({ face, onOpen }: { face: string; onOpen: (page: Exclude<Page, 'h
     <View style={{ gap: 16 }}>
       <Animated.View entering={BounceIn.duration(700)} style={{ alignItems: 'center' }}><T size={84} aria-hidden style={{ lineHeight: 104 }}>{face}</T></Animated.View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between' }}>
+        <PointsTile childId={childId} onPress={() => onOpen('points')} />
         {tile('video', <Icon name="film" size={62} color="#2F62B5" />)}
         {tile('photo', <Icon name="image" size={62} color="#2E7D46" />)}
         {tile('colouring', <Drawing picture={pictures[1]} fills={{ 0: '#9B6BE8', 1: '#9B6BE8', 2: '#F2913D', 3: '#F2913D', 4: '#F7D046', 5: '#F7D046', 6: '#7CC8F0', 7: '#7CC8F0', 8: '#A9744F', 9: '#A9744F' }} size={84} />)}

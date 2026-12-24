@@ -44,7 +44,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }
 }
 
 /** A line on a card: a tick in front if it can be ticked, and an amount or initial at the end. */
-export function Item({ title, detail, done, check, onCheck, asks, onPress, end }: {
+export function Item({ title, detail, done, check, onCheck, asks, onPress, start, end }: {
   title: string; detail?: string; done?: boolean;
   /** What ticking it does, in words. */
   check?: string;
@@ -52,12 +52,15 @@ export function Item({ title, detail, done, check, onCheck, asks, onPress, end }
   /** Ticking it asks something first. */
   asks?: boolean;
   onPress?: () => void;
+  /** A small picture in front. */
+  start?: ReactNode;
   end?: ReactNode;
 }) {
   const colors = useColors();
   const styles = useStyles();
   const text = (
     <View style={styles.text}>
+      {start}
       <View style={{ flex: 1 }}>
         <T kind="small" color={done ? colors.muted : colors.ink} numberOfLines={3} style={done ? { textDecorationLine: 'line-through' } : null}>{title}</T>
         {detail ? <T kind="small" size={12} numberOfLines={2}>{detail}</T> : null}

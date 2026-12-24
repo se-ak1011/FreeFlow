@@ -6,7 +6,7 @@ import { Appearance, Platform } from 'react-native';
 import { LookContext } from '@/components/look';
 import { AccentProvider, Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
-import { useCoupleQuery } from '@/features/account/session';
+import { accountGone, useCouple, useCoupleQuery } from '@/features/account/session';
 import { FinishTasks } from '@/features/home/finish';
 import { KidModeProvider, useKidMode } from '@/features/kids/mode';
 import { KidSpace } from '@/features/kids/space';
@@ -23,6 +23,7 @@ export default function AppLayout() {
   const { mode } = look;
   // The phone's own parts, such as the keyboard and questions, follow along.
   useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(mode); }, [mode]);
+  if (error?.message === accountGone) return <Gone />;
   if (!data) {
     return error ? (
       <Screen>
@@ -33,7 +34,8 @@ export default function AppLayout() {
       </Screen>
     ) : null;
   }
-  const { relationship } = data;
+  const { relationship, tablet } = data;
+  if (tablet) return <KidSpace childId={tablet.child_id} relationshipId={tablet.relationship_id} own />;
   const { home } = look.accents;
   const plainHeader = {
     headerShown: true, title: '', headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' as const,
@@ -61,5 +63,12 @@ export default function AppLayout() {
 /** In a child's hands there are no other pages, so no link or button can lead to them. */
 function ForKids({ children }: { children: ReactNode }) {
   const { child } = useKidMode();
-  return child ? <KidSpace childId={child} /> : children;
+  const { relationshipId } = useCouple();
+  return child ? <KidSpace childId={child} relationshipId={relationshipId} /> : children;
+}
+
+/** Without its account, such as a child's tablet that a parent disconnected, the app goes back to the start. */
+function Gone() {
+  useEffect(() => { void signOut(); }, []);
+  return null;
 }

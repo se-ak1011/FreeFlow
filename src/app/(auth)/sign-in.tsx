@@ -36,6 +36,7 @@ export default function SignIn() {
       <View style={{ gap: space.m }}>
         <T color={colors.muted} style={{ textAlign: 'center' }}>New here? Each partner makes their own account.</T>
         <Button label="Create an account" kind="soft" onPress={() => router.push('/sign-up')} />
+        <Button label="This is a child’s tablet" kind="plain" onPress={() => router.push('/tablet')} />
       </View>
     </Screen>
   );

@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-const cors = {
+export const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -29,6 +29,9 @@ function apiKey(legacy: string, current: string): string {
   return key;
 }
 
+/** Bypasses Row Level Security. */
+export const asAdmin = () => createClient(Deno.env.get('SUPABASE_URL')!, apiKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'), { auth: { persistSession: false, autoRefreshToken: false } });
+
 async function identify(req: Request): Promise<Caller> {
   const token = req.headers.get('Authorization')?.replace(/^Bearer /i, '');
   if (!token) throw new AppError('not_authenticated', 401);
@@ -42,8 +45,7 @@ async function identify(req: Request): Promise<Caller> {
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) throw new AppError('not_authenticated', 401);
 
-  const admin = createClient(url, apiKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'), { auth });
-  return { userId: data.user.id, db, admin };
+  return { userId: data.user.id, db, admin: asAdmin() };
 }
 
 /** Counts a request against the caller's daily allowance, or refuses it. */

@@ -31,3 +31,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.read-receipt]
 verify_jwt = false
+# The caller has no account yet: a code from a parent is what lets it in.
+[functions.child-login]
+verify_jwt = false

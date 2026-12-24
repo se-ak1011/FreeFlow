@@ -183,7 +183,7 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   tabNames?: boolean;
 };
 
-export const standardStyle = { mode: 'dark', tabs: 'bottom', header: 'waves', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
+export const standardStyle = { mode: 'dark', tabs: 'bottom', header: 'light', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
 
 const cornerSizes = { round: 22, extra: 32, soft: 12, square: 3 };
 const spacings = { normal: { gap: 12, pad: 12, page: 16 }, roomy: { gap: 18, pad: 18, page: 22 }, compact: { gap: 7, pad: 9, page: 10 } };
@@ -195,7 +195,7 @@ export const readyMade: { label: string; about: string; palette: string; letteri
   { label: 'Jewels', about: 'Violet, teal and blue on black', palette: 'jewels', lettering: 'modern', style: { header: 'still', corners: 'extra' } },
   { label: 'Cosy', about: 'Warm and roomy', palette: 'cocoa', lettering: 'soft', style: { mode: 'light', header: 'still', corners: 'extra', spacing: 'roomy' } },
   { label: 'Calm', about: 'Quiet, nothing moves', palette: 'storm', lettering: 'lexend', style: { mode: 'light', header: 'light', cards: 'white', corners: 'soft', spacing: 'roomy' } },
-  { label: 'Playful', about: 'Doodles and deep colours', palette: 'galaxy', lettering: 'doodle', style: { corners: 'extra', titles: 'bubbly' } },
+  { label: 'Playful', about: 'Doodles and deep colours', palette: 'galaxy', lettering: 'doodle', style: { header: 'waves', corners: 'extra', titles: 'bubbly' } },
   { label: 'Tidy', about: 'More on one screen', palette: 'ocean', lettering: 'clean', style: { mode: 'light', header: 'straight', cards: 'outline', corners: 'soft', spacing: 'compact' } },
   { label: 'Garden', about: 'Fresh and soft', palette: 'sage', lettering: 'comic', style: { mode: 'light', header: 'still' } },
   { label: 'Magazine', about: 'Bold titles, sharp corners', palette: 'autumn', lettering: 'elegant', style: { mode: 'light', header: 'straight', cards: 'white', corners: 'square' } },

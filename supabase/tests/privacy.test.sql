@@ -216,6 +216,61 @@ select buy_wish(id, 50, current_date) from wishes;
 select is((select wish_saved from relationships), 50::numeric, 'only once');
 delete from wishes;
 
+-- Points and a child's own tablet ----------------------------------------------------
+select pg_temp.become('a');
+insert into children (relationship_id, name) select id, n from ids, unnest(array['Robin', 'Sam']) n where key = 'rel';
+insert into kid_jobs (relationship_id, title, points) select id, 'Lay the table', 5 from ids where key = 'rel';
+insert into kid_wishes (relationship_id, child_id, title, cost) select relationship_id, id, 'Book', 8 from children;
+insert into ids select 'code', c.id, x.code from children c, create_child_code(c.id) x where c.name = 'Robin';
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'tablet-1@child.invalid');
+select ok(check_child_code((select code from ids where key = 'code')), 'the code is known');
+select ok(claim_child_code((select code from ids where key = 'code'), '00000000-0000-0000-0000-00000000000d'), 'the code connects a tablet');
+select ok(not claim_child_code((select code from ids where key = 'code'), '00000000-0000-0000-0000-00000000000c'), 'and works once');
+
+select pg_temp.become('d');
+select throws_ok($$ select check_child_code('ABCDEFGH') $$, '42501', null, 'codes can only be checked by the server');
+select is((select string_agg(name, ',') from children), 'Robin', 'a tablet sees its own child');
+select is((select count(*) from tasks) + (select count(*) from money_items) + (select count(*) from events) + (select count(*) from quick_notes) + (select count(*) from relationships)
+  + (select count(*) from relationship_members) + (select count(*) from household_notes) + (select count(*) from wishes) + (select count(*) from profiles where id <> auth.uid()), 0::bigint, 'and nothing of the parents');
+select throws_ok($$ select create_invitation() $$, 'not_allowed', 'a tablet cannot start a couple');
+select throws_ok($$ select create_child_code((select id from ids where key = 'code')) $$, 'not_allowed', 'nor connect other tablets');
+select did_job(j.id, c.id, now() - interval '1 hour') from kid_jobs j, children c;
+select did_job(j.id, c.id, now() - interval '1 hour') from kid_jobs j, children c;
+select is((select count(*) from kid_points), 1::bigint, 'a job counts once a day');
+update kid_points set approved_at = now();
+select is((select points from kid_balances), 0, 'and not before a parent said yes');
+select throws_ok($$ insert into kid_points (relationship_id, child_id, title, points) select relationship_id, id, 'x', 900 from children $$, '42501', null, 'a tablet cannot give itself points');
+select throws_ok($$ insert into kid_wishes (relationship_id, child_id, title, cost) select relationship_id, id, 'x', 1 from children $$, '42501', null, 'nor choose a price');
+insert into kid_wishes (relationship_id, child_id, title) select relationship_id, id, 'Dinosaur' from children;
+update kid_wishes set cost = 1;
+select ask_for_wish(id) from kid_wishes where title = 'Book';
+select is((select count(*) from kid_wishes where asked_at is not null or cost = 1), 0::bigint, 'a wish needs enough points');
+
+select pg_temp.become('b');
+select is((select count(*) from kid_wishes), 3::bigint, 'the other parent sees the wishes');
+update kid_points set approved_at = now();
+insert into kid_points (relationship_id, child_id, title, points, approved_at) select relationship_id, id, 'Extra', 4, now() from children where name = 'Robin';
+select pg_temp.become('d');
+select is((select points from kid_balances), 9, 'approved points count');
+select ask_for_wish(id) from kid_wishes where title = 'Book';
+select give_wish(id) from kid_wishes where title = 'Book';
+select is((select count(*) from kid_wishes where asked_at is not null and got_at is null), 1::bigint, 'a child can ask but not hand it over');
+select pg_temp.become('a');
+select give_wish(w.id) from kid_wishes w join children c on c.id = child_id where w.title = 'Book' and c.name = 'Robin';
+select is((select string_agg(points::text, ',' order by points) from kid_balances), '0,1', 'the points are used up');
+select throws_ok($$ select give_wish(w.id) from kid_wishes w join children c on c.id = child_id where w.title = 'Book' and c.name = 'Sam' $$, 'not_enough_points', 'never more than there are');
+select pg_temp.become('c');
+select is((select count(*) from kid_jobs) + (select count(*) from kid_wishes) + (select count(*) from kid_points) + (select count(*) from child_devices) + (select count(*) from kid_balances), 0::bigint, 'a stranger sees nothing of it');
+select throws_ok($$ select did_job((select id from ids where key = 'rel'), (select id from ids where key = 'code'), now()) $$, 'not_allowed', 'nor can act on it');
+select pg_temp.become('a');
+delete from child_devices;
+reset role;
+select is((select count(*) from auth.users where email like 'tablet-%'), 0::bigint, 'disconnecting a tablet removes its account');
+select pg_temp.become('a');
+delete from children; delete from kid_jobs;
+reset role;
+
 -- Leaving ---------------------------------------------------------------------------
 select pg_temp.become('b');
 select leave_relationship();

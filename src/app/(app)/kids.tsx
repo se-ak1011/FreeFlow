@@ -11,6 +11,8 @@ import { animals, faceOf } from '@/features/kids/animals';
 import { addFile, chooseFiles, deleteChild, removeItem, renameItem, saveChild, useChildren, useKidItems, useKidProgress } from '@/features/kids/api';
 import { useKidMode } from '@/features/kids/mode';
 import { NewPinSheet } from '@/features/kids/pin';
+import { ChildPoints, Jobs, Waiting } from '@/features/kids/rewards';
+import { TabletSheet } from '@/features/kids/tablet';
 import { useStartKids, week } from '@/features/kids/start';
 import { summarize } from '@/features/kids/summary';
 import { useAction } from '@/lib/data';
@@ -31,10 +33,12 @@ export default function Kids() {
   const { start, sheet } = useStartKids();
   const [child, setChild] = useState<ChildDraft | null>(null);
   const [reading, setReading] = useState<Child | null>(null);
+  const [tablet, setTablet] = useState<Child | null>(null);
   const [newPin, setNewPin] = useState(false);
   if (!relationshipId) return <Redirect href="/account" />;
   return (
     <Screen title="Kids" audience={partner ? `You and ${partner.display_name} set this up together` : 'You set this up'} loads={[...loads]}>
+      <Waiting items={children} />
       {children.map((c) => (
         <Card key={c.id} style={{ gap: space.m }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -43,6 +47,8 @@ export default function Kids() {
             <IconButton name="edit-2" label={`Edit ${c.name}`} onPress={() => setChild(c)} />
           </View>
           <Button icon="play" label="Hand over the phone" onPress={() => start(c.id)} />
+          <ChildPoints child={c} relationshipId={relationshipId} />
+          <Button kind="soft" icon="tablet" label="Their own tablet" onPress={() => setTablet(c)} />
           <Button kind="soft" icon="bar-chart-2" label="How it’s going" onPress={() => setReading(c)} />
         </Card>
       ))}
@@ -53,6 +59,7 @@ export default function Kids() {
         </Card>
       )}
       <Button kind={children.length ? 'soft' : 'solid'} icon="plus" label="Add a child" onPress={() => setChild({ name: '', animal: 'fox' })} />
+      {children.length ? <Jobs items={children} relationshipId={relationshipId} /> : null}
       {children.length ? <Media items={items} /> : null}
       {children.length ? (
         <Group title="The lock" note="The PIN locks Free-Flow. To keep the phone itself on Free-Flow too, use App pinning on Android or Guided Access on iPhone.">
@@ -60,6 +67,7 @@ export default function Kids() {
         </Group>
       ) : null}
       {sheet}
+      {tablet ? <TabletSheet child={tablet} onClose={() => setTablet(null)} /> : null}
       {newPin ? <NewPinSheet onClose={() => setNewPin(false)} onDone={async (pin) => { await setPin(pin); setNewPin(false); }} /> : null}
       {child ? <ChildSheet start={child} relationshipId={relationshipId} onClose={() => setChild(null)} /> : null}
       {reading ? <ProgressSheet child={reading} progress={progress} onClose={() => setReading(null)} /> : null}

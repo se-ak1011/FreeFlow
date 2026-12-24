@@ -51,6 +51,10 @@ export interface QuickNote {
 /** A child's profile: no login, and only the parents fill it. */
 export interface Child { id: string; name: string; animal: string }
 export interface KidItem { id: string; kind: 'video' | 'photo'; title: string; path: string }
+export interface KidJob { id: string; /** Null: for all the kids. */ child_id: string | null; title: string; points: number; daily: boolean }
+export interface KidWish { id: string; child_id: string; title: string; /** Null until a parent says how many points it takes. */ cost: number | null; asked_at: string | null; got_at: string | null; created_at: string }
+export interface KidPoint { id: string; child_id: string; job_id: string | null; title: string; points: number; approved_at: string | null; created_at: string }
+export interface KidTablet { user_id: string; child_id: string; created_at: string }
 export interface KidProgress { id: string; child_id: string; activity: 'coins' | 'colouring' | 'video'; detail: string; score: number | null; total: number | null; created_at: string }
 
 export type ProfileField =

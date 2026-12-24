@@ -3,7 +3,7 @@ import { useLive } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
 import { newPath, removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
-import type { Child, KidItem, KidProgress } from '@/lib/types';
+import type { Child, KidItem, KidJob, KidPoint, KidProgress, KidTablet, KidWish } from '@/lib/types';
 
 const children = () => run(supabase.from('children').select('id, name, animal').order('created_at').returns<Child[]>());
 const items = () => run(supabase.from('kid_items').select('id, kind, title, path').order('created_at', { ascending: false }).returns<KidItem[]>());
@@ -57,3 +57,39 @@ export async function removeItem({ id, path }: KidItem) {
   await removePhotos('kids', [path]);
   await run(supabase.from('kid_items').delete().eq('id', id));
 }
+
+// Points --------------------------------------------------------------------------
+
+/** Someone may be waiting for an answer on another screen. */
+const poll = 45_000;
+export const useKidJobs = () => useLive(['kid-jobs'], () => run(supabase.from('kid_jobs').select('id, child_id, title, points, daily').order('created_at').returns<KidJob[]>()), poll);
+export const useKidWishes = () => useLive(['kid-wishes'], () => run(supabase.from('kid_wishes').select('id, child_id, title, cost, asked_at, got_at, created_at').order('created_at').returns<KidWish[]>()), poll);
+/** The last four weeks, and everything that still waits for a yes. */
+export const useKidPoints = () => useLive(['kid-points'], () => run(supabase.from('kid_points').select('id, child_id, job_id, title, points, approved_at, created_at')
+  .or(`approved_at.is.null,created_at.gte.${addDays(today(), -28)}`).order('created_at', { ascending: false }).limit(500).returns<KidPoint[]>()), poll);
+export const useKidBalances = () => useLive(['kid-balances'], () => run(supabase.from('kid_balances').select('child_id, points').returns<{ child_id: string; points: number }[]>()), poll);
+export const useKidTablets = () => useLive(['kid-tablets'], () => run(supabase.from('child_devices').select('user_id, child_id, created_at').order('created_at').returns<KidTablet[]>()), 10_000);
+
+/** What a child is waiting for: a job to be checked, a price, or something they have the points for. */
+export function useKidsWaiting() {
+  const [points, wishes] = [useKidPoints().data ?? [], useKidWishes().data ?? []];
+  return { jobs: points.filter((p) => !p.approved_at), prices: wishes.filter((w) => !w.cost), wanted: wishes.filter((w) => w.asked_at && !w.got_at) };
+}
+
+export const saveJob = (relationship_id: string, { id, ...values }: Omit<KidJob, 'id'> & { id?: string }) =>
+  run(id ? supabase.from('kid_jobs').update(values).eq('id', id) : supabase.from('kid_jobs').insert({ ...values, relationship_id }));
+export const deleteJob = (id: string) => run(supabase.from('kid_jobs').delete().eq('id', id));
+export const saveKidWish = (relationship_id: string, { id, ...values }: Pick<KidWish, 'child_id' | 'title'> & { id?: string; cost?: number }) =>
+  run(id ? supabase.from('kid_wishes').update(values).eq('id', id) : supabase.from('kid_wishes').insert({ ...values, relationship_id }));
+export const deleteKidWish = (id: string) => run(supabase.from('kid_wishes').delete().eq('id', id));
+export const giveWish = (wish: string) => run(supabase.rpc('give_wish', { wish }));
+export const notNow = (id: string) => run(supabase.from('kid_wishes').update({ asked_at: null }).eq('id', id));
+export const approve = (id: string) => run(supabase.from('kid_points').update({ approved_at: new Date().toISOString() }).eq('id', id));
+export const refuse = (id: string) => run(supabase.from('kid_points').delete().eq('id', id));
+
+/** From the kids' space. */
+export const didJob = (job: string, child: string) => run(supabase.rpc('did_job', { job, child, day_start: new Date(new Date().setHours(0, 0, 0, 0)).toISOString() }));
+export const askForWish = (wish: string) => run(supabase.rpc('ask_for_wish', { wish }));
+
+export const createTabletCode = async (child: string) => (await run(supabase.rpc('create_child_code', { child }).returns<{ code: string; expires_at: string }[]>()) as { code: string }[])[0].code;
+export const disconnectTablet = (user_id: string) => run(supabase.from('child_devices').delete().eq('user_id', user_id));

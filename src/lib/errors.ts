@@ -4,6 +4,9 @@ const messages: Record<string, string> = {
   own_invitation: 'That is your own code. Your partner needs to enter it on their phone.',
   already_connected: 'You are already connected to a partner.',
   relationship_closed: 'This space belongs to an earlier relationship. Your partner needs to start a new one first.',
+  // The kids
+  invalid_code: 'That code isn’t right, or it is more than 15 minutes old. Make a new one on your phone, under Kids.',
+  not_enough_points: 'There aren’t enough points for this yet.',
   // Signing in
   invalid_credentials: 'That email and password don’t match.',
   email_not_confirmed: 'Confirm your email first with the code we sent you.',

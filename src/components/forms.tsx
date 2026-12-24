@@ -60,7 +60,7 @@ export function Field({ label, hint, multiline, style, ...input }: TextInputProp
 
 export function Chips<V extends string | number | boolean | null>({ label, options, value, onChange }: {
   label?: string;
-  options: readonly { value: V; label: string }[];
+  options: readonly { value: V; label: string; /** A small drawing before the words. */ picture?: ReactNode }[];
   value: V;
   onChange: (value: V) => void;
 }) {
@@ -77,6 +77,7 @@ export function Chips<V extends string | number | boolean | null>({ label, optio
             <Press key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
               onPress={() => { tick(); onChange(option.value); }}
               style={[styles.chip, on && accent.solid, on && { borderColor: accent.fill }]}>
+              {option.picture}
               <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{option.label}</T>
             </Press>
           );
@@ -287,7 +288,7 @@ const useStyles = themed((colors) => ({
   picker: { flexDirection: 'row', alignItems: 'center', paddingRight: 0 },
   pickerHit: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  chip: { minHeight: 40, maxWidth: '100%', paddingVertical: space.s, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, maxWidth: '100%', paddingVertical: space.s, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   segments: { flexDirection: 'row', borderRadius: 24, padding: 4, gap: 2 },
   segment: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 40, paddingHorizontal: 4, paddingVertical: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingVertical: space.s },
