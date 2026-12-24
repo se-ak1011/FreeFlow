@@ -52,12 +52,14 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
 const size = 52;
 const empty: NoteValues = { body: '', shared: false };
 
-/** The + in the corner of every page: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
+/** The + in the corner of every page but the settings, where it would cover things: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
 export function QuickNoteButton() {
   const insets = useSafeAreaInsets();
   const { tones, tabs } = useLook();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
-  const onNotes = usePathname() === '/notes';
+  const path = usePathname();
+  const onNotes = path === '/notes';
+  const hidden = path === '/account' || path === '/look';
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(empty);
   const [typing, setTyping] = useState(false);
@@ -70,7 +72,7 @@ export function QuickNoteButton() {
   const right = onBar ? 10 : inTabs && tabs === 'right' ? (railWidth - size) / 2 : space.l;
   return (
     <>
-      {typing ? null : (
+      {typing || hidden ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: insets.bottom + (onBar ? 7 : inTabs && tabs === 'right' ? space.s : space.l), right: insets.right + right }]}>
           <Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={[styles.button, { backgroundColor: tones.aubergine.strong }]}>
             <Icon name="plus" size={28} color="#FFFFFF" />

@@ -222,8 +222,10 @@ export function IconButton({ name, label, onPress, color }: { name: IconName; la
 }
 
 /** A tappable line in a list. Put several inside a <List>. */
-export function Row({ title, lines, detail, icon, tone, onPress, href, right, done, below }: {
+export function Row({ title, lines, detail, icon, tone, danger, onPress, href, right, done, below }: {
   title: string;
+  /** For things that can't be undone. */
+  danger?: boolean;
   /** Cut the title off after this many lines. */
   lines?: number;
   detail?: string;
@@ -239,13 +241,13 @@ export function Row({ title, lines, detail, icon, tone, onPress, href, right, do
 }) {
   const accent = useAccent();
   const { tones } = useLook();
-  const tint = tone ? tones[tone] : accent;
+  const tint = danger ? { strong: colors.danger, soft: colors.dangerSoft } : tone ? tones[tone] : accent;
   const press = onPress ?? (href ? () => router.push(href) : undefined);
   const content = (
     <>
       {icon ? <View style={[styles.rowIcon, { backgroundColor: tint.soft }]}><Icon name={icon} size={19} color={tint.strong} /></View> : null}
       <View style={styles.fill}>
-        <T kind="label" numberOfLines={lines} style={done ? styles.done : null}>{title}</T>
+        <T kind="label" color={danger ? colors.danger : undefined} numberOfLines={lines} style={done ? styles.done : null}>{title}</T>
         {detail ? <T kind="small" numberOfLines={2}>{detail}</T> : null}
         {below}
       </View>

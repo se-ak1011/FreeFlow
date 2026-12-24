@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { BoardCard, Item } from '@/components/board';
-import { Chips, Field } from '@/components/forms';
+import { Chips, Field, Group, Segments, SwitchRow } from '@/components/forms';
 import { LookContext } from '@/components/look';
 import { Moving, Press, Waves } from '@/components/motion';
 import { moveTab, myTabs } from '@/components/tabs';
-import { Button, Card, Icon, Screen, Section, T, useAccent, useLook } from '@/components/ui';
+import { Button, Card, Icon, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
 import type { PersonalSettings } from '@/lib/types';
@@ -22,10 +23,11 @@ export default function YourLook() {
   const { partner } = useCouple();
   const [page, setPage] = useState<Page>('ready');
   return (
-    <Screen title="Make it yours" audience={partner ? `Only on your side. ${partner.display_name} picks their own` : 'Only on your side'} locked>
+    <Screen>
       <Preview />
-      <Chips options={pages} value={page} onChange={setPage} />
+      <Segments name="What to change" options={pages} value={page} onChange={setPage} />
       {page === 'ready' ? <ReadyMade /> : page === 'colours' ? <Colours /> : page === 'lettering' ? <Letters /> : <Shapes />}
+      <T kind="small" style={{ textAlign: 'center' }}>{partner ? `Only your own app changes. ${partner.display_name} picks their own look.` : 'Only your own app changes.'}</T>
     </Screen>
   );
 }
@@ -43,10 +45,10 @@ function Preview() {
       </View>
       {light || header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}
       <View style={{ padding: space.m, gap }}>
-        <View style={{ flexDirection: 'row', gap: 3 }}>{Object.values(planColors).map((c, i) => <View key={i} style={{ flex: 4 - i, height: 16, borderRadius: 4, backgroundColor: c.fill }} />)}</View>
+        <View style={{ flexDirection: 'row', gap: 3 }}>{Object.values(planColors).map((c, i) => <View key={i} style={{ flex: 4 - i, height: 10, borderRadius: 4, backgroundColor: c.fill }} />)}</View>
         <View style={{ flexDirection: 'row', gap }}>
-          <View style={{ flex: 1 }}><BoardCard title="My tasks" icon="check-square" tone="violet"><Item title="Water the plants" detail="Due today" check="" onCheck={() => {}} /></BoardCard></View>
-          <View style={{ flex: 1 }}><BoardCard title="Coming up" icon="calendar" tone="periwinkle"><Item title="Coffee" detail="Tomorrow, 10:00" /></BoardCard></View>
+          <View style={{ flex: 1 }}><BoardCard title="My tasks" icon="check-square" tone="violet"><Item title="Buy flowers" check="" onCheck={() => {}} /></BoardCard></View>
+          <View style={{ flex: 1 }}><BoardCard title="Coming up" icon="calendar" tone="periwinkle"><Item title="Coffee, 10:00" /></BoardCard></View>
         </View>
       </View>
     </View>
@@ -75,7 +77,7 @@ function ReadyMade() {
     },
   });
   return (
-    <Section title="A whole style in one tap">
+    <Group title="A whole style in one tap">
       <View style={styles.options}>
         {readyMade.map((r) => (
           <LookContext key={r.label} value={makeLook(r)}>
@@ -86,7 +88,7 @@ function ReadyMade() {
       <Button kind="soft" icon="shuffle" label="Surprise me" onPress={surprise} />
       {before ? <Button kind="plain" icon="rotate-ccw" label="Go back to what I had" onPress={() => { void change(before); setBefore(null); }} /> : null}
       <T kind="small">You can change every part afterwards. Your cards and tabs stay where you put them.</T>
-    </Section>
+    </Group>
   );
 }
 
@@ -113,7 +115,7 @@ function Colours() {
   const tile = (on: boolean) => [styles.option, { flexBasis: '28%' as const }, on && { borderColor: accent.strong }];
   return (
     <>
-      <Section title="Palettes">
+      <Group title="Palettes">
         <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Palettes">
           {samples.map(({ value, label, look }) => {
             const on = settings.palette === value;
@@ -127,7 +129,7 @@ function Colours() {
           })}
         </View>
         {own ? null : <Button kind="soft" icon="droplet" label="Make my own palette" onPress={() => { tick(); void change({ palette: ownPalette(recipeOf(settings.palette)) }); }} />}
-      </Section>
+      </Group>
       {own ? <OwnPalette recipe={own} onChange={(recipe) => void change({ palette: ownPalette(recipe) })} /> : null}
     </>
   );
@@ -146,10 +148,10 @@ function OwnPalette({ recipe, onChange }: { recipe: Recipe; onChange: (recipe: R
   const found = hueOf(code);
   const wrong = code.replace('#', '').trim().length >= 6 && found === null;
   return (
-    <Section title="My own palette">
+    <Group title="My own palette">
       <Card>
         <Dots of={recipe.hues.map((h) => paint('#6C39BD', h, recipe.strength))} />
-        <Chips label="Which colour?" options={slots} value={slot} onChange={(s) => { setSlot(s); setCode(''); }} />
+        <Segments label="Which colour?" options={slots} value={slot} onChange={(s) => { setSlot(s); setCode(''); }} />
         <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Colour">
           {hues.map((h) => (
             <Press key={h} accessibilityRole="radio" accessibilityLabel={`Colour ${h / 15 + 1} of ${hues.length}`} accessibilityState={{ checked: h === nearest }} aria-checked={h === nearest}
@@ -158,12 +160,12 @@ function OwnPalette({ recipe, onChange }: { recipe: Recipe; onChange: (recipe: R
             </Press>
           ))}
         </View>
-        <Chips label="How strong?" options={strengths} value={strengths.find((s) => s.value === recipe.strength)?.value ?? 1} onChange={(strength) => onChange({ ...recipe, strength })} />
+        <Segments label="How strong?" options={strengths} value={strengths.find((s) => s.value === recipe.strength)?.value ?? 1} onChange={(strength) => onChange({ ...recipe, strength })} />
         <Field label="Or type a colour code" hint="The app picks how light or dark it gets, so that everything stays readable." placeholder="#4F7CAC" value={code} autoCapitalize="characters" autoCorrect={false} maxLength={7}
           onChangeText={(text) => { setCode(text); const hue = hueOf(text); if (hue !== null && text.replace('#', '').length === 6) set(hue); }} />
         {wrong ? <T kind="small" color={colors.danger}>That is a grey or not a colour code. For greys, choose “Whisper” above.</T> : null}
       </Card>
-    </Section>
+    </Group>
   );
 }
 
@@ -183,11 +185,11 @@ function Letters() {
     else void change(where === 'text' ? { lettering: value! } : { work_lettering: value! });
   };
   return (
-    <Section title="Fonts">
+    <Group title="Where and how big">
       <Chips options={[{ value: 'text' as Where, label: 'Everything' }, { value: 'titles' as Where, label: 'Only titles' }, ...(settings.business ? [{ value: 'work' as Where, label: 'Business and Tax pot' }] : [])]}
         value={where} onChange={setWhere} />
       {where === 'titles' && settings.style.titles ? <Button kind="soft" small label="Same as the text" onPress={() => choose(undefined)} /> : null}
-      <Chips label="Size" options={styleOptions.text} value={settings.style.text ?? standardStyle.text} onChange={(text) => void change({ style: { ...settings.style, text } })} />
+      <Segments label="Size" options={styleOptions.text} value={settings.style.text ?? standardStyle.text} onChange={(text) => void change({ style: { ...settings.style, text } })} />
       {groups.map((g) => (
         <View key={g.value} style={{ gap: space.s }}>
           <T kind="label">{g.label}</T>
@@ -205,7 +207,7 @@ function Letters() {
           </View>
         </View>
       ))}
-    </Section>
+    </Group>
   );
 }
 
@@ -235,27 +237,17 @@ function TabPlaces() {
   const { settings, change } = useSettings();
   const accent = useAccent();
   const { style } = settings;
+  const [ordering, setOrdering] = useState(false);
   const place = style.tabs ?? standardStyle.tabs;
   const list = myTabs({ ...settings, order: style.tabOrder });
   const set = (values: Style) => { tick(); void change({ style: { ...style, ...values } }); };
   return (
-    <Section title="Tabs">
-      <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Tabs">
-        {styleOptions.tabs.map((o) => {
-          const on = place === o.value;
-          return (
-            <Press key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => set({ tabs: o.value })} style={[styles.option, on && { borderColor: accent.strong }]}>
-              <Phone place={o.value} color={accent.strong} soft={accent.soft} />
-              <T kind="label" size={13.5}>{o.label}</T>
-            </Press>
-          );
-        })}
-      </View>
-      <T kind="small">{explain[place]}</T>
-      <Card>
-        {place === 'menu' ? null : <Chips label="Names under the icons" options={[{ value: true, label: 'Shown' }, { value: false, label: 'Only icons' }]} value={style.tabNames ?? true} onChange={(tabNames) => set({ tabNames })} />}
-        <T kind="label">Order</T>
-        {list.map((t, i) => (
+    <Group title="Where your tabs are" note={explain[place]}>
+      <Tiles name="Tabs" options={styleOptions.tabs} value={place} onChange={(tabs) => set({ tabs })} draw={(v) => <Phone place={v} color={accent.strong} soft={accent.soft} />} />
+      <List>
+        {place === 'menu' ? null : <SwitchRow title="Names under the icons" on={style.tabNames ?? true} onChange={(tabNames) => set({ tabNames })} />}
+        <Row title="Order" detail={ordering ? undefined : list.map((t) => t.title).join(', ')} onPress={() => { tick(); setOrdering(!ordering); }} right={<Icon name={ordering ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />
+        {ordering ? list.map((t, i) => (
           <Moving key={t.area}>
             <View style={styles.tabRow}>
               <Icon name={t.icon} size={18} color={accent.strong} />
@@ -264,38 +256,87 @@ function TabPlaces() {
                 const end = i === (step < 0 ? 0 : list.length - 1);
                 return (
                   <Press key={step} accessibilityRole="button" accessibilityLabel={`Move ${t.title} ${step < 0 ? 'up' : 'down'}`} accessibilityState={{ disabled: end }} disabled={end}
-                    onPress={() => set({ tabOrder: moveTab(list, t.area, step) })} style={[styles.arrow, { backgroundColor: accent.soft, opacity: end ? 0.35 : 1 }]}>
-                    <Icon name={step < 0 ? 'arrow-up' : 'arrow-down'} size={16} color={accent.strong} />
+                    onPress={() => set({ tabOrder: moveTab(list, t.area, step) })} style={[styles.arrow, { opacity: end ? 0.25 : 1 }]}>
+                    <Icon name={step < 0 ? 'arrow-up' : 'arrow-down'} size={18} color={accent.strong} />
                   </Press>
                 );
               })}
             </View>
           </Moving>
-        ))}
-        {style.tabOrder ? <Button small kind="plain" label="Usual order" onPress={() => set({ tabOrder: undefined })} /> : null}
-      </Card>
-      <T kind="small">Switch the Money, Business, Tax pot and Energy tabs on or off in Settings.</T>
-    </Section>
+        )) : null}
+        {ordering && style.tabOrder ? <Button small kind="plain" label="Usual order" onPress={() => set({ tabOrder: undefined })} /> : null}
+      </List>
+    </Group>
   );
 }
 
-const shapes = [
+/** Options in one row, each with a little drawing of what it does. */
+function Tiles<V extends string>({ name, options, value, onChange, draw }: { name: string; options: readonly { value: V; label: string }[]; value: V; onChange: (value: V) => void; draw: (value: V) => ReactNode }) {
+  const accent = useAccent();
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={name}>
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <Press key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(o.value); }}
+            style={[styles.tile, on && { borderColor: accent.strong }]}>
+            {draw(o.value)}
+            <T strong={on} size={12} style={{ textAlign: 'center' }}>{o.label}</T>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
+type Shape = 'header' | 'cards' | 'corners' | 'spacing';
+const shapes: { key: Shape; label: string }[] = [
   { key: 'header', label: 'Top of each page' }, { key: 'cards', label: 'Cards' }, { key: 'corners', label: 'Corners' }, { key: 'spacing', label: 'Space between things' },
-] as const;
+];
+const roundness: Record<string, number> = { square: 1, soft: 6, round: 13, extra: 22 };
+const gaps: Record<string, number> = { compact: 2, normal: 5, roomy: 9 };
+
+/** Little drawings of what each shape does. */
+function Sketch({ of, value }: { of: Shape; value: string }) {
+  const { strong, soft, wave } = useAccent();
+  if (of === 'header') {
+    const wavy = value === 'waves' || value === 'still';
+    return (
+      <View style={[styles.sketch, { backgroundColor: soft }]}>
+        {value === 'light' ? <View style={{ margin: 7, width: 22, height: 4, borderRadius: 2, backgroundColor: strong }} /> : (
+          <Svg width={48} height={36}>
+            {value === 'waves' ? <Path d="M0 0 V20 q12 10 24 0 t24 0 V0 Z" fill={wave} /> : null}
+            <Path d={wavy ? 'M0 0 V16 q12 -8 24 0 t24 0 V0 Z' : 'M0 0 H48 V16 H0 Z'} fill={strong} />
+          </Svg>
+        )}
+      </View>
+    );
+  }
+  if (of === 'cards') {
+    return (
+      <View style={[styles.sketch, { padding: 7, backgroundColor: value === 'colour' ? undefined : value === 'white' ? soft : undefined }]}>
+        <View style={{ flex: 1, borderRadius: 6, backgroundColor: value === 'colour' ? soft : colors.surface, borderWidth: value === 'outline' ? 2 : 0, borderColor: strong, justifyContent: 'center', paddingHorizontal: 5 }}>
+          <View style={{ width: 16, height: 4, borderRadius: 2, backgroundColor: strong }} />
+        </View>
+      </View>
+    );
+  }
+  if (of === 'corners') return <View style={styles.sketch}><View style={{ position: 'absolute', left: 8, top: 5, width: 60, height: 60, borderWidth: 3, borderColor: strong, borderRadius: roundness[value], backgroundColor: soft }} /></View>;
+  return <View style={[styles.sketch, { justifyContent: 'center', gap: gaps[value] }]}>{[0, 1, 2].map((i) => <View key={i} style={{ height: 6, marginHorizontal: 6, borderRadius: 2, backgroundColor: strong }} />)}</View>;
+}
 
 function Shapes() {
   const { settings, change } = useSettings();
   return (
     <>
       <TabPlaces />
-      <Section title="Shapes and space">
-        <Card>
-          {shapes.map(({ key, label }) => (
-            <Chips<string> key={key} label={label} options={styleOptions[key]} value={settings.style[key] ?? standardStyle[key]} onChange={(value) => void change({ style: { ...settings.style, [key]: value } as Style })} />
-          ))}
-        </Card>
-        <T kind="small">To move, fold or recolour cards and to change a chart, tap the sliders at the top of any tab.</T>
-      </Section>
+      {shapes.map(({ key, label }) => (
+        <Group key={key} title={label}>
+          <Tiles<string> name={label} options={styleOptions[key]} value={settings.style[key] ?? standardStyle[key]} draw={(value) => <Sketch of={key} value={value} />}
+            onChange={(value) => void change({ style: { ...settings.style, [key]: value } as Style })} />
+        </Group>
+      ))}
+      <T kind="small" style={{ textAlign: 'center' }}>To choose and move the cards on a page, tap the sliders at the top of that page.</T>
     </>
   );
 }
@@ -307,7 +348,9 @@ const styles = StyleSheet.create({
   dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.surface },
   phone: { width: 40, height: 58, borderRadius: 8, borderWidth: 2, overflow: 'hidden', backgroundColor: colors.surface },
   tabRow: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 },
-  arrow: { width: 44, height: 36, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingVertical: space.s, paddingHorizontal: 2, borderRadius: radius.s, borderWidth: 2.5, borderColor: colors.surface, backgroundColor: colors.surface },
+  sketch: { width: 48, height: 36, borderRadius: 6, overflow: 'hidden' },
+  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 2 },
   swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   swatchFill: { width: 27, height: 27, borderRadius: 14 },

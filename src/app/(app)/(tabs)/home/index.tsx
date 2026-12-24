@@ -51,7 +51,7 @@ export default function HomeDashboard() {
     conversations: { title: 'Conversations', icon: 'message-square', node: <ConversationsCard /> },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
     interpreter: { title: 'Interpreter', icon: 'message-circle', node: <InterpreterCard />, full: true },
-  }, [{ id: 'piles', chart: 'piles' }, { id: 'energy' }, { id: 'tasks' }, { id: 'events' }, { id: 'shopping' }, { id: 'notes' }, { id: 'business' }, { id: 'pot' }, { id: 'money' }, { id: 'checkin' }, { id: 'mood' }], quiet ? 'energy' : undefined);
+  }, quiet ? 'energy' : undefined);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} audience="Arranged your way" locked action={<>{arrange}<AccountButton alone /></>} loads={loads}>
       <PartnerTag />

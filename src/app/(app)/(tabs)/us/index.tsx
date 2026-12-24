@@ -14,7 +14,7 @@ export default function UsDashboard() {
     conversations: { title: 'Conversations', icon: 'message-square', node: <ConversationsCard /> },
     profiles: { title: 'Profiles', icon: 'users', node: <ProfilesCard /> },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
-  }, [{ id: 'interpreter' }, { id: 'checkin' }, { id: 'conversations' }, { id: 'profiles' }, { id: 'goals', wide: true }]);
+  });
   return (
     <Screen root title="Us" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={loads}>
       {page}

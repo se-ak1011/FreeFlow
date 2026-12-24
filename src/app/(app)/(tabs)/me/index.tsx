@@ -16,6 +16,6 @@ export default function MeDashboard() {
     reflections: { title: 'Reflections', icon: 'sun', node: <ReflectionsCard /> },
     insights: { title: 'Insights', icon: 'compass', node: <InsightsCard /> },
     notes: { title: 'Private notes', icon: 'edit-3', node: <NotesCard own /> },
-  }, ['mood', 'write', 'journal', 'reflections', 'insights', 'notes'].map((id) => ({ id })));
+  });
   return <Screen root title={me.display_name} audience="me" action={<>{arrange}<AccountButton alone /></>} loads={loads}>{page}</Screen>;
 }

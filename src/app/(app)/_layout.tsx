@@ -34,9 +34,9 @@ export default function AppLayout() {
       <AccentProvider value={home}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: home.page } }}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="account" options={plainHeader} />
+          <Stack.Screen name="account" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Settings</T> }} />
           <Stack.Screen name="notes" options={plainHeader} />
-          <Stack.Screen name="look" options={plainHeader} />
+          <Stack.Screen name="look" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Make it yours</T> }} />
         </Stack>
         <QuickNoteButton />
       </AccentProvider>

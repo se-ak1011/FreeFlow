@@ -3,12 +3,13 @@ import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,
   type TextInputProps,
 } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addMonths, dayLabel, monthGrid, monthLabel, today } from '@/lib/dates';
 import { colors, radius, space } from '@/theme';
 import { tick } from '@/lib/haptics';
 import { Press } from './motion';
-import { Button, Icon, IconButton, T, useAccent, useLook } from './ui';
+import { Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
 
 /** Bottom sheet for creating and editing. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -77,6 +78,60 @@ export function Chips<V extends string | number | boolean | null>({ label, optio
     </View>
   );
 }
+
+/** Two to four short options side by side, in one bar. */
+export function Segments<V extends string | number | boolean>({ label, name = label, options, value, onChange }: {
+  label?: string;
+  /** For screen readers, when there is no label. */
+  name?: string;
+  options: readonly { value: V; label: string }[];
+  value: V;
+  onChange: (value: V) => void;
+}) {
+  const accent = useAccent();
+  return (
+    <View style={{ gap: space.s }}>
+      {label ? <T kind="label">{label}</T> : null}
+      <View style={[styles.segments, { backgroundColor: accent.soft }]} accessibilityRole="radiogroup" accessibilityLabel={name}>
+        {options.map((option) => {
+          const on = option.value === value;
+          return (
+            <Press key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(option.value); }}
+              style={[styles.segment, on && { backgroundColor: accent.strong }]}>
+              <T strong={on} size={14} color={on ? '#FFFFFF' : colors.ink} style={{ textAlign: 'center' }}>{option.label}</T>
+            </Press>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** A line in a list that switches something on or off. */
+export function SwitchRow({ title, detail, icon, on, onChange }: { title: string; detail?: string; icon?: IconName; on: boolean; onChange: (on: boolean) => void }) {
+  const accent = useAccent();
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityHint={detail} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(!on); }} style={styles.switchRow}>
+      {icon ? <View style={[styles.switchIcon, { backgroundColor: accent.soft }]}><Icon name={icon} size={19} color={accent.strong} /></View> : null}
+      <View style={{ flex: 1 }}>
+        <T kind="label">{title}</T>
+        {detail ? <T kind="small">{detail}</T> : null}
+      </View>
+      <View style={[styles.switch, { backgroundColor: on ? accent.strong : colors.muted }]}>
+        <Animated.View layout={LinearTransition.duration(180)} style={[styles.knob, { alignSelf: on ? 'flex-end' : 'flex-start' }]} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** A small caption with what belongs to it, and perhaps a note below. */
+export const Group = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
+  <View style={{ gap: space.s }}>
+    <T kind="label" color={colors.muted} accessibilityRole="header" style={styles.caption}>{title}</T>
+    {children}
+    {note ? <T kind="small" style={styles.caption}>{note}</T> : null}
+  </View>
+);
 
 /** One-to-five answer with a word at each end. */
 export function Scale({ label, low, high, value, onChange }: {
@@ -212,6 +267,13 @@ const styles = StyleSheet.create({
   pickerHit: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   chip: { minHeight: 40, maxWidth: '100%', paddingVertical: space.s, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  segments: { flexDirection: 'row', borderRadius: 24, padding: 4, gap: 2 },
+  segment: { flex: 1, minHeight: 40, paddingHorizontal: 4, paddingVertical: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingVertical: space.s },
+  switchIcon: { width: 40, height: 40, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
+  switch: { width: 50, height: 30, borderRadius: 15, padding: 3 },
+  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.surface },
+  caption: { paddingHorizontal: space.s },
   step: { flex: 1, height: 48, borderRadius: radius.s, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   weekday: { flex: 1, textAlign: 'center' },
   day: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },

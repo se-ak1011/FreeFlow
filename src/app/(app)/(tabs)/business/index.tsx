@@ -16,7 +16,7 @@ export default function BusinessSpace() {
     income: { title: 'Money in', icon: 'arrow-down-left', node: <IncomeCard key={business.id} business={business} /> },
     pot: { title: 'Tax pot total', icon: 'percent', node: <PotGlance /> },
     receipts: { title: 'Receipt vault', icon: 'camera', node: <ReceiptsCard key={business.id} business={business} />, full: true },
-  } : {}, ['about', 'energy', 'income', 'todos', 'pot'].map((id) => ({ id })));
+  } : {});
   return (
     <Screen root title="Business" action={<>{business ? arrange : null}<AccountButton alone={Boolean(business?.owner_id)} /></>} loads={[all]} locked={Boolean(business?.owner_id)}
       audience={!business ? 'Your ideas, alone or together' : business.owner_id ? `Only you can see ${business.name}` : `${business.name} is shared with ${partnerName}`}>

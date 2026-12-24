@@ -19,7 +19,7 @@ export default function HouseholdDashboard() {
     info: { title: 'Good to know', icon: 'info', node: <InfoCard /> },
     money: { title: 'Money', icon: 'credit-card', node: <MoneyGlance /> },
     notes: { title: 'Quick notes', icon: 'edit-3', node: <NotesCard /> },
-  }, [{ id: 'tasks' }, { id: 'shopping' }, { id: 'reminders' }, { id: 'events' }, { id: 'info' }, { id: 'money' }]);
+  });
   return (
     <Screen root title="Household" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={loads}>
       <PartnerTag />

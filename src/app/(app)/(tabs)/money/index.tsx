@@ -110,7 +110,7 @@ export default function Money() {
         </Card>
       </Section>
     ) : <Card><T kind="small">Where it goes shows up here once you add costs.</T></Card> },
-  }, ['month', 'subscriptions', 'bills', 'income', 'next', 'categories'].map((id) => ({ id })));
+  });
 
   return (
     <>

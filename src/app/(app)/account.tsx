@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { Chips, Field } from '@/components/forms';
-import { Button, Card, List, Row, Screen, Section, T } from '@/components/ui';
+import { StyleSheet, View } from 'react-native';
+import { Avatar } from '@/components/account-button';
+import { Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
+import { Button, Card, FitTitle, Icon, IconButton, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, signOut } from '@/features/account/api';
 import { EnterCode, Invite } from '@/features/account/connect';
 import { useCouple, useSession, useSettings } from '@/features/account/session';
 import { removeTag } from '@/features/energy/api';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
-import { colors } from '@/theme';
+import { tick } from '@/lib/haptics';
+import { colors, space } from '@/theme';
 
 const rhythms = [{ value: 7, label: 'Weekly' }, { value: 14, label: 'Every 2 weeks' }, { value: 30, label: 'Monthly' }];
 
@@ -15,7 +18,11 @@ export default function Account() {
   const { session } = useSession();
   const { me, partner, relationship } = useCouple();
   const [name, setName] = useState(me.display_name);
+  const [renaming, setRenaming] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
   const { act, busy } = useAction();
+  const accent = useAccent();
+  const { accents, corner } = useLook();
   const { settings, change } = useSettings();
 
   const switchEnergy = async (energy: boolean) => {
@@ -34,67 +41,84 @@ export default function Account() {
       : 'Everything in Household, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
     partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner)));
 
+  const saveName = async () => {
+    if (await act(() => rename(me.id, name.trim()))) setRenaming(false);
+  };
+
   return (
-    <Screen title="Settings">
-      <Section title="You">
-        <Card>
-          <Field label="Name" value={name} onChangeText={setName} maxLength={60} />
-          <T kind="small">{session?.user.email}</T>
-          <Button label="Save name" kind="soft" busy={busy} disabled={!name.trim() || name.trim() === me.display_name}
-            onPress={() => act(() => rename(me.id, name.trim()))} />
-        </Card>
-      </Section>
+    <Screen>
+      <View style={[styles.profile, { backgroundColor: accent.strong, borderRadius: corner }]}>
+        <View style={{ flexDirection: 'row' }}>
+          <Avatar id={me.id} size={60} ring={colors.surface} />
+          {partner ? <View style={{ marginLeft: -16 }}><Avatar id={partner.id} size={60} ring={colors.surface} /></View> : null}
+        </View>
+        <View style={{ flex: 1 }}>
+          <FitTitle key={me.display_name} title={me.display_name} size={22} color="#FFFFFF" />
+          <T kind="small" color="#FFFFFF">{partner ? `Connected with ${partner.display_name}` : 'Not connected yet'}</T>
+          <T kind="small" size={12.5} color="#FFFFFF" numberOfLines={1}>{session?.user.email}</T>
+        </View>
+        <IconButton name="edit-2" label="Change your name" color="#FFFFFF" onPress={() => { setName(me.display_name); setRenaming(true); }} />
+      </View>
 
-      <Section title="Your app">
+      <List>
+        <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and shapes" href="/look"
+          right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.household, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
+      </List>
+
+      <Group title="Your tabs" note="Switching a tab off keeps everything in it. Only your own app changes.">
         <List>
-          <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and layout" href="/look" />
+          <SwitchRow icon="credit-card" title="Money" detail="Subscriptions, bills and income" on={settings.money} onChange={(money) => void change({ money })} />
+          <SwitchRow icon="briefcase" title="Business and Tax pot" detail="Ideas, to-dos, income and receipts" on={settings.business} onChange={(business) => void change({ business })} />
+          <SwitchRow icon="battery-charging" title="Energy" detail="For chronic illness, neurodivergence and low days" on={settings.energy} onChange={(on) => void switchEnergy(on)} />
         </List>
-        <Card>
-          <Chips label="Money tab" options={[{ value: true, label: 'Shown' }, { value: false, label: 'Hidden' }]} value={settings.money} onChange={(money) => void change({ money })} />
-          <Chips label="Business and Tax pot tabs" options={[{ value: true, label: 'On' }, { value: false, label: 'Off' }]} value={settings.business} onChange={(business) => void change({ business })} />
-          <T kind="small">For your business ideas, with to-dos, income, a tax pot and a vault for receipts. Hiding a tab keeps everything in it.</T>
-          <Chips label="Energy tab" options={[{ value: true, label: 'On' }, { value: false, label: 'Off' }]} value={settings.energy} onChange={(on) => void switchEnergy(on)} />
-          <T kind="small">For chronic illness, neurodivergence or any time energy is short: plan days that fit, business included. It only changes your own app. {partner?.display_name ?? 'Your partner'} sees nothing of it, unless you put on a low energy or flare tag.</T>
-        </Card>
-      </Section>
+      </Group>
 
-      <Section title="Your partner">
-        {partner ? (
-          <Card>
-            <T>You are connected with {partner.display_name}.</T>
-          </Card>
-        ) : (
-          <>
-            {relationship?.closed ? (
-              <Card>
-                <T>Your partner has disconnected. Only they can rejoin this space. To start fresh with someone else, leave it first.</T>
-              </Card>
-            ) : null}
-            <Invite />
-            <EnterCode />
-          </>
-        )}
-        {relationship ? (
-          <Card>
-            <Chips label="How often do you want to check in?" options={rhythms} value={relationship.check_in_every_days}
-              onChange={(days) => act(() => setCheckInRhythm(relationship.id, days))} />
-          </Card>
-        ) : null}
-        {relationship ? <Button label={partner ? 'Disconnect from partner' : 'Leave this space'} kind="danger" onPress={leave} /> : null}
-      </Section>
+      {partner && relationship ? null : (
+        <Group title="Your partner">
+          {relationship?.closed ? (
+            <Card>
+              <T>Your partner has disconnected. Only they can rejoin this space. To start fresh with someone else, leave it first.</T>
+            </Card>
+          ) : null}
+          <Invite />
+          <EnterCode />
+        </Group>
+      )}
+      {relationship ? (
+        <Group title="Check in with each other" note={partner ? `${partner.display_name} sees the same rhythm.` : undefined}>
+          <Segments name="How often do you want to check in?" options={rhythms} value={relationship.check_in_every_days} onChange={(days) => void act(() => setCheckInRhythm(relationship.id, days))} />
+        </Group>
+      ) : null}
 
-      <Section title="Privacy">
-        <T color={colors.muted}>
-          Your partner can never open your journal, reflections, insights, private notes, private businesses, energy plans or symptoms. When you use an AI feature, the text it needs is
-          sent to Anthropic to be answered. That happens only when you press the button, and each screen says what is sent.
-        </T>
-      </Section>
+      <Group title="Privacy and account">
+        <List>
+          <Row icon="lock" title="What stays private" onPress={() => { tick(); setPrivacy(!privacy); }} right={<Icon name={privacy ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />
+          {privacy ? (
+            <View style={{ paddingBottom: space.m, gap: space.s }}>
+              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, private businesses, energy plans or symptoms. A low energy or flare tag shows only when you put one on.</T>
+              <T kind="small">When you use an AI feature, the text it needs is sent to Anthropic to be answered. That happens only when you press the button, and each screen says what is sent.</T>
+            </View>
+          ) : null}
+          <Row icon="log-out" title="Sign out" right={null} onPress={() => void act(signOut)} />
+          {relationship ? <Row danger icon="user-x" title={partner ? 'Disconnect from partner' : 'Leave this space'} onPress={leave} /> : null}
+          <Row danger icon="trash-2" title="Delete my account" onPress={() => confirm(
+            'Delete your account?',
+            'Your profile, everything in your Me space, your private businesses and your photos will be permanently deleted. This can’t be undone.',
+            'Delete account', () => act(() => deleteAccount(!partner, Object.values(settings.backgrounds))))} />
+        </List>
+      </Group>
 
-      <Button label="Sign out" kind="soft" icon="log-out" onPress={() => act(signOut)} />
-      <Button label="Delete my account" kind="danger" onPress={() => confirm(
-        'Delete your account?',
-        'Your profile, everything in your Me space, your private businesses and your photos will be permanently deleted. This can’t be undone.',
-        'Delete account', () => act(() => deleteAccount(!partner, Object.values(settings.backgrounds))))} />
+      {renaming ? (
+        <Sheet title="Your name" onClose={() => setRenaming(false)}>
+          <Field label="Name" value={name} onChangeText={setName} maxLength={60} autoFocus />
+          <Button label="Save name" busy={busy} disabled={!name.trim() || name.trim() === me.display_name} onPress={() => void saveName()} />
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  profile: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l, paddingRight: space.s },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.surface },
+});

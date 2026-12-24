@@ -25,11 +25,11 @@ export function rows<C>(cards: C[], isWide: (card: C) => boolean): Row<C>[] {
   return result;
 }
 
-export type Template = 'single' | 'pairs' | 'focus' | 'open';
+export type Arrangement = 'single' | 'pairs' | 'focus' | 'open';
 const inFocus = 3;
 
 /** Arranges a whole page in one go, keeping the order, colours and charts. Focus folds everything after the first few cards. */
-export function arrangeAll(cards: Placed[], template: Template, seen: (id: string) => boolean): Placed[] {
+export function arrangeAll(cards: Placed[], template: Arrangement, seen: (id: string) => boolean): Placed[] {
   const first = cards.filter((c) => seen(c.id)).slice(0, inFocus);
   return cards.map((c) => {
     if (template === 'single') return { ...c, wide: true };
