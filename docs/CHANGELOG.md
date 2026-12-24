@@ -2,6 +2,19 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 24 December 2026: black, tasks with a story, wishes and the kids
+
+- A new look: vibrant colours on black, without colour at the top. The light look is still there under Make it yours.
+- Tasks ask who they are for. When one is done, say who did it, how it went and whether it matters: all good, worth a look or urgent. Past tasks keep their notes.
+- Say a note instead of typing it. The recording is kept, and the words are written out.
+- Home shows what is new from your partner, and tabs get a dot. Red is only for urgent.
+- The calendar has its own tab with colours, tags, and views for the week, month and year. Add an address to see the trip in Google Maps.
+- Money has three pages: Present, Future and Generational. A wish list on each shows when you can afford something.
+- The kids have a space of their own with videos, photos, colouring and a coin game, behind your PIN.
+- The kids earn points by helping at home and save up for their wishes. Nothing counts until you say yes.
+- A child's own tablet connects with a code from your phone, without an email or password.
+- Energy fits on one card, moods are skulls, and there are fewer double cards.
+
 ## 24 December 2026: ready-made layouts
 
 - Every page has three or four ready-made layouts to choose from. You can still change everything afterwards.
