@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
-import { colors } from '@/theme';
+import { useColors } from './look';
 import { T, useAccent } from './ui';
 
 const size = 200;
@@ -37,6 +37,7 @@ export function Pie<K extends string>({ slices, selected, onSelect, value, capti
   /** The whole chart in words, for screen readers. */
   label: string;
 }) {
+  const colors = useColors();
   const { page } = useAccent();
   const present = slices.filter((s) => s.value);
   const sum = (some: Slice<K>[]) => some.reduce((n, s) => n + s.value, 0);

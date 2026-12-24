@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 import { Field } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Button, Card, Screen, T, useAccent } from '@/components/ui';
 import { AccountButton } from '@/components/account-button';
 import { useAction } from '@/lib/data';
 import { dayLabel, toDay } from '@/lib/dates';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 import { acceptInvitation, createInvitation } from './api';
 import { useCouple } from './session';
 
@@ -25,6 +26,7 @@ export function Connect() {
 }
 
 export function Invite() {
+  const colors = useColors();
   const { invitation, partner } = useCouple();
   const { act, busy } = useAction();
   if (partner) return null;
@@ -53,6 +55,7 @@ export function Invite() {
 }
 
 export function EnterCode() {
+  const colors = useColors();
   const { relationship, partner } = useCouple();
   const [code, setCode] = useState('');
   const { act, busy } = useAction();

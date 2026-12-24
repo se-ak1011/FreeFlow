@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Avatar } from '@/components/account-button';
 import { BoardCard, Few, Hint, Item, More } from '@/components/board';
 import { Chips, Field, Segments, SwitchRow } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Button, Card, Progress, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useMoney, usePots, useSteps } from '@/features/dashboard/data';
@@ -10,7 +11,7 @@ import { useAction } from '@/lib/data';
 import { dayLabel, today } from '@/lib/dates';
 import { parseAmount, pounds, roughly } from '@/lib/money';
 import type { Pot } from '@/lib/types';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 import { setStep, type PotDraft } from './api';
 import { GrowthChart } from './growth-chart';
 import { averageMonth, enoughFor, grown, ideas, kindOf, monthsBetween, outlook, potAfter, rules, spendable, steps, targetPlan, worth, yearsUntil } from './plans';
@@ -81,6 +82,7 @@ export function OutlookCard() {
 
 /** Pots with a target, and whether they get there in time. */
 export function TargetsCard() {
+  const colors = useColors();
   const pots = (usePots().data ?? []).filter((p) => p.target);
   const [editing, setEditing] = useState<PotDraft | null>(null);
   const now = today();
@@ -110,6 +112,7 @@ const shares = [{ value: 3, label: '3%, careful' }, { value: 4, label: '4%, comm
 
 /** How much money would keep today's outgoings going without working for it. */
 export function EnoughCard() {
+  const colors = useColors();
   const items = useMoney().data ?? [];
   const all = usePots().data ?? [];
   const [share, setShare] = useState<3 | 4 | 5>(4);
@@ -141,6 +144,7 @@ export function EnoughCard() {
 
 /** Rules of thumb that fit the numbers. */
 export function IdeasCard() {
+  const colors = useColors();
   const list = ideas(useMoney().data ?? [], usePots().data ?? [], today());
   return (
     <Card style={{ padding: space.m }}>
@@ -166,6 +170,7 @@ const ReadMore = ({ link, about }: { link: string; about: string }) => (
 
 /** What is put away for the children, and what it could be when they turn 18. */
 export function ChildrenCard() {
+  const colors = useColors();
   const pots = (usePots().data ?? []).filter((p) => kindOf(p).group === 'child');
   const [editing, setEditing] = useState<PotDraft | null>(null);
   const now = today();
@@ -193,12 +198,16 @@ export function ChildrenCard() {
   );
 }
 
-const Option = ({ title, text, link }: { title: string; text: string; link?: string }) => (
+const Option = ({ title, text, link }: { title: string; text: string; link?: string }) => {
+  const colors = useColors();
+  return (
   <View><T kind="label">{title}</T><T kind="small" color={colors.ink}>{text}</T>{link ? <ReadMore link={link} about={title} /> : null}</View>
 );
+};
 
 /** Everything there would be to pass on, now and later. */
 export function EstateCard() {
+  const colors = useColors();
   const pots = usePots().data ?? [];
   const [years, setYears] = useState<number>(20);
   const later = outlook(pots, years, { now: 0, monthly: 0 }, true)[years].likely;
@@ -227,6 +236,7 @@ export function EstateCard() {
 
 /** The things to arrange once, to tick off together. */
 export function StepsCard() {
+  const colors = useColors();
   const { relationshipId } = useCouple();
   const { act } = useAction();
   const done = new Set((useSteps().data ?? []).map((s) => s.step));
@@ -247,6 +257,7 @@ export function StepsCard() {
 
 /** A way to Present for someone who hasn't filled anything in yet. */
 export function StartCard({ onStart }: { onStart: () => void }) {
+  const colors = useColors();
   return (
     <Card tint style={{ padding: space.m }}>
       <T kind="label">First, what you have now</T>

@@ -4,7 +4,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown, SlideInLeft, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { tick } from '@/lib/haptics';
-import { colors, radius, space, type Area } from '@/theme';
+import { radius, space, type Area } from '@/theme';
+import { themed, useColors } from './look';
 import { Press } from './motion';
 import { groupTabs, type Tab, type TabGroup } from './tabs';
 import { Icon, T, useLook, type IconName } from './ui';
@@ -16,6 +17,7 @@ const noteSpace = 68;
 
 /** The tabs, in the place this person chose for them. */
 export function TabBar({ list, state, emitter, navigateToTab, insets }: BottomTabBarProps & { list: Tab[] }) {
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const { accents, tabs: place, tabNames, corner } = useLook();
   const [open, setOpen] = useState<TabGroup | 'menu' | null>(null);
@@ -36,7 +38,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets }: BottomTa
     return (
       <>
         <Press accessibilityRole="button" accessibilityLabel="Open the menu" onPress={() => { tick(); setOpen('menu'); }}
-          style={[styles.menuButton, { bottom: insets.bottom + space.l, left: insets.left + space.l, backgroundColor: accents[current].strong }]}>
+          style={[styles.menuButton, { bottom: insets.bottom + space.l, left: insets.left + space.l, }, accents[current].solid]}>
           <Icon name="menu" size={26} color="#FFFFFF" />
         </Press>
         {open === 'menu' ? (
@@ -88,6 +90,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets }: BottomTa
 
 /** Something that lies over the page until you tap next to it. */
 function Over({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={[StyleSheet.absoluteFill, styles.shade]} onPress={onClose} accessibilityLabel="Close" />
@@ -99,6 +102,8 @@ function Over({ onClose, children }: { onClose: () => void; children: ReactNode 
 function Item({ title, icon, areas, current, width, height, named, onPress }: {
   title: string; icon: IconName; areas: Area[]; current: Area; width: number; height: number; named: boolean; onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { accents, lettering, textSize } = useLook();
   const focused = areas.includes(current);
   const accent = accents[focused ? current : areas[0]];
@@ -125,6 +130,7 @@ function Item({ title, icon, areas, current, width, height, named, onPress }: {
 }
 
 function Line({ icon, title, area, on, onPress }: { icon: IconName; title: string; area: Area; on?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   const accent = useLook().accents[area];
   return (
     <Press accessibilityRole={on === undefined ? 'button' : 'tab'} accessibilityLabel={title} accessibilityState={{ selected: on }} aria-selected={on} onPress={onPress} style={[styles.line, on && { backgroundColor: accent.soft }]}>
@@ -134,11 +140,11 @@ function Line({ icon, title, area, on, onPress }: { icon: IconName; title: strin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   bar: { flexDirection: 'row', paddingTop: 6, backgroundColor: colors.surface },
   rail: { width: railWidth, backgroundColor: colors.surface },
   icon: { height: 32, alignItems: 'center', justifyContent: 'center' },
-  shade: { backgroundColor: 'rgba(35, 26, 58, 0.35)' },
+  shade: { backgroundColor: colors.shade },
   group: { position: 'absolute', maxWidth: 420, padding: space.s, gap: 4, backgroundColor: colors.surface },
   drawer: { width: 280, maxWidth: '85%', height: '100%', paddingRight: space.m, backgroundColor: colors.surface, borderTopRightRadius: 24, borderBottomRightRadius: 24 },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 50, paddingHorizontal: space.m, borderRadius: radius.s },
@@ -147,4 +153,4 @@ const styles = StyleSheet.create({
     position: 'absolute', width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(35, 26, 58, 0.35)',
   },
-});
+}));

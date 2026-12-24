@@ -1,5 +1,6 @@
 import { addDays, dayLabel, daysBetween, fromDay } from '../../lib/dates.ts';
 import type { EventTag, HouseEvent, HouseholdNote, MoneyItem, Task } from '../../lib/types.ts';
+import { onBackground, type Mode } from '../../theme.ts';
 import { paymentDates } from '../money/schedule.ts';
 
 /** Colours that stay apart, also for people who see colour differently. */
@@ -12,7 +13,8 @@ export const starterTags = [
   { name: 'Us', color: 'lilac' }, { name: 'Family', color: 'gold' }, { name: 'Health', color: 'teal' },
   { name: 'Fun', color: 'orange' }, { name: 'Work', color: 'blue' }, { name: 'Trips', color: 'green' },
 ];
-export const kindColors = { task: '#7C7494', money: '#3D3553' };
+export const kindColors = { light: { task: '#7C7494', money: '#3D3553' }, dark: { task: '#8F86A8', money: '#E4DCF3' } };
+export const fillOf = (color: string, mode: Mode) => onBackground(tagColors.find((c) => c.value === color)?.fill ?? tagColors[0].fill, mode);
 
 /** One line on one or more days. The same event has an entry for each time it happens. */
 export interface Entry {
@@ -26,7 +28,8 @@ export const eventTime = (event: Pick<HouseEvent, 'start_time' | 'end_time'>) =>
   event.start_time ? event.start_time.slice(0, 5) + (event.end_time ? ` to ${event.end_time.slice(0, 5)}` : '') : '';
 
 /** Everything on these days, in the order of the day. `plain` is the colour of events without a tag. */
-export function entriesBetween(all: { events: HouseEvent[]; tags: EventTag[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[] }, from: string, to: string, plain: string, hidden: string[] = []): Entry[] {
+export function entriesBetween(all: { events: HouseEvent[]; tags: EventTag[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[] }, from: string, to: string, plain: string, hidden: string[] = [], mode: Mode = 'light'): Entry[] {
+  const kinds = kindColors[mode];
   const shows = (id: string) => !hidden.includes(id);
   const entries: Entry[] = [];
   for (const event of all.events) {
@@ -37,7 +40,7 @@ export function entriesBetween(all: { events: HouseEvent[]; tags: EventTag[]; ta
     for (const day of starts) {
       entries.push({
         key: event.id + day, from: day, to: addDays(day, length), title: event.title, person: event.assigned_to, time: eventTime(event), tag,
-        color: tagColors.find((c) => c.value === tag?.color)?.fill ?? plain, source: { kind: 'event', event },
+        color: tag ? fillOf(tag.color, mode) : plain, source: { kind: 'event', event },
       });
     }
   }
@@ -45,11 +48,11 @@ export function entriesBetween(all: { events: HouseEvent[]; tags: EventTag[]; ta
     if (day && day >= from && day <= to) entries.push({ ...entry, from: day, to: day, time: '' });
   };
   if (shows('tasks')) {
-    for (const task of all.tasks) single(task.due_on, { key: task.id, title: task.title, person: task.assigned_to, color: kindColors.task, source: { kind: 'task', task } });
-    for (const note of all.notes) if (note.kind === 'reminder' && !note.done_at) single(note.remind_on, { key: note.id, title: note.title, person: null, color: kindColors.task, source: { kind: 'reminder', note } });
+    for (const task of all.tasks) single(task.due_on, { key: task.id, title: task.title, person: task.assigned_to, color: kinds.task, source: { kind: 'task', task } });
+    for (const note of all.notes) if (note.kind === 'reminder' && !note.done_at) single(note.remind_on, { key: note.id, title: note.title, person: null, color: kinds.task, source: { kind: 'reminder', note } });
   }
   if (shows('money')) {
-    for (const item of all.money) for (const day of paymentDates(item, from, to)) single(day, { key: item.id + day, title: item.title, person: item.paid_by, color: kindColors.money, source: { kind: 'money', item } });
+    for (const item of all.money) for (const day of paymentDates(item, from, to)) single(day, { key: item.id + day, title: item.title, person: item.paid_by, color: kinds.money, source: { kind: 'money', item } });
   }
   const rank = { event: 0, reminder: 1, task: 2, money: 3 };
   return entries.sort((a, b) => a.from.localeCompare(b.from) || rank[a.source.kind] - rank[b.source.kind] || a.time.localeCompare(b.time) || a.title.localeCompare(b.title));

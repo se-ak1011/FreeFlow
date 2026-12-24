@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import type { ChartStyle } from '@/lib/types';
-import { colors, radius, space } from '@/theme';
+import { radius, space } from '@/theme';
+import { themed, useColors } from './look';
 import type { IconName } from './ui';
 import { Flower, Jar, Mountain } from './column-art';
 import { Press } from './motion';
@@ -42,6 +43,8 @@ export function Chart<K extends string>({ style, parts, selected, onSelect, valu
   value: string;
   caption: string;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const max = Math.max(1, ...parts.map((p) => p.value));
   const colorOf = (p: Part<K>) => (selected && selected !== p.key ? p.faded : p.color);
   const press = (p: Part<K>) => ({
@@ -161,7 +164,7 @@ export function Chart<K extends string>({ style, parts, selected, onSelect, valu
             ) : (
               <View style={styles.bubbleSpace}>
                 <Animated.View layout={grow} style={[styles.bubble, { width: across, height: across, borderRadius: across / 2 }, p.value ? { backgroundColor: colorOf(p) } : styles.noBubble]}>
-                  <T kind="label" color={p.value && !isLight(colorOf(p)) ? '#FFFFFF' : colors.ink}>{p.value}</T>
+                  <T kind="label" color={p.value && !isLight(colorOf(p)) ? '#FFFFFF' : p.value ? '#231A3A' : colors.ink}>{p.value}</T>
                 </Animated.View>
               </View>
             )}
@@ -173,7 +176,7 @@ export function Chart<K extends string>({ style, parts, selected, onSelect, valu
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   ring: { alignItems: 'center', gap: space.m },
   legend: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s },
   key: { flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 32, paddingHorizontal: space.s, borderRadius: radius.s },
@@ -192,4 +195,4 @@ const styles = StyleSheet.create({
   bubbleSpace: { height: 78, alignItems: 'center', justifyContent: 'center' },
   bubble: { alignItems: 'center', justifyContent: 'center' },
   noBubble: { borderWidth: 1.5, borderColor: colors.line },
-});
+}));

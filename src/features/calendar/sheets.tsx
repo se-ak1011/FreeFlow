@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { More } from '@/components/board';
 import { Chips, DateField, Field, Sheet, TimeField } from '@/components/forms';
+import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
-import { Button, Card, Icon, IconButton, T, useAccent } from '@/components/ui';
+import { Button, Card, Icon, IconButton, T, useAccent, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useEventTags } from '@/features/dashboard/data';
 import { addTag, deleteEvent, deleteTag, saveEvent, updateTag, type Draft } from '@/features/home/api';
@@ -12,10 +13,8 @@ import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { tick } from '@/lib/haptics';
 import type { EventTag, HouseEvent } from '@/lib/types';
-import { colors, radius, space } from '@/theme';
-import { starterTags, tagColors } from './entries';
-
-export const fillOf = (color: string) => tagColors.find((c) => c.value === color)?.fill ?? tagColors[0].fill;
+import { radius, space } from '@/theme';
+import { fillOf, starterTags, tagColors } from './entries';
 
 const repeatOptions = [{ value: 'once', label: 'Just once' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }] as const;
 
@@ -25,6 +24,7 @@ export const newEvent = (day: string): EventDraft => ({
 });
 
 export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose: () => void }) {
+  const colors = useColors();
   const { people, relationshipId } = useCouple();
   const [event, setEvent] = useState({
     ...initial, start_time: initial.start_time?.slice(0, 5) ?? null, end_time: initial.end_time?.slice(0, 5) ?? null,
@@ -65,7 +65,10 @@ export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose:
 }
 
 function TagPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { relationshipId } = useCouple();
+  const { mode } = useLook();
   const { act } = useAction();
   const tags = useEventTags().data ?? [];
   const [adding, setAdding] = useState(false);
@@ -74,9 +77,9 @@ function TagPicker({ value, onChange }: { value: string | null; onChange: (id: s
     <View style={{ gap: space.s }}>
       <T kind="label">Tag</T>
       <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel="Tag">
-        {tags.map((t) => <TagChip key={t.id} name={t.name} fill={fillOf(t.color)} on={t.id === value} onPress={() => onChange(t.id === value ? null : t.id)} />)}
+        {tags.map((t) => <TagChip key={t.id} name={t.name} fill={fillOf(t.color, mode)} on={t.id === value} onPress={() => onChange(t.id === value ? null : t.id)} />)}
         {/* To start with: they become tags of your own once you use them. */}
-        {tags.length < 3 ? starterTags.filter((s) => !tags.some((t) => t.name === s.name)).map((s) => <TagChip key={s.name} name={s.name} fill={fillOf(s.color)} on={false} onPress={() => void add(s.name, s.color)} />) : null}
+        {tags.length < 3 ? starterTags.filter((s) => !tags.some((t) => t.name === s.name)).map((s) => <TagChip key={s.name} name={s.name} fill={fillOf(s.color, mode)} on={false} onPress={() => void add(s.name, s.color)} />) : null}
         <Press accessibilityRole="button" accessibilityLabel="New tag" onPress={() => { tick(); setAdding(!adding); }} style={[styles.chip, styles.plain]}><Icon name={adding ? 'x' : 'plus'} size={16} color={colors.muted} /></Press>
       </View>
       {adding ? <TagForm onSave={async (name, color) => { if (await add(name, color)) setAdding(false); }} /> : null}
@@ -86,6 +89,8 @@ function TagPicker({ value, onChange }: { value: string | null; onChange: (id: s
 
 /** A tag as a chip in its colour. */
 export function TagChip({ name, fill, on, role = 'radio', onPress }: { name: string; fill: string; on: boolean; role?: 'radio' | 'checkbox'; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Press accessibilityRole={role} accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onPress(); }}
       style={[styles.chip, { backgroundColor: on ? `${fill}2E` : colors.surface, borderColor: on ? fill : colors.line }]}>
@@ -96,6 +101,7 @@ export function TagChip({ name, fill, on, role = 'radio', onPress }: { name: str
 }
 
 function TagForm({ tag, onSave, onDelete }: { tag?: EventTag; onSave: (name: string, color: string) => Promise<unknown>; onDelete?: () => void }) {
+  const styles = useStyles();
   const [name, setName] = useState(tag?.name ?? '');
   const [color, setColor] = useState(tag?.color ?? tagColors[0].value);
   return (
@@ -115,8 +121,10 @@ function TagForm({ tag, onSave, onDelete }: { tag?: EventTag; onSave: (name: str
 
 /** Rename, recolour or delete the tags. */
 export function TagsSheet({ onClose }: { onClose: () => void }) {
+  const styles = useStyles();
   const accent = useAccent();
   const { relationshipId } = useCouple();
+  const { mode } = useLook();
   const { act } = useAction();
   const tags = useEventTags().data ?? [];
   const [open, setOpen] = useState<string | null>(tags.length ? null : 'new');
@@ -127,7 +135,7 @@ export function TagsSheet({ onClose }: { onClose: () => void }) {
           onDelete={() => confirm(`Delete ${t.name}?`, 'Its events stay in the calendar, without a tag.', 'Delete', () => void act(() => deleteTag(t.id)))} />
       ) : (
         <View key={t.id} style={styles.line}>
-          <View style={[styles.dot, { backgroundColor: fillOf(t.color), borderColor: fillOf(t.color) }]} />
+          <View style={[styles.dot, { backgroundColor: fillOf(t.color, mode), borderColor: fillOf(t.color, mode) }]} />
           <T style={{ flex: 1 }}>{t.name}</T>
           <IconButton name="edit-2" label={`Edit ${t.name}`} onPress={() => setOpen(t.id)} color={accent.strong} />
         </View>
@@ -139,11 +147,11 @@ export function TagsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: space.m, borderRadius: radius.pill, borderWidth: 1.5 },
   plain: { borderColor: colors.line, backgroundColor: colors.surface },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
   swatch: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.m },
-});
+}));

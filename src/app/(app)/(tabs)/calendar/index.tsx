@@ -1,25 +1,28 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AccountButton } from '@/components/account-button';
 import { Segments } from '@/components/forms';
+import { themed } from '@/components/look';
 import { Press } from '@/components/motion';
-import { Button, Card, Icon, IconButton, Screen, T, useAccent } from '@/components/ui';
+import { Button, Card, Icon, IconButton, Screen, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
-import { kindColors, onDay, weekLabel, weekOf } from '@/features/calendar/entries';
-import { fillOf, TagChip, TagsSheet } from '@/features/calendar/sheets';
+import { fillOf, kindColors, onDay, weekLabel, weekOf } from '@/features/calendar/entries';
+import { TagChip, TagsSheet } from '@/features/calendar/sheets';
 import { useCalendar } from '@/features/calendar/use-calendar';
 import { EntryRow, MonthView, WeekView, YearView } from '@/features/calendar/views';
 import { addDays, addMonths, dayLabel, monthLabel, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
-import { colors, radius, space } from '@/theme';
+import { radius, space } from '@/theme';
 
 const views = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }] as const;
-const kinds = [{ id: 'tasks', name: 'Tasks', fill: kindColors.task }, { id: 'money', name: 'Money', fill: kindColors.money }];
 
 export default function Calendar() {
+  const styles = useStyles();
   const { partner } = useCouple();
   const { settings, change } = useSettings();
   const accent = useAccent();
+  const { mode } = useLook();
+  const kinds = [{ id: 'tasks', name: 'Tasks', fill: kindColors[mode].task }, { id: 'money', name: 'Money', fill: kindColors[mode].money }];
   const [day, setDay] = useState(today());
   const [tagging, setTagging] = useState(false);
   const view = settings.style.calendar?.view ?? 'month';
@@ -74,7 +77,7 @@ export default function Calendar() {
         <View style={{ gap: space.s }}>
           <T kind="small">{view === 'year' ? 'Events in their colours. Tap one to leave it out. Weekly and monthly ones, tasks and money are in the other views.' : 'What you see. Tap one to leave it out.'}</T>
           <View style={styles.legend}>
-            {[...tags.map((t) => ({ id: t.id, name: t.name, fill: fillOf(t.color) })), ...kinds.filter((k) => view !== 'year' && (k.id !== 'money' || settings.money))].map((l) => (
+            {[...tags.map((t) => ({ id: t.id, name: t.name, fill: fillOf(t.color, mode) })), ...kinds.filter((k) => view !== 'year' && (k.id !== 'money' || settings.money))].map((l) => (
               <TagChip key={l.id} role="checkbox" name={l.name} fill={l.fill} on={!hidden.includes(l.id)} onPress={() => toggle(l.id)} />
             ))}
             <Press accessibilityRole="button" accessibilityLabel="Edit your tags" onPress={() => { tick(); setTagging(true); }} style={[styles.tags, { backgroundColor: accent.soft }]}>
@@ -89,9 +92,9 @@ export default function Calendar() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   card: { paddingHorizontal: space.m, paddingVertical: space.s, gap: space.s },
   head: { flexDirection: 'row', alignItems: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   tags: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: space.m, borderRadius: radius.pill, borderColor: colors.line },
-});
+}));

@@ -1,9 +1,11 @@
 import { View } from 'react-native';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { useColors } from './look';
 import { Card, Icon, T } from './ui';
 
 /** Shown first whenever Flow notices signs of danger. */
 export function Safety({ text }: { text: string | null }) {
+  const colors = useColors();
   if (!text) return null;
   return (
     <Card style={{ backgroundColor: colors.dangerSoft }}>

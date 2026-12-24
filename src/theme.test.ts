@@ -1,28 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { colors, hueOf, makeLook, ownPalette, palettes, readOwn, readyMade, strengths, styleOptions, turnHue } from './theme.ts';
-
-const luminance = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-  .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
-const contrast = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
+import { contrast, hueOf, makeLook, ownPalette, palettes, plain, readOwn, readyMade, strengths, styleOptions, turnHue, urgencies, type Paint } from './theme.ts';
 
 test('a full turn comes back to the same colour', () => {
   assert.equal(turnHue('#6C39BD', 0), '#6C39BD');
   assert.equal(turnHue('#6C39BD', 360), '#6C39BD');
 });
 
+const stops = (gradient?: string) => gradient?.match(/#[0-9A-F]{6}/g) ?? [];
 const checkReadable = (palette: string) => {
-  const look = makeLook({ palette });
-  const pairs = [
-    ...Object.values(look.accents).flatMap((a) => [[a.strong, a.soft], [a.strong, a.page], [a.strong, '#FFFFFF'], [colors.muted, a.page], [colors.muted, a.soft]]),
-    ...Object.values(look.tones).flatMap((t) => [[t.strong, t.soft], [t.strong, '#FFFFFF'], [colors.muted, t.soft]]),
-    ...look.people.map((p) => [p.text, p.background]),
-  ];
-  for (const [text, behind] of pairs) assert.ok(contrast(text, behind) >= 4.5, `${palette}: ${text} on ${behind}: ${contrast(text, behind).toFixed(2)}`);
+  for (const mode of ['light', 'dark'] as const) {
+    const look = makeLook({ palette, style: { mode } });
+    const { surface, ink, muted, danger } = look.colors;
+    const card = (p: Paint) => [p.soft, ...stops(p.glaze.backgroundImage)];
+    const pairs = [
+      ...Object.values(look.accents).flatMap((a) => [
+        ...[...card(a), a.page, a.sheet, surface].flatMap((behind) => [[a.strong, behind], [ink, behind], [muted, behind]]),
+        ...[a.fill, a.deep, ...stops(a.solid.backgroundImage)].map((behind) => ['#FFFFFF', behind]),
+      ]),
+      ...Object.values(look.tones).flatMap((t) => [
+        ...[...card(t), surface].flatMap((behind) => [[t.strong, behind], [muted, behind], [danger, behind]]),
+        ...[t.fill, ...stops(t.solid.backgroundImage)].map((behind) => ['#FFFFFF', behind]),
+      ]),
+      ...look.people.map((p) => [p.text, p.background]),
+    ];
+    for (const [text, behind] of pairs) assert.ok(contrast(text, behind) >= 4.5, `${palette} ${mode}: ${text} on ${behind}: ${contrast(text, behind).toFixed(2)}`);
+  }
 };
+
+test('urgency tags are readable on black and on light', () => {
+  for (const u of urgencies) for (const mode of ['light', 'dark'] as const) {
+    assert.ok(contrast(u[mode].strong, u[mode].soft) >= 4.5, `${u.value} ${mode}`);
+    assert.ok(contrast(u[mode].strong, plain[mode].surface) >= 4.5, `${u.value} ${mode} on a card`);
+  }
+});
 
 for (const { value } of palettes) test(`text is readable in the ${value} palette`, () => checkReadable(value));
 
@@ -49,7 +60,7 @@ test('a colour code gives its hue, unless it is grey or not a code', () => {
 
 test('names from a newer version fall back to the standard', () => {
   const unknown = makeLook({ palette: 'x', lettering: 'x', work_lettering: 'x', style: { corners: 'x', spacing: 'x', text: 'x', titles: 'x' } as never });
-  assert.deepEqual(unknown, makeLook());
+  assert.deepEqual(JSON.stringify(unknown), JSON.stringify(makeLook()));
 });
 
 test('titles can have their own lettering', () => {

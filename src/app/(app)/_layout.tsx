@@ -1,5 +1,8 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
-import { useMemo } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo } from 'react';
+import { Appearance, Platform } from 'react-native';
 import { LookContext } from '@/components/look';
 import { AccentProvider, Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
@@ -14,6 +17,9 @@ export default function AppLayout() {
   const { data, error, refetch } = useCoupleQuery();
   const settings = data?.settings;
   const look = useMemo(() => makeLook(settings), [settings]);
+  const { mode } = look;
+  // The phone's own parts, such as the keyboard and questions, follow along.
+  useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(mode); }, [mode]);
   if (!data) {
     return error ? (
       <Screen>
@@ -32,6 +38,8 @@ export default function AppLayout() {
   return (
     <LookContext value={look}>
       <AccentProvider value={home}>
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        <NavigationBar style={mode === 'dark' ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: home.page } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="account" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Settings</T> }} />

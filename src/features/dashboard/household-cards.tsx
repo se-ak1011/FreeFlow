@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Avatar } from '@/components/account-button';
 import { BoardCard, Few, Hint, Item, QuickAdd } from '@/components/board';
+import { useColors } from '@/components/look';
 import { Icon } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { saveItem, saveListWithItem, saveTask, setPurchased, setReminderDone, setTaskDone } from '@/features/home/api';
 import { dueText, newTask, NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
 import { useAction } from '@/lib/data';
-import { colors } from '@/theme';
 import { useHouseholdNotes, useLists, useOpenTasks } from './data';
 
 /** Tasks and open reminders in one list, soonest first. `own`: leaves out what your partner does, and gives you what you add. */
 export function TasksCard({ own }: { own?: boolean }) {
+  const colors = useColors();
   const { me, relationshipId } = useCouple();
   const all = useOpenTasks().data ?? [];
   const reminders = (useHouseholdNotes().data ?? []).filter((n) => n.kind === 'reminder' && !n.done_at);

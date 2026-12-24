@@ -6,20 +6,23 @@ import {
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addMonths, dayLabel, monthGrid, monthLabel, today } from '@/lib/dates';
-import { colors, radius, space } from '@/theme';
+import { radius, space } from '@/theme';
 import { tick } from '@/lib/haptics';
+import { themed, useColors } from './look';
 import { Press } from './motion';
 import { Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
 
 /** Bottom sheet for creating and editing. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { page } = useAccent();
+  const { sheet } = useAccent();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <View style={[styles.sheet, { backgroundColor: page, paddingBottom: insets.bottom + space.l }]}>
+        <View style={[styles.sheet, { backgroundColor: sheet, paddingBottom: insets.bottom + space.l }]}>
           <View style={styles.sheetHead}>
             <T kind="heading" style={{ flex: 1 }}>{title}</T>
             <IconButton name="x" label="Close" onPress={onClose} color={colors.muted} />
@@ -32,6 +35,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 export function Field({ label, hint, multiline, style, ...input }: TextInputProps & { label: string; hint?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   const { lettering } = useLook();
   const [focused, setFocused] = useState(false);
@@ -59,6 +64,8 @@ export function Chips<V extends string | number | boolean | null>({ label, optio
   value: V;
   onChange: (value: V) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   return (
     <View style={{ gap: space.s }}>
@@ -69,7 +76,7 @@ export function Chips<V extends string | number | boolean | null>({ label, optio
           return (
             <Press key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
               onPress={() => { tick(); onChange(option.value); }}
-              style={[styles.chip, on && { backgroundColor: accent.strong, borderColor: accent.strong }]}>
+              style={[styles.chip, on && accent.solid, on && { borderColor: accent.fill }]}>
               <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{option.label}</T>
             </Press>
           );
@@ -88,6 +95,8 @@ export function Segments<V extends string | number | boolean>({ label, name = la
   value: V;
   onChange: (value: V) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   return (
     <View style={{ gap: space.s }}>
@@ -97,7 +106,7 @@ export function Segments<V extends string | number | boolean>({ label, name = la
           const on = option.value === value;
           return (
             <Press key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(option.value); }}
-              style={[styles.segment, on && { backgroundColor: accent.strong }]}>
+              style={[styles.segment, on && accent.solid]}>
               <T strong={on} size={14} color={on ? '#FFFFFF' : colors.ink} style={{ textAlign: 'center' }}>{option.label}</T>
             </Press>
           );
@@ -109,6 +118,8 @@ export function Segments<V extends string | number | boolean>({ label, name = la
 
 /** A line in a list that switches something on or off. */
 export function SwitchRow({ title, detail, icon, on, onChange }: { title: string; detail?: string; icon?: IconName; on: boolean; onChange: (on: boolean) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityHint={detail} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(!on); }} style={styles.switchRow}>
@@ -117,7 +128,7 @@ export function SwitchRow({ title, detail, icon, on, onChange }: { title: string
         <T kind="label">{title}</T>
         {detail ? <T kind="small">{detail}</T> : null}
       </View>
-      <View style={[styles.switch, { backgroundColor: on ? accent.strong : colors.muted }]}>
+      <View style={[styles.switch, { backgroundColor: on ? accent.fill : colors.off }]}>
         <Animated.View layout={LinearTransition.duration(180)} style={[styles.knob, { alignSelf: on ? 'flex-end' : 'flex-start' }]} />
       </View>
     </Pressable>
@@ -125,18 +136,24 @@ export function SwitchRow({ title, detail, icon, on, onChange }: { title: string
 }
 
 /** A small caption with what belongs to it, and perhaps a note below. */
-export const Group = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
+export const Group = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
   <View style={{ gap: space.s }}>
     <T kind="label" color={colors.muted} accessibilityRole="header" style={styles.caption}>{title}</T>
     {children}
     {note ? <T kind="small" style={styles.caption}>{note}</T> : null}
   </View>
 );
+};
 
 /** One-to-five answer with a word at each end. */
 export function Scale({ label, low, high, value, onChange }: {
   label: string; low: string; high: string; value: number | null; onChange: (value: number) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   return (
     <View style={{ gap: space.s }}>
@@ -145,7 +162,7 @@ export function Scale({ label, low, high, value, onChange }: {
         {[1, 2, 3, 4, 5].map((n) => (
           <Press key={n} accessibilityRole="radio" accessibilityLabel={`${label} ${n} of 5`} accessibilityState={{ checked: value === n }} aria-checked={value === n}
             onPress={() => { tick(); onChange(n); }}
-            style={[styles.step, value === n && { backgroundColor: accent.strong, borderColor: accent.strong }]}>
+            style={[styles.step, value === n && accent.solid, value === n && { borderColor: accent.fill }]}>
             <T kind="label" color={value === n ? '#FFFFFF' : colors.ink}>{n}</T>
           </Press>
         ))}
@@ -165,6 +182,8 @@ export function MonthGrid({ month, onMonth, selected, onSelect, marked }: {
   onSelect: (day: string) => void;
   marked?: Set<string>;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   const now = today();
   return (
@@ -187,7 +206,7 @@ export function MonthGrid({ month, onMonth, selected, onSelect, marked }: {
             return (
               <Pressable key={j} style={styles.day} accessibilityRole="button" onPress={() => onSelect(day)}
                 accessibilityLabel={`${dayLabel(day)}${marked?.has(day) ? ', has events' : ''}`} accessibilityState={{ selected: on }}>
-                <View style={[styles.dayInner, day === now && { backgroundColor: accent.soft }, on && { backgroundColor: accent.strong }]}>
+                <View style={[styles.dayInner, day === now && { backgroundColor: accent.soft }, on && accent.solid]}>
                   <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{Number(day.slice(8))}</T>
                   <View style={[styles.mark, marked?.has(day) && { backgroundColor: on ? '#FFFFFF' : accent.strong }]} />
                 </View>
@@ -203,6 +222,8 @@ export function MonthGrid({ month, onMonth, selected, onSelect, marked }: {
 function Picker({ label, text, icon, onOpen, onClear }: {
   label: string; text: string | null; icon: 'calendar' | 'clock'; onOpen: () => void; onClear?: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={{ gap: 6, flex: 1 }}>
       <T kind="label">{label}</T>
@@ -257,8 +278,8 @@ export function TimeField({ label, value, onChange }: { label: string; value: st
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(35,26,58,0.45)' },
+const useStyles = themed((colors) => ({
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.shade },
   sheet: { maxHeight: '90%', width: '100%', maxWidth: 680, alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.l, gap: space.m },
   sheetHead: { flexDirection: 'row', alignItems: 'center' },
   input: { outlineWidth: 0, minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: radius.s, backgroundColor: colors.surface, paddingHorizontal: space.m, color: colors.ink },
@@ -272,11 +293,11 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingVertical: space.s },
   switchIcon: { width: 40, height: 40, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
   switch: { width: 50, height: 30, borderRadius: 15, padding: 3 },
-  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.surface },
+  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },
   caption: { paddingHorizontal: space.s },
   step: { flex: 1, height: 48, borderRadius: radius.s, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   weekday: { flex: 1, textAlign: 'center' },
   day: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   dayInner: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   mark: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
-});
+}));

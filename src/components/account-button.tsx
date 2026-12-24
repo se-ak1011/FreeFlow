@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useCouple } from '@/features/account/session';
-import { colors } from '@/theme';
+import { useColors } from './look';
 import { T, useLook } from './ui';
 
 /** Each partner has a colour, the same on both phones. */
@@ -30,6 +30,7 @@ export function Avatar({ id, size = 30, ring }: { id: string; size?: number; rin
 
 /** Shows the two of you, or only yourself in private space. */
 export function AccountButton({ alone }: { alone?: boolean }) {
+  const colors = useColors();
   const { me, partner } = useCouple();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Settings and partner" onPress={() => router.push('/account')} hitSlop={6}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Item } from '@/components/board';
 import { Chips, Field, Sheet } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Button, Card, Icon, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
@@ -9,7 +10,7 @@ import { useAction } from '@/lib/data';
 import { addDays, dayLabel, today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
 import type { EnergyTag } from '@/lib/types';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 import { finishWaiting, removeTag, saveTag, useSaveDay, useTags, useToday, useWaiting } from './api';
 import { activeTag, isLow, leftToday, levels, pick } from './plan';
 
@@ -47,7 +48,7 @@ export function EnergyCard({ home }: { home?: boolean }) {
             const on = l === level;
             return (
               <Press key={l.value} accessibilityRole="radio" accessibilityLabel={`${l.label} energy`} accessibilityState={{ checked: on }} aria-checked={on} hitSlop={{ top: 4, bottom: 4 }}
-                onPress={() => { tick(); setSkip(0); void saveDay(() => (on ? { level: null, budget: null } : { level: l.value, budget: l.enough })); }} style={[styles.level, { backgroundColor: on ? accent.strong : accent.soft }]}>
+                onPress={() => { tick(); setSkip(0); void saveDay(() => (on ? { level: null, budget: null } : { level: l.value, budget: l.enough })); }} style={[styles.level, on ? accent.solid : { backgroundColor: accent.soft }]}>
                 <Battery level={l.value} color={on ? '#FFFFFF' : accent.strong} />
               </Press>
             );
@@ -117,6 +118,7 @@ function TellPartner({ low }: { low: boolean }) {
 
 /** For the partner: how the other one is doing, when they want it known. */
 export function PartnerTag() {
+  const colors = useColors();
   const accent = useAccent();
   const { partner } = useCouple();
   const tag = activeTag(useTags().data ?? [], partner?.id, today());

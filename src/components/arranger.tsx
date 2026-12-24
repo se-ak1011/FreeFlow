@@ -1,14 +1,15 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tick } from '@/lib/haptics';
 import type { Placed } from '@/lib/types';
-import { colors, radius, space, type Tone } from '@/theme';
+import { radius, space, type Tone } from '@/theme';
 import { arrangeAll, move, rows, type Arrangement } from './arrange';
 import { chartStyles } from './chart';
 import { Group } from './forms';
 import type { Widget } from './layout';
+import { themed, useColors } from './look';
 import { Moving, Press } from './motion';
 import { cardTones, follows, fromTemplate, pageTemplates, type PageKey } from './templates';
 import { Button, Icon, T, useAccent, useLook, type IconName } from './ui';
@@ -24,7 +25,9 @@ const charts = chartStyles.flatMap((group) => group.styles);
 export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
   area: PageKey; widgets: Widgets; start: Placed[]; narrow: boolean; onSave: (cards: Placed[]) => void; onClose: () => void;
 }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { mode } = useLook();
   const accent = useAccent();
   const [cards, setCards] = useState(start);
   const seen = (id: string) => Boolean(widgets[id]);
@@ -39,7 +42,7 @@ export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
   const tile = (c: Placed) => <Tile key={c.id} card={c} widget={widgets[c.id] as Widget} on={c.id === card?.id} onPress={() => { tick(); setPicked(c.id); }} />;
   return (
     <Modal animationType="slide" onRequestClose={onClose}>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <View style={[styles.screen, { backgroundColor: accent.page, paddingTop: insets.top }]}>
         <View style={styles.head}>
           <Button small kind="plain" label="Cancel" onPress={onClose} />
@@ -105,6 +108,7 @@ function useCardColour(card: Placed) {
 }
 
 function Tile({ card, widget, on, onPress }: { card: Placed; widget: Widget; on: boolean; onPress: () => void }) {
+  const styles = useStyles();
   const colour = useCardColour(card);
   const [height, setHeight] = useState(0);
   const chart = !card.folded && typeof widget.node === 'function' ? widget.node(card.chart ?? 'ring') : null;
@@ -125,6 +129,7 @@ function Tile({ card, widget, on, onPress }: { card: Placed; widget: Widget; on:
 
 /** A page as little blocks. */
 function Drawing({ cards, isWide, widgets }: { cards: Placed[]; isWide: (card: Placed) => boolean; widgets: Widgets }) {
+  const styles = useStyles();
   const block = (c: Placed) => <Block key={c.id} card={c} chart={typeof (widgets[c.id] as Widget).node === 'function'} />;
   return (
     <View style={styles.drawing}>
@@ -146,6 +151,8 @@ function Tools({ card, widget, first, last, fixedWidth, bottom, onMove, onChange
   card: Placed; widget: Widget; first: boolean; last: boolean; fixedWidth: boolean; bottom: number;
   onMove: (step: -1 | 1) => void; onChange: (values: Partial<Placed>) => void; onRemove: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { tones } = useLook();
   const accent = useAccent();
   const { title } = widget;
@@ -186,6 +193,7 @@ function Tools({ card, widget, first, last, fixedWidth, bottom, onMove, onChange
 }
 
 function Tool({ icon, text, label, disabled, onPress }: { icon: IconName; text: string; label: string; disabled?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   const accent = useAccent();
   return (
     <Press accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.tool, { opacity: disabled ? 0.35 : 1 }]}>
@@ -197,18 +205,20 @@ function Tool({ icon, text, label, disabled, onPress }: { icon: IconName; text: 
 
 /** A small choice with an icon. Without `on` it does something at once. */
 function Pill({ icon, label, name = label, on, onPress }: { icon: IconName; label: string; name?: string; on?: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   const action = on === undefined;
   return (
     <Press accessibilityRole={action ? 'button' : 'radio'} accessibilityLabel={name} accessibilityState={action ? undefined : { checked: on }} aria-checked={on}
-      onPress={onPress} style={[styles.pill, { backgroundColor: on ? accent.strong : accent.soft }]}>
+      onPress={onPress} style={[styles.pill, on ? accent.solid : { backgroundColor: accent.soft }]}>
       <Icon name={icon} size={15} color={on ? '#FFFFFF' : accent.strong} />
       <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{label}</T>
     </Press>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   screen: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s, paddingVertical: space.s, gap: space.s },
   headTitle: { flex: 1, textAlign: 'center' },
@@ -229,4 +239,4 @@ const styles = StyleSheet.create({
   tone: { width: 42, height: 42, borderRadius: 21, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   toneFill: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: space.m, borderRadius: radius.pill },
-});
+}));

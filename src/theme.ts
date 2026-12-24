@@ -1,20 +1,36 @@
-/** The same in every palette. */
-export const colors = {
-  surface: '#FFFFFF',
-  ink: '#231A3A',
-  muted: '#544E6A',
-  line: 'rgba(35, 26, 58, 0.15)',
-  danger: '#B3261E',
-  dangerSoft: '#FCE4E1',
+/** The same in every palette, on a light and on a black background. */
+export const plain = {
+  light: {
+    surface: '#FFFFFF', ink: '#231A3A', muted: '#544E6A', line: 'rgba(35, 26, 58, 0.15)', danger: '#A31F18', dangerSoft: '#FCE4E1',
+    /** A box to type in, on a coloured card. */
+    well: 'rgba(255, 255, 255, 0.75)',
+    /** A switch that is off. */
+    off: '#544E6A',
+    shade: 'rgba(35, 26, 58, 0.45)',
+  },
+  dark: {
+    surface: '#17131F', ink: '#F6F2FC', muted: '#B9B1CA', line: 'rgba(255, 255, 255, 0.16)', danger: '#FF9A90', dangerSoft: '#3A1614',
+    well: 'rgba(255, 255, 255, 0.08)', off: '#4C465C', shade: 'rgba(0, 0, 0, 0.65)',
+  },
 };
+export type Colors = typeof plain.light;
+export type Mode = keyof typeof plain;
+
+/** How urgent something is. `strong` is readable as text on cards. */
+export const urgencies = [
+  { value: 'green', label: 'All good', icon: 'check-circle', dark: { strong: '#6FD08C', soft: '#12301D' }, light: { strong: '#1D6B37', soft: '#DDF3E3' } },
+  { value: 'orange', label: 'Worth a look', icon: 'eye', dark: { strong: '#FFB057', soft: '#3A2609' }, light: { strong: '#8A4B00', soft: '#FFE9CC' } },
+  { value: 'red', label: 'Urgent', icon: 'alert-circle', dark: { strong: '#FF8B80', soft: '#451511' }, light: { strong: '#A31F18', soft: '#FCE0DD' } },
+] as const;
+export type Urgency = (typeof urgencies)[number]['value'];
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 36 };
 export const radius = { s: 12, m: 22, pill: 999 };
 
 export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | 'business' | 'tax';
 
-/** Everything that takes its colour from the palette, in the original purple. Other palettes turn the hue. */
-const base = {
+/** Everything that takes its colour from the palette, in the original purple on a light background. Other palettes turn the hue. */
+const pastel = {
   /** Each area has its own shade, so you always know whether you are in shared or private space. */
   accents: {
     home: { area: 'home' as Area, strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
@@ -45,14 +61,50 @@ const base = {
     overdue: { fill: '#451A5E', faded: '#D3C8DA' },
   },
 };
-export type Accent = (typeof base.accents)[Area];
-export type Tone = keyof typeof base.tones;
+type Accents = { [A in Area]: { area: Area; strong: string; soft: string; page: string; wave: string } };
+type Paints = Omit<typeof pastel, 'accents'> & { accents: Accents };
+
+/** The same colours for a black background: light and vivid for words, deep behind white text. None of them glow like neon. */
+const night: Paints = {
+  accents: {
+    home: { area: 'home', strong: '#C3A3FF', soft: '#241640', page: '#000000', wave: '#8E5BEA' },
+    household: { area: 'household', strong: '#A9B0FF', soft: '#1A1C48', page: '#000000', wave: '#6A70F0' },
+    us: { area: 'us', strong: '#E0A0F2', soft: '#33153D', page: '#000000', wave: '#B255CC' },
+    money: { area: 'money', strong: '#D0A6FF', soft: '#2A1744', page: '#000000', wave: '#9F5FDC' },
+    me: { area: 'me', strong: '#B6A8FF', soft: '#1F1947', page: '#000000', wave: '#7A66EE' },
+    calendar: { area: 'calendar', strong: '#C0A8FA', soft: '#241A40', page: '#000000', wave: '#8A66DC' },
+    business: { area: 'business', strong: '#D3A5EE', soft: '#2C163B', page: '#000000', wave: '#9A55C4' },
+    tax: { area: 'tax', strong: '#C9A4F5', soft: '#28173F', page: '#000000', wave: '#915BD0' },
+  },
+  tones: {
+    violet: { strong: '#C3A3FF', soft: '#241640' },
+    lilac: { strong: '#D0A6FF', soft: '#2A1744' },
+    periwinkle: { strong: '#A9B0FF', soft: '#1A1C48' },
+    aubergine: { strong: '#D3A5EE', soft: '#2C163B' },
+    plum: { strong: '#E0A0F2', soft: '#33153D' },
+    indigo: { strong: '#B6A8FF', soft: '#1F1947' },
+  },
+  people: [{ background: '#DCC8FF', text: '#451A5E' }, { background: '#5F4BC9', text: '#FFFFFF' }],
+  planColors: {
+    done: { fill: '#B07EFB', faded: '#35225A' },
+    todo: { fill: '#7650B8', faded: '#251A3D' },
+    today: { fill: '#7C8BFF', faded: '#292C5C' },
+    overdue: { fill: '#F0C2FF', faded: '#46304F' },
+  },
+};
+export type Shine = { backgroundColor: string; backgroundImage?: string; borderWidth?: number; borderColor?: string };
+/** `strong` is for words and icons, `fill` goes behind white text. On black, `solid` and `glaze` are `fill` and `soft` with a bit of shine. */
+export interface Paint { strong: string; soft: string; fill: string; solid: Shine; glaze: Shine }
+/** `sheet` is for what lies over a page, `deep` for the top of a header. */
+export type Accent = Accents[Area] & Paint & { sheet: string; deep: string };
+export type Tone = keyof typeof pastel.tones;
 
 /** Hue angles for the main, second and third colour, and how strong the colours are. */
 export interface Recipe { hues: [number, number, number]; strength: number }
 
 export const palettes: { value: string; label: string; turn?: number; recipe?: Recipe }[] = [
   { value: 'purple', label: 'Purple', turn: 0 },
+  { value: 'jewels', label: 'Jewels', recipe: { hues: [298, 195, 258], strength: 1.1 } },
   { value: 'ocean', label: 'Ocean', turn: -58 },
   { value: 'forest', label: 'Forest', turn: -140 },
   { value: 'sunset', label: 'Sunset', turn: 95 },
@@ -111,9 +163,10 @@ export type Lettering = (typeof letterings)[number];
 
 /** Choices about shape and space, for the whole app. */
 export const styleOptions = {
+  mode: [{ value: 'dark', label: 'Black' }, { value: 'light', label: 'Light' }],
   tabs: [{ value: 'bottom', label: 'Bottom' }, { value: 'grouped', label: 'Grouped' }, { value: 'left', label: 'Left side' }, { value: 'right', label: 'Right side' }, { value: 'menu', label: 'Menu' }],
   header: [{ value: 'waves', label: 'Moving waves' }, { value: 'still', label: 'Still waves' }, { value: 'straight', label: 'Straight' }, { value: 'light', label: 'No colour' }],
-  cards: [{ value: 'colour', label: 'Coloured' }, { value: 'white', label: 'White' }, { value: 'outline', label: 'Outlined' }],
+  cards: [{ value: 'colour', label: 'Coloured' }, { value: 'white', label: 'Plain' }, { value: 'outline', label: 'Outlined' }],
   corners: [{ value: 'square', label: 'Square' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }, { value: 'extra', label: 'Extra round' }],
   spacing: [{ value: 'compact', label: 'Compact' }, { value: 'normal', label: 'Normal' }, { value: 'roomy', label: 'Roomy' }],
   text: [{ value: 'small', label: 'Smaller' }, { value: 'normal', label: 'Normal' }, { value: 'big', label: 'Bigger' }, { value: 'huge', label: 'Biggest' }],
@@ -130,7 +183,7 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   tabNames?: boolean;
 };
 
-export const standardStyle = { tabs: 'bottom', header: 'waves', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
+export const standardStyle = { mode: 'dark', tabs: 'bottom', header: 'waves', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
 
 const cornerSizes = { round: 22, extra: 32, soft: 12, square: 3 };
 const spacings = { normal: { gap: 12, pad: 12, page: 16 }, roomy: { gap: 18, pad: 18, page: 22 }, compact: { gap: 7, pad: 9, page: 10 } };
@@ -138,12 +191,14 @@ const textSizes = { normal: 1, small: 0.92, big: 1.1, huge: 1.22 };
 
 /** A whole style in one tap. */
 export const readyMade: { label: string; about: string; palette: string; lettering: string; style: Style }[] = [
-  { label: 'Cosy', about: 'Warm and roomy', palette: 'cocoa', lettering: 'soft', style: { header: 'still', corners: 'extra', spacing: 'roomy' } },
-  { label: 'Calm', about: 'Quiet, nothing moves', palette: 'storm', lettering: 'lexend', style: { header: 'light', cards: 'white', corners: 'soft', spacing: 'roomy' } },
+  { label: 'Midnight', about: 'Purples on black', palette: 'purple', lettering: 'rounded', style: {} },
+  { label: 'Jewels', about: 'Violet, teal and blue on black', palette: 'jewels', lettering: 'modern', style: { header: 'still', corners: 'extra' } },
+  { label: 'Cosy', about: 'Warm and roomy', palette: 'cocoa', lettering: 'soft', style: { mode: 'light', header: 'still', corners: 'extra', spacing: 'roomy' } },
+  { label: 'Calm', about: 'Quiet, nothing moves', palette: 'storm', lettering: 'lexend', style: { mode: 'light', header: 'light', cards: 'white', corners: 'soft', spacing: 'roomy' } },
   { label: 'Playful', about: 'Doodles and deep colours', palette: 'galaxy', lettering: 'doodle', style: { corners: 'extra', titles: 'bubbly' } },
-  { label: 'Tidy', about: 'More on one screen', palette: 'ocean', lettering: 'clean', style: { header: 'straight', cards: 'outline', corners: 'soft', spacing: 'compact' } },
-  { label: 'Garden', about: 'Fresh and soft', palette: 'sage', lettering: 'comic', style: { header: 'still' } },
-  { label: 'Magazine', about: 'Bold titles, sharp corners', palette: 'autumn', lettering: 'elegant', style: { header: 'straight', cards: 'white', corners: 'square' } },
+  { label: 'Tidy', about: 'More on one screen', palette: 'ocean', lettering: 'clean', style: { mode: 'light', header: 'straight', cards: 'outline', corners: 'soft', spacing: 'compact' } },
+  { label: 'Garden', about: 'Fresh and soft', palette: 'sage', lettering: 'comic', style: { mode: 'light', header: 'still' } },
+  { label: 'Magazine', about: 'Bold titles, sharp corners', palette: 'autumn', lettering: 'elegant', style: { mode: 'light', header: 'straight', cards: 'white', corners: 'square' } },
 ];
 
 // Turning the hue in OKLCH keeps the perceived lightness, and with it the contrast.
@@ -212,12 +267,53 @@ const colourOf: Record<string, 0 | 1 | 2> = {
   done: 0, todo: 2, today: 1, overdue: 0,
 };
 
-function mix({ hues, strength }: Recipe): typeof base {
+function mix({ hues, strength }: Recipe, base: Paints): Paints {
   const group = <G extends object>(values: G) =>
     Object.fromEntries(Object.entries(values).map(([k, v]) => [k, eachColor(v, (hex) => paint(hex, hues[colourOf[k]], strength))])) as G;
   return {
     accents: group(base.accents), tones: group(base.tones), planColors: group(base.planColors),
     people: base.people.map((p, i) => eachColor(p, (hex) => paint(hex, hues[i], strength))),
+  };
+}
+
+const white = '#FFFFFF';
+const black = '#000000';
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+export const luminance = (hex: string) => channels(hex).map((c) => toLinear(c / 255)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
+/** How well two colours stand apart: 4.5 is enough for text. */
+export function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+/** The same colour, made lighter or darker. */
+const at = (hex: string, L: number, vivid = 1) => { const { chroma, hue } = toOklch(hex); return fromOklch(L, chroma * vivid, hue); };
+const nudge = (hex: string, step: number, enough: (hex: string) => boolean) => {
+  let { L } = toOklch(hex);
+  let result = hex;
+  while (!enough(result) && L > 0.05 && L < 0.98) { L += step; result = at(hex, L); }
+  return result;
+};
+/** A colour of someone's calendar or list, light enough to stand out on black. */
+export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudge(hex, 0.02, (c) => contrast(c, plain.dark.surface) >= 5) : hex);
+
+/** Light from above: only as bright as white words on it allow. */
+export const shineOf = (fill: string) => `linear-gradient(155deg, ${nudge(at(fill, Math.min(0.62, toOklch(fill).L + 0.07)), -0.01, (c) => contrast(c, white) >= 4.5)} 0%, ${fill} 45%, ${at(fill, toOklch(fill).L - 0.08)} 100%)`;
+const glazeOf = (soft: string) => `linear-gradient(160deg, ${at(soft, toOklch(soft).L + 0.055, 1.15)} 0%, ${soft} 42%, ${at(soft, toOklch(soft).L - 0.045)} 100%)`;
+
+/** What follows from the colours of a palette. */
+function finish({ accents, tones, people, planColors }: Paints, mode: Mode) {
+  const dark = mode === 'dark';
+  const fillOf = ({ strong, wave }: { strong: string; wave?: string }) => (dark ? nudge(wave ?? at(strong, 0.6, 1.5), -0.01, (c) => contrast(c, white) >= 5.2) : strong);
+  /** A bit of light over buttons, headers and cards on black. Nothing on light pages. */
+  const solid = (fill: string) => (dark ? { backgroundColor: fill, backgroundImage: shineOf(fill) } : { backgroundColor: fill });
+  const glaze = (soft: string) => (dark ? { backgroundColor: soft, backgroundImage: glazeOf(soft), borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.1)' } : { backgroundColor: soft });
+  const each = <V extends { strong: string; soft: string }, R>(values: Record<string, V>, extra: (v: V) => R) =>
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { ...v, ...(dark && { strong: nudge(v.strong, 0.01, (c) => contrast(c, at(v.soft, toOklch(v.soft).L + 0.055, 1.15)) >= 5) }), fill: fillOf(v), solid: solid(fillOf(v)), glaze: glaze(v.soft), ...extra(v) }]));
+  return {
+    accents: each(accents, (a) => ({ page: dark ? black : a.page, sheet: dark ? at(a.soft, 0.17, 0.35) : a.page, deep: dark ? at(fillOf(a), 0.24, 0.6) : a.strong })) as Record<Area, Accent>,
+    tones: each(tones, () => ({})) as Record<Tone, Paint>,
+    people, planColors, mode,
+    colors: plain[mode],
   };
 }
 
@@ -227,7 +323,9 @@ export interface LookSettings { palette?: string; lettering?: string; work_lette
 export function makeLook({ palette = 'purple', lettering = 'handwritten', work_lettering = 'clean', style = {} }: LookSettings = {}) {
   const known = palettes.find((p) => p.value === palette);
   const recipe = readOwn(palette) ?? known?.recipe;
-  const paints = recipe ? mix(recipe) : known?.turn ? eachColor(base, (hex) => turnHue(hex, known.turn!)) : base;
+  const mode: Mode = style.mode === 'light' ? 'light' : 'dark';
+  const base = mode === 'dark' ? night : pastel;
+  const paints = finish(recipe ? mix(recipe, base) : known?.turn ? eachColor(base, (hex) => turnHue(hex, known.turn!)) : base, mode);
   const size = textSizes[style.text!] ?? textSizes[standardStyle.text];
   const find = (value?: string) => letterings.find((l) => l.value === value);
   const letters = (text: Lettering, titles: Lettering = text): Lettering => ({

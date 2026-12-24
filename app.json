@@ -6,7 +6,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#000000",
     "ios": {
       "supportsTablet": true,
       "config": { "usesNonExemptEncryption": false }
@@ -35,8 +36,8 @@
         "photosPermission": "Free-Flow opens the photos of receipts you choose.",
         "microphonePermission": false
       }],
-      ["expo-navigation-bar", { "enforceContrast": false, "style": "dark" }],
-      ["expo-splash-screen", { "backgroundColor": "#FAF6FF", "image": "./assets/splash-icon.png", "imageWidth": 160 }]
+      ["expo-navigation-bar", { "enforceContrast": false, "style": "light" }],
+      ["expo-splash-screen", { "backgroundColor": "#000000", "image": "./assets/splash-icon.png", "imageWidth": 160 }]
     ],
     "experiments": { "typedRoutes": true },
     "extra": { "eas": { "projectId": "10ba0511-7a02-4acb-be50-80b9f45effb5" } }

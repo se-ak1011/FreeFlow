@@ -1,12 +1,15 @@
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
-import { colors } from '@/theme';
+import { useColors } from './look';
 
 /** Every drawing is this wide and high, standing on the ground at the bottom. */
 const w = 64;
 const h = 84;
 const ground = h - 3;
-const Ground = () => <Rect x={2} y={ground} width={w - 4} height={2} rx={1} fill={colors.line} />;
+const Ground = () => {
+  const colors = useColors();
+  return <Rect x={2} y={ground} width={w - 4} height={2} rx={1} fill={colors.line} />;
+};
 
 interface Art { value: number; max: number; color: string; faded: string }
 
@@ -33,6 +36,7 @@ const petals = Array.from({ length: 6 }, (_, i) => (i / 6) * 2 * Math.PI);
 
 /** A flower that is taller the more there is. */
 export function Flower({ value, max, color, faded }: Art) {
+  const colors = useColors();
   const top = ground - 18 - (value / max) * (h - 38);
   const leaf = (top + ground) / 2 + 6;
   return (
@@ -57,6 +61,7 @@ const jarHolds = 20;
 
 /** A jar with a marble for everything that is in it, until it is full. The number above it keeps counting. */
 export function Jar({ value, color }: Art) {
+  const colors = useColors();
   return (
     <Animated.View entering={FadeInDown.duration(400)}>
       <Svg width={w} height={h}>

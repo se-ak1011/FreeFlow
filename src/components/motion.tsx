@@ -89,7 +89,7 @@ function Wave({ color, amplitude, seconds, reverse, still }: { color: string; am
 export const Waves = ({ accent, still }: { accent: Accent; still?: boolean }) => (
   <View style={styles.waves} aria-hidden>
     <Wave color={accent.wave} amplitude={20} seconds={11} reverse still={still} />
-    <Wave color={accent.strong} amplitude={14} seconds={16} still={still} />
+    <Wave color={accent.fill} amplitude={14} seconds={16} still={still} />
   </View>
 );
 

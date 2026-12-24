@@ -59,7 +59,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <Navigator fontsReady={fontsLoaded || Boolean(fontError)} />
       </SessionProvider>
     </QueryClientProvider>

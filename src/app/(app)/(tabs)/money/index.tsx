@@ -4,6 +4,7 @@ import { AccountButton, Avatar } from '@/components/account-button';
 import { BoardCard, Few, Hint, Item } from '@/components/board';
 import { Segments } from '@/components/forms';
 import { useLayout } from '@/components/layout';
+import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Card, Icon, IconButton, Progress, Screen, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
@@ -17,7 +18,7 @@ import { addMonths, dayLabel, monthLabel, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
 import { pounds, sum } from '@/lib/money';
 import type { MoneyItem } from '@/lib/types';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 
 const times = [{ value: 'present', label: 'Present' }, { value: 'future', label: 'Future' }, { value: 'generations', label: 'Generational' }] as const;
 
@@ -119,6 +120,7 @@ export default function Money() {
 
 /** What goes to one thing, with everything in it folded away underneath. */
 function Category({ name, spent, most, count, note, children }: { name: string; spent: number; most: number; count: number; note?: string; children: ReactNode }) {
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   return (
     <View>
@@ -136,6 +138,7 @@ function Category({ name, spent, most, count, note, children }: { name: string; 
 }
 
 function Total({ label, amount, warn }: { label: string; amount: number; warn?: boolean }) {
+  const colors = useColors();
   return (
     <View style={styles.total} accessible accessibilityLabel={`${label}: ${pounds(amount)}`}>
       <T kind="small" size={13}>{label}</T>

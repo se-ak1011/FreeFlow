@@ -4,15 +4,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView,
-  StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle,
+  Text, View, type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/lib/errors';
 import { success, tick } from '@/lib/haptics';
-import { colors, radius, space, type Tone } from '@/theme';
+import { radius, space, type Tone } from '@/theme';
 import { fitWords } from './fit';
-import { AccentContext, useAccent, useLook } from './look';
+import { AccentContext, useAccent, useLook, themed, useColors } from './look';
 import { Burst, Press, Waves } from './motion';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
@@ -29,6 +29,7 @@ export function T({ kind = 'body', size = sizes[kind], strong, color, style, chi
   strong?: boolean;
   color?: string;
 }) {
+  const colors = useColors();
   const { lettering } = useLook();
   const heading = kind === 'title' || kind === 'heading';
   const fontSize = Math.round(size * (heading ? lettering.headingScale : lettering.bodyScale) * 2) / 2;
@@ -47,6 +48,7 @@ const endRoom = 20;
 
 /** A title whose words stay whole however little room there is: it measures them first, then shrinks a little or takes more lines. */
 export function FitTitle({ title, size: full, color, end }: { title: string; size: number; color?: string; end?: ReactNode }) {
+  const styles = useStyles();
   const { lettering } = useLook();
   const words = title.split(' ');
   // Kept per lettering and size, because those change the widths.
@@ -84,12 +86,14 @@ export function FitTitle({ title, size: full, color, end }: { title: string; siz
   );
 }
 
-export const Icon = ({ name, size = 20, color = colors.ink }: { name: IconName; size?: number; color?: string }) => (
-  <Feather name={name} size={size} color={color} />
-);
+export const Icon = ({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) => {
+  const colors = useColors();
+  return <Feather name={name} size={size} color={color ?? colors.ink} />;
+};
 
 /** Who can see what is on this screen. Shown under every title. */
 function Audience({ of, locked, color }: { of: 'both' | 'me' | string; locked: boolean; color: string }) {
+  const styles = useStyles();
   const text = of === 'both' ? 'Shared by you both' : of === 'me' ? 'Only you can see this' : of;
   return (
     <View style={styles.audience}>
@@ -116,6 +120,7 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   loads?: LoadState[];
   children: ReactNode;
 }) {
+  const styles = useStyles();
   const accent = useAccent();
   const insets = useSafeAreaInsets();
   const failed = loads.find((q) => q.error && q.data === undefined);
@@ -134,7 +139,7 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   const reload = () => loads.forEach((q) => void q.refetch());
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={root ? 0 : 90}>
-      {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: accent.strong }} /></> : root ? <View style={{ height: insets.top }} /> : null}
+      {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: accent.deep }} /></> : root ? <View style={{ height: insets.top }} /> : null}
       <ScrollView
         style={styles.fill}
         keyboardShouldPersistTaps="handled"
@@ -142,7 +147,10 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
       >
         {hero ? (
           <View>
-            <View style={[styles.hero, { backgroundColor: accent.strong }, header === 'straight' && styles.heroStraight]}><View style={styles.heroInner}>{heading}</View></View>
+            <View style={[styles.hero, { backgroundColor: accent.deep }, header === 'straight' && styles.heroStraight]}>
+              {accent.deep === accent.fill ? null : <View style={[styles.heroShine, { backgroundImage: `linear-gradient(180deg, ${accent.deep}, ${accent.fill})` }]} />}
+              <View style={styles.heroInner}>{heading}</View>
+            </View>
             {header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}
           </View>
         ) : null}
@@ -163,14 +171,16 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
 }
 
 export function Card({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: boolean }) {
+  const styles = useStyles();
   const accent = useAccent();
-  const { corner, cards } = useLook();
+  const { corner, cards, mode, colors } = useLook();
   return (
-    <View style={[styles.card, { borderRadius: corner }, cards === 'outline' && { borderWidth: 1.5, borderColor: accent.soft }, tint && { backgroundColor: accent.soft }, style]}>{children}</View>
+    <View style={[styles.card, { borderRadius: corner }, mode === 'dark' && { borderWidth: 1, borderColor: colors.line }, cards === 'outline' && { borderWidth: 1.5, borderColor: accent.soft }, tint && accent.glaze, style]}>{children}</View>
   );
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={{ gap: space.m }}>
       <View style={styles.sectionHead}>
@@ -191,9 +201,11 @@ export function Button({ label, onPress, kind = 'solid', icon, busy, disabled, s
   disabled?: boolean;
   small?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   const color = { solid: '#FFFFFF', soft: accent.strong, plain: accent.strong, danger: colors.danger }[kind];
-  const backgroundColor = { solid: accent.strong, soft: accent.soft, plain: 'transparent', danger: 'transparent' }[kind];
+  const background = { solid: accent.solid, soft: { backgroundColor: accent.soft }, plain: null, danger: null }[kind];
   const off = busy || disabled;
   return (
     <Press
@@ -203,7 +215,7 @@ export function Button({ label, onPress, kind = 'solid', icon, busy, disabled, s
       disabled={off}
       onPress={onPress}
       hitSlop={small ? 4 : 0}
-      style={[styles.button, small && styles.buttonSmall, { backgroundColor, opacity: disabled ? 0.45 : 1 }]}
+      style={[styles.button, small && styles.buttonSmall, background, { opacity: disabled ? 0.45 : 1 }]}
     >
       {busy ? <ActivityIndicator color={color} size="small" /> : icon ? <Icon name={icon} size={18} color={color} /> : null}
       <T strong size={small ? 14 : 16} color={color} style={{ textAlign: 'center' }}>{label}</T>
@@ -212,6 +224,7 @@ export function Button({ label, onPress, kind = 'solid', icon, busy, disabled, s
 }
 
 export function IconButton({ name, label, onPress, color }: { name: IconName; label: string; onPress: () => void; color?: string }) {
+  const styles = useStyles();
   const accent = useAccent();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
@@ -239,6 +252,8 @@ export function Row({ title, lines, detail, icon, tone, danger, onPress, href, r
   /** Extra content under the text. */
   below?: ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   const { tones } = useLook();
   const tint = danger ? { strong: colors.danger, soft: colors.dangerSoft } : tone ? tones[tone] : accent;
@@ -263,11 +278,13 @@ export function Row({ title, lines, detail, icon, tone, danger, onPress, href, r
 }
 
 export function List({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return <Card style={styles.list}>{children}</Card>;
 }
 
 /** Ticks at once, while `onPress` is still saving. Falls back to `checked` if saving fails. */
 export function Checkbox({ checked, label, onPress, small }: { checked: boolean; label: string; onPress: () => unknown; small?: boolean }) {
+  const styles = useStyles();
   const accent = useAccent();
   const { planColors } = useLook();
   const [next, setNext] = useState<boolean | null>(null);
@@ -292,7 +309,7 @@ export function Checkbox({ checked, label, onPress, small }: { checked: boolean;
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => void press()}
       hitSlop={small ? 6 : 0} style={[styles.checkHit, small && styles.checkHitSmall]}>
       <Burst count={ticks} colors={Object.values(planColors).map((c) => c.fill)} />
-      <Animated.View style={[styles.check, small && styles.checkSmall, { borderColor: accent.strong }, on && { backgroundColor: accent.strong }, bounce]}>
+      <Animated.View style={[styles.check, small && styles.checkSmall, { borderColor: accent.strong }, on && accent.solid, on && { borderColor: accent.fill }, bounce]}>
         {on ? <Icon name="check" size={small ? 14 : 16} color="#FFFFFF" /> : null}
       </Animated.View>
     </Pressable>
@@ -300,6 +317,7 @@ export function Checkbox({ checked, label, onPress, small }: { checked: boolean;
 }
 
 export function Progress({ done, total, tone, label = `${done} of ${total} done` }: { done: number; total: number; tone: Tone; label?: string }) {
+  const styles = useStyles();
   const { strong } = useLook().tones[tone];
   const width = useSharedValue(0);
   const share = total ? Math.min(1, done / total) : 0;
@@ -313,6 +331,8 @@ export function Progress({ done, total, tone, label = `${done} of ${total} done`
 }
 
 export function Empty({ text, action }: { text: string; action?: ReactNode }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.empty}>
       <T color={colors.muted}>{text}</T>
@@ -322,6 +342,7 @@ export function Empty({ text, action }: { text: string; action?: ReactNode }) {
 }
 
 export function Bullets({ items, style }: { items: string[]; style?: StyleProp<TextStyle> }) {
+  const styles = useStyles();
   const accent = useAccent();
   return (
     <View style={{ gap: space.s }}>
@@ -335,10 +356,11 @@ export function Bullets({ items, style }: { items: string[]; style?: StyleProp<T
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   fill: { flex: 1 },
   hero: { paddingTop: space.l, paddingBottom: space.s, marginTop: -600, borderTopWidth: 0 },
   heroInner: { marginTop: 600, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: space.l },
+  heroShine: { position: 'absolute', top: 600, left: 0, right: 0, bottom: 0 },
   heroStraight: { paddingBottom: space.l },
   page: { paddingTop: space.s, paddingBottom: 112, width: '100%', maxWidth: 680, alignSelf: 'center' },
   fit: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -364,4 +386,4 @@ const styles = StyleSheet.create({
   bar: { height: 10, borderRadius: 5 },
   empty: { gap: space.m, alignItems: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3, marginTop: 9 },
-});
+}));

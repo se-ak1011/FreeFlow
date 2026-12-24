@@ -32,7 +32,7 @@ export function MoodCard() {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="radiogroup">
         {moods.map((m) => (
           <Press key={m.value} accessibilityRole="radio" accessibilityLabel={m.label} accessibilityState={{ checked: mood === m.value }} aria-checked={mood === m.value}
-            style={[styles.mood, { backgroundColor: mood === m.value ? accent.strong : accent.soft }]} onPress={() => { tick(); setMood(mood === m.value ? null : m.value); }}>
+            style={[styles.mood, mood === m.value ? accent.solid : { backgroundColor: accent.soft }]} onPress={() => { tick(); setMood(mood === m.value ? null : m.value); }}>
             <T style={styles.face}>{m.face}</T>
           </Press>
         ))}

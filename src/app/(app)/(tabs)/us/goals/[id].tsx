@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Chips, Field } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Button, Card, Checkbox, Empty, IconButton, List, Row, Screen, Section, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { addCommitment, deleteCommitment, deleteGoal, goals, reviewGoal, setCommitmentDone, setGoalStatus } from '@/features/us/api';
@@ -11,9 +12,9 @@ import { useAction, useLive } from '@/lib/data';
 import { dayLabel, stampLabel } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import type { Rating } from '@/lib/types';
-import { colors } from '@/theme';
 
 export default function GoalScreen() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { me, people, nameOf, relationshipId } = useCouple();
   const all = useLive(['goals'], goals);

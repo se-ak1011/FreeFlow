@@ -1,7 +1,7 @@
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { colors } from '@/theme';
+import { useColors } from './look';
 import type { Slice } from './pie';
 import { arch, areaRadius, shares, wedge } from './shapes';
 import { T, useAccent } from './ui';
@@ -30,6 +30,7 @@ function tapped({ nativeEvent }: GestureResponderEvent) {
 
 /** A whole pie, or petals: equal angles that reach further out the more there is. */
 export function Wheel<K extends string>({ petals, slices, selected, onSelect, label }: RoundChart<K> & { petals?: boolean }) {
+  const colors = useColors();
   const { page } = useAccent();
   const max = Math.max(...slices.map((s) => s.value));
   const ends = shares(slices.map((s) => (petals ? 1 : s.value)));

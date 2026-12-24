@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { FlowNote, Safety, thinking } from '@/components/ai';
 import { Field, Sheet } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Bullets, Button, Card, Empty, Screen, Section, T } from '@/components/ui';
 import { useUnsavedGuard } from '@/components/unsaved';
 import { clarify, summariseConversation } from '@/features/ai/api';
@@ -12,7 +13,7 @@ import { stageOf } from '@/features/us/status';
 import { useAction, useLive } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import type { Clarification, Conversation, ConversationMessage, ConversationResponse, ConversationSummary } from '@/lib/types';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -99,6 +100,7 @@ function Answer({ talk, saved }: { talk: Conversation; saved?: ConversationRespo
 }
 
 function Answers({ talk, responses }: { talk: Conversation; responses: ConversationResponse[] }) {
+  const colors = useColors();
   const { me, nameOf } = useCouple();
   const ordered = [...responses].sort((a) => (a.user_id === me.id ? -1 : 1));
   return (
@@ -119,6 +121,7 @@ function Answers({ talk, responses }: { talk: Conversation; responses: Conversat
 }
 
 function Summary({ summary }: { summary: ConversationSummary }) {
+  const colors = useColors();
   return (
     <>
       <Safety text={summary.safety} />
@@ -139,6 +142,7 @@ function Summary({ summary }: { summary: ConversationSummary }) {
 }
 
 function Together({ talk, responses, messages }: { talk: Conversation; responses: ConversationResponse[]; messages: ConversationMessage[] }) {
+  const colors = useColors();
   const { nameOf, relationshipId } = useCouple();
   const [text, setText] = useState('');
   const sending = useAction();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Chips, DateField, Field, Sheet } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Button, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
@@ -8,7 +9,7 @@ import { today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { success } from '@/lib/haptics';
 import { parseAmount } from '@/lib/money';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 import { deletePot, savePot, type PotDraft } from './api';
 import { kindOf, potKinds } from './plans';
 
@@ -22,6 +23,7 @@ const amountOf = (typed: string) => (/^[£\s0.,]*$/.test(typed) ? 0 : parseAmoun
 
 /** `target`: opened to set a savings target, so that part comes first. */
 export function PotSheet({ initial, target: aiming, onClose }: { initial: PotDraft; target?: boolean; onClose: () => void }) {
+  const colors = useColors();
   const { people, relationshipId } = useCouple();
   const { act, busy } = useAction();
   const [pot, setPot] = useState(initial);

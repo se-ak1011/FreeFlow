@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Field } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Button, Screen, T } from '@/components/ui';
 import { signIn } from '@/features/account/api';
 import { useAction } from '@/lib/data';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 
 export default function SignIn() {
+  const colors = useColors();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { act, busy } = useAction();

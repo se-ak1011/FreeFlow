@@ -1,18 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BoardCard, Item } from '@/components/board';
 import { Chips, Field, Group, Segments, SwitchRow } from '@/components/forms';
-import { LookContext } from '@/components/look';
+import { LookContext, themed, useColors } from '@/components/look';
 import { Moving, Press, Waves } from '@/components/motion';
 import { moveTab, myTabs } from '@/components/tabs';
 import { Button, Card, Icon, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
 import type { PersonalSettings } from '@/lib/types';
-import {
-  colors, hueOf, letterings, makeLook, ownPalette, paint, palettes, radius, readOwn, readyMade, recipeOf, space, standardStyle, strengths, styleOptions, type Recipe, type Style,
-} from '@/theme';
+import { hueOf, letterings, makeLook, ownPalette, paint, palettes, radius, readOwn, readyMade, recipeOf, space, standardStyle, strengths, styleOptions, type Recipe, type Style } from '@/theme';
 
 type Page = 'ready' | 'colours' | 'lettering' | 'layout';
 const pages: { value: Page; label: string }[] = [
@@ -25,6 +23,7 @@ export default function YourLook() {
   return (
     <Screen>
       <Preview />
+      <ModeChoice />
       <Segments name="What to change" options={pages} value={page} onChange={setPage} />
       {page === 'ready' ? <ReadyMade /> : page === 'colours' ? <Colours /> : page === 'lettering' ? <Letters /> : <Shapes />}
       <T kind="small" style={{ textAlign: 'center' }}>{partner ? `Only your own app changes. ${partner.display_name} picks their own look.` : 'Only your own app changes.'}</T>
@@ -32,22 +31,29 @@ export default function YourLook() {
   );
 }
 
+/** Black or light: the colours adapt, and everything else stays as it is. */
+function ModeChoice() {
+  const { settings, change } = useSettings();
+  return <Segments label="Background" options={styleOptions.mode} value={settings.style.mode ?? standardStyle.mode} onChange={(mode) => void change({ style: { ...settings.style, mode } })} />;
+}
+
 /** A small page that shows every change at once. */
 function Preview() {
+  const styles = useStyles();
   const { me } = useCouple();
   const { planColors, corner, gap, header } = useLook();
   const accent = useAccent();
   const light = header === 'light';
   return (
     <View style={[styles.sample, { borderRadius: corner, backgroundColor: accent.page }]} aria-hidden importantForAccessibility="no-hide-descendants">
-      <View style={{ backgroundColor: light ? undefined : accent.strong, padding: space.m, paddingBottom: header === 'straight' ? space.m : 2 }}>
+      <View style={{ backgroundColor: light ? undefined : accent.fill, padding: space.m, paddingBottom: header === 'straight' ? space.m : 2 }}>
         <T kind="title" size={24} color={light ? undefined : '#FFFFFF'} numberOfLines={1}>Morning, {me.display_name}</T>
       </View>
       {light || header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}
       <View style={{ padding: space.m, gap }}>
         <View style={{ flexDirection: 'row', gap: 3 }}>{Object.values(planColors).map((c, i) => <View key={i} style={{ flex: 4 - i, height: 10, borderRadius: 4, backgroundColor: c.fill }} />)}</View>
         <View style={{ flexDirection: 'row', gap }}>
-          <View style={{ flex: 1 }}><BoardCard title="My tasks" icon="check-square" tone="violet"><Item title="Buy flowers" check="" onCheck={() => {}} /></BoardCard></View>
+          <View style={{ flex: 1 }}><BoardCard title="Tasks" icon="check-square" tone="violet"><Item title="Buy flowers" check="" onCheck={() => {}} /></BoardCard></View>
           <View style={{ flex: 1 }}><BoardCard title="Coming up" icon="calendar" tone="periwinkle"><Item title="Coffee, 10:00" /></BoardCard></View>
         </View>
       </View>
@@ -59,6 +65,7 @@ type Picked = Pick<PersonalSettings, 'palette' | 'lettering' | 'style'>;
 const pickOne = <V,>(options: readonly V[], not?: V) => { const others = options.filter((o) => o !== not); return others[Math.floor(Math.random() * others.length)]; };
 
 function ReadyMade() {
+  const styles = useStyles();
   const { settings, change } = useSettings();
   const [before, setBefore] = useState<Picked | null>(null);
   const wear = (next: Picked) => {
@@ -93,9 +100,10 @@ function ReadyMade() {
 }
 
 function ReadyTile({ label, about, onPress }: { label: string; about: string; onPress: () => void }) {
+  const styles = useStyles();
   const { accents, corner } = useLook();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={`${label}: ${about}`} onPress={onPress} style={[styles.option, { flexBasis: '42%', borderRadius: corner, backgroundColor: accents.home.soft, borderColor: accents.home.soft }]}>
+    <Press accessibilityRole="button" accessibilityLabel={`${label}: ${about}`} onPress={onPress} style={[styles.option, { flexBasis: '42%', borderRadius: corner }, accents.home.glaze, { borderColor: accents.home.soft }]}>
       <Dots of={[accents.home.strong, accents.household.strong, accents.us.strong]} />
       <T kind="heading" size={19} color={accents.home.strong} accessibilityRole="none">{label}</T>
       <T kind="small" size={12.5} style={{ textAlign: 'center' }}>{about}</T>
@@ -103,15 +111,20 @@ function ReadyTile({ label, about, onPress }: { label: string; about: string; on
   );
 }
 
-const Dots = ({ of }: { of: string[] }) => (
+const Dots = ({ of }: { of: string[] }) => {
+  const styles = useStyles();
+  return (
   <View style={{ flexDirection: 'row' }}>{of.map((color, i) => <View key={i} style={[styles.dot, { backgroundColor: color, marginLeft: i ? -8 : 0 }]} />)}</View>
 );
+};
 
 function Colours() {
+  const styles = useStyles();
   const { settings, change } = useSettings();
   const accent = useAccent();
   const own = readOwn(settings.palette);
-  const samples = useMemo(() => palettes.map((p) => ({ ...p, look: makeLook({ palette: p.value }) })), []);
+  const { mode } = useLook();
+  const samples = useMemo(() => palettes.map((p) => ({ ...p, look: makeLook({ palette: p.value, style: { mode } }) })), [mode]);
   const tile = (on: boolean) => [styles.option, { flexBasis: '28%' as const }, on && { borderColor: accent.strong }];
   return (
     <>
@@ -140,6 +153,9 @@ const slots = [{ value: 0, label: 'Main' }, { value: 1, label: 'Second' }, { val
 
 /** Three colours of someone's choice. Only hue and strength are theirs: the app sets how light or dark, so text stays readable. */
 function OwnPalette({ recipe, onChange }: { recipe: Recipe; onChange: (recipe: Recipe) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { mode } = useLook();
   const [slot, setSlot] = useState<0 | 1 | 2>(0);
   const [code, setCode] = useState('');
   const now = recipe.hues[slot];
@@ -150,7 +166,7 @@ function OwnPalette({ recipe, onChange }: { recipe: Recipe; onChange: (recipe: R
   return (
     <Group title="My own palette">
       <Card>
-        <Dots of={recipe.hues.map((h) => paint('#6C39BD', h, recipe.strength))} />
+        <Dots of={recipe.hues.map((h) => paint(mode === 'dark' ? '#C3A3FF' : '#6C39BD', h, recipe.strength))} />
         <Segments label="Which colour?" options={slots} value={slot} onChange={(s) => { setSlot(s); setCode(''); }} />
         <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Colour">
           {hues.map((h) => (
@@ -175,6 +191,7 @@ const groups = [
 type Where = 'text' | 'titles' | 'work';
 
 function Letters() {
+  const styles = useStyles();
   const { settings, change } = useSettings();
   const accent = useAccent();
   const [where, setWhere] = useState<Where>('text');
@@ -213,6 +230,7 @@ function Letters() {
 
 /** Little drawings of a phone, to see at a glance where the tabs go. */
 function Phone({ place, color, soft }: { place: Place; color: string; soft: string }) {
+  const styles = useStyles();
   const side = place === 'left' || place === 'right';
   const dots = Array.from({ length: place === 'grouped' ? 3 : 5 }, (_, i) => <View key={i} style={{ width: place === 'grouped' ? 9 : 4, height: 4, borderRadius: 2, backgroundColor: color }} />);
   return (
@@ -234,6 +252,8 @@ const explain: Record<Place, string> = {
 };
 
 function TabPlaces() {
+  const colors = useColors();
+  const styles = useStyles();
   const { settings, change } = useSettings();
   const accent = useAccent();
   const { style } = settings;
@@ -272,6 +292,7 @@ function TabPlaces() {
 
 /** Options in one row, each with a little drawing of what it does. */
 function Tiles<V extends string>({ name, options, value, onChange, draw }: { name: string; options: readonly { value: V; label: string }[]; value: V; onChange: (value: V) => void; draw: (value: V) => ReactNode }) {
+  const styles = useStyles();
   const accent = useAccent();
   return (
     <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={name}>
@@ -298,7 +319,9 @@ const gaps: Record<string, number> = { compact: 2, normal: 5, roomy: 9 };
 
 /** Little drawings of what each shape does. */
 function Sketch({ of, value }: { of: Shape; value: string }) {
-  const { strong, soft, wave } = useAccent();
+  const colors = useColors();
+  const styles = useStyles();
+  const { strong, fill, soft, wave } = useAccent();
   if (of === 'header') {
     const wavy = value === 'waves' || value === 'still';
     return (
@@ -306,7 +329,7 @@ function Sketch({ of, value }: { of: Shape; value: string }) {
         {value === 'light' ? <View style={{ margin: 7, width: 22, height: 4, borderRadius: 2, backgroundColor: strong }} /> : (
           <Svg width={48} height={36}>
             {value === 'waves' ? <Path d="M0 0 V20 q12 10 24 0 t24 0 V0 Z" fill={wave} /> : null}
-            <Path d={wavy ? 'M0 0 V16 q12 -8 24 0 t24 0 V0 Z' : 'M0 0 H48 V16 H0 Z'} fill={strong} />
+            <Path d={wavy ? 'M0 0 V16 q12 -8 24 0 t24 0 V0 Z' : 'M0 0 H48 V16 H0 Z'} fill={fill} />
           </Svg>
         )}
       </View>
@@ -341,7 +364,7 @@ function Shapes() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   sample: { overflow: 'hidden', pointerEvents: 'none', borderWidth: 1, borderColor: colors.line },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
   option: { flexGrow: 1, flexBasis: '28%', minHeight: 84, padding: space.s, gap: space.xs, borderRadius: radius.m, borderWidth: 3, borderColor: colors.surface, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
@@ -354,4 +377,4 @@ const styles = StyleSheet.create({
   swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 2 },
   swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   swatchFill: { width: 27, height: 27, borderRadius: 14 },
-});
+}));

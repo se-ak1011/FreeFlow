@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { useColors } from '@/components/look';
 import { T, useAccent } from '@/components/ui';
 import { roughly } from '@/lib/money';
-import { colors, radius, space } from '@/theme';
+import { radius, space } from '@/theme';
 import type { Point } from './plans';
 
 const height = 150;
@@ -11,6 +12,7 @@ const top = 8;
 
 /** A line for what is likely, a band for how far off it may be, and a dashed line for what was put in. Tap a year to read it. */
 export function GrowthChart({ points }: { points: Point[] }) {
+  const colors = useColors();
   const accent = useAccent();
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -61,7 +63,9 @@ export function GrowthChart({ points }: { points: Point[] }) {
   );
 }
 
-const Key = ({ color, text, thick, dashed }: { color: string; text: string; thick?: boolean; dashed?: boolean }) => (
+const Key = ({ color, text, thick, dashed }: { color: string; text: string; thick?: boolean; dashed?: boolean }) => {
+  const colors = useColors();
+  return (
   <View style={styles.key}>
     <View style={{ width: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
       {dashed ? [0, 1, 2].map((i) => <View key={i} style={{ width: 4, height: 2, backgroundColor: color }} />) : <View style={{ width: 16, height: thick ? 10 : 3, borderRadius: thick ? 3 : 2, backgroundColor: color }} />}
@@ -69,6 +73,7 @@ const Key = ({ color, text, thick, dashed }: { color: string; text: string; thic
     <T kind="small" size={12.5} color={colors.ink}>{text}</T>
   </View>
 );
+};
 
 const styles = StyleSheet.create({
   numbers: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s },

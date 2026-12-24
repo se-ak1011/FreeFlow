@@ -1,8 +1,9 @@
 import { router, type Href } from 'expo-router';
 import { createContext, use, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { tick } from '@/lib/haptics';
-import { colors, radius, space, type Tone } from '@/theme';
+import { radius, space, type Tone } from '@/theme';
+import { themed, useColors } from './look';
 import { Moving } from './motion';
 import { Checkbox, FitTitle, Icon, type IconName, T, useAccent, useLook } from './ui';
 
@@ -13,9 +14,11 @@ export const CardTone = createContext<Tone | undefined>(undefined);
 export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }: {
   title: string; icon: IconName; tone: Tone; href?: Href; onAdd?: () => void; addLabel?: string; children: ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { tones, cards, corner, pad } = useLook();
   const chosen = use(CardTone);
-  const { strong, soft } = tones[chosen ?? tone] ?? tones[tone];
+  const { strong, soft, solid, glaze } = tones[chosen ?? tone] ?? tones[tone];
   const head = (
     <>
       <Icon name={icon} size={17} color={strong} />
@@ -23,14 +26,14 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }
     </>
   );
   return (
-    <View style={[styles.card, { borderRadius: corner, padding: pad, backgroundColor: cards === 'colour' ? soft : colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: soft }]}>
+    <View style={[styles.card, { borderRadius: corner, padding: pad }, cards === 'colour' ? glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: soft }]}>
       <View style={styles.head}>
         {href
           ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title.toLowerCase()}`} hitSlop={6} onPress={() => router.push(href, { withAnchor: true })} style={styles.title}>{head}</Pressable>
           : <View style={styles.title}>{head}</View>}
         {onAdd ? (
           <Pressable accessibilityRole="button" accessibilityLabel={addLabel} hitSlop={8} onPress={() => { tick(); onAdd(); }}
-            style={({ pressed }) => [styles.add, { backgroundColor: strong }, pressed && { opacity: 0.6 }]}>
+            style={({ pressed }) => [styles.add, solid, pressed && { opacity: 0.6 }]}>
             <Icon name="plus" size={18} color="#FFFFFF" />
           </Pressable>
         ) : null}
@@ -49,6 +52,8 @@ export function Item({ title, detail, done, check, onCheck, onPress, end }: {
   onPress?: () => void;
   end?: ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const text = (
     <View style={styles.text}>
       <View style={{ flex: 1 }}>
@@ -87,6 +92,7 @@ export function Few<I>({ items, max = 4, children }: { items: I[]; max?: number;
 
 /** The rest of a card, folded away under one line. */
 export function More({ label, children }: { label: string; children: ReactNode }) {
+  const styles = useStyles();
   const accent = useAccent();
   const [open, setOpen] = useState(false);
   return (
@@ -102,6 +108,8 @@ export function More({ label, children }: { label: string; children: ReactNode }
 
 /** Type and press return: adds something without opening anything, and stays ready for the next. */
 export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onAdd: (text: string) => Promise<boolean>; maxLength?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   const { lettering, cards } = useLook();
   const [text, setText] = useState('');
@@ -128,7 +136,7 @@ export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onA
 
 export const Hint = ({ children }: { children: string }) => <T kind="small" size={13}>{children}</T>;
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   card: { gap: space.s },
   head: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -136,7 +144,7 @@ const styles = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, alignSelf: 'flex-start' },
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.s, minHeight: 32 },
   text: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.s, paddingVertical: 4 },
-  quick: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.75)', borderRadius: radius.s, paddingHorizontal: space.s },
+  quick: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.well, borderRadius: radius.s, paddingHorizontal: space.s },
   input: { flex: 1, minWidth: 0, minHeight: 40, outlineWidth: 0, color: colors.ink, padding: 0 },
   send: { paddingLeft: 4 },
-});
+}));

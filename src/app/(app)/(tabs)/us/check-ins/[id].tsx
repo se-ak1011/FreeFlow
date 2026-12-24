@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Field, Scale } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Bullets, Button, Card, Empty, Screen, Section, T } from '@/components/ui';
 import { useUnsavedGuard } from '@/components/unsaved';
 import { useCouple } from '@/features/account/session';
@@ -11,7 +12,6 @@ import { useAction, useLive } from '@/lib/data';
 import { stampLabel } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import type { CheckInResponse } from '@/lib/types';
-import { colors } from '@/theme';
 
 const scales = [
   { key: 'feeling', label: 'How do you feel about us right now?', low: 'Struggling', high: 'Great' },
@@ -87,6 +87,7 @@ function Form({ id, saved }: { id: string; saved?: CheckInResponse }) {
 }
 
 function Review({ responses }: { responses: CheckInResponse[] }) {
+  const colors = useColors();
   const { me, nameOf } = useCouple();
   const ordered = [...responses].sort((a) => (a.user_id === me.id ? -1 : 1));
   return (

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
+import { themed, useColors } from '@/components/look';
 import { Button, Card, FitTitle, Icon, IconButton, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, signOut } from '@/features/account/api';
 import { EnterCode, Invite } from '@/features/account/connect';
@@ -10,11 +11,13 @@ import { removeTag } from '@/features/energy/api';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { tick } from '@/lib/haptics';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 
 const rhythms = [{ value: 7, label: 'Weekly' }, { value: 14, label: 'Every 2 weeks' }, { value: 30, label: 'Monthly' }];
 
 export default function Account() {
+  const colors = useColors();
+  const styles = useStyles();
   const { session } = useSession();
   const { me, partner, relationship } = useCouple();
   const [name, setName] = useState(me.display_name);
@@ -47,7 +50,7 @@ export default function Account() {
 
   return (
     <Screen>
-      <View style={[styles.profile, { backgroundColor: accent.strong, borderRadius: corner }]}>
+      <View style={[styles.profile, accent.solid, { borderRadius: corner }]}>
         <View style={{ flexDirection: 'row' }}>
           <Avatar id={me.id} size={60} ring={colors.surface} />
           {partner ? <View style={{ marginLeft: -16 }}><Avatar id={partner.id} size={60} ring={colors.surface} /></View> : null}
@@ -118,7 +121,7 @@ export default function Account() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   profile: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l, paddingRight: space.s },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.surface },
-});
+}));

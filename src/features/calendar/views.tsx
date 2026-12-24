@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Avatar } from '@/components/account-button';
+import { themed, useColors } from '@/components/look';
 import { Checkbox, Icon, T, useAccent, type IconName } from '@/components/ui';
 import { setReminderDone, setTaskDone } from '@/features/home/api';
 import { useAction } from '@/lib/data';
 import { dayLabel, fromDay, monthGrid, monthLabel, today } from '@/lib/dates';
 import { pounds } from '@/lib/money';
-import { colors, radius, space } from '@/theme';
+import { radius, space } from '@/theme';
 import { lanes, onDay, spanLabel, weekOf, type Entry } from './entries';
 
 const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -14,6 +15,8 @@ const inWords = (list: Entry[]) => (list.length ? `: ${list.map((e) => e.title).
 
 /** One thing on a day, with its colour in front. */
 export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entry) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { act } = useAction();
   const { source } = entry;
   const detail = source.kind === 'money' ? `${source.item.direction === 'in' ? '+' : '-'}${pounds(source.item.amount)}`
@@ -38,6 +41,7 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
 
 /** Seven days under each other, each with everything on it. */
 export function WeekView({ day, entries, onAdd, onOpen }: { day: string; entries: Entry[]; onAdd: (day: string) => void; onOpen: (entry: Entry) => void }) {
+  const styles = useStyles();
   const accent = useAccent();
   const now = today();
   return (
@@ -49,7 +53,7 @@ export function WeekView({ day, entries, onAdd, onOpen }: { day: string; entries
           <View key={d} style={[styles.weekRow, i > 0 && styles.rule]}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Add on ${dayLabel(d)}`} onPress={() => onAdd(d)} style={styles.weekDay}>
               <T kind="small" size={12} color={isToday ? accent.strong : undefined}>{fromDay(d).toLocaleDateString('en-GB', { weekday: 'short' })}</T>
-              <View style={[styles.number, isToday && { backgroundColor: accent.strong }]}><T kind="label" color={isToday ? '#FFFFFF' : undefined}>{Number(d.slice(8))}</T></View>
+              <View style={[styles.number, isToday && accent.solid]}><T kind="label" color={isToday ? '#FFFFFF' : undefined}>{Number(d.slice(8))}</T></View>
             </Pressable>
             <View style={styles.weekList}>
               {list.map((e) => <EntryRow key={e.key} entry={e} onOpen={onOpen} />)}
@@ -63,6 +67,8 @@ export function WeekView({ day, entries, onAdd, onOpen }: { day: string; entries
 }
 
 export function MonthView({ month, selected, entries, onSelect }: { month: string; selected: string; entries: Entry[]; onSelect: (day: string) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   const now = today();
   return (
@@ -79,7 +85,7 @@ export function MonthView({ month, selected, entries, onSelect }: { month: strin
               return (
                 <Pressable key={j} accessibilityRole="button" accessibilityLabel={`${dayLabel(d)}${inWords(onDay(entries, d))}`} accessibilityState={{ selected: on }} onPress={() => onSelect(d)}
                   style={[styles.monthDay, on && { backgroundColor: accent.soft }]}>
-                  <View style={[styles.smallNumber, d === now && { backgroundColor: accent.strong }]}><T kind="small" size={13} strong={on || d === now} color={d === now ? '#FFFFFF' : colors.ink}>{Number(d.slice(8))}</T></View>
+                  <View style={[styles.smallNumber, d === now && accent.solid]}><T kind="small" size={13} strong={on || d === now} color={d === now ? '#FFFFFF' : colors.ink}>{Number(d.slice(8))}</T></View>
                   {rows.slice(0, barsShown).map((row, k) => {
                     const e = row[j];
                     const starts = e && (e.from === d || j === 0 || d.endsWith('-01'));
@@ -99,6 +105,8 @@ export function MonthView({ month, selected, entries, onSelect }: { month: strin
 
 /** Twelve small months. Each day with something on it has its colour. */
 export function YearView({ year, entries, onMonth }: { year: string; entries: Entry[]; onMonth: (month: string) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = useAccent();
   const now = today();
   const byDay = new Map<string, string>();
@@ -141,7 +149,7 @@ function daysOf(e: Entry, year: string): string[] {
   }
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   entry: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 40, paddingVertical: 3 },
   stripe: { width: 5, alignSelf: 'stretch', borderRadius: 3, marginVertical: 3 },
   entryText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 34 },
@@ -162,4 +170,4 @@ const styles = StyleSheet.create({
   yearDay: { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   yearDot: { width: '82%', height: '82%', borderRadius: 4 },
   yearFree: { opacity: 0.55 },
-});
+}));

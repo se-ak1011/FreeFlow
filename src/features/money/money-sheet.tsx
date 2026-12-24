@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Chips, DateField, Field, Sheet } from '@/components/forms';
+import { useColors } from '@/components/look';
 import { Button, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
@@ -8,7 +9,6 @@ import { confirm } from '@/lib/dialogs';
 import { success } from '@/lib/haptics';
 import { parseAmount } from '@/lib/money';
 import type { MoneyItem } from '@/lib/types';
-import { colors } from '@/theme';
 import { deleteMoneyItem, saveMoneyItem, type MoneyDraft } from './api';
 import { inCategories, outCategories, repeatOptions } from './content';
 
@@ -16,6 +16,7 @@ export const newMoney = (direction: MoneyItem['direction'], category: string): M
   ({ direction, title: '', amount: 0, category, repeats: 'monthly', starts_on: today(), ends_on: null, paid_by: null });
 
 export function MoneySheet({ initial, onClose }: { initial: MoneyDraft; onClose: () => void }) {
+  const colors = useColors();
   const { people, relationshipId } = useCouple();
   const { act, busy } = useAction();
   const [item, setItem] = useState(initial);

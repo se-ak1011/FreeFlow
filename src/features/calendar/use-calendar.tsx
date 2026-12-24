@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { useAccent } from '@/components/ui';
+import { useAccent, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useEvents, useEventTags, useHouseholdNotes, useMoney, useOpenTasks } from '@/features/dashboard/data';
 import { NoteSheet, TaskSheet } from '@/features/home/parts';
@@ -14,6 +14,7 @@ export const hiddenAtFirst = ['money'];
 export function useCalendar(year?: string) {
   const { settings } = useCouple();
   const accent = useAccent();
+  const { mode } = useLook();
   const events = useEvents(year);
   const tags = useEventTags();
   const tasks = useOpenTasks();
@@ -24,7 +25,7 @@ export function useCalendar(year?: string) {
   const hidden = settings.style.calendar?.hidden ?? hiddenAtFirst;
   const between = (from: string, to: string) => entriesBetween({
     events: events.data ?? [], tags: tags.data ?? [], tasks: tasks.data ?? [], notes: notes.data ?? [], money: settings.money ? money.data ?? [] : [],
-  }, from, to, accent.strong, hidden);
+  }, from, to, accent.strong, hidden, mode);
   const open = ({ source }: Entry) => {
     if (source.kind === 'event') setEditing(source.event);
     else if (source.kind === 'money') router.push('/money');

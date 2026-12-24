@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Chips, DateField, Field, Sheet } from '@/components/forms';
+import { themed, useColors } from '@/components/look';
 import { Button, Icon, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
@@ -11,7 +12,7 @@ import { success } from '@/lib/haptics';
 import { parseAmount, pounds } from '@/lib/money';
 import { removePhotos, usePhoto } from '@/lib/photos';
 import type { Business, BusinessEntry } from '@/lib/types';
-import { colors, radius, space } from '@/theme';
+import { radius, space } from '@/theme';
 import { deleteBusiness, deleteEntry, saveBusiness, saveEntry, type BusinessDraft, type EntryDraft } from './api';
 import { expenseCategories, shares, stages } from './content';
 import { claimable, setAside } from './tax';
@@ -54,6 +55,7 @@ export const newIncome = (business: Business): EntryDraft => ({
 export const newExpense = (business: Business): EntryDraft => ({ ...newIncome(business), direction: 'out', category: 'other', tax_rate: 0 });
 
 export function EntrySheet({ initial, note, onClose }: { initial: EntryDraft; note?: string; onClose: () => void }) {
+  const styles = useStyles();
   const { act, busy } = useAction();
   const [entry, setEntry] = useState(initial);
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : '');
@@ -102,13 +104,15 @@ export function EntrySheet({ initial, note, onClose }: { initial: EntryDraft; no
 
 /** A receipt photo, or a plain icon for an expense without one. */
 export function Receipt({ path, style, contain }: { path: string | null; style: object; contain?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const source = usePhoto('receipts', path);
   if (!path) return <View style={[style, styles.none]}><Icon name="file-minus" size={18} color={colors.muted} /></View>;
   return <Image source={source} style={[styles.receipt, style]} contentFit={contain ? 'contain' : 'cover'} accessibilityLabel="Photo of the receipt" />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   photo: { width: '100%', height: 220, marginBottom: space.xs },
   receipt: { backgroundColor: colors.surface, borderRadius: radius.s },
-  none: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(35, 26, 58, 0.06)', borderRadius: radius.s },
-});
+  none: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.line, borderRadius: radius.s },
+}));

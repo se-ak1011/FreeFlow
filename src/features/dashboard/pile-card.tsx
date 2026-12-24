@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Few, Item } from '@/components/board';
 import { Chart } from '@/components/chart';
+import { useColors } from '@/components/look';
 import { Card, T, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { setBusinessTaskDone } from '@/features/business/api';
@@ -12,7 +13,7 @@ import { setCommitmentDone } from '@/features/us/api';
 import { useAction } from '@/lib/data';
 import { tick } from '@/lib/haptics';
 import type { ChartStyle } from '@/lib/types';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
 import { useBusinesses, useCheckIns, useConversations, useGoals, useHouseholdNotes, useLists, useMoney, useOpenTasks, useSubmissions } from './data';
 import { collectPiles, type PileArea, type Waiting } from './piles';
 
@@ -23,6 +24,7 @@ const pages: Record<PileArea, Href> = { household: '/household', us: '/us', mone
 
 /** The heart of the dashboard: what is waiting in each part of life. The chart speaks for itself, so it has no title. */
 export function PileCard({ chart }: { chart: ChartStyle }) {
+  const colors = useColors();
   const { me, settings } = useCouple();
   const { planColors } = useLook();
   const { act } = useAction();
