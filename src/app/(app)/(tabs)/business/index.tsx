@@ -2,17 +2,14 @@ import { AccountButton } from '@/components/account-button';
 import { useLayout } from '@/components/layout';
 import { Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { AboutCard, IncomeCard, Picker, TodosCard } from '@/features/business/cards';
+import { Picker } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
+import { useBusinessWidgets } from '@/features/spaces/widgets';
 
 export default function BusinessSpace() {
   const { partnerName } = useCouple();
   const { all, list, business, choose } = useBusinessChoice();
-  const { arrange, page } = useLayout('business', business ? {
-    about: { title: 'About', icon: 'briefcase', node: <AboutCard key={business.id} business={business} />, full: true },
-    todos: { title: 'To do', icon: 'check-square', node: <TodosCard key={business.id} business={business} /> },
-    income: { title: 'Money in', icon: 'arrow-down-left', node: <IncomeCard key={business.id} business={business} /> },
-  } : {});
+  const { arrange, page } = useLayout('business', useBusinessWidgets());
   return (
     <Screen root title="Business" action={<>{business ? arrange : null}<AccountButton alone={Boolean(business?.owner_id)} /></>} loads={[all]} locked={Boolean(business?.owner_id)}
       audience={!business ? 'Your ideas, alone or together' : business.owner_id ? `Only you can see ${business.name}` : `${business.name} is shared with ${partnerName}`}>

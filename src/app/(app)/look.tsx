@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BoardCard, Item } from '@/components/board';
 import { Chips, Field, Group, Segments, SwitchRow } from '@/components/forms';
@@ -10,7 +10,7 @@ import { Button, Card, Icon, List, Row, Screen, T, useAccent, useLook } from '@/
 import { useCouple, useSettings } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
 import type { PersonalSettings } from '@/lib/types';
-import { hueOf, letterings, makeLook, ownPalette, paint, palettes, radius, readOwn, readyMade, recipeOf, space, standardStyle, strengths, styleOptions, type Recipe, type Style } from '@/theme';
+import { hueOf, letterings, makeLook, ownPalette, paint, palettes, placeOf, radius, readOwn, readyMade, recipeOf, space, standardStyle, strengths, styleOptions, type Recipe, type Style } from '@/theme';
 
 type Page = 'ready' | 'colours' | 'lettering' | 'layout';
 const pages: { value: Page; label: string }[] = [
@@ -72,8 +72,8 @@ function ReadyMade() {
     tick();
     setBefore(before ?? { palette: settings.palette, lettering: settings.lettering, style: settings.style });
     // Where your tabs are is a habit, and text size a need: those stay.
-    const { text, tabs, tabOrder, tabNames, calendar } = settings.style;
-    void change({ ...next, style: { ...next.style, text, tabs, tabOrder, tabNames, calendar } });
+    const { text, tabs, start, tabOrder, tabNames, calendar } = settings.style;
+    void change({ ...next, style: { ...next.style, text, tabs, start, tabOrder, tabNames, calendar } });
   };
   const surprise = () => wear({
     palette: pickOne(palettes.map((p) => p.value), settings.palette),
@@ -232,7 +232,10 @@ function Letters() {
 function Phone({ place, color, soft }: { place: Place; color: string; soft: string }) {
   const styles = useStyles();
   const side = place === 'left' || place === 'right';
-  const dots = Array.from({ length: place === 'grouped' ? 3 : 5 }, (_, i) => <View key={i} style={{ width: place === 'grouped' ? 9 : 4, height: 4, borderRadius: 2, backgroundColor: color }} />);
+  const dots = Array.from({ length: place === 'grouped' ? 3 : 5 }, (_, i) => {
+    const size = place === 'home' ? (i === 2 ? 9 : 3.5) : place === 'grouped' ? 9 : 4;
+    return <View key={i} style={{ width: size, height: place === 'home' ? size : 4, borderRadius: size / 2, backgroundColor: color }} />;
+  });
   return (
     <View style={[styles.phone, { borderColor: color, flexDirection: side ? 'row' : 'column', justifyContent: place === 'right' || !side ? 'flex-end' : 'flex-start' }]}>
       {place === 'menu' ? (
@@ -244,7 +247,8 @@ function Phone({ place, color, soft }: { place: Place; color: string; soft: stri
 
 type Place = NonNullable<Style['tabs']>;
 const explain: Record<Place, string> = {
-  bottom: 'Every tab along the bottom.',
+  home: 'Home in the middle, with you and the family on the left and business on the right.',
+  all: 'Every tab along the bottom.',
   grouped: 'Fewer buttons at the bottom. Together holds Household, Us and Money. Work holds Business and Tax pot.',
   left: 'Down the left side. Pages get a little narrower.',
   right: 'Down the right side. Pages get a little narrower.',
@@ -258,7 +262,7 @@ function TabPlaces() {
   const accent = useAccent();
   const { style } = settings;
   const [ordering, setOrdering] = useState(false);
-  const place = style.tabs ?? standardStyle.tabs;
+  const place = placeOf(style);
   const list = myTabs({ ...settings, order: style.tabOrder });
   const set = (values: Style) => { tick(); void change({ style: { ...style, ...values } }); };
   return (
@@ -295,18 +299,47 @@ function Tiles<V extends string>({ name, options, value, onChange, draw }: { nam
   const styles = useStyles();
   const accent = useAccent();
   return (
-    <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={name}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={name}>
       {options.map((o) => {
         const on = value === o.value;
         return (
           <Press key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(o.value); }}
-            style={[styles.tile, on && { borderColor: accent.strong }]}>
+            style={[styles.tile, options.length > 5 && { flexGrow: 1, flexShrink: 1, flexBasis: '30%' }, on && { borderColor: accent.strong }]}>
             {draw(o.value)}
             <T strong={on} size={12} style={{ textAlign: 'center' }}>{o.label}</T>
           </Press>
         );
       })}
     </View>
+  );
+}
+
+const starts: Record<NonNullable<Style['start']>, string> = {
+  lines: 'Every space on one line. Tap one to unfold it.', notes: 'Every space on a sticky note. Tap one to unfold it.', cards: 'The cards you choose yourself, from every space.',
+};
+
+/** Little drawings of what Home can look like. */
+function HomeSketch({ value }: { value: NonNullable<Style['start']> }) {
+  const styles = useStyles();
+  const { strong, soft } = useAccent();
+  const box = (key: number, style: ViewStyle) => <View key={key} style={[{ backgroundColor: key % 2 ? soft : strong, borderRadius: 3 }, style]} />;
+  if (value === 'lines') return <View style={[styles.home, { gap: 3 }]}>{[0, 1, 2, 3].map((i) => box(i, { flex: 1 }))}</View>;
+  return (
+    <View style={[styles.home, { flexDirection: 'row', gap: 4 }]}>
+      {[0, 1].map((side) => (
+        <View key={side} style={{ flex: 1, gap: 4 }}>{[0, 1].map((i) => box(side + i, value === 'notes' ? { flex: 1, borderBottomRightRadius: 9, transform: [{ rotate: `${side + i === 1 ? 4 : -4}deg` }] } : { flex: side === i ? 2 : 1 }))}</View>
+      ))}
+    </View>
+  );
+}
+
+function HomeLooks() {
+  const { settings, change } = useSettings();
+  const value = settings.style.start ?? standardStyle.start;
+  return (
+    <Group title="What Home looks like" note={starts[value]}>
+      <Tiles name="Home" options={styleOptions.start} value={value} onChange={(start) => void change({ style: { ...settings.style, start } })} draw={(v) => <HomeSketch value={v} />} />
+    </Group>
   );
 }
 
@@ -352,6 +385,7 @@ function Shapes() {
   const { settings, change } = useSettings();
   return (
     <>
+      <HomeLooks />
       <TabPlaces />
       {shapes.map(({ key, label }) => (
         <Group key={key} title={label}>
@@ -372,6 +406,7 @@ const useStyles = themed((colors) => ({
   phone: { width: 40, height: 58, borderRadius: 8, borderWidth: 2, overflow: 'hidden', backgroundColor: colors.surface },
   tabRow: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 },
   tile: { flex: 1, alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingVertical: space.s, paddingHorizontal: 2, borderRadius: radius.s, borderWidth: 2.5, borderColor: colors.surface, backgroundColor: colors.surface },
+  home: { width: 52, height: 52, padding: 2 },
   sketch: { width: 48, height: 36, borderRadius: 6, overflow: 'hidden' },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 2 },

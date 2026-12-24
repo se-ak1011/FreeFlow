@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useIsFocused, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, use, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView,
   Text, View, type StyleProp, type TextStyle, type ViewStyle,
@@ -109,13 +109,15 @@ interface LoadState { isPending: boolean; error: unknown; refetch: () => unknown
 const LightStatusBar = () => (useIsFocused() ? <StatusBar style="light" /> : null);
 
 /** Page scaffold: scrolling, keyboard, pull to refresh, loading and error states. */
-export function Screen({ title, audience, locked = audience === 'me', root, action, loads = [], children }: {
+export function Screen({ title, audience, locked = audience === 'me', root, fill, action, loads = [], children }: {
   title?: string;
   audience?: string;
   /** Shows a lock instead of people next to the audience. */
   locked?: boolean;
   /** First screen of an area: gets a coloured header of its own and keeps clear of the status bar. */
   root?: boolean;
+  /** Makes the page at least as tall as the screen, so that its content can share the room. */
+  fill?: boolean;
   action?: ReactNode;
   loads?: LoadState[];
   children: ReactNode;
@@ -125,7 +127,8 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   const insets = useSafeAreaInsets();
   const failed = loads.find((q) => q.error && q.data === undefined);
   const pending = loads.some((q) => q.isPending);
-  const { header, gap, page } = useLook();
+  const { header, gap, page, tabs } = useLook();
+  const onBar = tabs === 'home' || tabs === 'all' || tabs === 'grouped';
   const hero = Boolean(root && title) && header !== 'light';
   const heading = title ? (
     <View style={styles.titleRow}>
@@ -142,6 +145,7 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
       {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: accent.deep }} /></> : root ? <View style={{ height: insets.top }} /> : null}
       <ScrollView
         style={styles.fill}
+        contentContainerStyle={fill && styles.tall}
         keyboardShouldPersistTaps="handled"
         refreshControl={loads.length ? <RefreshControl refreshing={false} onRefresh={reload} tintColor={hero ? '#FFFFFF' : accent.strong} colors={[accent.strong]} /> : undefined}
       >
@@ -154,7 +158,7 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
             {header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}
           </View>
         ) : null}
-        <View style={[styles.page, { gap: root ? gap + 4 : space.l, paddingHorizontal: root ? page : space.l }, root && (!hero || header === 'straight') && { paddingTop: space.l }]}>
+        <View style={[styles.page, { gap: root ? gap + 4 : space.l, paddingHorizontal: root ? page : space.l }, root && (!hero || header === 'straight') && { paddingTop: space.l }, fill && styles.tall, fill && onBar && { paddingBottom: space.xl + 6 }]}>
           {hero ? null : heading}
           {failed ? (
             <Card>
@@ -170,10 +174,14 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   );
 }
 
+/** Inside something that already has a title and a background of its own, a card is only what is in it. */
+export const Bare = createContext(false);
+
 export function Card({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: boolean }) {
   const styles = useStyles();
   const accent = useAccent();
   const { corner, cards, mode, colors } = useLook();
+  if (use(Bare)) return <Bare value={false}><View style={{ gap: space.m }}>{children}</View></Bare>;
   return (
     <View style={[styles.card, { borderRadius: corner }, mode === 'dark' && { borderWidth: 1, borderColor: colors.line }, cards === 'outline' && { borderWidth: 1.5, borderColor: accent.soft }, tint && accent.glaze, style]}>{children}</View>
   );
@@ -363,6 +371,7 @@ export function Bullets({ items, style }: { items: string[]; style?: StyleProp<T
 
 const useStyles = themed((colors) => ({
   fill: { flex: 1 },
+  tall: { flexGrow: 1 },
   hero: { paddingTop: space.l, paddingBottom: space.s, marginTop: -600, borderTopWidth: 0 },
   heroInner: { marginTop: 600, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: space.l },
   heroShine: { position: 'absolute', top: 600, left: 0, right: 0, bottom: 0 },

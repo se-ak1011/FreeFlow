@@ -8,7 +8,7 @@ export interface News {
   id: string;
   area: 'household' | 'calendar' | 'notes';
   title: string; detail: string; level: Level; urgency?: Urgency; at: string;
-  open: { kind: 'task'; task: Task } | { kind: 'past'; task: Task } | { kind: 'note'; note: QuickNote } | { kind: 'info'; note: HouseholdNote } | { kind: 'event'; event: HouseEvent };
+  open: { kind: 'task'; task: Task } | { kind: 'past'; task: Task } | { kind: 'note'; note: QuickNote } | { kind: 'reminder'; note: HouseholdNote } | { kind: 'event'; event: HouseEvent };
 }
 export interface NewsSource { open: Task[]; done: Task[]; quickNotes: QuickNote[]; notes: HouseholdNote[]; events: HouseEvent[]; 
   /** What you looked at, and when. */
@@ -38,7 +38,7 @@ export function collectNews(from: NewsSource, partner: { id: string; name: strin
   }
   for (const task of from.open) if (task.assigned_to === me && theirs(task)) all.push({ id: task.id, area: 'household', title: task.title, detail: `${partner.name} gave you this task`, level: 'new', at: task.created_at, open: { kind: 'task', task } });
   for (const note of from.quickNotes) if (note.relationship_id && theirs(note)) all.push({ id: note.id, area: 'notes', title: note.body, detail: `Note from ${partner.name}`, level: 'new', at: note.created_at, open: { kind: 'note', note } });
-  for (const note of from.notes) if (theirs(note)) all.push({ id: note.id, area: 'household', title: note.title, detail: `${partner.name} added this to know`, level: 'new', at: note.created_at, open: { kind: 'info', note } });
+  for (const note of from.notes) if (theirs(note)) all.push({ id: note.id, area: 'household', title: note.title, detail: `${partner.name} added a reminder`, level: 'new', at: note.created_at, open: { kind: 'reminder', note } });
   for (const event of from.events) {
     if (theirs(event) && ((event.end_date ?? event.event_date) >= today || event.repeats !== 'once')) all.push({ id: event.id, area: 'calendar', title: event.title, detail: `${partner.name} added this to the calendar`, level: 'new', at: event.created_at, open: { kind: 'event', event } });
   }

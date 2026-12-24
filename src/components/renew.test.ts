@@ -8,6 +8,10 @@ test('cards that were merged stay on the page once', () => {
   assert.deepEqual(renew('money', [{ id: 'month' }, { id: 'bills', wide: true }, { id: 'subscriptions' }]).map((c) => c.id), ['month', 'where', 'wishes', 'pots']);
 });
 
+test('good to know made way for locked notes', () => {
+  assert.deepEqual(renew('household', [{ id: 'tasks' }, { id: 'info', wide: true, tone: 'plum' }]), [{ id: 'tasks' }, { id: 'codes', wide: true }]);
+});
+
 test('pages without old cards are left as they are', () => {
   const cards = [{ id: 'tasks', tone: 'plum' as const }];
   assert.equal(renew('home', cards), cards);

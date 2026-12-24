@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { UrgencyDot } from '@/components/badge';
-import { BoardCard, Few, Hint, Item, QuickAdd } from '@/components/board';
+import { BoardCard, Few, Item, QuickAdd } from '@/components/board';
 import { useColors } from '@/components/look';
 import { Icon } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
@@ -34,23 +34,11 @@ export function TasksCard({ own }: { own?: boolean }) {
     ) })),
   ].sort(byUrgency);
   return (
-    <BoardCard title="Tasks" icon="check-square" tone="violet" href="/household/tasks" addLabel="New task" onAdd={() => setTask(newTask())}>
+    <BoardCard title="Tasks" icon="check-square" tone="violet" href="/household/tasks" addsInside addLabel="New task" onAdd={() => setTask(newTask())}>
       <Few items={lines}>{(l) => l.line}</Few>
       {/* The sheet asks who it is for, and has room for notes. */}
       <QuickAdd label="Add a task" onAdd={async (title) => { setTask({ ...newTask(), title }); return true; }} />
       {task ? <TaskSheet initial={task} onClose={() => setTask(null)} /> : null}
-      {note ? <NoteSheet initial={note} onClose={() => setNote(null)} /> : null}
-    </BoardCard>
-  );
-}
-
-export function InfoCard() {
-  const info = (useHouseholdNotes().data ?? []).filter((n) => n.kind !== 'reminder');
-  const [note, setNote] = useState<NoteDraft | null>(null);
-  return (
-    <BoardCard title="Good to know" icon="info" tone="indigo" href="/household/admin" addLabel="New important info" onAdd={() => setNote({ kind: 'info', title: '', body: '', remind_on: null, voice_path: null })}>
-      <Few items={info} max={3}>{(n) => <Item key={n.id} title={n.title} detail={n.body || undefined} onPress={() => setNote(n)} />}</Few>
-      {info.length ? null : <Hint>Wi-Fi code, meter numbers, the plumber.</Hint>}
       {note ? <NoteSheet initial={note} onClose={() => setNote(null)} /> : null}
     </BoardCard>
   );

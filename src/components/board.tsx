@@ -5,20 +5,38 @@ import { tick } from '@/lib/haptics';
 import { radius, space, type Tone } from '@/theme';
 import { themed, useColors } from './look';
 import { Moving } from './motion';
-import { Checkbox, FitTitle, Icon, type IconName, T, useAccent, useLook } from './ui';
+import { Bare, Button, Checkbox, FitTitle, Icon, type IconName, T, useAccent, useLook } from './ui';
 
 /** The colour someone gave a card, instead of its own. */
 export const CardTone = createContext<Tone | undefined>(undefined);
 
 /** One subject on a dashboard, where you can see and do the most common things. The title opens its full page, if it has one. */
-export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }: {
-  title: string; icon: IconName; tone: Tone; href?: Href; onAdd?: () => void; addLabel?: string; children: ReactNode;
+export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside, children }: {
+  title: string; icon: IconName; tone: Tone; href?: Href; onAdd?: () => void; addLabel?: string;
+  /** There is a field on the card to add things, so the + is only there for the corner. */
+  addsInside?: boolean;
+  children: ReactNode;
 }) {
   const colors = useColors();
   const styles = useStyles();
   const { tones, cards, corner, pad } = useLook();
   const chosen = use(CardTone);
   const { strong, soft, solid, glaze } = tones[chosen ?? tone] ?? tones[tone];
+  if (use(Bare)) {
+    return (
+      <Bare value={false}>
+        <View style={styles.card}>
+          {children}
+          {href || (onAdd && !addsInside) ? (
+            <View style={styles.foot}>
+              {onAdd && !addsInside ? <Button small kind="soft" icon="plus" label={addLabel!} onPress={() => { tick(); onAdd(); }} /> : null}
+              {href ? <Button small kind="plain" label={`Open ${title.toLowerCase()}`} onPress={() => router.push(href, { withAnchor: true })} /> : null}
+            </View>
+          ) : null}
+        </View>
+      </Bare>
+    );
+  }
   const head = (
     <>
       <Icon name={icon} size={17} color={strong} />
@@ -143,6 +161,7 @@ export const Hint = ({ children }: { children: string }) => <T kind="small" size
 
 const useStyles = themed((colors) => ({
   card: { gap: space.s },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   head: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   add: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

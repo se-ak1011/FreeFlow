@@ -7,6 +7,10 @@ const messages: Record<string, string> = {
   // The kids
   invalid_code: 'That code isn’t right, or it is more than 15 minutes old. Make a new one on your phone, under Kids.',
   not_enough_points: 'There aren’t enough points for this yet.',
+  // Locked notes
+  wrong_pin: 'That isn’t it. Try again.',
+  wrong_password: 'That isn’t the password of your Free-Flow account.',
+  too_many_tries: 'Too many wrong tries, so it stays locked for a while. Try again later.',
   // Signing in
   invalid_credentials: 'That email and password don’t match.',
   email_not_confirmed: 'Confirm your email first with the code we sent you.',

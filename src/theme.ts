@@ -164,7 +164,8 @@ export type Lettering = (typeof letterings)[number];
 /** Choices about shape and space, for the whole app. */
 export const styleOptions = {
   mode: [{ value: 'dark', label: 'Black' }, { value: 'light', label: 'Light' }],
-  tabs: [{ value: 'bottom', label: 'Bottom' }, { value: 'grouped', label: 'Grouped' }, { value: 'left', label: 'Left side' }, { value: 'right', label: 'Right side' }, { value: 'menu', label: 'Menu' }],
+  tabs: [{ value: 'home', label: 'Home in the middle' }, { value: 'all', label: 'All tabs' }, { value: 'grouped', label: 'Grouped' }, { value: 'left', label: 'Left side' }, { value: 'right', label: 'Right side' }, { value: 'menu', label: 'Menu' }],
+  start: [{ value: 'lines', label: 'Folded cards' }, { value: 'notes', label: 'Sticky notes' }, { value: 'cards', label: 'Your own mix' }],
   header: [{ value: 'waves', label: 'Moving waves' }, { value: 'still', label: 'Still waves' }, { value: 'straight', label: 'Straight' }, { value: 'light', label: 'No colour' }],
   cards: [{ value: 'colour', label: 'Coloured' }, { value: 'white', label: 'Plain' }, { value: 'outline', label: 'Outlined' }],
   corners: [{ value: 'square', label: 'Square' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }, { value: 'extra', label: 'Extra round' }],
@@ -183,7 +184,10 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   tabNames?: boolean;
 };
 
-export const standardStyle = { mode: 'dark', tabs: 'bottom', header: 'light', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
+export const standardStyle = { mode: 'dark', tabs: 'home', start: 'lines', header: 'light', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
+
+/** Where the tabs are. Earlier versions saved `bottom` for what was the usual place then, which now is the one with Home in the middle. */
+export const placeOf = (style: Style) => styleOptions.tabs.find((t) => t.value === style.tabs)?.value ?? standardStyle.tabs;
 
 const cornerSizes = { round: 22, extra: 32, soft: 12, square: 3 };
 const spacings = { normal: { gap: 12, pad: 12, page: 16 }, roomy: { gap: 18, pad: 18, page: 22 }, compact: { gap: 7, pad: 9, page: 10 } };
@@ -340,7 +344,9 @@ export function makeLook({ palette = 'purple', lettering = 'handwritten', work_l
     corner: cornerSizes[style.corners!] ?? cornerSizes[standardStyle.corners],
     ...(spacings[style.spacing!] ?? spacings[standardStyle.spacing]),
     cards: style.cards ?? standardStyle.cards,
-    tabs: style.tabs ?? standardStyle.tabs,
+    tabs: placeOf(style),
+    /** What Home looks like. */
+    start: style.start ?? standardStyle.start,
     tabNames: style.tabNames ?? true,
     header: style.header ?? standardStyle.header,
   };

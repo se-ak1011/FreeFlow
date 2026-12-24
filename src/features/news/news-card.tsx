@@ -60,7 +60,7 @@ function NewsLine({ news, onPress }: { news: News; onPress: () => void }) {
 function Opened({ news: { open }, onClose }: { news: News; onClose: () => void }) {
   if (open.kind === 'past') return <PastTaskSheet task={open.task} onClose={onClose} />;
   if (open.kind === 'task') return <TaskSheet initial={open.task} onClose={onClose} />;
-  if (open.kind === 'info') return <NoteSheet initial={open.note} onClose={onClose} />;
+  if (open.kind === 'reminder') return <NoteSheet initial={open.note} onClose={onClose} />;
   if (open.kind === 'event') return <EventSheet initial={open.event} onClose={onClose} />;
   return <OpenedNote start={{ id: open.note.id, body: open.note.body, voice: open.note.voice_path, shared: true }} onClose={onClose} />;
 }

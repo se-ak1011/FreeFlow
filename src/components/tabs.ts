@@ -38,6 +38,17 @@ export function groupTabs(list: Tab[]): TabGroup[] {
   return result;
 }
 
+/** What goes left and right of Home when Home is in the middle: yourself and the family on one side, work on the other. */
+export function aroundHome(list: Tab[]): { before: TabGroup[]; home: Tab; after: TabGroup[] } {
+  const pick = (...areas: Area[]) => list.filter((t) => areas.includes(t.area));
+  const alone = (t: Tab): TabGroup => ({ title: t.title, icon: t.icon, tabs: [t] });
+  const work = pick('business', 'tax');
+  // Without a business there is room for something else.
+  const last = work.length ? { title: 'Business', icon: 'briefcase' as const, tabs: work } : alone(pick('money')[0] ?? pick('calendar')[0]);
+  const family = pick('household', 'us', 'calendar', 'money').filter((t) => !last.tabs.includes(t));
+  return { before: [...pick('me').map(alone), { title: 'Family', icon: 'users', tabs: family }], home: pick('home')[0], after: [last] };
+}
+
 /** Moves a tab one place among the ones in use. */
 export function moveTab(list: Tab[], area: Area, step: -1 | 1): Area[] {
   const order = list.map((t) => t.area);

@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown, SlideInLeft, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeInDown, SlideInLeft, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { tick } from '@/lib/haptics';
 import { worst } from '@/features/news/news';
 import type { Dot } from '@/features/news/api';
+import { useChildren } from '@/features/kids/api';
+import { useSummaries } from '@/features/spaces/summaries';
 import { radius, space, type Area } from '@/theme';
+import { Marker } from './badge';
 import { themed, useColors } from './look';
 import { Press } from './motion';
-import { groupTabs, type Tab, type TabGroup } from './tabs';
+import { aroundHome, groupTabs, type Tab, type TabGroup } from './tabs';
 import { Icon, T, useLook, type IconName } from './ui';
 
 export const barHeight = 66;
@@ -76,6 +79,38 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
     );
   }
 
+  const panel = open && open !== 'menu' ? (
+    <Over onClose={() => setOpen(null)}>
+      <Animated.View entering={FadeInDown.duration(180)} style={[styles.group, { borderRadius: corner, bottom: barHeight + insets.bottom + (place === 'home' ? space.xl + 4 : space.s), left: insets.left + space.m, right: insets.right + space.m }]}>
+        {place === 'home' ? <Spaces group={open} dots={dots} current={current} onOpen={go} onKids={() => { setOpen(null); router.push('/kids'); }} />
+          : open.tabs.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} dot={dots[t.area]} on={t.area === current} onPress={() => go(t.area)} />)}
+      </Animated.View>
+    </Over>
+  ) : null;
+
+  if (place === 'home') {
+    const { before, home, after } = aroundHome(list);
+    const each = width / 5;
+    const item = (g: TabGroup) => (
+      <Item key={g.title} title={g.title} icon={g.icon} dot={together(g.tabs.map((t) => t.area))} areas={g.tabs.map((t) => t.area)} current={current} width={each} height={barHeight - 6} named={tabNames}
+        onPress={() => { if (g.tabs.length === 1) go(g.tabs[0].area); else { tick(); setOpen(g); } }} />
+    );
+    return (
+      <View style={[styles.bar, { height: barHeight + insets.bottom }]}>
+        {before.map(item)}
+        <View style={{ width: each, alignItems: 'center' }}>
+          <Press accessibilityRole="tab" accessibilityLabel={said(home.title, dots.home)} accessibilityState={{ selected: current === 'home' }} aria-selected={current === 'home'} onPress={() => go('home')} style={[styles.middle, accents.home.solid]}>
+            <Icon name="home" size={27} color="#FFFFFF" />
+            <Marker dot={dots.home} style={{ top: -3, right: -3 }} />
+          </Press>
+        </View>
+        {/* The last fifth is for the quick note button. */}
+        {after.map(item)}
+        {panel}
+      </View>
+    );
+  }
+
   const items: TabGroup[] = place === 'grouped' ? groupTabs(list) : list.map((t) => ({ ...t, tabs: [t] }));
   const each = (width - noteSpace - insets.left - insets.right) / items.length;
   return (
@@ -85,14 +120,24 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
           // With every tab on a small phone there is only room for the icons.
           named={tabNames && each >= 40} onPress={() => { if (g.tabs.length === 1) go(g.tabs[0].area); else { tick(); setOpen(g); } }} />
       ))}
-      {open && open !== 'menu' ? (
-        <Over onClose={() => setOpen(null)}>
-          <Animated.View entering={FadeInDown.duration(180)} style={[styles.group, { borderRadius: corner, bottom: barHeight + insets.bottom + space.s, left: insets.left + space.m, right: insets.right + space.m }]}>
-            {open.tabs.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} dot={dots[t.area]} on={t.area === current} onPress={() => go(t.area)} />)}
-          </Animated.View>
-        </Over>
-      ) : null}
+      {panel}
     </View>
+  );
+}
+
+/** The spaces behind a button, each with what is going on there. */
+function Spaces({ group, dots, current, onOpen, onKids }: { group: TabGroup; dots: Partial<Record<Area, Dot>>; current: Area; onOpen: (area: Area) => void; onKids: () => void }) {
+  const summaries = useSummaries();
+  const kids = (useChildren().data ?? []).map((c) => c.name).join(' and ');
+  return (
+    <>
+      <T kind="heading" size={22} style={{ paddingHorizontal: space.m, paddingTop: space.s }}>{group.title}</T>
+      {group.tabs.map((t) => {
+        const { detail, mini } = summaries[t.area as keyof typeof summaries];
+        return <Line key={t.area} icon={t.icon} title={t.title} area={t.area} detail={detail} end={mini} dot={dots[t.area]} on={t.area === current} onPress={() => onOpen(t.area)} />;
+      })}
+      {kids && group.title === 'Family' ? <Line icon="smile" title="Kids" area="us" detail={kids} onPress={onKids} /> : null}
+    </>
   );
 }
 
@@ -108,19 +153,6 @@ function Over({ onClose, children }: { onClose: () => void; children: ReactNode 
 }
 
 const said = (title: string, dot?: Dot) => (dot ? `${title}, ${dot.count} ${dot.level === 'red' ? 'urgent' : 'for you'}` : title);
-
-/** A number in the colour of what matters most: red for urgent only. */
-function Marker({ dot, style }: { dot?: Dot; style?: ViewStyle }) {
-  const { colors, accents } = useLook();
-  if (!dot) return null;
-  const fill = { new: accents.home.fill, orange: '#F0913A', red: '#CF2A27' }[dot.level];
-  const text = dot.level === 'orange' ? '#1B0D05' : '#FFFFFF';
-  return (
-    <Animated.View entering={ZoomIn.duration(250)} aria-hidden style={[{ position: 'absolute', minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, borderWidth: 1.5, borderColor: colors.surface }, style]}>
-      <Text allowFontScaling={false} style={{ color: text, fontSize: 10, lineHeight: 13, fontWeight: '700' }}>{dot.count > 9 ? '9+' : dot.count}</Text>
-    </Animated.View>
-  );
-}
 
 function Item({ title, icon, areas, current, width, height, named, dot, onPress }: {
   dot?: Dot;
@@ -154,14 +186,18 @@ function Item({ title, icon, areas, current, width, height, named, dot, onPress 
   );
 }
 
-function Line({ icon, title, area, on, dot, onPress }: { dot?: Dot; icon: IconName; title: string; area: Area; on?: boolean; onPress: () => void }) {
+function Line({ icon, title, area, on, dot, detail, end, onPress }: { dot?: Dot; detail?: string; end?: ReactNode; icon: IconName; title: string; area: Area; on?: boolean; onPress: () => void }) {
   const styles = useStyles();
   const accent = useLook().accents[area];
   return (
     <Press accessibilityRole={on === undefined ? 'button' : 'tab'} accessibilityLabel={said(title, dot)} accessibilityState={{ selected: on }} aria-selected={on} onPress={onPress} style={[styles.line, on && { backgroundColor: accent.soft }]}>
       <Icon name={icon} size={20} color={accent.strong} />
-      <T kind="label" color={on ? accent.strong : undefined} style={{ flex: 1 }}>{title}</T>
+      <View style={{ flex: 1 }}>
+        <T kind="label" color={on ? accent.strong : undefined}>{title}</T>
+        {detail ? <T kind="small" size={13} numberOfLines={1}>{detail}</T> : null}
+      </View>
       <Marker dot={dot} style={{ position: 'relative' }} />
+      {end}
     </Press>
   );
 }
@@ -169,6 +205,7 @@ function Line({ icon, title, area, on, dot, onPress }: { dot?: Dot; icon: IconNa
 const useStyles = themed((colors) => ({
   bar: { flexDirection: 'row', paddingTop: 6, backgroundColor: colors.surface },
   rail: { width: railWidth, backgroundColor: colors.surface },
+  middle: { width: 62, height: 62, marginTop: -24, borderRadius: 31, borderWidth: 4, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   icon: { height: 32, alignItems: 'center', justifyContent: 'center' },
   shade: { backgroundColor: colors.shade },
   group: { position: 'absolute', maxWidth: 420, padding: space.s, gap: 4, backgroundColor: colors.surface },

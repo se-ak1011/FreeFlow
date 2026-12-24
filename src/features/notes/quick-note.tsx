@@ -1,6 +1,6 @@
 import { router, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, useWindowDimensions } from 'react-native';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips, Sheet } from '@/components/forms';
@@ -62,11 +62,12 @@ const empty: NoteValues = { body: '', shared: false, voice: null };
 export function QuickNoteButton() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { tones, tabs } = useLook();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const path = usePathname();
   const onNotes = path === '/notes';
-  const hidden = path === '/account' || path === '/look' || path === '/kids';
+  const hidden = path === '/account' || path === '/look' || path === '/kids' || path === '/locked';
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(empty);
   const [typing, setTyping] = useState(false);
@@ -75,8 +76,8 @@ export function QuickNoteButton() {
     return () => listeners.forEach((l) => l.remove());
   }, []);
   // On the bar if it is there, in the corner otherwise.
-  const onBar = inTabs && (tabs === 'bottom' || tabs === 'grouped');
-  const right = onBar ? 10 : inTabs && tabs === 'right' ? (railWidth - size) / 2 : space.l;
+  const onBar = inTabs && (tabs === 'home' || tabs === 'all' || tabs === 'grouped');
+  const right = onBar && tabs === 'home' ? (width / 5 - size) / 2 : onBar ? 10 : inTabs && tabs === 'right' ? (railWidth - size) / 2 : space.l;
   return (
     <>
       {typing || hidden ? null : (

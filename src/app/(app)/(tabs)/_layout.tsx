@@ -15,7 +15,7 @@ export default function TabsLayout() {
   const { settings } = useCouple();
   const dots = useDots();
   const list = myTabs({ ...settings, order: settings.style.tabOrder });
-  const atBottom = place === 'bottom' || place === 'grouped';
+  const atBottom = place === 'home' || place === 'all' || place === 'grouped';
   return (
     <BusinessChoice><Tabs tabBar={(props) => <TabBar {...props} list={list} dots={dots} />} screenOptions={{ headerShown: false, tabBarPosition: place === 'left' || place === 'right' ? place : 'bottom' }}>
       {tabs.map(({ area, title }) => (

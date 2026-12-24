@@ -13,11 +13,16 @@ const open = (...ids: string[]): Placed[] => ids.map((id) => ({ id }));
 const wide = (...ids: string[]): Placed[] => ids.map((id) => ({ id, wide: true }));
 const folded = (...ids: string[]): Placed[] => ids.map((id) => ({ id, wide: true, folded: true }));
 
-/** Pages that can be arranged. Money has three. */
-export type PageKey = Exclude<Area, 'calendar'> | 'future' | 'generations';
+/** Pages that can be arranged. Money has three. `start` is Home with a line or note for each space, `home` your own mix of cards. */
+export type PageKey = Exclude<Area, 'calendar'> | 'future' | 'generations' | 'start';
 
 /** The first of each is how the page is until someone changes it. */
 export const pageTemplates: Record<PageKey, PageTemplate[]> = {
+  start: [
+    { label: 'Everything', cards: folded('household', 'calendar', 'us', 'money', 'me', 'business', 'tax') },
+    { label: 'Me first', cards: folded('me', 'calendar', 'household', 'us', 'money', 'business', 'tax') },
+    { label: 'With my chart', cards: [{ id: 'piles', chart: 'piles' }, ...folded('household', 'calendar', 'us', 'money', 'me', 'business', 'tax')] },
+  ],
   home: [
     { label: 'Overview', cards: [{ id: 'piles', chart: 'piles' }, ...open('energy', 'events', 'tasks', 'shopping', 'notes', 'business', 'money', 'checkin', 'mood')] },
     { label: 'Just today', cards: [...open('energy', 'events'), ...wide('tasks'), ...folded('notes')] },
@@ -25,9 +30,9 @@ export const pageTemplates: Record<PageKey, PageTemplate[]> = {
     { label: 'Work first', needs: 'business', cards: [...open('energy', 'business', 'tasks', 'events'), ...folded('notes', 'shopping', 'money')] },
   ],
   household: [
-    { label: 'Overview', cards: [...open('tasks', 'shopping'), ...wide('info', 'kids')] },
-    { label: 'Errands', cards: [...wide('shopping', 'tasks'), ...folded('info', 'kids')] },
-    { label: 'Calm', cards: [...wide('tasks'), ...folded('kids', 'shopping', 'info')] },
+    { label: 'Overview', cards: [...open('tasks', 'shopping'), ...wide('codes', 'kids')] },
+    { label: 'Errands', cards: [...wide('shopping', 'tasks'), ...folded('codes', 'kids')] },
+    { label: 'Calm', cards: [...wide('tasks'), ...folded('kids', 'shopping', 'codes')] },
   ],
   us: [
     { label: 'Overview', cards: [...open('interpreter', 'checkin', 'conversations', 'profiles'), ...wide('goals')] },
@@ -84,5 +89,6 @@ export function follows(now: Placed[], template: PageTemplate, seen: (id: string
 export const cardTones: Record<string, Tone> = {
   tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac', kids: 'lilac', wishes: 'lilac',
   events: 'periwinkle', income: 'periwinkle', conversations: 'periwinkle', steps: 'periwinkle', business: 'aubergine', insights: 'aubergine', ideas: 'aubergine',
-  notes: 'plum', checkin: 'plum', money: 'indigo', info: 'indigo', journal: 'indigo', pots: 'indigo',
+  household: 'violet', calendar: 'periwinkle', us: 'plum', me: 'lilac', tax: 'indigo',
+  notes: 'plum', checkin: 'plum', money: 'indigo', codes: 'indigo', journal: 'indigo', pots: 'indigo',
 };

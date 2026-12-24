@@ -21,6 +21,7 @@ export default function QuickNotes() {
   return (
     <>
       <Screen title="Quick notes" audience="A lock means only you can see it" locked loads={[notes]}>
+        <List><Row icon="key" tone="plum" title="Locked notes" detail="Passwords and codes, behind your PIN" href="/locked" /></List>
         <Chips options={filters} value={filter} onChange={setFilter} />
         {shown.length ? (
           <List>

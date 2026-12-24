@@ -1,12 +1,12 @@
 import { AccountButton } from '@/components/account-button';
 import { useLayout } from '@/components/layout';
-import { Screen } from '@/components/ui';
+import { Screen, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { AllTodosCard } from '@/features/business/cards';
 import {
   useBusinesses, useCheckIns, useConversations, useEvents, useGoals, useHouseholdNotes, useJournal, useLists, useMoney, useOpenTasks, useQuickNotes, useReflections, useSubmissions,
 } from '@/features/dashboard/data';
-import { InfoCard, ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
+import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { JournalCard, MoodCard } from '@/features/dashboard/me-cards';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard } from '@/features/dashboard/us-cards';
@@ -16,15 +16,34 @@ import { EnergyCard, PartnerTag } from '@/features/energy/cards';
 import { isLow } from '@/features/energy/plan';
 import { MoneyGlance } from '@/features/money/glance';
 import { NewsCard } from '@/features/news/news-card';
+import { LockedCard } from '@/features/locked/card';
 import { NotesCard } from '@/features/notes/notes-card';
+import { useStart } from '@/features/spaces/start';
 
 function greeting() {
   const hour = new Date().getHours();
   return hour < 5 ? 'Hello' : hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening';
 }
 
-/** Your own mix of cards from every space. */
+/** Every space on a line or a note, or your own mix of cards from all of them. */
 export default function HomeDashboard() {
+  const { start } = useLook();
+  return start === 'cards' ? <OwnMix /> : <Start notes={start === 'notes'} />;
+}
+
+function Start({ notes }: { notes: boolean }) {
+  const { me } = useCouple();
+  const { arrange, page } = useStart(notes);
+  return (
+    <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<AccountButton alone /></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+      <PartnerTag />
+      <NewsCard />
+      {page}
+    </Screen>
+  );
+}
+
+function OwnMix() {
   const { me, settings } = useCouple();
   const businesses = useBusinesses();
   const days = useDays();
@@ -45,14 +64,14 @@ export default function HomeDashboard() {
     business: settings.business && { title: 'Business', icon: 'briefcase', node: <AllTodosCard /> },
     mood: { title: 'How do you feel', icon: 'smile', node: <MoodCard />, full: true },
     journal: { title: 'Journal', icon: 'book-open', node: <JournalCard />, full: true },
-    info: { title: 'Good to know', icon: 'info', node: <InfoCard /> },
+    codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard />, href: '/locked' },
     checkin: { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
     conversations: { title: 'Conversations', icon: 'message-square', node: <ConversationsCard /> },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
     interpreter: { title: 'Interpreter', icon: 'message-circle', node: <InterpreterCard />, full: true },
   }, quiet ? 'energy' : undefined);
   return (
-    <Screen root title={`${greeting()}, ${me.display_name}`} audience="Arranged your way" locked action={<>{arrange}<AccountButton alone /></>} loads={loads}>
+    <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<AccountButton alone /></>} loads={loads}>
       <PartnerTag />
       <NewsCard />
       {page}

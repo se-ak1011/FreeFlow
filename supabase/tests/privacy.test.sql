@@ -35,6 +35,9 @@ insert into ids select 'ben_rel', relationship_id, code from create_invitation()
 insert into shopping_lists (relationship_id, name) select id, 'Ben list' from ids where key = 'ben_rel';
 insert into shopping_items (relationship_id, list_id, name) select relationship_id, id, 'Milk' from shopping_lists;
 insert into quick_notes (relationship_id, body) select id, 'Ben prepared note' from ids where key = 'ben_rel';
+reset role;
+insert into locked_notes (relationship_id, sealed) select id, '' from ids where key = 'ben_rel';
+select pg_temp.become('b');
 insert into event_tags (relationship_id, name, color) select id, 'Trips', 'green' from ids where key = 'ben_rel';
 insert into events (relationship_id, title, event_date, end_date, tag_id) select relationship_id, 'Camping', '2026-01-02', '2026-01-04', id from event_tags;
 insert into money_items (relationship_id, direction, title, amount, category, repeats, starts_on)
@@ -45,6 +48,10 @@ select lives_ok($$ select accept_invitation(lower((select code from ids where ke
 select is((select count(*) from relationship_members), 2::bigint, 'both are members');
 select is((select relationship_id from shopping_items), (select id from ids where key = 'rel'), 'solo space moves into the shared one');
 select is((select relationship_id from quick_notes), (select id from ids where key = 'rel'), 'so do shared quick notes');
+reset role;
+select is((select relationship_id from locked_notes), (select id from ids where key = 'rel'), 'and locked ones');
+delete from locked_notes;
+select pg_temp.become('b');
 select results_eq($$ select relationship_id from money_items union all select relationship_id from businesses $$,
   $$ select id from ids, generate_series(1, 2) where key = 'rel' $$, 'and finances and businesses');
 delete from quick_notes; delete from money_items; delete from businesses;
@@ -271,11 +278,50 @@ select pg_temp.become('a');
 delete from children; delete from kid_jobs;
 reset role;
 
+-- Locked notes ----------------------------------------------------------------------
+reset role;
+update auth.users set encrypted_password = extensions.crypt('password-' || left(email, 1), extensions.gen_salt('bf', 4)) where email in ('alice@example.com', 'ben@example.com', 'cara@example.com');
+select pg_temp.become('a');
+select is(open_locked_notes('1234') ->> 'error', 'no_pin', 'nothing opens before there is a PIN');
+select is(set_locked_pin('wrong', '1234') ->> 'error', 'wrong_password', 'choosing one takes the password');
+select is(set_locked_pin('password-a', '1234') -> 'notes', '[]', 'then it opens');
+select throws_ok($$ select set_locked_pin('password-a', '12') $$, 'invalid_pin', 'it has four digits');
+select is(jsonb_array_length(save_locked_note('1234', null, 'Bank', 'Hush-hush 1', false) -> 'notes'), 1, 'a private note');
+select is(jsonb_array_length(save_locked_note('1234', null, 'Wi-Fi', 'Hush-hush 2', true) -> 'notes'), 2, 'and a shared one');
+select is(save_locked_note('9999', null, 'x', '', false) ->> 'error', 'wrong_pin', 'writing takes the PIN too');
+select throws_ok($$ select * from locked_notes $$, '42501', null, 'the table itself is closed');
+select throws_ok($$ select * from locked_tries $$, '42501', null, 'so is the one with the PINs');
+select throws_ok($$ select unsealed_notes() $$, '42501', null, 'and there is no way around the PIN');
+select throws_ok($$ select locked_refusal('pin', '1234') $$, '42501', null, 'the check is not for the app either');
+reset role;
+select is((select count(*) from locked_notes where encode(sealed, 'escape') like '%Hush%' or encode(sealed, 'escape') like '%Bank%'), 0::bigint, 'what is stored cannot be read');
+select isnt((select pin_hash from locked_tries where pin_hash is not null), '1234', 'nor can the PIN');
+insert into ids select 'wifi', id from locked_notes where relationship_id is not null;
+insert into ids select 'bank', id from locked_notes where owner_id is not null;
+
+select pg_temp.become('b');
+select is(open_locked_notes('1234') ->> 'error', 'no_pin', 'a PIN is for one person');
+select is(set_locked_pin('password-b', '5678') -> 'notes' -> 0 ->> 'body', 'Hush-hush 2', 'the partner opens the shared one with their own');
+select is(jsonb_array_length(open_locked_notes('5678') -> 'notes'), 1, 'and never sees the private one');
+select throws_ok($$ select save_locked_note('5678', (select id from ids where key = 'wifi'), 'Mine now', '', false) $$, 'not_allowed', 'nor takes a shared one away');
+select throws_ok($$ select save_locked_note('5678', (select id from ids where key = 'bank'), 'x', '', true) $$, 'not_allowed', 'or changes a private one');
+select is(jsonb_array_length(delete_locked_note('5678', (select id from ids where key = 'bank')) -> 'notes'), 1, 'or deletes it');
+
+select pg_temp.become('c');
+select is(set_locked_pin('password-c', '1111') -> 'notes', '[]', 'a stranger opens an empty notepad');
+select is((select string_agg(open_locked_notes('0000') ->> 'error', ',') from generate_series(1, 5)), 'wrong_pin,wrong_pin,wrong_pin,wrong_pin,wrong_pin', 'five wrong tries');
+select is(open_locked_notes('1111') ->> 'error', 'too_many_tries', 'then even the right PIN waits');
+select is(set_locked_pin('password-c', '2222') -> 'notes', '[]', 'the password still gets you in');
+
+select pg_temp.become('a');
+select is(jsonb_array_length(open_locked_notes('1234') -> 'notes'), 2, 'both are still there');
+
 -- Leaving ---------------------------------------------------------------------------
 select pg_temp.become('b');
 select leave_relationship();
 select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes)
   + (select count(*) from money_items) + (select count(*) from businesses) + (select count(*) from energy_tags), 0::bigint, 'leaving ends access to shared data');
+select is(open_locked_notes('5678') -> 'notes', '[]', 'and to shared locked notes');
 select is((select count(*) from communication_profiles), 0::bigint, 'and to the former partner''s profile');
 select pg_temp.become('a');
 select is((select count(*) from profiles), 1::bigint, 'the former partner''s profile is no longer readable');
@@ -293,6 +339,7 @@ select is((select count(*) from auth.users where email = 'alice@example.com'), 0
 select is((select count(*) from journal_entries), 0::bigint, 'with its private content');
 select is((select count(*) from tasks), 1::bigint, 'shared household data stays for the partner');
 select results_eq($$ select body from quick_notes $$, $$ values ('Alice shared note') $$, 'shared quick notes stay, private ones are gone');
+select results_eq($$ select id from locked_notes $$, $$ select id from ids where key = 'wifi' $$, 'so with locked ones');
 
 -- Usage limit
 select ok(claim_ai_request('00000000-0000-0000-0000-00000000000b', 'x', 1), 'first request is allowed');

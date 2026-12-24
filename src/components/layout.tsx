@@ -1,8 +1,9 @@
+import type { Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSettings } from '@/features/account/session';
 import { success, tick } from '@/lib/haptics';
-import type { ChartStyle, Placed } from '@/lib/types';
+import type { ChartStyle, PersonalSettings, Placed } from '@/lib/types';
 import { space, type Tone } from '@/theme';
 import { rows } from './arrange';
 import { Arranger } from './arranger';
@@ -21,19 +22,27 @@ export interface Widget {
   node: ReactNode | ((chart: ChartStyle) => ReactNode);
   /** Needs the full width to work. */
   full?: boolean;
+  /** Can have another colour, although it is as wide as the page. */
+  colour?: boolean;
+  /** All of it is on this page, so a line in a list goes straight there. */
+  href?: Href;
 }
+
+/** The cards on a page, in the order this person gave them. */
+export const cardsOf = (layouts: PersonalSettings['layouts'], area: PageKey): Placed[] =>
+  (Array.isArray(layouts[area]) ? renew(area, layouts[area]) : pageTemplates[area][0].cards);
 
 /**
  * A page made of cards that each person arranges for themselves. Returns the page itself and the button
  * for its header that starts arranging. `widgets` holds what is possible; at first the page follows its first template.
- * `quiet` folds up every card but that one.
+ * `quiet` folds up every card but that one. `draw` shows the cards in another way than as a page of cards.
  */
-export function useLayout(area: PageKey, widgets: Record<string, Widget | false>, quiet?: string): { arrange: ReactNode; page: ReactNode } {
+export function useLayout(area: PageKey, widgets: Record<string, Widget | false>, quiet?: string, draw?: (cards: Placed[]) => ReactNode): { arrange: ReactNode; page: ReactNode } {
   const { settings, change } = useSettings();
   const { width, fontScale } = useWindowDimensions();
   const [arranging, setArranging] = useState(false);
   const { gap, tabs } = useLook();
-  const cards = Array.isArray(settings.layouts[area]) ? renew(area, settings.layouts[area]) : pageTemplates[area][0].cards;
+  const cards = cardsOf(settings.layouts, area);
   const shown = cards.filter((c) => widgets[c.id]);
   const room = width - (tabs === 'left' || tabs === 'right' ? railWidth : 0);
   const narrow = room / fontScale < 330;
@@ -51,7 +60,7 @@ export function useLayout(area: PageKey, widgets: Record<string, Widget | false>
     arrange: <ArrangeButton onPress={() => { tick(); setArranging(true); }} />,
     page: (
       <>
-        {rows(shown, (c) => narrow || Boolean(c.wide) || Boolean((widgets[c.id] as Widget).full)).map((row) => ('wide' in row ? place(row.wide) : (
+        {draw ? draw(shown) : rows(shown, (c) => narrow || Boolean(c.wide) || Boolean((widgets[c.id] as Widget).full)).map((row) => ('wide' in row ? place(row.wide) : (
           <View key={row.left[0].id} style={{ flexDirection: 'row', gap }}>
             <View style={{ flex: 1, gap }}>{row.left.map(place)}</View>
             <View style={{ flex: 1, gap }}>{row.right.map(place)}</View>

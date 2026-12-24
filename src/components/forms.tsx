@@ -10,7 +10,7 @@ import { radius, space } from '@/theme';
 import { tick } from '@/lib/haptics';
 import { themed, useColors } from './look';
 import { Press } from './motion';
-import { Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
+import { Bare, Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
 
 /** Bottom sheet for creating and editing. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -27,7 +27,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
             <T kind="heading" style={{ flex: 1 }}>{title}</T>
             <IconButton name="x" label="Close" onPress={onClose} color={colors.muted} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.l }}>{children}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.l }}><Bare value={false}>{children}</Bare></ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

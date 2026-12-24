@@ -12,7 +12,7 @@ import { confirm } from '@/lib/dialogs';
 import { NewDot, UrgencyDot, UrgencyTag, urgencyWords } from '@/components/badge';
 import { NoteField, VoicePlayer } from '@/components/voice';
 import type { HouseholdNote, Task } from '@/lib/types';
-import { deleteNote, deleteTask, reopenTask, saveNote, saveOutcome, saveTask, setReminderDone, type Draft, type TaskDraft } from './api';
+import { deleteNote, deleteTask, reopenTask, saveNote, saveOutcome, saveTask, type Draft, type TaskDraft } from './api';
 import { OutcomeSheet, UrgencyPicker, useFinishTask } from './finish';
 import { forecast, limitOf, timed, urgencyNow, withLimit, type Limit } from './limits';
 
@@ -86,15 +86,6 @@ export function PastTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
   );
 }
 
-export function ReminderRow({ note, onEdit }: { note: HouseholdNote; onEdit?: () => void }) {
-  const { act } = useAction();
-  const done = Boolean(note.done_at);
-  return (
-    <Row title={note.title} done={done} detail={note.remind_on && !done ? dueText(note.remind_on) : note.body || undefined} onPress={onEdit}
-      right={<Checkbox checked={done} label={`${done ? 'Reopen' : 'Finish'} ${note.title}`} onPress={() => act(() => setReminderDone(note.id, !done))} />} />
-  );
-}
-
 /** What every sheet of the household does: save and close, or ask before deleting. */
 export function useSheet(onClose: () => void) {
   const { act, busy } = useAction();
@@ -141,25 +132,20 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
 }
 
 export type NoteDraft = Draft<Omit<HouseholdNote, 'done_at'>>;
-const noteKinds = [
-  { value: 'note', label: 'Note' }, { value: 'info', label: 'Important info' }, { value: 'reminder', label: 'Reminder' },
-] as const;
 
+/** Reminders are from before tasks had a date. The ones there are can still be changed. */
 export function NoteSheet({ initial, onClose }: { initial: NoteDraft; onClose: () => void }) {
   const { relationshipId } = useCouple();
   const [note, setNote] = useState(initial);
   const { busy, submit, askDelete } = useSheet(onClose);
-  const { id, kind, title, body, remind_on, voice_path } = note;
+  const { id, title, body, remind_on, voice_path } = note;
   return (
-    <Sheet title={id ? 'Edit' : 'Add to family administration'} onClose={onClose}>
-      <Chips label="Type" options={noteKinds} value={kind} onChange={(v) => setNote({ ...note, kind: v })} />
+    <Sheet title="Edit reminder" onClose={onClose}>
       <Field label="Title" value={title} onChangeText={(v) => setNote({ ...note, title: v })} maxLength={200} />
-      {kind === 'reminder' ? <DateField label="When" value={remind_on} onChange={(v) => setNote({ ...note, remind_on: v })} /> : null}
-      <NoteField label="Details" value={body} onChangeText={(v) => setNote((n) => ({ ...n, body: v }))} maxLength={10000} voice={voice_path} onVoice={(path) => setNote((n) => ({ ...n, voice_path: path }))}
-        hint={kind === 'info' ? 'Policy numbers, contacts, addresses. Don’t store passwords or card details here.' : undefined} />
-      <Button label="Save" busy={busy} disabled={!title.trim() || (kind === 'reminder' && !remind_on)}
-        onPress={() => submit(() => saveNote(relationshipId, { id, kind, title: title.trim(), body: body.trim(), voice_path, remind_on: kind === 'reminder' ? remind_on : null }))} />
-      {id ? <Button label="Delete" kind="danger" onPress={() => askDelete('item', () => deleteNote(id))} /> : null}
+      <DateField label="When" value={remind_on} onChange={(v) => setNote({ ...note, remind_on: v })} />
+      <NoteField label="Details" value={body} onChangeText={(v) => setNote((n) => ({ ...n, body: v }))} maxLength={10000} voice={voice_path} onVoice={(path) => setNote((n) => ({ ...n, voice_path: path }))} />
+      <Button label="Save" busy={busy} disabled={!title.trim() || !remind_on} onPress={() => submit(() => saveNote(relationshipId, { ...note, title: title.trim(), body: body.trim() }))} />
+      {id ? <Button label="Delete" kind="danger" onPress={() => askDelete('reminder', () => deleteNote(id))} /> : null}
     </Sheet>
   );
 }

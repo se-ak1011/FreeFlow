@@ -1,4 +1,6 @@
-import { View } from 'react-native';
+import { Text, View, type ViewStyle } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
+import type { Dot } from '@/features/news/api';
 import { urgencies, type Urgency } from '@/theme';
 import { Icon, T, useAccent, useLook } from './ui';
 
@@ -28,4 +30,17 @@ export function UrgencyDot({ value, size = 11 }: { value: Urgency; size?: number
 export function NewDot() {
   const accent = useAccent();
   return <View accessible accessibilityLabel="New" style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: accent.strong }} />;
+}
+
+/** A number in the colour of what matters most: red for urgent only. */
+export function Marker({ dot, style }: { dot?: Dot; style?: ViewStyle }) {
+  const { colors, accents } = useLook();
+  if (!dot) return null;
+  const fill = { new: accents.home.fill, orange: '#F0913A', red: '#CF2A27' }[dot.level];
+  const text = dot.level === 'orange' ? '#1B0D05' : '#FFFFFF';
+  return (
+    <Animated.View entering={ZoomIn.duration(250)} aria-hidden style={[{ position: 'absolute', minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, borderWidth: 1.5, borderColor: colors.surface }, style]}>
+      <Text allowFontScaling={false} style={{ color: text, fontSize: 10, lineHeight: 13, fontWeight: '700' }}>{dot.count > 9 ? '9+' : dot.count}</Text>
+    </Animated.View>
+  );
 }

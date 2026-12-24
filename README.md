@@ -2,14 +2,16 @@
 
 A private app for two partners, with connected spaces:
 
-- **Home**: each person's own dashboard, with a chart of what is piling up and cards from any space. People with little energy can add a card that says how much is enough for today; a partner only sees a low energy or flare tag, when one is put on.
-- **Household**: tasks, shopping lists and family administration, shared by both. A task gets 3 days, 7 days or a date, and its dot turns from green to orange to red as time runs out (`src/features/home/limits.ts`). Finishing a task asks who did it, how it went and how much that matters: green, orange or red.
+- **Home**: the menu. Every space is a folded card, or a sticky note, that together fill the screen and unfold in place (`src/features/spaces`). Whoever prefers it makes their own mix of cards instead, with a chart of what is piling up. The bar has Home in the middle, with Me and Family on one side and Business on the other. People with little energy can add a card that says how much is enough for today; a partner only sees a low energy or flare tag, when one is put on.
+- **Household**: tasks and shopping lists, shared by both. A task gets 3 days, 7 days or a date, and its dot turns from green to orange to red as time runs out (`src/features/home/limits.ts`). Finishing a task asks who did it, how it went and how much that matters: green, orange or red.
 - **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments. An event with an address opens the trip in Google Maps.
 - **Us**: a communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
 - **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, savings targets, how much is enough to live on and UK rules of thumb. Generational: savings for children, what you would pass on and what to arrange. Each part has a wish list that says when you can afford each thing.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. Parents choose jobs at home that earn points; children tap what they did, save up for their wishes and ask for them, and nothing counts until a parent says yes. A child can use the space on a parent's phone, or on a tablet of their own that a parent connects with a code. Such a tablet has an account without an email of anyone, which Row Level Security limits to that child's space.
 - **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.
+
+**Locked notes** keep passwords and codes, for one person or shared. They open with a personal PIN that the database checks, with longer and longer waits after wrong tries. The app cannot read their tables, and what is in them is encrypted with a key from Supabase Vault.
 
 Notes anywhere can be typed or said out loud: the recording is kept, and the phone writes out the words. A card on Home and dots on the tabs show what a partner did or added and what is waiting.
 

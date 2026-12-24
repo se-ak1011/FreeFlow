@@ -85,7 +85,7 @@ export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
           {shown.length ? (
             <Group title="All cards at once">
               <View style={styles.wrap}>
-                {everything.map((t) => <Pill key={t.value} icon={t.icon} label={t.label} onPress={() => set(arrangeAll(cards, t.value, seen))} />)}
+                {everything.filter((t) => t.value === 'focus' || t.value === 'open' || !shown.every((c) => full(c.id))).map((t) => <Pill key={t.value} icon={t.icon} label={t.label} onPress={() => set(arrangeAll(cards, t.value, seen))} />)}
               </View>
             </Group>
           ) : null}
@@ -175,7 +175,7 @@ function Tools({ card, widget, first, last, fixedWidth, bottom, onMove, onChange
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Chart">
           {charts.map((s) => <Pill key={s.value} icon={s.icon} label={s.label} on={(card.chart ?? 'ring') === s.value} onPress={() => onChange({ chart: s.value })} />)}
         </ScrollView>
-      ) : widget.full ? null : (
+      ) : widget.full && !widget.colour ? null : (
         <View style={styles.tones} accessibilityRole="radiogroup" accessibilityLabel="Colour">
           {choices.map(({ tone, name }) => {
             const on = card.tone === tone;
