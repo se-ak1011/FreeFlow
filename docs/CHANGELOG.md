@@ -2,6 +2,16 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 24 December 2026: a calmer Home, and both phones in step
+
+- Home is a menu now: every space is a folded card that unfolds where it is. Sticky notes, or your own mix of cards, are under Make it yours.
+- Home sits in the middle of the bar, with Me and Family on one side and Business on the other.
+- Tasks can have a time limit: 3 days, 7 days or a date. Their dot goes from green to orange to red as time runs out.
+- Locked notes keep passwords and codes behind a PIN of your own. They replace "Good to know".
+- When one of you ticks something off or changes it, the other phone shows it within moments.
+- Each business has a logo, and a place for photos, screenshots and scanned notes.
+- Titles in the kids' space are written in chalk, colouring pens or paint. Choose which in a child's profile.
+
 ## 24 December 2026: black, tasks with a story, wishes and the kids
 
 - A new look: vibrant colours on black, without colour at the top. The light look is still there under Make it yours.
