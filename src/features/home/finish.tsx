@@ -1,6 +1,6 @@
 import { createContext, use, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { useUrgency } from '@/components/badge';
+import { UrgencyDot, useUrgency } from '@/components/badge';
 import { Chips, Sheet } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
@@ -57,7 +57,10 @@ export function OutcomeSheet({ title, start, button, busy, onSave, onClose, chil
   );
 }
 
-function UrgencyPicker({ label, value, onChange }: { label: string; value: Urgency | null; onChange: (value: Urgency | null) => void }) {
+/** `words` replaces what each colour is called. `always`: tapping the chosen one doesn't clear it. */
+export function UrgencyPicker({ label, value, onChange, words, always }: {
+  label: string; value: Urgency | null; onChange: (value: Urgency | null) => void; words?: Record<Urgency, string>; always?: boolean;
+}) {
   const colors = useColors();
   const look = useUrgency();
   return (
@@ -68,10 +71,10 @@ function UrgencyPicker({ label, value, onChange }: { label: string; value: Urgen
           const on = u.value === value;
           const { strong, soft } = look(u.value);
           return (
-            <Press key={u.value} accessibilityRole="radio" accessibilityLabel={u.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(on ? null : u.value); }}
+            <Press key={u.value} accessibilityRole="radio" accessibilityLabel={words?.[u.value] ?? u.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(on && !always ? null : u.value); }}
               style={{ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 4, borderRadius: radius.s, borderWidth: 2, borderColor: on ? strong : colors.line, backgroundColor: on ? soft : colors.surface }}>
-              <Icon name={u.icon} size={20} color={strong} />
-              <T kind="small" size={12.5} strong={on} color={colors.ink} style={{ textAlign: 'center' }}>{u.label}</T>
+              {words ? <UrgencyDot value={u.value} size={14} /> : <Icon name={u.icon} size={20} color={strong} />}
+              <T kind="small" size={12.5} strong={on} color={colors.ink} style={{ textAlign: 'center' }}>{words?.[u.value] ?? u.label}</T>
             </Press>
           );
         })}

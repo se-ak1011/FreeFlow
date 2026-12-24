@@ -16,11 +16,11 @@ export const plain = {
 export type Colors = typeof plain.light;
 export type Mode = keyof typeof plain;
 
-/** How urgent something is. `strong` is readable as text on cards. */
+/** How urgent something is. `strong` is readable as text on cards, `fill` is for dots. */
 export const urgencies = [
-  { value: 'green', label: 'All good', icon: 'check-circle', dark: { strong: '#6FD08C', soft: '#12301D' }, light: { strong: '#1D6B37', soft: '#DDF3E3' } },
-  { value: 'orange', label: 'Worth a look', icon: 'eye', dark: { strong: '#FFB057', soft: '#3A2609' }, light: { strong: '#8A4B00', soft: '#FFE9CC' } },
-  { value: 'red', label: 'Urgent', icon: 'alert-circle', dark: { strong: '#FF8B80', soft: '#451511' }, light: { strong: '#A31F18', soft: '#FCE0DD' } },
+  { value: 'green', fill: '#35B45E', label: 'All good', icon: 'check-circle', dark: { strong: '#6FD08C', soft: '#12301D' }, light: { strong: '#1D6B37', soft: '#DDF3E3' } },
+  { value: 'orange', fill: '#F0913A', label: 'Worth a look', icon: 'eye', dark: { strong: '#FFB057', soft: '#3A2609' }, light: { strong: '#8A4B00', soft: '#FFE9CC' } },
+  { value: 'red', fill: '#E5342C', label: 'Urgent', icon: 'alert-circle', dark: { strong: '#FF8B80', soft: '#451511' }, light: { strong: '#A31F18', soft: '#FCE0DD' } },
 ] as const;
 export type Urgency = (typeof urgencies)[number]['value'];
 

@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { UrgencyDot } from '@/components/badge';
 import { Few, Item } from '@/components/board';
 import { Chart } from '@/components/chart';
 import { useColors } from '@/components/look';
@@ -56,7 +57,7 @@ export function PileCard({ chart }: { chart: ChartStyle }) {
         <View style={{ gap: space.xs }}>
           <Few key={chosen.key} items={shown} max={6}>
             {(w) => (
-              <Item key={w.id} title={w.title} detail={w.due ? dueText(w.due) : w.note} onPress={() => router.push(pages[w.area])}
+              <Item key={w.id} title={w.title} detail={w.due ? dueText(w.due) : w.note} end={w.urgency ? <View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={w.urgency} /></View> : null} onPress={() => router.push(pages[w.area])}
                 check={`Finish ${w.title}`} asks={w.tick === 'task'} onCheck={w.tick === 'task' ? () => finishTask(w) : w.tick ? () => act(() => finish[w.tick as keyof typeof finish](w.id)) : undefined} />
             )}
           </Few>

@@ -1,0 +1,49 @@
+import { addDays, dayLabel, daysBetween, toDay, today } from '../../lib/dates.ts';
+import type { Task } from '../../lib/types.ts';
+import type { Urgency } from '../../theme.ts';
+
+/** How long a task may take: so many days, until a date, or as long as it likes. */
+export type Limit = 3 | 7 | 'date' | null;
+export type Timed = Pick<Task, 'due_on' | 'limit_from' | 'start_urgency'>;
+
+const rank: Record<Urgency, number> = { red: 0, orange: 1, green: 2 };
+/** Days left when a task turns that colour. A week turns orange after two days, three days after one, and both turn red the day before. */
+const turns = { orange: 5, red: 1 };
+
+/** How urgent a task is by now. It starts as you set it and only goes up. */
+export function urgencyNow({ due_on, limit_from, start_urgency }: Timed, now = today()): Urgency {
+  if (!due_on) return start_urgency;
+  const left = daysBetween(now, due_on);
+  // The day you set it, it stays as you set it, unless it has to be done that day.
+  if (left > 0 && limit_from === now) return start_urgency;
+  const byTime: Urgency = left <= turns.red ? 'red' : left <= turns.orange ? 'orange' : 'green';
+  return rank[byTime] < rank[start_urgency] ? byTime : start_urgency;
+}
+
+/** Most urgent first, then what is due soonest. */
+export const byUrgency = <T extends { urgency: Urgency; due: string | null }>(a: T, b: T) =>
+  rank[a.urgency] - rank[b.urgency] || (a.due ?? '9999').localeCompare(b.due ?? '9999');
+
+export const limitOf = ({ due_on, limit_from }: Timed): Limit => {
+  if (!due_on) return null;
+  const days = limit_from ? daysBetween(limit_from, due_on) : 0;
+  return days === 3 || days === 7 ? days : 'date';
+};
+
+export const withLimit = (days: 3 | 7, now = today()) => ({ due_on: addDays(now, days), limit_from: now });
+
+/** When the colour will change, in words. */
+export function forecast(task: Timed, now = today()): string {
+  if (!task.due_on) return 'Without a time limit the colour stays as it is.';
+  let color = urgencyNow(task, now);
+  const changes: string[] = [];
+  for (let day = addDays(now, 1); day <= task.due_on; day = addDays(day, 1)) {
+    const next = urgencyNow(task, day);
+    if (next !== color) changes.push(`${next} ${dayLabel(day, now).replace('Tomorrow', 'tomorrow')}`);
+    color = next;
+  }
+  return changes.length ? `Turns ${changes.join(', then ')}.` : `Stays ${color} until it is done.`;
+}
+
+/** Older tasks don't know when their limit was set. They were made that day at the latest. */
+export const timed = (task: Task): Timed => ({ ...task, limit_from: task.limit_from ?? toDay(new Date(task.created_at)) });

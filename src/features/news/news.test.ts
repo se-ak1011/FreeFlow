@@ -5,6 +5,7 @@ import { collectNews, worst, type NewsSource } from './news.ts';
 
 const [me, ben] = ['me', 'ben'];
 const task = (id: string, more: Partial<Task> = {}): Task => ({
+  limit_from: null, start_urgency: 'green',
   id, title: id, description: '', assigned_to: null, due_on: null, completed_at: null, created_by: ben, created_at: '2026-05-10T10:00:00Z', voice_path: null, completed_by: null, outcome: '', outcome_at: null, urgency: null, outcome_voice_path: null, ...more,
 });
 const none: NewsSource = { open: [], done: [], quickNotes: [], notes: [], events: [], seen: [] };

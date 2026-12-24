@@ -9,11 +9,12 @@ import { useMarkSeen } from '@/features/news/api';
 import { useAction } from '@/lib/data';
 import { dayLabel, stampLabel, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
-import { NewDot, UrgencyTag } from '@/components/badge';
+import { NewDot, UrgencyDot, UrgencyTag, urgencyWords } from '@/components/badge';
 import { NoteField, VoicePlayer } from '@/components/voice';
 import type { HouseholdNote, Task } from '@/lib/types';
 import { deleteNote, deleteTask, reopenTask, saveNote, saveOutcome, saveTask, setReminderDone, type Draft, type TaskDraft } from './api';
-import { OutcomeSheet, useFinishTask } from './finish';
+import { OutcomeSheet, UrgencyPicker, useFinishTask } from './finish';
+import { forecast, limitOf, timed, urgencyNow, withLimit, type Limit } from './limits';
 
 export function dueText(day: string) {
   return day < today() ? `Overdue, ${dayLabel(day)}` : `Due ${dayLabel(day).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase())}`;
@@ -31,7 +32,7 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   return (
     <Row title={task.title} onPress={onEdit}
       detail={[nameOf(task.assigned_to), task.due_on ? dueText(task.due_on).replace(/^./, (c) => c.toLowerCase()) : null].filter(Boolean).join(', ')}
-      right={<Assigned to={task.assigned_to}>{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
+      right={<Assigned to={task.assigned_to}><UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
   );
 }
 
@@ -106,22 +107,34 @@ export function useSheet(onClose: () => void) {
 }
 
 export type { TaskDraft };
-export const newTask: TaskDraft = { title: '', description: '', assigned_to: null, due_on: null, voice_path: null };
+/** A week, until you say otherwise. */
+export const newTask = (): TaskDraft => ({ title: '', description: '', assigned_to: null, voice_path: null, start_urgency: 'green', ...withLimit(7) });
+const limits: { value: Limit; label: string }[] = [{ value: 3, label: '3 days' }, { value: 7, label: '7 days' }, { value: 'date', label: 'A date' }, { value: null, label: 'No limit' }];
 
 export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: () => void }) {
   const { people, relationshipId } = useCouple();
   const [task, setTask] = useState(initial);
   const { busy, submit, askDelete } = useSheet(onClose);
-  const { id, title, description, assigned_to, due_on, voice_path } = task;
+  const [limit, setLimit] = useState(limitOf(initial));
+  const { id, title, description, assigned_to, due_on, limit_from, start_urgency, voice_path } = task;
+  const choose = (next: Limit) => {
+    setLimit(next);
+    if (typeof next === 'number') setTask({ ...task, ...withLimit(next) });
+    // A date starts empty, so nobody saves one they didn't choose.
+    else setTask({ ...task, due_on: null, limit_from: null });
+  };
   return (
     <Sheet title={id ? 'Edit task' : 'New task'} onClose={onClose}>
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTask({ ...task, title: v })} maxLength={200} />
       <Chips label="Who is it for?" options={people} value={assigned_to} onChange={(v) => setTask({ ...task, assigned_to: v })} />
       <NoteField label="Notes (optional)" value={description} onChangeText={(v) => setTask((t) => ({ ...t, description: v }))} maxLength={4000} style={{ minHeight: 76 }}
         voice={voice_path} onVoice={(path) => setTask((t) => ({ ...t, voice_path: path }))} />
-      <DateField label="Deadline (optional)" optional value={due_on} onChange={(v) => setTask({ ...task, due_on: v })} />
-      <Button label="Save task" busy={busy} disabled={!title.trim()}
-        onPress={() => submit(() => saveTask(relationshipId, { id, title: title.trim(), description: description.trim(), assigned_to, due_on, voice_path }))} />
+      <Chips label="Time limit" options={limits} value={limit} onChange={choose} />
+      {limit === 'date' ? <DateField label="Which day?" value={due_on} onChange={(v) => setTask({ ...task, due_on: v, limit_from: today() })} /> : null}
+      <UrgencyPicker always label="How urgent is it now?" words={urgencyWords} value={start_urgency} onChange={(v) => setTask({ ...task, start_urgency: v ?? 'green' })} />
+      {limit === 'date' && !due_on ? null : <T kind="small">{forecast(task)}</T>}
+      <Button label="Save task" busy={busy} disabled={!title.trim() || (limit === 'date' && !due_on)}
+        onPress={() => submit(() => saveTask(relationshipId, { id, title: title.trim(), description: description.trim(), assigned_to, due_on, limit_from, start_urgency, voice_path }))} />
       {id ? <Button label="Delete task" kind="danger" onPress={() => askDelete('task', () => deleteTask(id))} /> : null}
     </Sheet>
   );

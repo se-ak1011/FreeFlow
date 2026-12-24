@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useCouple } from '@/features/account/session';
 import { useBusinesses, useCheckIns, useConversations, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions } from '@/features/dashboard/data';
+import { timed, urgencyNow } from '@/features/home/limits';
 import { stageOf } from '@/features/us/status';
 import { useKidsWaiting } from '@/features/kids/api';
 import { useLive } from '@/lib/data';
@@ -38,12 +39,12 @@ export function useMarkSeen() {
 
 export interface Dot { count: number; level: Level }
 
-/** A dot for each tab with something new, late or waiting for you. */
+/** A dot for each tab with something new, urgent or waiting for you. */
 export function useDots(): Partial<Record<Area, Dot>> {
   const { me } = useCouple();
   const news = useNews();
   const submissions = useSubmissions().data ?? [];
-  const late = (useOpenTasks().data ?? []).filter((t) => t.due_on && t.due_on < today() && (!t.assigned_to || t.assigned_to === me.id));
+  const urgent = (useOpenTasks().data ?? []).filter((t) => urgencyNow(timed(t)) === 'red' && (!t.assigned_to || t.assigned_to === me.id));
   const checkIn = (useCheckIns().data ?? [])[0];
   const talks = (useConversations().data ?? []).filter((c) => !c.completed_at);
   const toAnswer = [...(checkIn ? [checkIn] : []), ...talks].filter((a) => stageOf(a.id, submissions, me.id) === 'answer');
@@ -53,7 +54,7 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const of = (area: string) => news.filter((n) => n.area === area).map((n) => n.level);
   return {
     home: dot(news.map((n) => n.level)),
-    household: dot([...of('household'), ...late.map(() => 'orange' as const), ...[...kids.jobs, ...kids.prices, ...kids.wanted].map(() => 'new' as const)]),
+    household: dot([...of('household'), ...urgent.map(() => 'red' as const), ...[...kids.jobs, ...kids.prices, ...kids.wanted].map(() => 'new' as const)]),
     calendar: dot(of('calendar')),
     us: dot(toAnswer.map(() => 'new')),
     business: dot(toCheck.map(() => 'new')),

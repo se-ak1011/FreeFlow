@@ -1,6 +1,8 @@
 import { addDays, daysBetween, today } from '../../lib/dates.ts';
 import type { Business, CheckIn, Conversation, Goal, HouseholdNote, MoneyItem, ShoppingList, Submission, Task } from '../../lib/types.ts';
 import { paymentsBetween } from '../money/schedule.ts';
+import type { Urgency } from '../../theme.ts';
+import { timed, urgencyNow } from '../home/limits.ts';
 import { stageOf } from '../us/status.ts';
 
 export type PileArea = 'household' | 'us' | 'money' | 'business';
@@ -12,6 +14,8 @@ export interface Waiting {
   due: string | null;
   late: boolean;
   note?: string;
+  /** Of a task. */
+  urgency?: Urgency;
   tick?: 'task' | 'reminder' | 'step' | 'todo';
 }
 export interface PileSource {
@@ -24,7 +28,7 @@ export function collectPiles(from: PileSource, me: string, now = today()): Waiti
   const mine = (person: string | null) => !person || person === me;
   const late = (due: string | null) => Boolean(due && due < now);
   const all: Waiting[] = [];
-  for (const t of from.tasks) if (!t.completed_at && mine(t.assigned_to)) all.push({ id: t.id, area: 'household', title: t.title, due: t.due_on, late: late(t.due_on), tick: 'task' });
+  for (const t of from.tasks) if (!t.completed_at && mine(t.assigned_to)) all.push({ id: t.id, area: 'household', title: t.title, due: t.due_on, late: late(t.due_on), urgency: urgencyNow(timed(t), now), tick: 'task' });
   for (const n of from.notes) {
     if (n.kind === 'reminder' && !n.done_at && n.remind_on! <= addDays(now, 7)) all.push({ id: n.id, area: 'household', title: n.title, due: n.remind_on, late: late(n.remind_on), tick: 'reminder' });
   }
@@ -52,5 +56,6 @@ export function collectPiles(from: PileSource, me: string, now = today()): Waiti
       if (e.direction === 'in' && !e.paid) all.push({ id: e.id, area: 'business', title: `${e.title} still has to pay you`, note: b.name, due: null, late: daysBetween(e.happened_on, now) > 30 });
     }
   }
-  return all.sort((a, b) => Number(b.late) - Number(a.late) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
+  const rank = (w: Waiting) => (w.urgency === 'red' ? 1 : w.urgency === 'orange' ? 2 : 3);
+  return all.sort((a, b) => Number(b.late) - Number(a.late) || rank(a) - rank(b) || (a.due ?? '9999').localeCompare(b.due ?? '9999'));
 }

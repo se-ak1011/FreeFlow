@@ -10,6 +10,10 @@ export interface Invitation { id: string; code: string; expires_at: string; acce
 export interface Task {
   id: string; title: string; description: string; assigned_to: string | null;
   due_on: string | null; completed_at: string | null; created_by: string | null; created_at: string;
+  /** The day the time limit was set. */
+  limit_from: string | null;
+  /** How urgent it was made to begin with. `urgency` is about how it ended. */
+  start_urgency: Urgency;
   /** Something said about it, next to the description. */
   voice_path: string | null;
   /** Nobody means both of you. */

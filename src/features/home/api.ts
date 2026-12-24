@@ -10,7 +10,7 @@ const save = (table: string, relationship_id: string, { id, ...values }: { id?: 
 const remove = (table: string) => (id: string) => run(supabase.from(table).delete().eq('id', id));
 const now = () => new Date().toISOString();
 
-const taskFields = 'id, title, description, assigned_to, due_on, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path';
+const taskFields = 'id, title, description, assigned_to, due_on, limit_from, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path';
 /** Open tasks, soonest deadline first. */
 export const openTasks = () =>
   run(supabase.from('tasks').select(taskFields).is('completed_at', null)

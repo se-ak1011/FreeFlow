@@ -3,6 +3,7 @@ import { Chips, Segments } from '@/components/forms';
 import { Button, Empty, List, Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useDoneTasks, useOpenTasks } from '@/features/dashboard/data';
+import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { newTask, PastTask, PastTaskSheet, TaskRow, TaskSheet, type TaskDraft } from '@/features/home/parts';
 import { useMarkSeen, useNews } from '@/features/news/api';
 import type { Task } from '@/lib/types';
@@ -22,7 +23,8 @@ export default function Tasks() {
   const [tag, setTag] = useState<Tag>('all');
   const [editing, setEditing] = useState<TaskDraft | null>(null);
   const [reading, setReading] = useState<Task | null>(null);
-  const openShown = (open.data ?? []).filter((t) => who === 'all' || t.assigned_to === who);
+  const openShown = (open.data ?? []).filter((t) => who === 'all' || t.assigned_to === who)
+    .map((task) => ({ task, urgency: urgencyNow(timed(task)), due: task.due_on })).sort(byUrgency);
   const doneShown = (completed.data ?? []).filter((t) => tag === 'all' || (tag === 'notes' ? t.outcome || t.outcome_voice_path : t.urgency === tag));
 
   // This list shows notes in full, so looking at it is reading them. Urgent ones stay new until you open them.
@@ -36,13 +38,13 @@ export default function Tasks() {
   return (
     <>
       <Screen title="Tasks" audience="both" loads={[open, completed]}>
-        <Button label="Add a task" icon="plus" onPress={() => setEditing({ ...newTask, assigned_to: page === 'done' || who === 'all' ? null : who })} />
+        <Button label="Add a task" icon="plus" onPress={() => setEditing({ ...newTask(), assigned_to: page === 'done' || who === 'all' ? null : who })} />
         <Segments name="Which tasks" options={[{ value: 'open' as Page, label: 'To do' }, { value: 'done' as Page, label: news.length ? `Done (${news.length} new)` : 'Done' }]} value={page} onChange={setPage} />
         {page === 'open' ? (
           <>
             <Chips options={[{ value: 'all' as string | null, label: 'Everything' }, ...people.slice(1), people[0]]} value={who} onChange={setWho} />
             {openShown.length ? (
-              <List>{openShown.map((t) => <TaskRow key={t.id} task={t} onEdit={() => setEditing(t)} />)}</List>
+              <List>{openShown.map(({ task }) => <TaskRow key={task.id} task={task} onEdit={() => setEditing(task)} />)}</List>
             ) : <Empty text="Nothing open here." />}
           </>
         ) : (

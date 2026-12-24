@@ -17,6 +17,13 @@ export function UrgencyTag({ value }: { value: Urgency }) {
   );
 }
 
+/** How urgent a task is by now. The words are for whoever can't tell the colours apart by ear or eye. */
+export const urgencyWords: Record<Urgency, string> = { green: 'Can wait', orange: 'Soon', red: 'Urgent' };
+export function UrgencyDot({ value, size = 11 }: { value: Urgency; size?: number }) {
+  const { fill } = useUrgency()(value);
+  return <View accessible accessibilityLabel={urgencyWords[value]} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: fill }} />;
+}
+
 /** Something you haven't seen yet. */
 export function NewDot() {
   const accent = useAccent();
