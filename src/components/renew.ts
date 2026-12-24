@@ -1,0 +1,26 @@
+import type { Placed } from '../lib/types.ts';
+import type { PageKey } from './templates.ts';
+
+/** Cards that went into another one, or, with null, left for a tab of their own. Pages arranged before still have them. */
+const moved: Partial<Record<PageKey, Record<string, string | null>>> = {
+  home: { write: 'journal', reminders: 'tasks', pot: 'business' },
+  household: { reminders: 'tasks', events: null, money: null, notes: null },
+  me: { write: 'journal', reflections: 'mood', notes: null },
+  money: { subscriptions: 'where', bills: 'where', categories: 'where', next: null },
+  business: { energy: null, pot: null, receipts: null },
+  tax: { income: null, todos: null },
+};
+/** New cards for such pages, at the end. */
+const added: Partial<Record<PageKey, string>> = { money: 'pots', me: 'energy' };
+
+/** Brings a page that was arranged with an earlier version up to date, and leaves others alone. */
+export function renew(page: PageKey, cards: Placed[]): Placed[] {
+  const old = moved[page] ?? {};
+  if (!cards.some((c) => c.id in old)) return cards;
+  const result: Placed[] = [];
+  for (const card of [...cards, ...(added[page] ? [{ id: added[page] }] : [])]) {
+    const id = card.id in old ? old[card.id] : card.id;
+    if (id && !result.some((c) => c.id === id)) result.push(id === card.id ? card : { id, ...(card.wide && { wide: true }), ...(card.folded && { folded: true }) });
+  }
+  return result;
+}

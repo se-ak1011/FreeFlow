@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AiNote } from '@/components/ai';
+import { FlowNote } from '@/components/ai';
 import { BoardCard, Few, Hint, Item, QuickAdd } from '@/components/board';
 import { Chips } from '@/components/forms';
 import { Moving } from '@/components/motion';
@@ -132,7 +132,7 @@ export function ReceiptsCard({ business }: { business: Business }) {
             ...blank, title: read.shop?.slice(0, 200) ?? '', amount: Math.max(0, Math.round((read.total ?? 0) * 100) / 100), happened_on: seen ? read.date! : today(), category: read.category,
             business_share: Math.min(100, Math.max(0, Math.round(read.business_share))), needs_review: read.needs_review || !seen,
           },
-          note: 'Filled in by the AI. Check it against the photo before you save.',
+          note: 'Filled in by Flow. Check it against the photo before you save.',
         });
       } catch (error) {
         setEntry({ draft: blank, note: `${errorMessage(error)} The photo is attached, so you can fill in the rest yourself.` });
@@ -151,7 +151,7 @@ export function ReceiptsCard({ business }: { business: Business }) {
           <Button small kind="soft" icon="image" label={scanning === 'library' ? 'Reading…' : 'From photos'} busy={scanning === 'library'} disabled={scanning === 'camera'} onPress={() => void scan('library')} />
           <Button small kind="soft" icon="plus" label="Without receipt" disabled={Boolean(scanning)} onPress={() => setEntry({ draft: newExpense(business) })} />
         </View>
-        <AiNote>The photo goes to Anthropic’s AI, which fills in the shop, amount and date for you.</AiNote>
+        <FlowNote>The photo goes to Flow, which fills in the shop, amount and date for you.</FlowNote>
         {toReview ? <T kind="label">{toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`}</T> : null}
         <Few items={expenses} max={5}>{(e) => <Moving key={e.id}><ExpenseRow entry={e} onPress={() => setEntry({ draft: e })} /></Moving>}</Few>
       </Card>
@@ -187,31 +187,20 @@ const styles = StyleSheet.create({
   thumb: { width: 44, height: 52 },
 });
 
-/** On the home dashboard: what is left to do in every business. */
+/** On the home dashboard: what is left to do in every business, and what is in their tax pots together. */
 export function AllTodosCard() {
   const list = useBusinesses().data ?? [];
   const { act } = useAction();
+  const pots = list.map((b) => taxPot(b.business_entries, b.tax_rate));
+  const pot = sum(pots.map((p) => p.pot));
+  const toReview = sum(pots.map((p) => p.toReview));
   const open = list.filter((b) => b.stage !== 'paused').flatMap((b) => b.business_tasks.filter((t) => !t.completed_at).map((t) => ({ ...t, business: b.name })));
   return (
     <BoardCard title="Business" icon="briefcase" tone="aubergine" href="/business">
       <Few items={open}>{(t) => <Item key={t.id} title={t.title} detail={list.length > 1 ? t.business : undefined} check={`Complete ${t.title}`} onCheck={() => act(() => setBusinessTaskDone(t.id, true))} />}</Few>
       {list.length === 1 ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={(title) => act(() => addBusinessTask(list[0].id, title))} />
         : open.length ? null : <Hint>{list.length ? 'Nothing left to do.' : 'Add your first business idea.'}</Hint>}
-    </BoardCard>
-  );
-}
-
-/** The tax pots of all businesses together, or a way in from another page. */
-export function PotGlance() {
-  const pots = (useBusinesses().data ?? []).map((b) => taxPot(b.business_entries, b.tax_rate));
-  const toReview = sum(pots.map((p) => p.toReview));
-  const waiting = sum(pots.map((p) => p.waiting));
-  return (
-    <BoardCard title="Tax pot" icon="percent" tone="lilac" href="/tax">
-      <T kind="heading" size={24} accessibilityRole="none">{pounds(sum(pots.map((p) => p.pot)))}</T>
-      <T kind="small" size={13}>{pots.length > 1 ? 'to put aside, all businesses' : 'to have put aside'}</T>
-      {waiting ? <Item title={`${pounds(waiting)} still to be paid`} /> : null}
-      {toReview ? <Item title={toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`} onPress={() => router.push('/tax')} /> : null}
+      {pot || toReview ? <Item title={`${pounds(pot)} in the tax pot`} detail={toReview ? (toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`) : undefined} onPress={() => router.push('/tax')} /> : null}
     </BoardCard>
   );
 }

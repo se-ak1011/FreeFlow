@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AiNote, thinking } from '@/components/ai';
+import { FlowNote, thinking } from '@/components/ai';
 import { Chips, Field } from '@/components/forms';
 import { Button, Card } from '@/components/ui';
 import { interpret } from '@/features/ai/api';
@@ -30,7 +30,7 @@ export function InterpreterForm({ short }: { short?: boolean }) {
         hint={short ? undefined : outgoing ? 'A message, a thought or a messy explanation. It doesn’t have to be good.' : 'Paste or write it as closely as you can remember.'} />
       {short ? null : <Field label="What’s going on around it? (optional)" multiline value={context} onChangeText={setContext} maxLength={3000} style={{ minHeight: 80 }} />}
       <Button label={busy ? 'Reading carefully…' : 'Interpret'} busy={busy} disabled={!message.trim()} onPress={submit} />
-      <AiNote>{busy ? thinking : `Sends this text and both communication profiles to Anthropic’s AI. ${partnerName === 'your partner' ? 'Your partner' : partnerName} isn’t notified.`}</AiNote>
+      <FlowNote>{busy ? thinking : `Sends this text and both communication profiles to Flow. ${partnerName === 'your partner' ? 'Your partner' : partnerName} isn’t notified.`}</FlowNote>
     </Card>
   );
 }

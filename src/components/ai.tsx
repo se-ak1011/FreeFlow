@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { colors, space } from '@/theme';
 import { Card, Icon, T } from './ui';
 
-/** Shown first whenever the AI notices signs of danger. */
+/** Shown first whenever Flow notices signs of danger. */
 export function Safety({ text }: { text: string | null }) {
   if (!text) return null;
   return (
@@ -16,6 +16,6 @@ export function Safety({ text }: { text: string | null }) {
   );
 }
 
-export const AiNote = ({ children }: { children: string }) => <T kind="small">{children}</T>;
+export const FlowNote = ({ children }: { children: string }) => <T kind="small">{children}</T>;
 
 export const thinking = 'This usually takes up to a minute.';

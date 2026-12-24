@@ -1,15 +1,16 @@
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tick } from '@/lib/haptics';
 import type { Placed } from '@/lib/types';
-import { colors, radius, space, type Area, type Tone } from '@/theme';
+import { colors, radius, space, type Tone } from '@/theme';
 import { arrangeAll, move, rows, type Arrangement } from './arrange';
 import { chartStyles } from './chart';
 import { Group } from './forms';
 import type { Widget } from './layout';
 import { Moving, Press } from './motion';
-import { cardTones, follows, fromTemplate, pageTemplates } from './templates';
+import { cardTones, follows, fromTemplate, pageTemplates, type PageKey } from './templates';
 import { Button, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 type Widgets = Record<string, Widget | false>;
@@ -21,7 +22,7 @@ const charts = chartStyles.flatMap((group) => group.styles);
 
 /** A screen of its own to arrange a page: ready-made layouts, the page as simple tiles, and tools for the tile you tapped. */
 export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
-  area: Area; widgets: Widgets; start: Placed[]; narrow: boolean; onSave: (cards: Placed[]) => void; onClose: () => void;
+  area: PageKey; widgets: Widgets; start: Placed[]; narrow: boolean; onSave: (cards: Placed[]) => void; onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const accent = useAccent();
@@ -38,6 +39,7 @@ export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
   const tile = (c: Placed) => <Tile key={c.id} card={c} widget={widgets[c.id] as Widget} on={c.id === card?.id} onPress={() => { tick(); setPicked(c.id); }} />;
   return (
     <Modal animationType="slide" onRequestClose={onClose}>
+      <StatusBar style="dark" />
       <View style={[styles.screen, { backgroundColor: accent.page, paddingTop: insets.top }]}>
         <View style={styles.head}>
           <Button small kind="plain" label="Cancel" onPress={onClose} />

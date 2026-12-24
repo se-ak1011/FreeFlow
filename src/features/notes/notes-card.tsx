@@ -7,9 +7,9 @@ import { colors } from '@/theme';
 import type { NoteValues } from './api';
 import { QuickNoteSheet } from './quick-note';
 
-/** The latest quick notes on a dashboard. `own` leaves out the shared ones. */
-export function NotesCard({ own }: { own?: boolean }) {
-  const notes = (useQuickNotes().data ?? []).filter((n) => !own || n.owner_id);
+/** The latest quick notes on a dashboard. */
+export function NotesCard() {
+  const notes = useQuickNotes().data ?? [];
   const { me } = useCouple();
   const [editing, setEditing] = useState<(NoteValues & { mine: boolean }) | null>(null);
   return (

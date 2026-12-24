@@ -85,6 +85,21 @@ export function Few<I>({ items, max = 4, children }: { items: I[]; max?: number;
   );
 }
 
+/** The rest of a card, folded away under one line. */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  const accent = useAccent();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} aria-expanded={open} hitSlop={6} onPress={() => { tick(); setOpen(!open); }} style={styles.more}>
+        <T kind="small" size={13} strong color={accent.strong}>{label}</T>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={15} color={accent.strong} />
+      </Pressable>
+      {open ? children : null}
+    </>
+  );
+}
+
 /** Type and press return: adds something without opening anything, and stays ready for the next. */
 export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onAdd: (text: string) => Promise<boolean>; maxLength?: number }) {
   const accent = useAccent();
@@ -118,6 +133,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   add: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, alignSelf: 'flex-start' },
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: space.s, minHeight: 32 },
   text: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.s, paddingVertical: 4 },
   quick: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.75)', borderRadius: radius.s, paddingHorizontal: space.s },

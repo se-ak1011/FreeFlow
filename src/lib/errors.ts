@@ -14,12 +14,12 @@ const messages: Record<string, string> = {
   over_email_send_rate_limit: 'Too many emails were sent. Wait a few minutes and try again.',
   // Photos
   camera_denied: 'Free-Flow can’t use your camera. You can allow it in your phone’s settings, or choose a photo instead.',
-  // AI
-  ai_not_configured: 'The AI isn’t set up yet. Add the Anthropic key to the Supabase functions.',
-  ai_busy: 'The AI is busy right now. Try again in a minute.',
-  ai_unavailable: 'The AI couldn’t answer this time. Your text is still here, so try again.',
-  ai_declined: 'The AI can’t help with this text. If someone is at risk, contact local emergency services or a crisis line.',
-  daily_limit: 'You have reached today’s AI limit. It frees up again over the next 24 hours.',
+  // Flow
+  ai_not_configured: 'Flow isn’t set up yet. Its key is missing on the server.',
+  ai_busy: 'Flow is busy right now. Try again in a minute.',
+  ai_unavailable: 'Flow couldn’t answer this time. Your text is still here, so try again.',
+  ai_declined: 'Flow can’t help with this text. If someone is at risk, contact local emergency services or a crisis line.',
+  daily_limit: 'You have reached today’s limit for Flow. It frees up again over the next 24 hours.',
   not_ready: 'Both of you need to share your answers first.',
 };
 

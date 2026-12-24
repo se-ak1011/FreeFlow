@@ -35,6 +35,8 @@ insert into ids select 'ben_rel', relationship_id, code from create_invitation()
 insert into shopping_lists (relationship_id, name) select id, 'Ben list' from ids where key = 'ben_rel';
 insert into shopping_items (relationship_id, list_id, name) select relationship_id, id, 'Milk' from shopping_lists;
 insert into quick_notes (relationship_id, body) select id, 'Ben prepared note' from ids where key = 'ben_rel';
+insert into event_tags (relationship_id, name, color) select id, 'Trips', 'green' from ids where key = 'ben_rel';
+insert into events (relationship_id, title, event_date, end_date, tag_id) select relationship_id, 'Camping', '2026-01-02', '2026-01-04', id from event_tags;
 insert into money_items (relationship_id, direction, title, amount, category, repeats, starts_on)
   select id, 'in', 'Pay', 1000, 'salary', 'monthly', '2026-01-01' from ids where key = 'ben_rel';
 insert into businesses (relationship_id, name) select id, 'Ben shop' from ids where key = 'ben_rel';
@@ -137,6 +139,10 @@ insert into personal_settings (palette) values ('ocean');
 insert into energy_days (day, level, symptoms) values (current_date, 1, '{Pain}');
 insert into energy_plan (day, title) values (current_date, 'Shower');
 insert into energy_tags (kind, message, until) values ('flare', 'Dinner?', current_date);
+insert into event_tags (relationship_id, name, color) select id, 'Health', 'teal' from ids where key = 'rel';
+insert into events (relationship_id, title, event_date, tag_id, repeats) select relationship_id, 'Dentist', '2026-01-01', id, 'yearly' from event_tags where name = 'Health';
+insert into money_pots (relationship_id, kind, title, balance) select id, 'savings', 'Deposit', 500 from ids where key = 'rel';
+insert into money_steps (relationship_id, step) select id, 'will' from ids where key = 'rel';
 insert into businesses (owner_id, name) values (auth.uid(), 'Alice secret shop');
 insert into businesses (relationship_id, name) select id, 'Joint shop' from ids where key = 'rel';
 insert into business_tasks (business_id, title) select id, 'For ' || name from businesses;
@@ -151,6 +157,8 @@ select throws_ok($$ update business_entries set receipt_path = 'elsewhere/a.jpg'
 select pg_temp.become('b');
 select is((select title from money_items), 'Films', 'finances are shared');
 select is((select count(*) from personal_settings), 0::bigint, 'looks are personal');
+select is((select count(*) from event_tags) + (select count(*) from money_pots) + (select count(*) from money_steps), 4::bigint, 'tags and money plans are shared, also those someone brought along');
+select is((select count(*) from events e join event_tags t on t.id = e.tag_id), 2::bigint, 'events keep their tag when spaces join');
 select is((select count(*) from energy_days) + (select count(*) from energy_plan), 0::bigint, 'the partner cannot see energy, symptoms or plans');
 select results_eq($$ select message from energy_tags $$, $$ values ('Dinner?') $$, 'but sees a tag that was put on');
 update energy_tags set message = 'changed'; delete from energy_tags;
@@ -162,6 +170,7 @@ select results_eq($$ select name from storage.objects $$, $$ select id || '/a.jp
 select throws_ok($$ insert into business_tasks (business_id, title) select id, 'x' from ids where key = 'secret_shop' $$, '42501', null, 'cannot add to a private business of the partner');
 select throws_ok($$ insert into storage.objects (bucket_id, name) select 'receipts', id || '/b.jpg' from ids where key = 'secret_shop' $$, '42501', null, 'nor store a receipt there');
 select pg_temp.become('c');
+select is((select count(*) from event_tags) + (select count(*) from money_pots) + (select count(*) from money_steps), 0::bigint, 'a stranger sees no tags or money plans');
 select is((select count(*) from money_items) + (select count(*) from businesses) + (select count(*) from business_tasks)
   + (select count(*) from business_entries) + (select count(*) from storage.objects), 0::bigint, 'a stranger sees none of it');
 

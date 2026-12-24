@@ -13,19 +13,21 @@ const open = (...ids: string[]): Placed[] => ids.map((id) => ({ id }));
 const wide = (...ids: string[]): Placed[] => ids.map((id) => ({ id, wide: true }));
 const folded = (...ids: string[]): Placed[] => ids.map((id) => ({ id, wide: true, folded: true }));
 
+/** Pages that can be arranged. Money has three. */
+export type PageKey = Exclude<Area, 'calendar'> | 'future' | 'generations';
+
 /** The first of each is how the page is until someone changes it. */
-export const pageTemplates: Record<Area, PageTemplate[]> = {
+export const pageTemplates: Record<PageKey, PageTemplate[]> = {
   home: [
-    { label: 'Overview', cards: [{ id: 'piles', chart: 'piles' }, ...open('energy', 'tasks', 'events', 'shopping', 'notes', 'business', 'pot', 'money', 'checkin', 'mood')] },
-    { label: 'Just today', cards: [...open('energy'), ...wide('tasks', 'events'), ...open('reminders', 'notes')] },
-    { label: 'Calm', cards: [{ id: 'piles', chart: 'piles' }, ...open('energy'), ...folded('tasks', 'events', 'shopping', 'notes', 'mood')] },
-    { label: 'Work first', needs: 'business', cards: [...open('energy', 'business', 'pot'), ...wide('tasks'), ...open('events', 'notes'), ...folded('shopping', 'money')] },
+    { label: 'Overview', cards: [{ id: 'piles', chart: 'piles' }, ...open('energy', 'events', 'tasks', 'shopping', 'notes', 'business', 'money', 'checkin', 'mood')] },
+    { label: 'Just today', cards: [...open('energy', 'events'), ...wide('tasks'), ...folded('notes')] },
+    { label: 'Calm', cards: [{ id: 'piles', chart: 'piles' }, ...open('energy'), ...folded('events', 'tasks', 'shopping', 'notes', 'mood')] },
+    { label: 'Work first', needs: 'business', cards: [...open('energy', 'business', 'tasks', 'events'), ...folded('notes', 'shopping', 'money')] },
   ],
   household: [
-    { label: 'Overview', cards: open('tasks', 'shopping', 'reminders', 'events', 'info', 'money') },
-    { label: 'Errands', cards: [...wide('shopping', 'tasks'), ...open('reminders', 'notes')] },
-    { label: 'Planner', cards: [...wide('events'), ...open('tasks', 'reminders'), ...folded('shopping', 'info', 'money')] },
-    { label: 'Calm', cards: [...wide('tasks'), ...folded('shopping', 'events', 'reminders', 'info')] },
+    { label: 'Overview', cards: [...open('tasks', 'shopping'), ...wide('info')] },
+    { label: 'Errands', cards: [...wide('shopping', 'tasks'), ...folded('info')] },
+    { label: 'Calm', cards: [...wide('tasks'), ...folded('shopping', 'info')] },
   ],
   us: [
     { label: 'Overview', cards: [...open('interpreter', 'checkin', 'conversations', 'profiles'), ...wide('goals')] },
@@ -34,32 +36,34 @@ export const pageTemplates: Record<Area, PageTemplate[]> = {
     { label: 'Calm', cards: [...wide('checkin'), ...folded('interpreter', 'conversations', 'goals', 'profiles')] },
   ],
   money: [
-    { label: 'Overview', cards: open('month', 'subscriptions', 'bills', 'income', 'next', 'categories') },
-    { label: 'Due next', cards: [...wide('next'), ...open('month', 'bills', 'subscriptions'), ...folded('income')] },
-    { label: 'Big picture', cards: [...open('month', 'categories'), ...folded('bills', 'subscriptions', 'income', 'next')] },
-    { label: 'Calm', cards: [...open('month'), ...folded('next', 'bills', 'subscriptions', 'income')] },
+    { label: 'Overview', cards: open('month', 'where', 'income', 'pots') },
+    { label: 'What we have', cards: [...open('pots', 'month'), ...folded('where', 'income')] },
+    { label: 'Calm', cards: [...open('month'), ...folded('where', 'income', 'pots')] },
+  ],
+  future: [
+    { label: 'Overview', cards: open('outlook', 'targets', 'enough', 'ideas') },
+    { label: 'Savings first', cards: [...open('targets', 'ideas'), ...folded('outlook', 'enough')] },
+    { label: 'Calm', cards: [...open('outlook'), ...folded('targets', 'enough', 'ideas')] },
+  ],
+  generations: [
+    { label: 'Overview', cards: open('children', 'estate', 'steps') },
+    { label: 'To arrange', cards: [...open('steps', 'children'), ...folded('estate')] },
+    { label: 'Calm', cards: [...open('children'), ...folded('estate', 'steps')] },
   ],
   me: [
-    { label: 'Overview', cards: open('mood', 'write', 'journal', 'reflections', 'insights', 'notes') },
-    { label: 'Feelings', cards: [...open('mood'), ...wide('reflections', 'insights'), ...folded('write', 'journal')] },
-    { label: 'Writing', cards: [...open('write'), ...wide('journal'), ...open('notes', 'reflections'), ...folded('mood')] },
-    { label: 'Calm', cards: [...open('mood'), ...folded('write', 'journal', 'notes')] },
-  ],
-  energy: [
-    { label: 'Overview', cards: open('energy', 'tag', 'symptoms', 'days') },
-    { label: 'Just today', cards: [...open('energy'), ...folded('tag', 'symptoms', 'days')] },
-    { label: 'Patterns', cards: [...open('days', 'symptoms', 'energy'), ...folded('tag')] },
+    { label: 'Overview', cards: open('energy', 'mood', 'journal', 'insights') },
+    { label: 'Writing', cards: [...open('journal'), ...wide('insights'), ...folded('mood', 'energy')] },
+    { label: 'Calm', cards: [...open('energy', 'mood'), ...folded('journal', 'insights')] },
   ],
   business: [
-    { label: 'Overview', cards: open('about', 'energy', 'income', 'todos', 'pot') },
-    { label: 'To-dos first', cards: [...open('energy'), ...wide('todos'), ...open('income', 'pot'), ...folded('about')] },
-    { label: 'Money first', cards: [...open('pot', 'income', 'receipts'), ...folded('todos', 'energy', 'about')] },
-    { label: 'Calm', cards: [...wide('todos'), ...folded('energy', 'income', 'pot', 'about')] },
+    { label: 'Overview', cards: open('about', 'income', 'todos') },
+    { label: 'To-dos first', cards: [...wide('todos'), ...folded('income', 'about')] },
+    { label: 'Money first', cards: [...wide('income', 'todos'), ...folded('about')] },
   ],
   tax: [
-    { label: 'Overview', cards: open('tax', 'receipts', 'income') },
-    { label: 'Receipts first', cards: [...open('receipts'), ...wide('income'), ...folded('tax')] },
-    { label: 'Just the pot', cards: [...open('tax'), ...folded('income', 'receipts')] },
+    { label: 'Overview', cards: open('tax', 'receipts') },
+    { label: 'Receipts first', cards: open('receipts', 'tax') },
+    { label: 'Just the pot', cards: [...open('tax'), ...folded('receipts')] },
   ],
 };
 
@@ -78,7 +82,7 @@ export function follows(now: Placed[], template: PageTemplate, seen: (id: string
 
 /** The colour each card has of its own, for drawings of a page. */
 export const cardTones: Record<string, Tone> = {
-  tasks: 'violet', todos: 'violet', goals: 'violet', subscriptions: 'violet', shopping: 'lilac', pot: 'lilac', bills: 'lilac', profiles: 'lilac', reflections: 'lilac',
-  events: 'periwinkle', income: 'periwinkle', conversations: 'periwinkle', reminders: 'aubergine', business: 'aubergine', insights: 'aubergine',
-  notes: 'plum', checkin: 'plum', money: 'indigo', info: 'indigo', journal: 'indigo', next: 'indigo',
+  tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac',
+  events: 'periwinkle', income: 'periwinkle', conversations: 'periwinkle', steps: 'periwinkle', business: 'aubergine', insights: 'aubergine', ideas: 'aubergine',
+  notes: 'plum', checkin: 'plum', money: 'indigo', info: 'indigo', journal: 'indigo', pots: 'indigo',
 };

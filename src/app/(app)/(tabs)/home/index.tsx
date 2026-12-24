@@ -2,16 +2,17 @@ import { AccountButton } from '@/components/account-button';
 import { useLayout } from '@/components/layout';
 import { Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { AllTodosCard, PotGlance } from '@/features/business/cards';
+import { AllTodosCard } from '@/features/business/cards';
 import {
-  useBusinesses, useCheckIns, useConversations, useEvents, useGoals, useHouseholdNotes, useJournal, useLists, useMoney, useOpenTasks, useQuickNotes, useSubmissions,
+  useBusinesses, useCheckIns, useConversations, useEvents, useGoals, useHouseholdNotes, useJournal, useLists, useMoney, useOpenTasks, useQuickNotes, useReflections, useSubmissions,
 } from '@/features/dashboard/data';
-import { EventsCard, InfoCard, RemindersCard, ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
-import { JournalCard, MoodCard, WriteCard } from '@/features/dashboard/me-cards';
+import { InfoCard, ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
+import { JournalCard, MoodCard } from '@/features/dashboard/me-cards';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard } from '@/features/dashboard/us-cards';
-import { useDays, usePlan } from '@/features/energy/api';
-import { PartnerTag, QuietNote, TodayCard, useToday } from '@/features/energy/cards';
+import { WeekCard } from '@/features/calendar/week-card';
+import { useDays, useToday } from '@/features/energy/api';
+import { EnergyCard, PartnerTag } from '@/features/energy/cards';
 import { isLow } from '@/features/energy/plan';
 import { MoneyGlance } from '@/features/money/glance';
 import { NotesCard } from '@/features/notes/notes-card';
@@ -25,27 +26,24 @@ function greeting() {
 export default function HomeDashboard() {
   const { me, settings } = useCouple();
   const businesses = useBusinesses();
-  const energy = [useDays(), usePlan()];
+  const days = useDays();
   const day = useToday();
   const quiet = settings.energy && isLow(day) && day?.quiet;
   const loads = [
     useOpenTasks(), useEvents(), useLists(), useHouseholdNotes(), useGoals(), useCheckIns(), useSubmissions(), useConversations(),
-    useMoney(), useQuickNotes(), useJournal(), ...(settings.business ? [businesses] : []), ...(settings.energy ? energy : []),
+    useMoney(), useQuickNotes(), useJournal(), useReflections(), ...(settings.business ? [businesses] : []), ...(settings.energy ? [days] : []),
   ];
   const { arrange, page } = useLayout('home', {
     piles: { title: 'My chart', icon: 'pie-chart', node: (chart) => <PileCard chart={chart} />, full: true },
-    energy: settings.energy && { title: 'My energy today', icon: 'battery-charging', node: <TodayCard />, full: true },
+    energy: settings.energy && { title: 'My energy', icon: 'battery-charging', node: <EnergyCard home />, full: true },
     tasks: { title: 'My tasks', icon: 'check-square', node: <TasksCard own /> },
-    events: { title: 'Coming up', icon: 'calendar', node: <EventsCard /> },
+    events: { title: 'Calendar', icon: 'calendar', node: <WeekCard />, full: true },
     notes: { title: 'Quick notes', icon: 'edit-3', node: <NotesCard /> },
     shopping: { title: 'Shopping', icon: 'shopping-cart', node: <ShoppingCard /> },
     money: { title: 'Money', icon: 'credit-card', node: <MoneyGlance /> },
     business: settings.business && { title: 'Business', icon: 'briefcase', node: <AllTodosCard /> },
-    pot: settings.business && { title: 'Tax pot', icon: 'percent', node: <PotGlance /> },
     mood: { title: 'How do you feel', icon: 'smile', node: <MoodCard />, full: true },
-    write: { title: 'Write in your journal', icon: 'edit-2', node: <WriteCard />, full: true },
-    journal: { title: 'Journal', icon: 'book-open', node: <JournalCard /> },
-    reminders: { title: 'Reminders', icon: 'bell', node: <RemindersCard /> },
+    journal: { title: 'Journal', icon: 'book-open', node: <JournalCard />, full: true },
     info: { title: 'Good to know', icon: 'info', node: <InfoCard /> },
     checkin: { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
     conversations: { title: 'Conversations', icon: 'message-square', node: <ConversationsCard /> },
@@ -55,7 +53,6 @@ export default function HomeDashboard() {
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} audience="Arranged your way" locked action={<>{arrange}<AccountButton alone /></>} loads={loads}>
       <PartnerTag />
-      {settings.energy ? <QuietNote /> : null}
       {page}
     </Screen>
   );

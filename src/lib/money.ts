@@ -13,4 +13,12 @@ export function parseAmount(text: string): number | null {
   return Number(clean);
 }
 
+/** For estimates and charts: "£12,300", "£1.2m". Exact pence would promise too much. */
+export function roughly(amount: number): string {
+  const size = Math.abs(amount);
+  if (size >= 999_500) return `${amount < 0 ? '-' : ''}£${(size / 1_000_000).toFixed(size < 9_950_000 ? 1 : 0).replace('.0', '')}m`;
+  const step = size >= 10_000 ? 100 : size >= 1_000 ? 10 : 1;
+  return pounds(Math.round(amount / step) * step);
+}
+
 export const sum = (amounts: number[]) => Math.round(amounts.reduce((total, n) => total + n * 100, 0)) / 100;

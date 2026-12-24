@@ -1,23 +1,32 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AccountButton, Avatar } from '@/components/account-button';
 import { BoardCard, Few, Hint, Item } from '@/components/board';
+import { Segments } from '@/components/forms';
 import { useLayout } from '@/components/layout';
-import { Card, IconButton, Progress, Screen, Section, T } from '@/components/ui';
+import { Press } from '@/components/motion';
+import { Card, Icon, IconButton, Progress, Screen, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { useMoney } from '@/features/dashboard/data';
+import { useMoney, usePots, useSteps } from '@/features/dashboard/data';
 import type { MoneyDraft } from '@/features/money/api';
 import { inCategories, outCategories, repeatOptions, yearlyCost } from '@/features/money/content';
 import { MoneySheet, newMoney } from '@/features/money/money-sheet';
+import { ChildrenCard, EnoughCard, EstateCard, IdeasCard, OutlookCard, PotsCard, StartCard, StepsCard, TargetsCard } from '@/features/money/plan-cards';
 import { monthRange, paymentDates, paymentsBetween } from '@/features/money/schedule';
-import { addDays, addMonths, dayLabel, monthLabel, today } from '@/lib/dates';
+import { addMonths, dayLabel, monthLabel, today } from '@/lib/dates';
+import { tick } from '@/lib/haptics';
 import { pounds, sum } from '@/lib/money';
 import type { MoneyItem } from '@/lib/types';
 import { colors, space } from '@/theme';
 
+const times = [{ value: 'present', label: 'Present' }, { value: 'future', label: 'Future' }, { value: 'generations', label: 'Generational' }] as const;
+
 export default function Money() {
+  const [time, setTime] = useState<(typeof times)[number]['value']>('present');
   const { partner } = useCouple();
   const all = useMoney();
+  const pots = usePots();
+  const steps = useSteps();
   const [month, setMonth] = useState(today().slice(0, 7));
   const [editing, setEditing] = useState<MoneyDraft | null>(null);
   const items = all.data ?? [];
@@ -29,20 +38,17 @@ export default function Money() {
   const incoming = total(payments.filter((p) => p.item.direction === 'in'));
   const outgoing = total(payments.filter((p) => p.item.direction === 'out'));
   const toCome = total(payments.filter((p) => p.item.direction === 'out' && p.day >= now));
-  const next = paymentsBetween(items, now, addDays(now, 14));
 
   // What belongs to this month: anything paid in it, and whatever is running but not due, like a yearly bill.
   const running = items.filter((i) => paymentDates(i, from, to).length || (i.repeats !== 'once' && i.starts_on <= to && (!i.ends_on || i.ends_on >= from)));
   const upcoming = items.filter((i) => i.starts_on > to);
   const listed = [...running, ...upcoming];
-  const subscriptions = listed.filter((i) => i.direction === 'out' && i.category === 'subscription');
-  const costs = listed.filter((i) => i.direction === 'out' && i.category !== 'subscription');
   const income = listed.filter((i) => i.direction === 'in');
-  const subscriptionYear = sum(subscriptions.filter((i) => !i.ends_on).map(yearlyCost));
+  const subscriptionYear = sum(listed.filter((i) => i.direction === 'out' && i.category === 'subscription' && !i.ends_on).map(yearlyCost));
 
   const byCategory = outCategories
-    .map((c) => ({ ...c, spent: total(payments.filter((p) => p.item.direction === 'out' && p.item.category === c.value)) }))
-    .filter((c) => c.spent).sort((a, b) => b.spent - a.spent);
+    .map((c) => ({ ...c, items: listed.filter((i) => i.direction === 'out' && i.category === c.value), spent: total(payments.filter((p) => p.item.direction === 'out' && p.item.category === c.value)) }))
+    .filter((c) => c.items.length).sort((a, b) => b.spent - a.spent);
 
   const line = (item: MoneyItem) => (
     <Item key={item.id} title={item.title} onPress={() => setEditing(item)}
@@ -50,7 +56,7 @@ export default function Money() {
       end={item.paid_by ? <Avatar id={item.paid_by} size={22} /> : null} />
   );
 
-  const { arrange, page } = useLayout('money', {
+  const present = useLayout('money', {
     month: { title: 'This month', icon: 'credit-card', full: true, node: (
       <Card style={{ padding: space.m }}>
         <View style={styles.month}>
@@ -71,54 +77,61 @@ export default function Money() {
         </T>
       </Card>
     ) },
-    subscriptions: { title: 'Subscriptions', icon: 'repeat', node: (
-      <BoardCard title="Subscriptions" icon="repeat" tone="violet" addLabel="New subscription" onAdd={() => setEditing(newMoney('out', 'subscription'))}>
-        {subscriptionYear ? <T kind="small" size={13} strong color={colors.ink}>{pounds(sum([subscriptionYear / 12]))} a month, {pounds(Math.round(subscriptionYear))} a year</T> : null}
-        <Few items={subscriptions} max={6}>{line}</Few>
-        {subscriptions.length ? null : <Hint>Netflix, Spotify, the gym…</Hint>}
+    where: { title: 'Where it goes', icon: 'pie-chart', full: true, node: (
+      <BoardCard title="Where it goes" icon="pie-chart" tone="violet" addLabel="New bill or cost" onAdd={() => setEditing(newMoney('out', 'subscription'))}>
+        {byCategory.map((c) => <Category key={c.value} name={c.label} spent={c.spent} most={byCategory[0].spent} count={c.items.length}
+          note={c.value === 'subscription' && subscriptionYear ? `${pounds(sum([subscriptionYear / 12]))} a month, ${pounds(Math.round(subscriptionYear))} a year` : undefined}>{c.items.map(line)}</Category>)}
+        {byCategory.length ? null : <Hint>Rent, bills, subscriptions, a one-off repair. Tap + to add the first.</Hint>}
       </BoardCard>
     ) },
-    bills: { title: 'Bills and costs', icon: 'home', node: (
-      <BoardCard title="Bills and costs" icon="home" tone="lilac" addLabel="New bill or cost" onAdd={() => setEditing(newMoney('out', 'bills'))}>
-        <Few items={costs} max={6}>{line}</Few>
-        {costs.length ? null : <Hint>Rent, energy, insurance, a one-off repair.</Hint>}
-      </BoardCard>
-    ) },
-    income: { title: 'Coming in', icon: 'arrow-down-left', node: (
+    income: { title: 'Coming in', icon: 'arrow-down-left', full: true, node: (
       <BoardCard title="Coming in" icon="arrow-down-left" tone="periwinkle" addLabel="New income" onAdd={() => setEditing(newMoney('in', inCategories[0].value))}>
         <Few items={income} max={6}>{line}</Few>
         {income.length ? null : <Hint>Salaries and anything else you receive.</Hint>}
       </BoardCard>
     ) },
-    next: { title: 'Next two weeks', icon: 'calendar', node: (
-      <BoardCard title="Next two weeks" icon="calendar" tone="indigo">
-        <Few items={next} max={6}>
-          {({ item, day }) => <Item key={item.id + day} title={item.title} detail={`${dayLabel(day)}, ${item.direction === 'in' ? '+' : '-'}${pounds(item.amount)}`} onPress={() => setEditing(item)} />}
-        </Few>
-        {next.length ? null : <Hint>Nothing due.</Hint>}
-      </BoardCard>
-    ) },
-    categories: { title: 'Where it goes', icon: 'bar-chart-2', full: true, node: byCategory.length ? (
-      <Section title="Where it goes">
-        <Card>
-          {byCategory.map((c) => (
-            <View key={c.value}>
-              <View style={{ flexDirection: 'row' }}><T kind="small" color={colors.ink} style={{ flex: 1 }}>{c.label}</T><T kind="small" strong color={colors.ink}>{pounds(c.spent)}</T></View>
-              <Progress done={c.spent} total={byCategory[0].spent} tone="violet" label={`${c.label}: ${pounds(c.spent)}`} />
-            </View>
-          ))}
-        </Card>
-      </Section>
-    ) : <Card><T kind="small">Where it goes shows up here once you add costs.</T></Card> },
+    pots: { title: 'What we have', icon: 'archive', full: true, node: <PotsCard /> },
   });
+  const future = useLayout('future', {
+    outlook: { title: 'Where we’re heading', icon: 'trending-up', full: true, node: <OutlookCard /> },
+    targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard /> },
+    enough: { title: 'Enough to live on', icon: 'sun', full: true, node: <EnoughCard /> },
+    ideas: { title: 'Worth a look', icon: 'compass', full: true, node: <IdeasCard /> },
+  });
+  const generations = useLayout('generations', {
+    children: { title: 'For the children', icon: 'gift', full: true, node: <ChildrenCard /> },
+    estate: { title: 'What we’d pass on', icon: 'home', full: true, node: <EstateCard /> },
+    steps: { title: 'To arrange together', icon: 'check-square', full: true, node: <StepsCard /> },
+  });
+  const { arrange, page } = { present, future, generations }[time];
 
   return (
     <>
-      <Screen root title="Money" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={[all]}>
+      <Screen root title="Money" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={[all, pots, steps]}>
+        <Segments name="Which money" options={times} value={time} onChange={setTime} />
+        {time !== 'present' && pots.data && !pots.data.length ? <StartCard onStart={() => setTime('present')} /> : null}
         {page}
       </Screen>
       {editing ? <MoneySheet initial={editing} onClose={() => setEditing(null)} /> : null}
     </>
+  );
+}
+
+/** What goes to one thing, with everything in it folded away underneath. */
+function Category({ name, spent, most, count, note, children }: { name: string; spent: number; most: number; count: number; note?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Press accessibilityRole="button" accessibilityLabel={`${name}: ${pounds(spent)}, ${count} ${count === 1 ? 'item' : 'items'}`} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => { tick(); setOpen(!open); }} style={{ paddingVertical: 5, gap: 5 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <T kind="small" color={colors.ink} style={{ flex: 1 }}>{name}</T>
+          <T kind="small" strong color={colors.ink}>{pounds(spent)}</T>
+          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={15} color={colors.muted} />
+        </View>
+        <Progress done={spent} total={most} tone="violet" label={`${name}: ${pounds(spent)}`} />
+      </Press>
+      {open ? <View style={{ paddingLeft: space.s }}>{note ? <T kind="small" size={12.5}>{note}</T> : null}{children}</View> : null}
+    </View>
   );
 }
 

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { AiNote, Safety, thinking } from '@/components/ai';
+import { FlowNote, Safety, thinking } from '@/components/ai';
 import { Field, Sheet } from '@/components/forms';
 import { Bullets, Button, Card, Empty, Screen, Section, T } from '@/components/ui';
 import { useUnsavedGuard } from '@/components/unsaved';
@@ -80,7 +80,7 @@ function Answer({ talk, saved }: { talk: Conversation; saved?: ConversationRespo
           ) : null}
         </View>
       ))}
-      <AiNote>Help sends that one question and answer, and your partner’s communication profile, to Anthropic’s AI.</AiNote>
+      <FlowNote>Help sends that one question and answer, and your partner’s communication profile, to Flow.</FlowNote>
       <Button label="Share my answers" busy={saving.busy} disabled={!answers.some((a) => a.trim())}
         onPress={() => confirm('Share your answers?', `You can’t change them afterwards. ${partnerName === 'your partner' ? 'Your partner' : partnerName} sees them once you have both shared.`, 'Share', () => void save(true))} />
       <Button label="Save for later" kind="soft" disabled={!dirty} onPress={() => save(false)} />
@@ -152,7 +152,7 @@ function Together({ talk, responses, messages }: { talk: Conversation; responses
         {talk.summary ? <Summary summary={talk.summary} /> : <T color={colors.muted}>Get an even-handed overview of where you agree and where you differ. You both see the same one.</T>}
         <Button label={ai.busy ? 'Comparing your answers…' : talk.summary ? 'Update with the discussion' : 'Compare our answers'} kind="soft" busy={ai.busy}
           onPress={() => ai.act(() => summariseConversation(talk.id))} />
-        <AiNote>{ai.busy ? thinking : 'Sends your answers and this discussion to Anthropic’s AI.'}</AiNote>
+        <FlowNote>{ai.busy ? thinking : 'Sends your answers and this discussion to Flow.'}</FlowNote>
       </Section>
       <Section title="Talk about it">
         {messages.length ? (

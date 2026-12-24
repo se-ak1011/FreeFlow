@@ -1,6 +1,5 @@
-import { addDays, today } from '@/lib/dates';
 import { run, supabase } from '@/lib/supabase';
-import type { HouseEvent, HouseholdNote, ShoppingList, Task } from '@/lib/types';
+import type { EventTag, HouseEvent, HouseholdNote, ShoppingList, Task } from '@/lib/types';
 
 export type Draft<T> = Omit<T, 'id'> & { id?: string };
 
@@ -42,13 +41,18 @@ export const deleteItem = remove('shopping_items');
 export const clearPurchased = (listId: string) =>
   run(supabase.from('shopping_items').delete().eq('list_id', listId).not('purchased_at', 'is', null));
 
+/** Everything that may touch these days, repeating events included. The calendar works out on which days they fall. */
 export const eventsBetween = (from: string, to: string) =>
-  run(supabase.from('events').select('id, title, description, event_date, start_time, end_time, assigned_to')
-    .gte('event_date', from).lte('event_date', to)
-    .order('event_date').order('start_time', { nullsFirst: true }).returns<HouseEvent[]>());
-export const upcomingEvents = () => eventsBetween(today(), addDays(today(), 14));
+  run(supabase.from('events').select('id, title, description, event_date, start_time, end_time, assigned_to, tag_id, end_date, repeats, repeats_until')
+    .lte('event_date', to).or(`repeats.neq.once,event_date.gte.${from},end_date.gte.${from}`)
+    .order('event_date').returns<HouseEvent[]>());
 export const saveEvent = (rel: string, event: Draft<HouseEvent>) => save('events', rel, event);
 export const deleteEvent = remove('events');
+export const eventTags = () => run(supabase.from('event_tags').select('id, name, color').order('created_at').returns<EventTag[]>());
+export const addTag = (relationship_id: string, name: string, color: string) =>
+  run(supabase.from('event_tags').insert({ relationship_id, name, color }).select('id, name, color').single<EventTag>());
+export const updateTag = ({ id, ...values }: EventTag) => run(supabase.from('event_tags').update(values).eq('id', id));
+export const deleteTag = remove('event_tags');
 
 export const householdNotes = () =>
   run(supabase.from('household_notes').select('id, kind, title, body, remind_on, done_at')
@@ -57,9 +61,3 @@ export const saveNote = (rel: string, note: Draft<Omit<HouseholdNote, 'done_at'>
 export const setReminderDone = (id: string, done: boolean) =>
   run(supabase.from('household_notes').update({ done_at: done ? now() : null }).eq('id', id));
 export const deleteNote = remove('household_notes');
-
-/** Postgres returns 'HH:MM:SS'; the app shows 'HH:MM'. */
-export const eventTime = (event: HouseEvent) =>
-  event.start_time
-    ? event.start_time.slice(0, 5) + (event.end_time ? ` to ${event.end_time.slice(0, 5)}` : '')
-    : 'All day';

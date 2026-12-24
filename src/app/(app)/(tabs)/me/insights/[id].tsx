@@ -28,7 +28,7 @@ export default function InsightScreen() {
       {r.next_step ? <Section title="A small step"><T>{r.next_step}</T></Section> : null}
       <T kind="small">
         {r.entries_found ? `Based on ${r.entries_used === r.entries_found ? '' : `the most recent ${r.entries_used} of `}${r.entries_found} ${r.entries_found === 1 ? 'entry' : 'entries'}. ` : ''}
-        AI can be wrong, and it is no substitute for a therapist or doctor.
+        Flow can be wrong, and it is no substitute for a therapist or doctor.
       </T>
       <Button label="Write about this" kind="soft" icon="edit-3" onPress={() => router.push({ pathname: '/me/journal/[id]', params: { id: 'new' } })} />
       <Button label="Delete insight" kind="danger" onPress={() => confirm('Delete this insight?', 'This can’t be undone.', 'Delete',

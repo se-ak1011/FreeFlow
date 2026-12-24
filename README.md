@@ -2,17 +2,17 @@
 
 A private app for two partners, with connected spaces:
 
-- **Home**: each person's own dashboard, with a chart of what is piling up and cards from any space.
-- **Household**: tasks, shopping lists, calendar and family administration, shared by both.
-- **Us**: an AI communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
-- **Money**: subscriptions, bills and income, shared by both, with what is left each month.
+- **Home**: each person's own dashboard, with a chart of what is piling up and cards from any space. People with little energy can add a card that says how much is enough for today; a partner only sees a low energy or flare tag, when one is put on.
+- **Household**: tasks, shopping lists and family administration, shared by both.
+- **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments.
+- **Us**: a communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
+- **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, savings targets, how much is enough to live on and UK rules of thumb. Generational: savings for children, what you would pass on and what to arrange.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.
-- **Energy** (optional, switched on in Settings): pacing for chronic illness and neurodivergence, private to whoever uses it. A partner only sees a low energy or flare tag, when one is put on.
 
 Each person picks a ready-made layout for every page or arranges its cards themselves, and chooses their own chart styles, colours, lettering and shapes, from ready-made styles or their own palette.
 
-One codebase for iOS and Android, built with Expo, TypeScript and Expo Router. The backend is Supabase (accounts, Postgres with Row Level Security, Edge Functions). AI runs on Claude, called only from the Edge Functions.
+One codebase for iOS and Android, built with Expo, TypeScript and Expo Router. The backend is Supabase (accounts, Postgres with Row Level Security, Edge Functions). Its AI features are called Flow in the app. They run on Claude, called only from the Edge Functions.
 
 ## Set up
 
@@ -96,6 +96,8 @@ The database enforces privacy, not the app:
 - The interpreter never reads anything from Me. Personal insights never read anything shared.
 
 AI features send the text shown on that screen, or the receipt photo, to Anthropic when the person presses the button. The default model requires Anthropic's 30-day data retention, so mention that in your privacy policy.
+
+The money projections are estimates, not advice. The UK limits behind them (ISAs, Inheritance Tax) are in `rules` in `src/features/money/plans.ts` and in the texts next to it: check them every April.
 
 ## Checks
 

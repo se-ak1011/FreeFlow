@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { More } from '@/components/board';
+import { Chips, DateField, Field, Sheet, TimeField } from '@/components/forms';
+import { Press } from '@/components/motion';
+import { Button, Card, Icon, IconButton, T, useAccent } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { useEventTags } from '@/features/dashboard/data';
+import { addTag, deleteEvent, deleteTag, saveEvent, updateTag, type Draft } from '@/features/home/api';
+import { useSheet } from '@/features/home/parts';
+import { useAction } from '@/lib/data';
+import { confirm } from '@/lib/dialogs';
+import { tick } from '@/lib/haptics';
+import type { EventTag, HouseEvent } from '@/lib/types';
+import { colors, radius, space } from '@/theme';
+import { starterTags, tagColors } from './entries';
+
+export const fillOf = (color: string) => tagColors.find((c) => c.value === color)?.fill ?? tagColors[0].fill;
+
+const repeatOptions = [{ value: 'once', label: 'Just once' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }] as const;
+
+export type EventDraft = Draft<HouseEvent>;
+export const newEvent = (day: string): EventDraft => ({
+  title: '', description: '', event_date: day, start_time: null, end_time: null, assigned_to: null, tag_id: null, end_date: null, repeats: 'once', repeats_until: null,
+});
+
+export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose: () => void }) {
+  const { people, relationshipId } = useCouple();
+  const [event, setEvent] = useState({
+    ...initial, start_time: initial.start_time?.slice(0, 5) ?? null, end_time: initial.end_time?.slice(0, 5) ?? null,
+  });
+  const { busy, submit, askDelete } = useSheet(onClose);
+  const wrongEnd = Boolean(event.start_time && event.end_time && event.end_time < event.start_time);
+  const wrongDay = Boolean(event.end_date && event.end_date < event.event_date);
+  const wrongStop = Boolean(event.repeats !== 'once' && event.repeats_until && event.repeats_until < event.event_date);
+  const { id } = event;
+  const save = () => saveEvent(relationshipId, {
+    ...event, title: event.title.trim(), description: event.description.trim(),
+    end_date: event.end_date === event.event_date ? null : event.end_date, repeats_until: event.repeats === 'once' ? null : event.repeats_until,
+  });
+  const more = [event.end_date, event.repeats !== 'once', event.description].filter(Boolean).length;
+  return (
+    <Sheet title={id ? 'Edit event' : 'New event'} onClose={onClose}>
+      <Field label="What’s happening?" value={event.title} onChangeText={(v) => setEvent({ ...event, title: v })} maxLength={200} />
+      <TagPicker value={event.tag_id} onChange={(tag_id) => setEvent((e) => ({ ...e, tag_id }))} />
+      <DateField label="Date" value={event.event_date} onChange={(v) => v && setEvent({ ...event, event_date: v })} />
+      <View style={{ flexDirection: 'row', gap: space.m }}>
+        <TimeField label="Starts" value={event.start_time} onChange={(v) => setEvent({ ...event, start_time: v, end_time: v ? event.end_time : null })} />
+        {event.start_time ? <TimeField label="Ends" value={event.end_time} onChange={(v) => setEvent({ ...event, end_time: v })} /> : null}
+      </View>
+      {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
+      <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />
+      <More label={more ? `More options (${more} used)` : 'More: several days, repeats, details'}>
+        <DateField label="Last day" optional value={event.end_date} onChange={(v) => setEvent({ ...event, end_date: v })} />
+        {wrongDay ? <T kind="small" color={colors.danger}>The last day is before the first.</T> : null}
+        <Chips label="Does it repeat?" options={repeatOptions} value={event.repeats} onChange={(repeats) => setEvent({ ...event, repeats })} />
+        {event.repeats === 'once' ? null : <DateField label="Stops after" optional value={event.repeats_until} onChange={(v) => setEvent({ ...event, repeats_until: v })} />}
+        {wrongStop ? <T kind="small" color={colors.danger}>It stops before it starts.</T> : null}
+        <Field label="Details" multiline value={event.description} onChangeText={(v) => setEvent({ ...event, description: v })} maxLength={4000} />
+      </More>
+      <Button label="Save event" busy={busy} disabled={!event.title.trim() || wrongEnd || wrongDay || wrongStop} onPress={() => submit(save)} />
+      {id ? <Button label={event.repeats === 'once' ? 'Delete event' : 'Delete every time'} kind="danger" onPress={() => askDelete('event', () => deleteEvent(id))} /> : null}
+    </Sheet>
+  );
+}
+
+function TagPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const { relationshipId } = useCouple();
+  const { act } = useAction();
+  const tags = useEventTags().data ?? [];
+  const [adding, setAdding] = useState(false);
+  const add = (name: string, color: string) => act(async () => onChange((await addTag(relationshipId, name, color)).id));
+  return (
+    <View style={{ gap: space.s }}>
+      <T kind="label">Tag</T>
+      <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel="Tag">
+        {tags.map((t) => <TagChip key={t.id} name={t.name} fill={fillOf(t.color)} on={t.id === value} onPress={() => onChange(t.id === value ? null : t.id)} />)}
+        {/* To start with: they become tags of your own once you use them. */}
+        {tags.length < 3 ? starterTags.filter((s) => !tags.some((t) => t.name === s.name)).map((s) => <TagChip key={s.name} name={s.name} fill={fillOf(s.color)} on={false} onPress={() => void add(s.name, s.color)} />) : null}
+        <Press accessibilityRole="button" accessibilityLabel="New tag" onPress={() => { tick(); setAdding(!adding); }} style={[styles.chip, styles.plain]}><Icon name={adding ? 'x' : 'plus'} size={16} color={colors.muted} /></Press>
+      </View>
+      {adding ? <TagForm onSave={async (name, color) => { if (await add(name, color)) setAdding(false); }} /> : null}
+    </View>
+  );
+}
+
+/** A tag as a chip in its colour. */
+export function TagChip({ name, fill, on, role = 'radio', onPress }: { name: string; fill: string; on: boolean; role?: 'radio' | 'checkbox'; onPress: () => void }) {
+  return (
+    <Press accessibilityRole={role} accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onPress(); }}
+      style={[styles.chip, { backgroundColor: on ? `${fill}2E` : colors.surface, borderColor: on ? fill : colors.line }]}>
+      <View style={[styles.dot, { borderColor: fill }, on && { backgroundColor: fill }]} />
+      <T kind="small" color={colors.ink}>{name}</T>
+    </Press>
+  );
+}
+
+function TagForm({ tag, onSave, onDelete }: { tag?: EventTag; onSave: (name: string, color: string) => Promise<unknown>; onDelete?: () => void }) {
+  const [name, setName] = useState(tag?.name ?? '');
+  const [color, setColor] = useState(tag?.color ?? tagColors[0].value);
+  return (
+    <Card style={{ padding: space.m }}>
+      <Field label="Name of the tag" value={name} onChangeText={setName} maxLength={40} />
+      <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel="Colour">
+        {tagColors.map((c) => (
+          <Press key={c.value} accessibilityRole="radio" accessibilityLabel={c.label} accessibilityState={{ checked: color === c.value }} aria-checked={color === c.value} onPress={() => { tick(); setColor(c.value); }}
+            style={[styles.swatch, { backgroundColor: c.fill }]}>{color === c.value ? <Icon name="check" size={18} color="#FFFFFF" /> : null}</Press>
+        ))}
+      </View>
+      <Button small label="Save tag" disabled={!name.trim()} onPress={() => void onSave(name.trim(), color)} />
+      {onDelete ? <Button small kind="danger" label="Delete tag" onPress={onDelete} /> : null}
+    </Card>
+  );
+}
+
+/** Rename, recolour or delete the tags. */
+export function TagsSheet({ onClose }: { onClose: () => void }) {
+  const accent = useAccent();
+  const { relationshipId } = useCouple();
+  const { act } = useAction();
+  const tags = useEventTags().data ?? [];
+  const [open, setOpen] = useState<string | null>(tags.length ? null : 'new');
+  return (
+    <Sheet title="Your tags" onClose={onClose}>
+      {tags.map((t) => (open === t.id ? (
+        <TagForm key={t.id} tag={t} onSave={async (name, color) => { if (await act(() => updateTag({ id: t.id, name, color }))) setOpen(null); }}
+          onDelete={() => confirm(`Delete ${t.name}?`, 'Its events stay in the calendar, without a tag.', 'Delete', () => void act(() => deleteTag(t.id)))} />
+      ) : (
+        <View key={t.id} style={styles.line}>
+          <View style={[styles.dot, { backgroundColor: fillOf(t.color), borderColor: fillOf(t.color) }]} />
+          <T style={{ flex: 1 }}>{t.name}</T>
+          <IconButton name="edit-2" label={`Edit ${t.name}`} onPress={() => setOpen(t.id)} color={accent.strong} />
+        </View>
+      )))}
+      {open === 'new' ? <TagForm onSave={async (name, color) => { if (await act(() => addTag(relationshipId, name, color))) setOpen(null); }} />
+        : <Button kind="soft" icon="plus" label="New tag" onPress={() => setOpen('new')} />}
+      <T kind="small">You both see the same tags.</T>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: space.m, borderRadius: radius.pill, borderWidth: 1.5 },
+  plain: { borderColor: colors.line, backgroundColor: colors.surface },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
+  swatch: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.m },
+});

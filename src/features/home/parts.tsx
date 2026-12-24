@@ -1,17 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
-import { Chips, DateField, Field, Sheet, TimeField } from '@/components/forms';
-import { Button, Checkbox, Row, T } from '@/components/ui';
+import { Chips, DateField, Field, Sheet } from '@/components/forms';
+import { Button, Checkbox, Row } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
 import { dayLabel, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
-import type { HouseEvent, HouseholdNote, Task } from '@/lib/types';
-import { colors } from '@/theme';
-import {
-  deleteEvent, deleteNote, deleteTask, eventTime, saveEvent, saveNote, saveTask, setReminderDone, setTaskDone, type Draft,
-} from './api';
+import type { HouseholdNote, Task } from '@/lib/types';
+import { deleteNote, deleteTask, saveNote, saveTask, setReminderDone, setTaskDone, type Draft } from './api';
 
 export function dueText(day: string) {
   return day < today() ? `Overdue, ${dayLabel(day)}` : `Due ${dayLabel(day).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase())}`;
@@ -33,14 +30,6 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   );
 }
 
-export function EventRow({ event, showDay, onEdit }: { event: HouseEvent; showDay?: boolean; onEdit?: () => void }) {
-  const { nameOf } = useCouple();
-  return (
-    <Row title={event.title} icon="calendar" tone="periwinkle" onPress={onEdit}
-      detail={[showDay ? dayLabel(event.event_date) : null, eventTime(event), event.assigned_to ? nameOf(event.assigned_to) : null].filter(Boolean).join(', ')} />
-  );
-}
-
 export function ReminderRow({ note, onEdit }: { note: HouseholdNote; onEdit?: () => void }) {
   const { act } = useAction();
   const done = Boolean(note.done_at);
@@ -50,7 +39,8 @@ export function ReminderRow({ note, onEdit }: { note: HouseholdNote; onEdit?: ()
   );
 }
 
-function useSheet(onClose: () => void) {
+/** What every sheet of the household does: save and close, or ask before deleting. */
+export function useSheet(onClose: () => void) {
   const { act, busy } = useAction();
   return {
     busy,
@@ -77,34 +67,6 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
       <Button label="Save task" busy={busy} disabled={!title.trim()}
         onPress={() => submit(() => saveTask(relationshipId, { id, title: title.trim(), description: description.trim(), assigned_to, due_on }))} />
       {id ? <Button label="Delete task" kind="danger" onPress={() => askDelete('task', () => deleteTask(id))} /> : null}
-    </Sheet>
-  );
-}
-
-export type EventDraft = Draft<HouseEvent>;
-export const newEvent = (day: string): EventDraft =>
-  ({ title: '', description: '', event_date: day, start_time: null, end_time: null, assigned_to: null });
-
-export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose: () => void }) {
-  const { people, relationshipId } = useCouple();
-  const [event, setEvent] = useState({
-    ...initial, start_time: initial.start_time?.slice(0, 5) ?? null, end_time: initial.end_time?.slice(0, 5) ?? null,
-  });
-  const { busy, submit, askDelete } = useSheet(onClose);
-  const wrongEnd = Boolean(event.start_time && event.end_time && event.end_time < event.start_time);
-  const { id } = event;
-  return (
-    <Sheet title={id ? 'Edit event' : 'New event'} onClose={onClose}>
-      <Field label="What’s happening?" value={event.title} onChangeText={(v) => setEvent({ ...event, title: v })} maxLength={200} />
-      <DateField label="Date" value={event.event_date} onChange={(v) => v && setEvent({ ...event, event_date: v })} />
-      <TimeField label="Starts" value={event.start_time} onChange={(v) => setEvent({ ...event, start_time: v, end_time: v ? event.end_time : null })} />
-      {event.start_time ? <TimeField label="Ends" value={event.end_time} onChange={(v) => setEvent({ ...event, end_time: v })} /> : <T kind="small">Without a start time, this is an all-day event.</T>}
-      {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
-      <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />
-      <Field label="Details" multiline value={event.description} onChangeText={(v) => setEvent({ ...event, description: v })} maxLength={4000} />
-      <Button label="Save event" busy={busy} disabled={!event.title.trim() || wrongEnd}
-        onPress={() => submit(() => saveEvent(relationshipId, { ...event, title: event.title.trim(), description: event.description.trim() }))} />
-      {id ? <Button label="Delete event" kind="danger" onPress={() => askDelete('event', () => deleteEvent(id))} /> : null}
     </Sheet>
   );
 }

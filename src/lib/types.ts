@@ -1,3 +1,4 @@
+import type { PageKey } from '../components/templates.ts';
 import type { Area, Style, Tone } from '../theme.ts';
 
 // Row shapes for the tables in supabase/migrations.
@@ -17,7 +18,15 @@ export interface ShoppingList { id: string; name: string; shopping_items: Shoppi
 export interface HouseEvent {
   id: string; title: string; description: string; event_date: string;
   start_time: string | null; end_time: string | null; assigned_to: string | null;
+  tag_id: string | null;
+  /** Last day, if it takes more than one. */
+  end_date: string | null;
+  repeats: 'once' | 'weekly' | 'monthly' | 'yearly';
+  /** Last day it can still start again. */
+  repeats_until: string | null;
 }
+/** `color` is one of the calendar's tag colours. */
+export interface EventTag { id: string; name: string; color: string }
 export type NoteKind = 'note' | 'info' | 'reminder';
 export interface HouseholdNote {
   id: string; kind: NoteKind; title: string; body: string; remind_on: string | null; done_at: string | null;
@@ -106,6 +115,12 @@ export interface MoneyItem {
   starts_on: string; ends_on: string | null; paid_by: string | null;
 }
 
+/** Money put away or owed, what goes into it each month and what it should become. `growth` in percent a year. */
+export interface Pot {
+  id: string; kind: string; title: string; balance: number; monthly: number; growth: number;
+  target: number | null; target_on: string | null; owner_id: string | null;
+}
+
 export type Stage = 'idea' | 'building' | 'running' | 'paused';
 export interface BusinessTask { id: string; business_id: string; title: string; completed_at: string | null }
 export interface BusinessEntry {
@@ -121,13 +136,8 @@ export interface ReceiptReading {
   shop: string | null; total: number | null; date: string | null; category: string; business_share: number; needs_review: boolean;
 }
 
+/** `budget`: how many things are still enough for that day. */
 export interface EnergyDay { day: string; level: number | null; budget: number | null; symptoms: string[]; quiet: boolean }
-export interface PlanItem {
-  id: string; day: string; title: string; effort: number; done_at: string | null;
-  /** The task or business to-do it stands for. */
-  task: { id: string; completed_at: string | null } | null;
-  todo: { id: string; completed_at: string | null } | null;
-}
 export interface EnergyTag { user_id: string; kind: 'low' | 'flare'; message: string; until: string }
 
 export type ChartStyle = 'ring' | 'pie' | 'petals' | 'rainbow' | 'bars' | 'strip' | 'piles' | 'mountains' | 'bubbles' | 'garden' | 'jars' | 'beads' | 'numbers';
@@ -144,5 +154,5 @@ export interface PersonalSettings {
   palette: string; lettering: string; work_lettering: string; style: Style;
   /** Photos from the first version of this feature, which is off for now. Kept so that deleting an account removes them. */
   backgrounds: Partial<Record<Area, string>>;
-  layouts: Partial<Record<Area, Placed[]>>; money: boolean; business: boolean; energy: boolean;
+  layouts: Partial<Record<PageKey, Placed[]>>; money: boolean; business: boolean; energy: boolean;
 }

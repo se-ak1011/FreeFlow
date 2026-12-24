@@ -1,5 +1,5 @@
 import { run, supabase } from '@/lib/supabase';
-import type { MoneyItem } from '@/lib/types';
+import type { MoneyItem, Pot } from '@/lib/types';
 
 export const moneyItems = () =>
   run(supabase.from('money_items').select('id, direction, title, amount, category, repeats, starts_on, ends_on, paid_by').order('title').returns<MoneyItem[]>());
@@ -7,3 +7,15 @@ export type MoneyDraft = Omit<MoneyItem, 'id'> & { id?: string };
 export const saveMoneyItem = (relationship_id: string, { id, ...values }: MoneyDraft) =>
   run(id ? supabase.from('money_items').update(values).eq('id', id) : supabase.from('money_items').insert({ ...values, relationship_id }));
 export const deleteMoneyItem = (id: string) => run(supabase.from('money_items').delete().eq('id', id));
+
+export const moneyPots = () =>
+  run(supabase.from('money_pots').select('id, kind, title, balance, monthly, growth, target, target_on, owner_id').order('created_at').returns<Pot[]>());
+export type PotDraft = Omit<Pot, 'id'> & { id?: string };
+export const savePot = (relationship_id: string, { id, ...values }: PotDraft) =>
+  run(id ? supabase.from('money_pots').update(values).eq('id', id) : supabase.from('money_pots').insert({ ...values, relationship_id }));
+export const deletePot = (id: string) => run(supabase.from('money_pots').delete().eq('id', id));
+
+/** Steps of the family checklist that are done. */
+export const moneySteps = () => run(supabase.from('money_steps').select('step').returns<{ step: string }[]>());
+export const setStep = (relationship_id: string, step: string, done: boolean) =>
+  run(done ? supabase.from('money_steps').upsert({ relationship_id, step }) : supabase.from('money_steps').delete().eq('relationship_id', relationship_id).eq('step', step));

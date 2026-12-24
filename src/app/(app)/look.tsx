@@ -65,8 +65,8 @@ function ReadyMade() {
     tick();
     setBefore(before ?? { palette: settings.palette, lettering: settings.lettering, style: settings.style });
     // Where your tabs are is a habit, and text size a need: those stay.
-    const { text, tabs, tabOrder, tabNames } = settings.style;
-    void change({ ...next, style: { ...next.style, text, tabs, tabOrder, tabNames } });
+    const { text, tabs, tabOrder, tabNames, calendar } = settings.style;
+    void change({ ...next, style: { ...next.style, text, tabs, tabOrder, tabNames, calendar } });
   };
   const surprise = () => wear({
     palette: pickOne(palettes.map((p) => p.value), settings.palette),

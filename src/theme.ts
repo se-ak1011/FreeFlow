@@ -11,7 +11,7 @@ export const colors = {
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 36 };
 export const radius = { s: 12, m: 22, pill: 999 };
 
-export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'energy' | 'business' | 'tax';
+export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | 'business' | 'tax';
 
 /** Everything that takes its colour from the palette, in the original purple. Other palettes turn the hue. */
 const base = {
@@ -22,7 +22,7 @@ const base = {
     us: { area: 'us' as Area, strong: '#6E2F80', soft: '#E8D0F1', page: '#FBF6FD', wave: '#9455A7' },
     money: { area: 'money' as Area, strong: '#733FA0', soft: '#EFE1FD', page: '#FCF8FF', wave: '#A070CB' },
     me: { area: 'me' as Area, strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
-    energy: { area: 'energy' as Area, strong: '#613C94', soft: '#E3D8F7', page: '#FAF7FF', wave: '#8D67C4' },
+    calendar: { area: 'calendar' as Area, strong: '#613C94', soft: '#E3D8F7', page: '#FAF7FF', wave: '#8D67C4' },
     business: { area: 'business' as Area, strong: '#451A5E', soft: '#D9C7EC', page: '#FAF6FD', wave: '#6F4489' },
     tax: { area: 'tax' as Area, strong: '#592A85', soft: '#E1D2F4', page: '#FAF6FE', wave: '#8454B3' },
   },
@@ -124,6 +124,8 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   titles?: string;
   /** The order of the tabs, if someone changed it. */
   tabOrder?: Area[];
+  /** How this person looks at the calendar, and what they leave out of it. */
+  calendar?: { view?: 'week' | 'month' | 'year'; hidden?: string[] };
   /** Whether tabs have their name under the icon. They do unless this is false. */
   tabNames?: boolean;
 };
@@ -205,7 +207,7 @@ function eachColor<T>(value: T, change: (hex: string) => string): T {
 
 /** Which of the three colours of a recipe each thing gets. */
 const colourOf: Record<string, 0 | 1 | 2> = {
-  home: 0, household: 1, us: 2, money: 0, me: 2, energy: 1, business: 0, tax: 1,
+  home: 0, household: 1, us: 2, money: 0, me: 2, calendar: 1, business: 0, tax: 1,
   violet: 0, periwinkle: 1, plum: 2, lilac: 2, indigo: 1, aubergine: 0,
   done: 0, todo: 2, today: 1, overdue: 0,
 };

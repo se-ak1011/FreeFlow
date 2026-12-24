@@ -6,24 +6,23 @@ export const tabs: Tab[] = [
   { area: 'home', title: 'Home', icon: 'grid' },
   { area: 'household', title: 'Household', icon: 'home' },
   { area: 'us', title: 'Us', icon: 'message-circle' },
+  { area: 'calendar', title: 'Calendar', icon: 'calendar' },
   { area: 'money', title: 'Money', icon: 'credit-card' },
   { area: 'me', title: 'Me', icon: 'user' },
-  { area: 'energy', title: 'Energy', icon: 'battery-charging' },
   { area: 'business', title: 'Business', icon: 'briefcase' },
   { area: 'tax', title: 'Tax pot', icon: 'percent' },
 ];
 
 /** The tabs someone uses, in the order they chose. Ones they never placed, such as new ones, come last. */
-export function myTabs({ money, business, energy, order = [] }: { money: boolean; business: boolean; energy: boolean; order?: Area[] }): Tab[] {
+export function myTabs({ money, business, order = [] }: { money: boolean; business: boolean; order?: Area[] }): Tab[] {
   const at = (area: Area) => { const i = order.indexOf(area); return i < 0 ? order.length : i; };
-  const uses: Partial<Record<Area, boolean>> = { money, business, tax: business, energy };
+  const uses: Partial<Record<Area, boolean>> = { money, business, tax: business };
   return tabs.filter((t) => uses[t.area] ?? true).sort((a, b) => at(a.area) - at(b.area));
 }
 
 export interface TabGroup { title: string; icon: IconName; tabs: Tab[] }
 const groups: { title: string; icon: IconName; areas: Area[] }[] = [
   { title: 'Together', icon: 'heart', areas: ['household', 'us', 'money'] },
-  { title: 'Just me', icon: 'user', areas: ['me', 'energy'] },
   { title: 'Work', icon: 'briefcase', areas: ['business', 'tax'] },
 ];
 

@@ -2,7 +2,7 @@ import { AccountButton } from '@/components/account-button';
 import { useLayout } from '@/components/layout';
 import { Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { IncomeCard, Picker, ReceiptsCard, TaxCard, TodosCard } from '@/features/business/cards';
+import { Picker, ReceiptsCard, TaxCard } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
 
 export default function TaxPot() {
@@ -10,8 +10,6 @@ export default function TaxPot() {
   const { all, list, business, choose } = useBusinessChoice();
   const { arrange, page } = useLayout('tax', business ? {
     tax: { title: 'Tax pot', icon: 'percent', node: <TaxCard key={business.id} business={business} />, full: true },
-    income: { title: 'Money in', icon: 'arrow-down-left', node: <IncomeCard key={business.id} business={business} /> },
-    todos: { title: 'To do', icon: 'check-square', node: <TodosCard key={business.id} business={business} /> },
     receipts: { title: 'Receipt vault', icon: 'camera', node: <ReceiptsCard key={business.id} business={business} />, full: true },
   } : {});
   return (

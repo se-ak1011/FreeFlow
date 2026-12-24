@@ -30,7 +30,7 @@ export function MoneySheet({ initial, onClose }: { initial: MoneyDraft; onClose:
     onClose();
   };
   return (
-    <Sheet title={id ? 'Edit' : direction === 'in' ? 'Money coming in' : item.category === 'subscription' ? 'New subscription' : 'Money going out'} onClose={onClose}>
+    <Sheet title={id ? 'Edit' : direction === 'in' ? 'Money coming in' : 'Money going out'} onClose={onClose}>
       <Chips options={[{ value: 'out', label: 'Going out' }, { value: 'in', label: 'Coming in' }] as const} value={direction}
         onChange={(v) => setItem({ ...item, direction: v, category: v === direction ? item.category : v === 'in' ? 'salary' : 'subscription' })} />
       <Field label="What is it?" placeholder={direction === 'in' ? 'My salary' : 'Netflix'} value={title} onChangeText={(v) => setItem({ ...item, title: v })} maxLength={200} />

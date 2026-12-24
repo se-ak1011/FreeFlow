@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AiNote, thinking } from '@/components/ai';
+import { FlowNote, thinking } from '@/components/ai';
 import { Chips, Field } from '@/components/forms';
 import { Button, Card, Empty, List, Row, Screen, Section } from '@/components/ui';
 import { personalInsight } from '@/features/ai/api';
@@ -33,10 +33,10 @@ export default function Insights() {
       <Card>
         <Field label="What would you like to explore?" multiline value={prompt} onChangeText={setPrompt} maxLength={3000} />
         <Chips options={insightStarters.map((s) => ({ value: s, label: s }))} value={prompt} onChange={setPrompt} />
-        <Chips label="What may the AI read?" options={sources} value={source} onChange={setSource} />
+        <Chips label="What may Flow read?" options={sources} value={source} onChange={setSource} />
         {source !== 'none' ? <Chips label="From when?" options={periods} value={days} onChange={setDays} /> : null}
         <Button label={busy ? 'Reflecting…' : 'Explore'} busy={busy} disabled={!prompt.trim()} onPress={submit} />
-        <AiNote>{busy ? thinking : `Sends ${source === 'none' ? 'only your question' : 'your question and the entries you chose'} to Anthropic’s AI. Never shared with your partner or used by the interpreter.`}</AiNote>
+        <FlowNote>{busy ? thinking : `Sends ${source === 'none' ? 'only your question' : 'your question and the entries you chose'} to Flow. Never shared with your partner or used by the interpreter.`}</FlowNote>
       </Card>
       <Section title="Earlier insights">
         {all.data?.length ? (

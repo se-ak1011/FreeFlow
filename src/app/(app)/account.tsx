@@ -30,7 +30,7 @@ export default function Account() {
     if (!energy && !await act(() => removeTag(me.id))) return;
     // Pages that were arranged before get its card too.
     const layouts = Object.fromEntries(Object.entries(settings.layouts).map(([area, cards]) =>
-      [area, energy && (area === 'home' || area === 'business') && !cards.some((c) => c.id === 'energy') ? [cards[0], { id: 'energy' }, ...cards.slice(1)].filter(Boolean) : cards]));
+      [area, energy && (area === 'home' || area === 'me') && !cards.some((c) => c.id === 'energy') ? [cards[0], { id: 'energy' }, ...cards.slice(1)].filter(Boolean) : cards]));
     await change({ energy, layouts });
   };
 
@@ -65,11 +65,11 @@ export default function Account() {
           right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.household, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
       </List>
 
-      <Group title="Your tabs" note="Switching a tab off keeps everything in it. Only your own app changes.">
+      <Group title="What you use" note="Switching something off keeps everything in it. Only your own app changes.">
         <List>
-          <SwitchRow icon="credit-card" title="Money" detail="Subscriptions, bills and income" on={settings.money} onChange={(money) => void change({ money })} />
+          <SwitchRow icon="credit-card" title="Money" detail="Now, the future and the family after you" on={settings.money} onChange={(money) => void change({ money })} />
           <SwitchRow icon="briefcase" title="Business and Tax pot" detail="Ideas, to-dos, income and receipts" on={settings.business} onChange={(business) => void change({ business })} />
-          <SwitchRow icon="battery-charging" title="Energy" detail="For chronic illness, neurodivergence and low days" on={settings.energy} onChange={(on) => void switchEnergy(on)} />
+          <SwitchRow icon="battery-charging" title="Energy card" detail="For low days: shows what is enough" on={settings.energy} onChange={(on) => void switchEnergy(on)} />
         </List>
       </Group>
 
@@ -95,8 +95,8 @@ export default function Account() {
           <Row icon="lock" title="What stays private" onPress={() => { tick(); setPrivacy(!privacy); }} right={<Icon name={privacy ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />
           {privacy ? (
             <View style={{ paddingBottom: space.m, gap: space.s }}>
-              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, private businesses, energy plans or symptoms. A low energy or flare tag shows only when you put one on.</T>
-              <T kind="small">When you use an AI feature, the text it needs is sent to Anthropic to be answered. That happens only when you press the button, and each screen says what is sent.</T>
+              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, private businesses, or energy. A low energy or flare tag shows only when you put one on.</T>
+              <T kind="small">Flow is the helper behind the interpreter, insights, conversations and receipts. When you ask it something, the text or photo it needs is sent to a service outside the app, Anthropic, to be answered. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}
           <Row icon="log-out" title="Sign out" right={null} onPress={() => void act(signOut)} />

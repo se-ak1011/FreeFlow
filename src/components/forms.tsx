@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   chip: { minHeight: 40, maxWidth: '100%', paddingVertical: space.s, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   segments: { flexDirection: 'row', borderRadius: 24, padding: 4, gap: 2 },
-  segment: { flex: 1, minHeight: 40, paddingHorizontal: 4, paddingVertical: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  segment: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 40, paddingHorizontal: 4, paddingVertical: 4, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingVertical: space.s },
   switchIcon: { width: 40, height: 40, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
   switch: { width: 50, height: 30, borderRadius: 15, padding: 3 },

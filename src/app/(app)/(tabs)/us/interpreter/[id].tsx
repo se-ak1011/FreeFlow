@@ -87,7 +87,7 @@ export default function InterpretationScreen() {
         </Section>
       ) : null}
 
-      <T kind="small">AI can be wrong. It only knows this text and your profiles, not what really happened.</T>
+      <T kind="small">Flow can be wrong. It only knows this text and your profiles, not what really happened.</T>
 
       {mine ? (
         <>

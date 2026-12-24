@@ -3,13 +3,14 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSettings } from '@/features/account/session';
 import { success, tick } from '@/lib/haptics';
 import type { ChartStyle, Placed } from '@/lib/types';
-import { space, type Area, type Tone } from '@/theme';
+import { space, type Tone } from '@/theme';
 import { rows } from './arrange';
 import { Arranger } from './arranger';
 import { CardTone } from './board';
 import { Press } from './motion';
 import { railWidth } from './tab-bar';
-import { cardTones, pageTemplates } from './templates';
+import { renew } from './renew';
+import { cardTones, pageTemplates, type PageKey } from './templates';
 import { Card, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 /** A card that people can put on a page. */
@@ -27,12 +28,12 @@ export interface Widget {
  * for its header that starts arranging. `widgets` holds what is possible; at first the page follows its first template.
  * `quiet` folds up every card but that one.
  */
-export function useLayout(area: Area, widgets: Record<string, Widget | false>, quiet?: string): { arrange: ReactNode; page: ReactNode } {
+export function useLayout(area: PageKey, widgets: Record<string, Widget | false>, quiet?: string): { arrange: ReactNode; page: ReactNode } {
   const { settings, change } = useSettings();
   const { width, fontScale } = useWindowDimensions();
   const [arranging, setArranging] = useState(false);
   const { gap, tabs } = useLook();
-  const cards = Array.isArray(settings.layouts[area]) ? settings.layouts[area] : pageTemplates[area][0].cards;
+  const cards = Array.isArray(settings.layouts[area]) ? renew(area, settings.layouts[area]) : pageTemplates[area][0].cards;
   const shown = cards.filter((c) => widgets[c.id]);
   const room = width - (tabs === 'left' || tabs === 'right' ? railWidth : 0);
   const narrow = room / fontScale < 330;

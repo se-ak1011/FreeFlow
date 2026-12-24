@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import type { Area } from '../theme.ts';
-import { follows, fromTemplate, pageTemplates } from './templates.ts';
+import { follows, fromTemplate, pageTemplates, type PageKey } from './templates.ts';
 
 test('every page has three or four templates that differ and only use cards the page knows', () => {
-  for (const area of Object.keys(pageTemplates) as Area[]) {
-    const page = readFileSync(`src/app/(app)/(tabs)/${area}/index.tsx`, 'utf8');
+  // Money keeps its three pages in one file.
+  const file = (page: PageKey) => (page === 'future' || page === 'generations' ? 'money' : page);
+  for (const area of Object.keys(pageTemplates) as PageKey[]) {
+    const page = readFileSync(`src/app/(app)/(tabs)/${file(area)}/index.tsx`, 'utf8');
     const known = (id: string) => new RegExp(`^ {4}${id}: `, 'm').test(page);
     const list = pageTemplates[area];
     assert.ok(list.length === 3 || list.length === 4, area);
@@ -28,7 +29,7 @@ test('a template keeps the chart and colours someone chose', () => {
 
 test('hidden cards and the width of cards that are always wide make no difference', () => {
   const [overview] = pageTemplates.business;
-  const now = overview.cards.filter((c) => c.id !== 'energy').map((c) => (c.id === 'about' ? { ...c, wide: true } : c));
-  assert.ok(follows(now, overview, (id) => id !== 'energy', (id) => id === 'about'));
+  const now = overview.cards.filter((c) => c.id !== 'income').map((c) => (c.id === 'about' ? { ...c, wide: true } : c));
+  assert.ok(follows(now, overview, (id) => id !== 'income', (id) => id === 'about'));
   assert.ok(!follows(now, overview, () => true, (id) => id === 'about'));
 });

@@ -22,7 +22,7 @@ export function MoneyGlance() {
             <Item key={item.id + day} title={`${item.title}, ${pounds(item.amount)}`} detail={dayLabel(day)} end={item.paid_by ? <Avatar id={item.paid_by} size={22} /> : null} />
           ))}
         </>
-      ) : <Hint>Add your subscriptions, bills and income.</Hint>}
+      ) : <Hint>Add what comes in and goes out.</Hint>}
     </BoardCard>
   );
 }
