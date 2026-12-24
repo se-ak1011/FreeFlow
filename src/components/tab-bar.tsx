@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown, SlideInLeft, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import Animated, { FadeInDown, SlideInLeft, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import { tick } from '@/lib/haptics';
+import { worst } from '@/features/news/news';
+import type { Dot } from '@/features/news/api';
 import { radius, space, type Area } from '@/theme';
 import { themed, useColors } from './look';
 import { Press } from './motion';
@@ -16,12 +18,17 @@ export const railWidth = 58;
 const noteSpace = 68;
 
 /** The tabs, in the place this person chose for them. */
-export function TabBar({ list, state, emitter, navigateToTab, insets }: BottomTabBarProps & { list: Tab[] }) {
+export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: BottomTabBarProps & { list: Tab[]; dots: Partial<Record<Area, Dot>> }) {
   const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const { accents, tabs: place, tabNames, corner } = useLook();
   const [open, setOpen] = useState<TabGroup | 'menu' | null>(null);
   const current = state.routes[state.index].name as Area;
+  /** One dot for several tabs. Home repeats what the others say. */
+  const together = (areas: Area[]): Dot | undefined => {
+    const all = areas.filter((a) => a !== 'home' || areas.length === 1).map((a) => dots[a]).filter((d) => d !== undefined);
+    return all.length ? { count: all.reduce((n, d) => n + d.count, 0), level: worst(all.map((d) => d.level)) } : undefined;
+  };
   const go = (area: Area) => {
     tick();
     setOpen(null);
@@ -40,12 +47,13 @@ export function TabBar({ list, state, emitter, navigateToTab, insets }: BottomTa
         <Press accessibilityRole="button" accessibilityLabel="Open the menu" onPress={() => { tick(); setOpen('menu'); }}
           style={[styles.menuButton, { bottom: insets.bottom + space.l, left: insets.left + space.l, }, accents[current].solid]}>
           <Icon name="menu" size={26} color="#FFFFFF" />
+          <Marker dot={together(list.map((t) => t.area))} style={{ top: -3, right: -3 }} />
         </Press>
         {open === 'menu' ? (
           <Over onClose={() => setOpen(null)}>
             <Animated.View entering={SlideInLeft.duration(220)} style={[styles.drawer, { paddingTop: insets.top + space.l, paddingBottom: insets.bottom + space.l, paddingLeft: insets.left + space.m }]}>
               <ScrollView contentContainerStyle={{ gap: 4 }}>
-                {list.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} on={t.area === current} onPress={() => go(t.area)} />)}
+                {list.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} dot={dots[t.area]} on={t.area === current} onPress={() => go(t.area)} />)}
                 <View style={styles.rule} />
                 {others.map((o) => <Line key={o.href} icon={o.icon} title={o.title} area="home" onPress={() => { tick(); setOpen(null); router.push(o.href); }} />)}
               </ScrollView>
@@ -62,7 +70,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets }: BottomTa
     return (
       <View style={[styles.rail, { paddingTop: insets.top + space.s, paddingBottom: insets.bottom + (place === 'right' ? noteSpace : space.s) }]}>
         <ScrollView showsVerticalScrollIndicator={false}>
-          {list.map((t) => <Item key={t.area} {...t} areas={[t.area]} current={current} width={railWidth} height={each} named={tabNames && each >= 52} onPress={() => go(t.area)} />)}
+          {list.map((t) => <Item key={t.area} {...t} dot={dots[t.area]} areas={[t.area]} current={current} width={railWidth} height={each} named={tabNames && each >= 52} onPress={() => go(t.area)} />)}
         </ScrollView>
       </View>
     );
@@ -73,14 +81,14 @@ export function TabBar({ list, state, emitter, navigateToTab, insets }: BottomTa
   return (
     <View style={[styles.bar, { height: barHeight + insets.bottom, paddingLeft: insets.left, paddingRight: noteSpace + insets.right }]}>
       {items.map((g) => (
-        <Item key={g.title} title={g.title} icon={g.icon} areas={g.tabs.map((t) => t.area)} current={current} width={each} height={barHeight - 6}
+        <Item key={g.title} title={g.title} icon={g.icon} dot={together(g.tabs.map((t) => t.area))} areas={g.tabs.map((t) => t.area)} current={current} width={each} height={barHeight - 6}
           // With every tab on a small phone there is only room for the icons.
           named={tabNames && each >= 40} onPress={() => { if (g.tabs.length === 1) go(g.tabs[0].area); else { tick(); setOpen(g); } }} />
       ))}
       {open && open !== 'menu' ? (
         <Over onClose={() => setOpen(null)}>
           <Animated.View entering={FadeInDown.duration(180)} style={[styles.group, { borderRadius: corner, bottom: barHeight + insets.bottom + space.s, left: insets.left + space.m, right: insets.right + space.m }]}>
-            {open.tabs.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} on={t.area === current} onPress={() => go(t.area)} />)}
+            {open.tabs.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} dot={dots[t.area]} on={t.area === current} onPress={() => go(t.area)} />)}
           </Animated.View>
         </Over>
       ) : null}
@@ -99,7 +107,23 @@ function Over({ onClose, children }: { onClose: () => void; children: ReactNode 
   );
 }
 
-function Item({ title, icon, areas, current, width, height, named, onPress }: {
+const said = (title: string, dot?: Dot) => (dot ? `${title}, ${dot.count} ${dot.level === 'red' ? 'urgent' : 'for you'}` : title);
+
+/** A number in the colour of what matters most: red for urgent only. */
+function Marker({ dot, style }: { dot?: Dot; style?: ViewStyle }) {
+  const { colors, accents } = useLook();
+  if (!dot) return null;
+  const fill = { new: accents.home.fill, orange: '#F0913A', red: '#CF2A27' }[dot.level];
+  const text = dot.level === 'orange' ? '#1B0D05' : '#FFFFFF';
+  return (
+    <Animated.View entering={ZoomIn.duration(250)} aria-hidden style={[{ position: 'absolute', minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, borderWidth: 1.5, borderColor: colors.surface }, style]}>
+      <Text allowFontScaling={false} style={{ color: text, fontSize: 10, lineHeight: 13, fontWeight: '700' }}>{dot.count > 9 ? '9+' : dot.count}</Text>
+    </Animated.View>
+  );
+}
+
+function Item({ title, icon, areas, current, width, height, named, dot, onPress }: {
+  dot?: Dot;
   title: string; icon: IconName; areas: Area[]; current: Area; width: number; height: number; named: boolean; onPress: () => void;
 }) {
   const colors = useColors();
@@ -112,11 +136,12 @@ function Item({ title, icon, areas, current, width, height, named, onPress }: {
   const pill = useAnimatedStyle(() => ({ opacity: on.value, transform: [{ scaleX: 0.5 + 0.5 * on.value }] }));
   const group = areas.length > 1;
   return (
-    <Pressable accessibilityRole={group ? 'button' : 'tab'} accessibilityLabel={group ? `${title}: open` : title} accessibilityState={{ selected: focused }} aria-selected={group ? undefined : focused}
+    <Pressable accessibilityRole={group ? 'button' : 'tab'} accessibilityLabel={group ? `${said(title, dot)}: open` : said(title, dot)} accessibilityState={{ selected: focused }} aria-selected={group ? undefined : focused}
       onPress={onPress} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <View style={[styles.icon, { width: Math.min(48, width) }]}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: accent.soft, borderRadius: 16 }, pill]} />
         <Icon name={icon} size={21} color={focused ? accent.strong : colors.muted} />
+        <Marker dot={dot} style={{ top: -4, right: Math.max(0, (Math.min(48, width) - 40) / 2) }} />
       </View>
       {named ? (
         // Wider than its tab if need be: the neighbours have room to spare.
@@ -129,13 +154,14 @@ function Item({ title, icon, areas, current, width, height, named, onPress }: {
   );
 }
 
-function Line({ icon, title, area, on, onPress }: { icon: IconName; title: string; area: Area; on?: boolean; onPress: () => void }) {
+function Line({ icon, title, area, on, dot, onPress }: { dot?: Dot; icon: IconName; title: string; area: Area; on?: boolean; onPress: () => void }) {
   const styles = useStyles();
   const accent = useLook().accents[area];
   return (
-    <Press accessibilityRole={on === undefined ? 'button' : 'tab'} accessibilityLabel={title} accessibilityState={{ selected: on }} aria-selected={on} onPress={onPress} style={[styles.line, on && { backgroundColor: accent.soft }]}>
+    <Press accessibilityRole={on === undefined ? 'button' : 'tab'} accessibilityLabel={said(title, dot)} accessibilityState={{ selected: on }} aria-selected={on} onPress={onPress} style={[styles.line, on && { backgroundColor: accent.soft }]}>
       <Icon name={icon} size={20} color={accent.strong} />
       <T kind="label" color={on ? accent.strong : undefined} style={{ flex: 1 }}>{title}</T>
+      <Marker dot={dot} style={{ position: 'relative' }} />
     </Press>
   );
 }

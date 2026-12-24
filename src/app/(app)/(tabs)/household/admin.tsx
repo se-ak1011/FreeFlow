@@ -13,7 +13,7 @@ export default function Admin() {
   return (
     <>
       <Screen title="Family administration" audience="both" loads={[notes]}>
-        <Button label="Add something" icon="plus" onPress={() => setEditing({ kind: 'note', title: '', body: '', remind_on: null })} />
+        <Button label="Add something" icon="plus" onPress={() => setEditing({ kind: 'note', title: '', body: '', remind_on: null, voice_path: null })} />
         <Section title="Reminders">
           {reminders.length ? <List>{reminders.map((n) => <ReminderRow key={n.id} note={n} onEdit={() => setEditing(n)} />)}</List>
             : <Empty text="Bin days, renewals, school forms. Reminders due within a week also show on your dashboard." />}

@@ -5,7 +5,7 @@ import { collectPiles, type PileSource } from './piles.ts';
 
 const now = '2026-05-10';
 const nothing: PileSource = { tasks: [], notes: [], lists: [], goals: [], checkIns: [], submissions: [], conversations: [], money: [], businesses: [] };
-const task = (id: string, assigned_to: string | null, due_on: string | null = null): Task => ({ id, title: id, description: '', assigned_to, due_on, completed_at: null });
+const task = (id: string, assigned_to: string | null, due_on: string | null = null): Task => ({ id, title: id, description: '', assigned_to, due_on, completed_at: null, created_by: null, created_at: '', voice_path: null, completed_by: null, outcome: '', outcome_at: null, urgency: null, outcome_voice_path: null });
 const pile = (from: Partial<PileSource>) => collectPiles({ ...nothing, ...from }, 'me', now);
 
 test('late things come first, and what only your partner does is left out', () => {

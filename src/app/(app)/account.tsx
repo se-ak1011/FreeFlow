@@ -66,6 +66,7 @@ export default function Account() {
       <List>
         <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and shapes" href="/look"
           right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.household, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
+        {relationship ? <Row icon="smile" title="Kids" detail="Their own space, behind a PIN" href="/kids" /> : null}
       </List>
 
       <Group title="What you use" note="Switching something off keeps everything in it. Only your own app changes.">

@@ -7,7 +7,8 @@ import { useColors } from '@/components/look';
 import { Card, T, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { setBusinessTaskDone } from '@/features/business/api';
-import { setReminderDone, setTaskDone } from '@/features/home/api';
+import { setReminderDone } from '@/features/home/api';
+import { useFinishTask } from '@/features/home/finish';
 import { dueText } from '@/features/home/parts';
 import { setCommitmentDone } from '@/features/us/api';
 import { useAction } from '@/lib/data';
@@ -17,8 +18,8 @@ import { space } from '@/theme';
 import { useBusinesses, useCheckIns, useConversations, useGoals, useHouseholdNotes, useLists, useMoney, useOpenTasks, useSubmissions } from './data';
 import { collectPiles, type PileArea, type Waiting } from './piles';
 
-const finish: Record<NonNullable<Waiting['tick']>, (id: string) => Promise<unknown>> = {
-  task: (id) => setTaskDone(id, true), reminder: (id) => setReminderDone(id, true), step: (id) => setCommitmentDone(id, true), todo: (id) => setBusinessTaskDone(id, true),
+const finish: Record<Exclude<NonNullable<Waiting['tick']>, 'task'>, (id: string) => Promise<unknown>> = {
+  reminder: (id) => setReminderDone(id, true), step: (id) => setCommitmentDone(id, true), todo: (id) => setBusinessTaskDone(id, true),
 };
 const pages: Record<PileArea, Href> = { household: '/household', us: '/us', money: '/money', business: '/business' };
 
@@ -28,6 +29,7 @@ export function PileCard({ chart }: { chart: ChartStyle }) {
   const { me, settings } = useCouple();
   const { planColors } = useLook();
   const { act } = useAction();
+  const finishTask = useFinishTask();
   const [area, setArea] = useState<PileArea | null>(null);
   const waiting = collectPiles({
     tasks: useOpenTasks().data ?? [], notes: useHouseholdNotes().data ?? [], lists: useLists().data ?? [], goals: useGoals().data ?? [],
@@ -55,7 +57,7 @@ export function PileCard({ chart }: { chart: ChartStyle }) {
           <Few key={chosen.key} items={shown} max={6}>
             {(w) => (
               <Item key={w.id} title={w.title} detail={w.due ? dueText(w.due) : w.note} onPress={() => router.push(pages[w.area])}
-                check={`Finish ${w.title}`} onCheck={w.tick ? () => act(() => finish[w.tick!](w.id)) : undefined} />
+                check={`Finish ${w.title}`} asks={w.tick === 'task'} onCheck={w.tick === 'task' ? () => finishTask(w) : w.tick ? () => act(() => finish[w.tick as keyof typeof finish](w.id)) : undefined} />
             )}
           </Few>
           {shown.length ? null : <T kind="small">Nothing waiting here.</T>}

@@ -23,8 +23,7 @@
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
@@ -33,9 +32,15 @@
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": false }],
       ["expo-image-picker", {
         "cameraPermission": "Free-Flow uses the camera when you take a photo of a receipt.",
-        "photosPermission": "Free-Flow opens the photos of receipts you choose.",
-        "microphonePermission": false
+        "photosPermission": "Free-Flow opens the photos and videos you choose.",
+        "microphonePermission": "Free-Flow uses the microphone when you record a voice note."
       }],
+      ["expo-audio", { "microphonePermission": "Free-Flow uses the microphone when you record a voice note." }],
+      ["expo-speech-recognition", {
+        "microphonePermission": "Free-Flow uses the microphone when you record a voice note.",
+        "speechRecognitionPermission": "Free-Flow writes out what you say in a voice note."
+      }],
+      "expo-video",
       ["expo-navigation-bar", { "enforceContrast": false, "style": "light" }],
       ["expo-splash-screen", { "backgroundColor": "#000000", "image": "./assets/splash-icon.png", "imageWidth": 160 }]
     ],

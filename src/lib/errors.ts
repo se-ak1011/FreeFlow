@@ -14,6 +14,11 @@ const messages: Record<string, string> = {
   over_email_send_rate_limit: 'Too many emails were sent. Wait a few minutes and try again.',
   // Photos
   camera_denied: 'Free-Flow can’t use your camera. You can allow it in your phone’s settings, or choose a photo instead.',
+  photos_denied: 'Free-Flow can’t open your photos. You can allow it in your phone’s settings.',
+  video_too_big: 'That video is too big: 50 MB is the most. Try a shorter one, or trim it first.',
+  // Voice notes
+  microphone_denied: 'Free-Flow can’t use your microphone. You can allow it in your phone’s settings.',
+  recording_failed: 'Recording didn’t work this time. Try again, or type your note.',
   // Flow
   ai_not_configured: 'Flow isn’t set up yet. Its key is missing on the server.',
   ai_busy: 'Flow is busy right now. Try again in a minute.',

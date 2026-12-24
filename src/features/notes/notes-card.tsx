@@ -17,8 +17,8 @@ export function NotesCard() {
     <BoardCard title="Quick notes" icon="edit-3" tone="plum" href="/notes">
       <Few items={notes} max={3}>
         {(n) => (
-          <Item key={n.id} title={n.body} onPress={() => setEditing({ id: n.id, body: n.body, shared: !n.owner_id, mine: n.created_by === me.id })}
-            end={n.owner_id ? <Icon name="lock" size={13} color={colors.muted} /> : null} />
+          <Item key={n.id} title={n.body} onPress={() => setEditing({ id: n.id, body: n.body, voice: n.voice_path, shared: !n.owner_id, mine: n.created_by === me.id })}
+            end={<>{n.voice_path ? <Icon name="mic" size={13} color={colors.muted} /> : null}{n.owner_id ? <Icon name="lock" size={13} color={colors.muted} /> : null}</>} />
         )}
       </Few>
       {notes.length ? null : <Hint>Tap the + at the bottom whenever you think of something.</Hint>}

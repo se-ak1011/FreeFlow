@@ -1,13 +1,14 @@
 import { router, usePathname, useSegments } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Chips, Field, Sheet } from '@/components/forms';
+import { Chips, Sheet } from '@/components/forms';
 import { themed } from '@/components/look';
 import { Press } from '@/components/motion';
 import { railWidth } from '@/components/tab-bar';
 import { Button, Icon, T, useLook } from '@/components/ui';
+import { NoteField } from '@/components/voice';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
@@ -25,17 +26,21 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   seeAll?: () => void;
 }) {
   const { me, partner, relationshipId } = useCouple();
+  // A recording changes the words and the sound shortly after each other.
+  const latest = useRef(note);
+  useEffect(() => { latest.current = note; }, [note]);
+  const set = (values: Partial<NoteValues>) => { latest.current = { ...latest.current, ...values }; onChange(latest.current); };
   const { act, busy } = useAction();
-  const { id, shared } = note;
-  const body = note.body.trim();
+  const { id, shared, voice } = note;
+  const body = note.body.trim() || (voice ? 'Voice note' : '');
   const save = async () => {
-    if (!await act(() => saveQuickNote({ id, body, shared }, me.id, relationshipId))) return;
+    if (!await act(() => saveQuickNote({ id, body, shared, voice }, me.id, relationshipId))) return;
     success();
     onSaved();
   };
   return (
     <Sheet title={id ? 'Edit note' : 'Quick note'} onClose={onClose}>
-      <Field label="What’s on your mind?" multiline autoFocus={!id} value={note.body} onChangeText={(v) => onChange({ ...note, body: v })} maxLength={4000} />
+      <NoteField label="What’s on your mind?" autoFocus={!id && !voice} value={note.body} onChangeText={(v) => set({ body: v })} maxLength={4000} voice={voice} onVoice={(path) => set({ voice: path })} keeps={!id} />
       {relationshipId && canHide ? (
         <Chips label="Who can see it?" value={shared} onChange={(v) => onChange({ ...note, shared: v })}
           options={[{ value: false, label: 'Only me' }, { value: true, label: partner ? `${partner.display_name} and me` : 'My partner and me' }]} />
@@ -51,7 +56,7 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
 }
 
 const size = 52;
-const empty: NoteValues = { body: '', shared: false };
+const empty: NoteValues = { body: '', shared: false, voice: null };
 
 /** The + in the corner of every page but the settings, where it would cover things: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
 export function QuickNoteButton() {
@@ -61,7 +66,7 @@ export function QuickNoteButton() {
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const path = usePathname();
   const onNotes = path === '/notes';
-  const hidden = path === '/account' || path === '/look';
+  const hidden = path === '/account' || path === '/look' || path === '/kids';
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(empty);
   const [typing, setTyping] = useState(false);

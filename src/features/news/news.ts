@@ -1,0 +1,48 @@
+import { addDays } from '../../lib/dates.ts';
+import type { HouseEvent, HouseholdNote, QuickNote, Task } from '../../lib/types.ts';
+import type { Urgency } from '../../theme.ts';
+
+/** How much a dot stands out. Red is for what can't wait, orange for a look when you can. */
+export type Level = 'red' | 'orange' | 'new';
+export interface News {
+  id: string;
+  area: 'household' | 'calendar' | 'notes';
+  title: string; detail: string; level: Level; urgency?: Urgency; at: string;
+  open: { kind: 'task'; task: Task } | { kind: 'past'; task: Task } | { kind: 'note'; note: QuickNote } | { kind: 'info'; note: HouseholdNote } | { kind: 'event'; event: HouseEvent };
+}
+export interface NewsSource { open: Task[]; done: Task[]; quickNotes: QuickNote[]; notes: HouseholdNote[]; events: HouseEvent[]; 
+  /** What you looked at, and when. */
+  seen: { item_id: string; seen_at: string }[];
+}
+
+/** After this many days something isn't new any more, whether or not you looked. */
+const fresh = 14;
+const order: Record<Level, number> = { red: 0, orange: 1, new: 2 };
+
+/** What your partner did or added that you haven't looked at yet: urgent first, then the latest. */
+export function collectNews(from: NewsSource, partner: { id: string; name: string } | null, me: string, today: string): News[] {
+  if (!partner) return [];
+  const since = addDays(today, -fresh);
+  const seen = new Map(from.seen.map((s) => [s.item_id, Date.parse(s.seen_at)]));
+  const isNew = (at: string, id: string) => at >= since && Date.parse(at) > (seen.get(id) ?? 0);
+  const theirs = (row: { id: string; created_by: string | null; created_at: string }) => row.created_by === partner.id && isNew(row.created_at, row.id);
+  const all: News[] = [];
+  for (const task of from.done) {
+    const at = task.outcome_at ?? task.completed_at!;
+    // Whoever wrote it has seen it already.
+    if (!(task.outcome || task.urgency || task.outcome_voice_path) || !isNew(at, task.id)) continue;
+    all.push({
+      id: task.id, area: 'household', title: task.title, detail: task.outcome || (task.outcome_voice_path ? 'Listen to the voice note' : 'Done'), at,
+      level: task.urgency === 'red' || task.urgency === 'orange' ? task.urgency : 'new', urgency: task.urgency ?? undefined, open: { kind: 'past', task },
+    });
+  }
+  for (const task of from.open) if (task.assigned_to === me && theirs(task)) all.push({ id: task.id, area: 'household', title: task.title, detail: `${partner.name} gave you this task`, level: 'new', at: task.created_at, open: { kind: 'task', task } });
+  for (const note of from.quickNotes) if (note.relationship_id && theirs(note)) all.push({ id: note.id, area: 'notes', title: note.body, detail: `Note from ${partner.name}`, level: 'new', at: note.created_at, open: { kind: 'note', note } });
+  for (const note of from.notes) if (theirs(note)) all.push({ id: note.id, area: 'household', title: note.title, detail: `${partner.name} added this to know`, level: 'new', at: note.created_at, open: { kind: 'info', note } });
+  for (const event of from.events) {
+    if (theirs(event) && ((event.end_date ?? event.event_date) >= today || event.repeats !== 'once')) all.push({ id: event.id, area: 'calendar', title: event.title, detail: `${partner.name} added this to the calendar`, level: 'new', at: event.created_at, open: { kind: 'event', event } });
+  }
+  return all.sort((a, b) => order[a.level] - order[b.level] || b.at.localeCompare(a.at));
+}
+
+export const worst = (levels: Level[]): Level => (levels.includes('red') ? 'red' : levels.includes('orange') ? 'orange' : 'new');

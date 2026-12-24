@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Chips } from '@/components/forms';
 import { Moving } from '@/components/motion';
 import { Empty, List, Row, Screen } from '@/components/ui';
+import { VoicePlayer } from '@/components/voice';
 import { useCouple } from '@/features/account/session';
 import { quickNotes, type NoteValues } from '@/features/notes/api';
 import { QuickNoteSheet } from '@/features/notes/quick-note';
@@ -26,7 +28,8 @@ export default function QuickNotes() {
               <Moving key={n.id}>
                 <Row icon={n.owner_id ? 'lock' : 'users'} tone={n.owner_id ? 'indigo' : 'violet'} title={n.body} lines={4}
                   detail={`${n.owner_id ? 'Only you' : `Shared by ${n.created_by === me.id ? 'you' : nameOf(n.created_by)}`}, ${stampLabel(n.created_at)}`}
-                  onPress={() => setEditing({ id: n.id, body: n.body, shared: !n.owner_id, mine: n.created_by === me.id })} />
+                  below={n.voice_path ? <View style={{ marginTop: 6 }}><VoicePlayer path={n.voice_path} /></View> : null}
+                  onPress={() => setEditing({ id: n.id, body: n.body, voice: n.voice_path, shared: !n.owner_id, mine: n.created_by === me.id })} />
               </Moving>
             ))}
           </List>

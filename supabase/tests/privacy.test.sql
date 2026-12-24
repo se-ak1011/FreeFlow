@@ -174,6 +174,35 @@ select is((select count(*) from event_tags) + (select count(*) from money_pots) 
 select is((select count(*) from money_items) + (select count(*) from businesses) + (select count(*) from business_tasks)
   + (select count(*) from business_entries) + (select count(*) from storage.objects), 0::bigint, 'a stranger sees none of it');
 
+-- Voice notes, the kids and what is new ------------------------------------------------
+select pg_temp.become('a');
+insert into storage.objects (bucket_id, name) values
+  ('voice', '00000000-0000-0000-0000-00000000000a/private.wav'), ('voice', '00000000-0000-0000-0000-00000000000a/shared.wav'),
+  ('voice', '00000000-0000-0000-0000-00000000000a/journal.wav'), ('kids', '00000000-0000-0000-0000-00000000000a/beach.mp4');
+insert into quick_notes (owner_id, body, voice_path) values ('00000000-0000-0000-0000-00000000000a', 'Secret voice', '00000000-0000-0000-0000-00000000000a/private.wav');
+insert into journal_entries (body, voice_path) values ('Said to my journal', '00000000-0000-0000-0000-00000000000a/journal.wav');
+insert into tasks (relationship_id, title, completed_at, completed_by, outcome, urgency, outcome_voice_path)
+  select id, 'Appointment', now(), '00000000-0000-0000-0000-00000000000a', 'All fine', 'green', '00000000-0000-0000-0000-00000000000a/shared.wav' from ids where key = 'rel';
+insert into children (relationship_id, name) select id, 'Robin' from ids where key = 'rel';
+insert into kid_items (relationship_id, kind, path) select id, 'video', '00000000-0000-0000-0000-00000000000a/beach.mp4' from ids where key = 'rel';
+insert into kid_progress (child_id, relationship_id, activity, score, total) select id, relationship_id, 'coins', 4, 5 from children;
+insert into seen (item_id) select id from tasks limit 1;
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('voice', '00000000-0000-0000-0000-00000000000b/x.wav') $$, '42501', null, 'files go in your own folder');
+select throws_ok($$ insert into tasks (relationship_id, title, completed_by) select id, 'x', '00000000-0000-0000-0000-00000000000c' from ids where key = 'rel' $$, '23503', null, 'only the two of you can have done a task');
+select pg_temp.become('b');
+select results_eq($$ select name from storage.objects where bucket_id = 'voice' $$, $$ values ('00000000-0000-0000-0000-00000000000a/shared.wav') $$, 'a partner hears shared voice notes, never private ones');
+select is((select count(*) from storage.objects where bucket_id = 'kids') + (select count(*) from children) + (select count(*) from kid_items) + (select count(*) from kid_progress), 4::bigint, 'both parents see the kids space');
+select is((select count(*) from seen), 0::bigint, 'nobody sees what the other one has read');
+select throws_ok($$ insert into quick_notes (owner_id, body, voice_path) values ('00000000-0000-0000-0000-00000000000b', 'x', '00000000-0000-0000-0000-00000000000a/private.wav') $$, 'not_your_file', 'naming a file does not open it');
+select throws_ok($$ update tasks set voice_path = '00000000-0000-0000-0000-00000000000a/private.wav' $$, 'not_your_file', 'nor does changing a row');
+select lives_ok($$ update tasks set outcome = 'All fine, back in May' where title = 'Appointment' $$, 'a partner can add to a task with a voice note');
+select pg_temp.become('c');
+select is((select count(*) from storage.objects) + (select count(*) from children) + (select count(*) from kid_items) + (select count(*) from kid_progress), 0::bigint, 'a stranger sees nothing of it');
+select pg_temp.become('a');
+delete from kid_progress; delete from kid_items; delete from children; delete from tasks where title = 'Appointment'; delete from quick_notes where body = 'Secret voice';
+select pg_temp.become('b');
+select is((select count(*) from storage.objects where bucket_id in ('voice', 'kids')), 0::bigint, 'what is no longer shared can''t be opened any more');
+
 -- Leaving ---------------------------------------------------------------------------
 select pg_temp.become('b');
 select leave_relationship();

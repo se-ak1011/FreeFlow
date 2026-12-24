@@ -1,0 +1,59 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useCouple } from '@/features/account/session';
+import { useBusinesses, useCheckIns, useConversations, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions } from '@/features/dashboard/data';
+import { stageOf } from '@/features/us/status';
+import { useLive } from '@/lib/data';
+import { addDays, today } from '@/lib/dates';
+import { run, supabase } from '@/lib/supabase';
+import type { Area } from '@/theme';
+import { collectNews, worst, type Level } from './news';
+
+type Seen = { item_id: string; seen_at: string };
+const key = ['seen'];
+const poll = 45_000;
+
+/** What your partner did or added since you last looked. Asked again now and then while the app is open. */
+export function useNews() {
+  const { me, partner } = useCouple();
+  const seen = useLive(key, () => run(supabase.from('seen').select('item_id, seen_at').gte('seen_at', addDays(today(), -30)).returns<Seen[]>()));
+  const from = { open: useOpenTasks(poll).data ?? [], done: useDoneTasks(poll).data ?? [], quickNotes: useQuickNotes(poll).data ?? [], notes: useHouseholdNotes(poll).data ?? [], events: useEvents(undefined, poll).data ?? [] };
+  // Nothing counts as new until we know what has been seen.
+  return seen.data ? collectNews({ ...from, seen: seen.data }, partner && { id: partner.id, name: partner.display_name }, me.id, today()) : [];
+}
+
+/** Remembers that you looked at something: at once here, then saved. Not worth a message if saving fails: it just stays new. */
+export function useMarkSeen() {
+  const client = useQueryClient();
+  return useCallback(async (ids: string[]) => {
+    if (!ids.length) return;
+    const rows = ids.map((item_id) => ({ item_id, seen_at: new Date().toISOString() }));
+    await client.cancelQueries({ queryKey: key });
+    client.setQueryData<Seen[]>(key, (old = []) => [...old.filter((s) => !ids.includes(s.item_id)), ...rows]);
+    const { error } = await supabase.from('seen').upsert(rows);
+    if (error) void client.invalidateQueries({ queryKey: key });
+  }, [client]);
+}
+
+export interface Dot { count: number; level: Level }
+
+/** A dot for each tab with something new, late or waiting for you. */
+export function useDots(): Partial<Record<Area, Dot>> {
+  const { me } = useCouple();
+  const news = useNews();
+  const submissions = useSubmissions().data ?? [];
+  const late = (useOpenTasks().data ?? []).filter((t) => t.due_on && t.due_on < today() && (!t.assigned_to || t.assigned_to === me.id));
+  const checkIn = (useCheckIns().data ?? [])[0];
+  const talks = (useConversations().data ?? []).filter((c) => !c.completed_at);
+  const toAnswer = [...(checkIn ? [checkIn] : []), ...talks].filter((a) => stageOf(a.id, submissions, me.id) === 'answer');
+  const toCheck = (useBusinesses().data ?? []).flatMap((b) => b.business_entries).filter((e) => e.needs_review);
+  const dot = (levels: Level[]): Dot | undefined => (levels.length ? { count: levels.length, level: worst(levels) } : undefined);
+  const of = (area: string) => news.filter((n) => n.area === area).map((n) => n.level);
+  return {
+    home: dot(news.map((n) => n.level)),
+    household: dot([...of('household'), ...late.map(() => 'orange' as const)]),
+    calendar: dot(of('calendar')),
+    us: dot(toAnswer.map(() => 'new')),
+    business: dot(toCheck.map(() => 'new')),
+  };
+}

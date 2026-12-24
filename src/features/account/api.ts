@@ -30,9 +30,24 @@ export const verifyReset = (email: string, token: string) =>
 export const setPassword = (password: string) => auth(supabase.auth.updateUser({ password }));
 
 export const signOut = () => auth(supabase.auth.signOut({ scope: 'local' }));
+/** Files aren't removed together with the rows that mention them, so clear them before leaving. What a partner still uses stays. */
+async function removeFiles(which: 'private' | 'shared' | 'all') {
+  const paths = async (table: string, fields = 'voice_path') =>
+    (await run(supabase.from(table).select(fields).or(fields.split(', ').map((f) => `${f}.not.is.null`).join()).returns<Record<string, string | null>[]>())).flatMap((row) => Object.values(row)).filter((path) => path !== null);
+  const notes = await run(supabase.from('quick_notes').select('owner_id, voice_path').not('voice_path', 'is', null).returns<{ owner_id: string | null; voice_path: string }[]>());
+  const voice = notes.filter((n) => which === 'all' || (which === 'private') === Boolean(n.owner_id)).map((n) => n.voice_path);
+  if (which !== 'shared') voice.push(...await paths('journal_entries'));
+  if (which !== 'private') {
+    voice.push(...(await Promise.all([paths('tasks', 'voice_path, outcome_voice_path'), paths('events'), paths('household_notes')])).flat());
+    await removePhotos('kids', await paths('kid_items', 'path'));
+  }
+  await removePhotos('voice', voice);
+}
+
 /** `alone`: nobody stays behind who still uses what was shared. */
 export async function deleteAccount(alone: boolean, backgrounds: string[]) {
   await removeReceipts(alone ? 'all' : 'private');
+  await removeFiles(alone ? 'all' : 'private');
   await removePhotos('backgrounds', backgrounds);
   await run(supabase.rpc('delete_my_account'));
   await supabase.auth.signOut({ scope: 'local' });
@@ -45,6 +60,7 @@ export const createInvitation = () => run(supabase.rpc('create_invitation')) as 
 export const acceptInvitation = (code: string) => run(supabase.rpc('accept_invitation', { invite_code: code }));
 export async function leaveRelationship(alone: boolean) {
   if (alone) await removeReceipts('shared');
+  if (alone) await removeFiles('shared');
   await run(supabase.rpc('leave_relationship'));
 }
 export const setCheckInRhythm = (id: string, days: number) =>

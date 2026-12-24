@@ -5,6 +5,7 @@ import { Chips, DateField, Field, Sheet, TimeField } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Button, Card, Icon, IconButton, T, useAccent, useLook } from '@/components/ui';
+import { NoteField } from '@/components/voice';
 import { useCouple } from '@/features/account/session';
 import { useEventTags } from '@/features/dashboard/data';
 import { addTag, deleteEvent, deleteTag, saveEvent, updateTag, type Draft } from '@/features/home/api';
@@ -14,13 +15,14 @@ import { confirm } from '@/lib/dialogs';
 import { tick } from '@/lib/haptics';
 import type { EventTag, HouseEvent } from '@/lib/types';
 import { radius, space } from '@/theme';
+import { PlaceField } from './directions';
 import { fillOf, starterTags, tagColors } from './entries';
 
 const repeatOptions = [{ value: 'once', label: 'Just once' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }] as const;
 
 export type EventDraft = Draft<HouseEvent>;
 export const newEvent = (day: string): EventDraft => ({
-  title: '', description: '', event_date: day, start_time: null, end_time: null, assigned_to: null, tag_id: null, end_date: null, repeats: 'once', repeats_until: null,
+  title: '', description: '', event_date: day, start_time: null, end_time: null, assigned_to: null, tag_id: null, end_date: null, repeats: 'once', repeats_until: null, place: '', voice_path: null,
 });
 
 export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose: () => void }) {
@@ -35,10 +37,10 @@ export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose:
   const wrongStop = Boolean(event.repeats !== 'once' && event.repeats_until && event.repeats_until < event.event_date);
   const { id } = event;
   const save = () => saveEvent(relationshipId, {
-    ...event, title: event.title.trim(), description: event.description.trim(),
+    ...event, title: event.title.trim(), description: event.description.trim(), place: event.place.trim(),
     end_date: event.end_date === event.event_date ? null : event.end_date, repeats_until: event.repeats === 'once' ? null : event.repeats_until,
   });
-  const more = [event.end_date, event.repeats !== 'once', event.description].filter(Boolean).length;
+  const more = [event.end_date, event.repeats !== 'once', event.description || event.voice_path].filter(Boolean).length;
   return (
     <Sheet title={id ? 'Edit event' : 'New event'} onClose={onClose}>
       <Field label="What’s happening?" value={event.title} onChangeText={(v) => setEvent({ ...event, title: v })} maxLength={200} />
@@ -49,14 +51,15 @@ export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose:
         {event.start_time ? <TimeField label="Ends" value={event.end_time} onChange={(v) => setEvent({ ...event, end_time: v })} /> : null}
       </View>
       {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
+      <PlaceField value={event.place} onChange={(place) => setEvent({ ...event, place })} />
       <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />
-      <More label={more ? `More options (${more} used)` : 'More: several days, repeats, details'}>
+      <More label={more ? `More options (${more} used)` : 'More: notes, several days, repeats'}>
         <DateField label="Last day" optional value={event.end_date} onChange={(v) => setEvent({ ...event, end_date: v })} />
         {wrongDay ? <T kind="small" color={colors.danger}>The last day is before the first.</T> : null}
         <Chips label="Does it repeat?" options={repeatOptions} value={event.repeats} onChange={(repeats) => setEvent({ ...event, repeats })} />
         {event.repeats === 'once' ? null : <DateField label="Stops after" optional value={event.repeats_until} onChange={(v) => setEvent({ ...event, repeats_until: v })} />}
         {wrongStop ? <T kind="small" color={colors.danger}>It stops before it starts.</T> : null}
-        <Field label="Details" multiline value={event.description} onChangeText={(v) => setEvent({ ...event, description: v })} maxLength={4000} />
+        <NoteField label="Notes" value={event.description} onChangeText={(v) => setEvent((e) => ({ ...e, description: v }))} maxLength={4000} voice={event.voice_path} onVoice={(path) => setEvent((e) => ({ ...e, voice_path: path }))} />
       </More>
       <Button label="Save event" busy={busy} disabled={!event.title.trim() || wrongEnd || wrongDay || wrongStop} onPress={() => submit(save)} />
       {id ? <Button label={event.repeats === 'once' ? 'Delete event' : 'Delete every time'} kind="danger" onPress={() => askDelete('event', () => deleteEvent(id))} /> : null}

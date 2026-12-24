@@ -1,3 +1,4 @@
+import { removeWithVoice } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { Insight, JournalEntry, Reflection } from '@/lib/types';
 
@@ -11,7 +12,7 @@ export const journalEntry = async (id: string) =>
   (await supabase.from('journal_entries').select(entryFields).eq('id', id).maybeSingle<JournalEntry>().throwOnError()).data;
 export const saveJournalEntry = ({ id, ...values }: Omit<JournalEntry, 'id'> & { id?: string }) =>
   run(id ? supabase.from('journal_entries').update(values).eq('id', id) : supabase.from('journal_entries').insert(values));
-export const deleteJournalEntry = (id: string) => run(supabase.from('journal_entries').delete().eq('id', id));
+export const deleteJournalEntry = (id: string) => removeWithVoice('journal_entries', id);
 
 export const reflections = () =>
   run(supabase.from('reflections').select('id, kind, body, mood, created_at').order('created_at', { ascending: false }).returns<Reflection[]>());

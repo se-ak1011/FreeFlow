@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { run, supabase } from './supabase';
 
-export type Bucket = 'receipts' | 'backgrounds';
+export type Bucket = 'receipts' | 'backgrounds' | 'voice' | 'kids';
 
 /** Lets someone take or choose a photo. Null when they change their mind. */
 export async function pickPhoto(from: 'camera' | 'library'): Promise<ImagePicker.ImagePickerAsset | null> {
@@ -13,19 +13,37 @@ export async function pickPhoto(from: 'camera' | 'library'): Promise<ImagePicker
   return result.canceled ? null : result.assets[0];
 }
 
+/** A name nobody can guess. */
+export const newPath = (folder: string, ending: string) => `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}.${ending}`;
+
 /** Stores a photo as a JPEG that is large enough to read but quick to load, in `folder`, and returns its path. */
 export async function uploadPhoto(bucket: Bucket, folder: string, photo: ImagePicker.ImagePickerAsset): Promise<string> {
   const longest = 1800;
   const image = ImageManipulator.manipulate(photo.uri);
   if (Math.max(photo.width, photo.height) > longest) image.resize(photo.width > photo.height ? { width: longest } : { height: longest });
   const { uri } = await (await image.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.75 });
-  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+  const path = newPath(folder, 'jpg');
   await run(supabase.storage.from(bucket).upload(path, await (await fetch(uri)).arrayBuffer(), { contentType: 'image/jpeg' }));
   return path;
 }
 
 export async function removePhotos(bucket: Bucket, paths: string[]) {
   if (paths.length) await run(supabase.storage.from(bucket).remove(paths));
+}
+
+/** Deletes a row together with its recordings. Those go first: without the row, only whoever made them could reach them. */
+export async function removeWithVoice(table: string, id: string, fields = 'voice_path') {
+  const { data } = await supabase.from(table).select(fields).eq('id', id).maybeSingle<Record<string, string | null>>();
+  await removePhotos('voice', Object.values(data ?? {}).filter((path) => path !== null));
+  await run(supabase.from(table).delete().eq('id', id));
+}
+
+/** Removes files that nothing mentions any more. Files that are still in use stay. */
+export async function tidyFiles(bucket: 'voice' | 'kids', paths: string[]) {
+  for (const file of new Set(paths)) {
+    const { data, error } = await supabase.rpc('can_open_file', { bucket, file });
+    if (!error && data === false) await supabase.storage.from(bucket).remove([file]);
+  }
 }
 
 const hour = 3_600_000;

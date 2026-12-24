@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { DateField, Field } from '@/components/forms';
 import { Button, Empty, Screen } from '@/components/ui';
 import { useUnsavedGuard } from '@/components/unsaved';
+import { NoteField } from '@/components/voice';
 import { deleteJournalEntry, journalEntry, saveJournalEntry } from '@/features/me/api';
 import { useAction, useLive } from '@/lib/data';
 import { today } from '@/lib/dates';
@@ -22,7 +23,7 @@ export default function JournalEntryScreen() {
 
 function Editor({ saved }: { saved: JournalEntry | null }) {
   const [entry, setEntry] = useState({
-    entry_date: saved?.entry_date ?? today(), title: saved?.title ?? '', body: saved?.body ?? '', category: saved?.category ?? '',
+    entry_date: saved?.entry_date ?? today(), title: saved?.title ?? '', body: saved?.body ?? '', category: saved?.category ?? '', voice_path: saved?.voice_path ?? null,
   });
   const [dirty, setDirty] = useState(false);
   const { act, busy } = useAction();
@@ -35,11 +36,11 @@ function Editor({ saved }: { saved: JournalEntry | null }) {
     <>
       <DateField label="Date" value={entry.entry_date} onChange={(v) => v && set({ entry_date: v })} />
       <Field label="Title (optional)" value={entry.title} onChangeText={(title) => set({ title })} maxLength={200} />
-      <Field label="Your thoughts" multiline value={entry.body} onChangeText={(body) => set({ body })} maxLength={20000} style={{ minHeight: 260 }} />
+      <NoteField label="Your thoughts" value={entry.body} onChangeText={(body) => set({ body })} maxLength={20000} style={{ minHeight: 260 }} voice={entry.voice_path} onVoice={(voice_path) => set({ voice_path })} />
       <Field label="Category (optional)" placeholder="Work, family, gratitude" value={entry.category} onChangeText={(category) => set({ category })} maxLength={40} />
-      <Button label="Save entry" busy={busy} disabled={!entry.body.trim() || (!dirty && Boolean(saved))}
+      <Button label="Save entry" busy={busy} disabled={!(entry.body.trim() || entry.voice_path) || (!dirty && Boolean(saved))}
         onPress={() => finish(() => saveJournalEntry({
-          id: saved?.id, entry_date: entry.entry_date, title: entry.title.trim(), body: entry.body.trim(), category: entry.category.trim() || null,
+          id: saved?.id, entry_date: entry.entry_date, title: entry.title.trim(), body: entry.body.trim() || (entry.voice_path ? 'Voice note' : ''), voice_path: entry.voice_path, category: entry.category.trim() || null,
         }))} />
       {saved ? (
         <Button label="Delete entry" kind="danger" onPress={() => confirm('Delete this entry?', 'This can’t be undone.', 'Delete', () => void finish(() => deleteJournalEntry(saved.id)))} />

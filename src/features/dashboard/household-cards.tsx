@@ -4,25 +4,26 @@ import { BoardCard, Few, Hint, Item, QuickAdd } from '@/components/board';
 import { useColors } from '@/components/look';
 import { Icon } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { saveItem, saveListWithItem, saveTask, setPurchased, setReminderDone, setTaskDone } from '@/features/home/api';
+import { saveItem, saveListWithItem, setPurchased, setReminderDone } from '@/features/home/api';
 import { dueText, newTask, NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
+import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
 import { useHouseholdNotes, useLists, useOpenTasks } from './data';
 
-/** Tasks and open reminders in one list, soonest first. `own`: leaves out what your partner does, and gives you what you add. */
+/** Tasks and open reminders in one list, soonest first. `own`: leaves out what your partner does. */
 export function TasksCard({ own }: { own?: boolean }) {
   const colors = useColors();
-  const { me, relationshipId } = useCouple();
+  const { me } = useCouple();
+  const finish = useFinishTask();
   const all = useOpenTasks().data ?? [];
   const reminders = (useHouseholdNotes().data ?? []).filter((n) => n.kind === 'reminder' && !n.done_at);
   const { act } = useAction();
   const [task, setTask] = useState<TaskDraft | null>(null);
   const [note, setNote] = useState<NoteDraft | null>(null);
-  const blank = own ? { ...newTask, assigned_to: me.id } : newTask;
   const lines = [
     ...all.filter((t) => !own || !t.assigned_to || t.assigned_to === me.id).map((t) => ({ due: t.due_on, line: (
       <Item key={t.id} title={t.title} detail={t.due_on ? dueText(t.due_on) : undefined} onPress={() => setTask(t)}
-        check={`Complete ${t.title}`} onCheck={() => act(() => setTaskDone(t.id, true))} end={t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null} />
+        check={`Complete ${t.title}`} asks onCheck={() => finish(t)} end={t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null} />
     ) })),
     ...reminders.map((n) => ({ due: n.remind_on, line: (
       <Item key={n.id} title={n.title} detail={dueText(n.remind_on!)} onPress={() => setNote(n)}
@@ -30,9 +31,10 @@ export function TasksCard({ own }: { own?: boolean }) {
     ) })),
   ].sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'));
   return (
-    <BoardCard title={own ? 'My tasks' : 'Tasks'} icon="check-square" tone="violet" href="/household/tasks" addLabel="New task" onAdd={() => setTask(blank)}>
+    <BoardCard title="Tasks" icon="check-square" tone="violet" href="/household/tasks" addLabel="New task" onAdd={() => setTask(newTask)}>
       <Few items={lines}>{(l) => l.line}</Few>
-      <QuickAdd label={own ? 'Add my task' : 'Add a task'} onAdd={(title) => act(() => saveTask(relationshipId, { ...blank, title }))} />
+      {/* The sheet asks who it is for, and has room for notes. */}
+      <QuickAdd label="Add a task" onAdd={async (title) => { setTask({ ...newTask, title }); return true; }} />
       {task ? <TaskSheet initial={task} onClose={() => setTask(null)} /> : null}
       {note ? <NoteSheet initial={note} onClose={() => setNote(null)} /> : null}
     </BoardCard>
@@ -43,7 +45,7 @@ export function InfoCard() {
   const info = (useHouseholdNotes().data ?? []).filter((n) => n.kind !== 'reminder');
   const [note, setNote] = useState<NoteDraft | null>(null);
   return (
-    <BoardCard title="Good to know" icon="info" tone="indigo" href="/household/admin" addLabel="New important info" onAdd={() => setNote({ kind: 'info', title: '', body: '', remind_on: null })}>
+    <BoardCard title="Good to know" icon="info" tone="indigo" href="/household/admin" addLabel="New important info" onAdd={() => setNote({ kind: 'info', title: '', body: '', remind_on: null, voice_path: null })}>
       <Few items={info} max={3}>{(n) => <Item key={n.id} title={n.title} detail={n.body || undefined} onPress={() => setNote(n)} />}</Few>
       {info.length ? null : <Hint>Wi-Fi code, meter numbers, the plumber.</Hint>}
       {note ? <NoteSheet initial={note} onClose={() => setNote(null)} /> : null}

@@ -44,11 +44,13 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }
 }
 
 /** A line on a card: a tick in front if it can be ticked, and an amount or initial at the end. */
-export function Item({ title, detail, done, check, onCheck, onPress, end }: {
+export function Item({ title, detail, done, check, onCheck, asks, onPress, end }: {
   title: string; detail?: string; done?: boolean;
   /** What ticking it does, in words. */
   check?: string;
   onCheck?: () => unknown;
+  /** Ticking it asks something first. */
+  asks?: boolean;
   onPress?: () => void;
   end?: ReactNode;
 }) {
@@ -66,7 +68,7 @@ export function Item({ title, detail, done, check, onCheck, onPress, end }: {
   return (
     <Moving>
       <View style={styles.item}>
-        {onCheck ? <Checkbox small checked={Boolean(done)} label={check!} onPress={onCheck} /> : null}
+        {onCheck ? <Checkbox small asks={asks} checked={Boolean(done)} label={check!} onPress={onCheck} /> : null}
         {onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.6 }]}>{text}</Pressable> : text}
       </View>
     </Moving>

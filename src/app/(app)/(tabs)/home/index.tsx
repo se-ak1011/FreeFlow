@@ -15,6 +15,7 @@ import { useDays, useToday } from '@/features/energy/api';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
 import { isLow } from '@/features/energy/plan';
 import { MoneyGlance } from '@/features/money/glance';
+import { NewsCard } from '@/features/news/news-card';
 import { NotesCard } from '@/features/notes/notes-card';
 
 function greeting() {
@@ -36,7 +37,7 @@ export default function HomeDashboard() {
   const { arrange, page } = useLayout('home', {
     piles: { title: 'My chart', icon: 'pie-chart', node: (chart) => <PileCard chart={chart} />, full: true },
     energy: settings.energy && { title: 'My energy', icon: 'battery-charging', node: <EnergyCard home />, full: true },
-    tasks: { title: 'My tasks', icon: 'check-square', node: <TasksCard own /> },
+    tasks: { title: 'Tasks', icon: 'check-square', node: <TasksCard own /> },
     events: { title: 'Calendar', icon: 'calendar', node: <WeekCard />, full: true },
     notes: { title: 'Quick notes', icon: 'edit-3', node: <NotesCard /> },
     shopping: { title: 'Shopping', icon: 'shopping-cart', node: <ShoppingCard /> },
@@ -53,6 +54,7 @@ export default function HomeDashboard() {
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} audience="Arranged your way" locked action={<>{arrange}<AccountButton alone /></>} loads={loads}>
       <PartnerTag />
+      <NewsCard />
       {page}
     </Screen>
   );

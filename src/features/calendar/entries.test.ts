@@ -4,7 +4,7 @@ import type { HouseEvent } from '../../lib/types.ts';
 import { entriesBetween, lanes, onDay, weekLabel, weekOf } from './entries.ts';
 
 const event = (id: string, event_date: string, more: Partial<HouseEvent> = {}): HouseEvent =>
-  ({ id, title: id, description: '', event_date, start_time: null, end_time: null, assigned_to: null, tag_id: null, end_date: null, repeats: 'once', repeats_until: null, ...more });
+  ({ id, title: id, description: '', event_date, start_time: null, end_time: null, assigned_to: null, tag_id: null, end_date: null, repeats: 'once', repeats_until: null, place: '', voice_path: null, created_by: null, created_at: '', ...more });
 const none = { events: [], tags: [], tasks: [], notes: [], money: [] };
 const days = (events: HouseEvent[], from: string, to: string) => entriesBetween({ ...none, events }, from, to, '#000').map((e) => (e.from === e.to ? e.from : `${e.from}/${e.to}`));
 
@@ -26,7 +26,7 @@ test('tags give the colour and can be left out', () => {
 });
 
 test('tasks and payments can be left out', () => {
-  const task = { id: 'x', title: 'Tap', description: '', assigned_to: null, due_on: '2026-01-10', completed_at: null };
+  const task = { id: 'x', title: 'Tap', description: '', assigned_to: null, due_on: '2026-01-10', completed_at: null, created_by: null, created_at: '', voice_path: null, completed_by: null, outcome: '', outcome_at: null, urgency: null, outcome_voice_path: null };
   const item = { id: 'y', direction: 'out' as const, title: 'Rent', amount: 5, category: 'home', repeats: 'monthly' as const, starts_on: '2025-01-01', ends_on: null, paid_by: null };
   const titles = (hidden: string[]) => entriesBetween({ ...none, tasks: [task], money: [item] }, '2026-01-01', '2026-01-31', '#0', hidden).map((e) => e.title);
   assert.deepEqual(titles([]), ['Rent', 'Tap']);

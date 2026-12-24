@@ -1,5 +1,5 @@
 import type { PageKey } from '../components/templates.ts';
-import type { Area, Style, Tone } from '../theme.ts';
+import type { Area, Style, Tone, Urgency } from '../theme.ts';
 
 // Row shapes for the tables in supabase/migrations.
 
@@ -9,8 +9,15 @@ export interface Invitation { id: string; code: string; expires_at: string; acce
 
 export interface Task {
   id: string; title: string; description: string; assigned_to: string | null;
-  due_on: string | null; completed_at: string | null;
+  due_on: string | null; completed_at: string | null; created_by: string | null; created_at: string;
+  /** Something said about it, next to the description. */
+  voice_path: string | null;
+  /** Nobody means both of you. */
+  completed_by: string | null;
+  outcome: string; outcome_at: string | null; urgency: Urgency | null; outcome_voice_path: string | null;
 }
+/** How a task ended. */
+export type Outcome = Pick<Task, 'completed_by' | 'outcome' | 'urgency' | 'outcome_voice_path'>;
 export interface ShoppingItem {
   id: string; list_id: string; name: string; quantity: string; purchased_at: string | null;
 }
@@ -24,18 +31,27 @@ export interface HouseEvent {
   repeats: 'once' | 'weekly' | 'monthly' | 'yearly';
   /** Last day it can still start again. */
   repeats_until: string | null;
+  /** Where it is, for the way there. */
+  place: string; voice_path: string | null; created_by: string | null; created_at: string;
 }
 /** `color` is one of the calendar's tag colours. */
 export interface EventTag { id: string; name: string; color: string }
 export type NoteKind = 'note' | 'info' | 'reminder';
 export interface HouseholdNote {
   id: string; kind: NoteKind; title: string; body: string; remind_on: string | null; done_at: string | null;
+  voice_path: string | null; created_by: string | null; created_at: string;
 }
 
 /** Private when `owner_id` is set, shared when `relationship_id` is. */
 export interface QuickNote {
   id: string; owner_id: string | null; relationship_id: string | null; body: string; created_by: string | null; created_at: string;
+  voice_path: string | null;
 }
+
+/** A child's profile: no login, and only the parents fill it. */
+export interface Child { id: string; name: string; animal: string }
+export interface KidItem { id: string; kind: 'video' | 'photo'; title: string; path: string }
+export interface KidProgress { id: string; child_id: string; activity: 'coins' | 'colouring' | 'video'; detail: string; score: number | null; total: number | null; created_at: string }
 
 export type ProfileField =
   | 'communication_style' | 'personality' | 'emotional_needs' | 'conflict_responses'
@@ -92,7 +108,7 @@ export interface Goal {
   target_on: string | null; status: 'active' | 'completed'; goal_commitments: Commitment[]; goal_reviews: GoalReview[];
 }
 
-export interface JournalEntry { id: string; entry_date: string; title: string; body: string; category: string | null }
+export interface JournalEntry { id: string; entry_date: string; title: string; body: string; category: string | null; voice_path: string | null }
 export type ReflectionKind = 'emotion' | 'experience' | 'thought' | 'relationship' | 'difficulty' | 'goal';
 export interface Reflection { id: string; kind: ReflectionKind; body: string; mood: number | null; created_at: string }
 export interface Insight {

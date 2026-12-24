@@ -2,11 +2,13 @@ import { Pressable, View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { themed, useColors } from '@/components/look';
 import { Checkbox, Icon, T, useAccent, type IconName } from '@/components/ui';
-import { setReminderDone, setTaskDone } from '@/features/home/api';
+import { setReminderDone } from '@/features/home/api';
+import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
 import { dayLabel, fromDay, monthGrid, monthLabel, today } from '@/lib/dates';
 import { pounds } from '@/lib/money';
 import { radius, space } from '@/theme';
+import { DirectionsButton } from './directions';
 import { lanes, onDay, spanLabel, weekOf, type Entry } from './entries';
 
 const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -21,18 +23,21 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
   const { source } = entry;
   const detail = source.kind === 'money' ? `${source.item.direction === 'in' ? '+' : '-'}${pounds(source.item.amount)}`
     : source.kind === 'event' ? [entry.time, spanLabel(entry), entry.tag?.name].filter(Boolean).join(', ') : '';
+  const place = source.kind === 'event' ? source.event.place : '';
   const icon: IconName | null = source.kind === 'money' ? 'credit-card' : source.kind === 'event' && source.event.repeats !== 'once' ? 'repeat' : source.kind === 'reminder' ? 'bell' : null;
-  const finish = source.kind === 'task' ? () => setTaskDone(source.task.id, true) : source.kind === 'reminder' ? () => setReminderDone(source.note.id, true) : null;
+  const finishTask = useFinishTask();
+  const finish = source.kind === 'task' ? () => finishTask(source.task) : source.kind === 'reminder' ? () => act(() => setReminderDone(source.note.id, true)) : null;
   return (
     <View style={styles.entry}>
       <View style={[styles.stripe, { backgroundColor: entry.color }]} />
-      {finish ? <Checkbox small checked={false} label={`Finish ${entry.title}`} onPress={() => act(finish)} /> : null}
+      {finish ? <Checkbox small asks={source.kind === 'task'} checked={false} label={`Finish ${entry.title}`} onPress={finish} /> : null}
       <Pressable accessibilityRole="button" onPress={() => onOpen(entry)} style={({ pressed }) => [styles.entryText, pressed && { opacity: 0.6 }]}>
         <View style={{ flex: 1 }}>
           <T kind="small" color={colors.ink} numberOfLines={2}>{entry.title}</T>
           {detail ? <T kind="small" size={12} numberOfLines={1}>{detail}</T> : null}
         </View>
         {icon ? <Icon name={icon} size={13} color={colors.muted} /> : null}
+        {place ? <DirectionsButton place={place} /> : null}
         {entry.person ? <Avatar id={entry.person} size={22} /> : null}
       </Pressable>
     </View>

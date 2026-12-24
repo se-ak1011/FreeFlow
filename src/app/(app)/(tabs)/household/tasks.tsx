@@ -1,38 +1,61 @@
-import { useState } from 'react';
-import { Chips } from '@/components/forms';
-import { Button, Empty, List, Screen, Section } from '@/components/ui';
+import { useEffect, useState } from 'react';
+import { Chips, Segments } from '@/components/forms';
+import { Button, Empty, List, Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { completedTasks, openTasks } from '@/features/home/api';
-import { newTask, TaskRow, TaskSheet, type TaskDraft } from '@/features/home/parts';
-import { useLive } from '@/lib/data';
+import { useDoneTasks, useOpenTasks } from '@/features/dashboard/data';
+import { newTask, PastTask, PastTaskSheet, TaskRow, TaskSheet, type TaskDraft } from '@/features/home/parts';
+import { useMarkSeen, useNews } from '@/features/news/api';
+import type { Task } from '@/lib/types';
+import { urgencies, type Urgency } from '@/theme';
+
+type Page = 'open' | 'done';
+type Tag = Urgency | 'all' | 'notes';
 
 export default function Tasks() {
   const { people } = useCouple();
-  const open = useLive(['tasks', 'open'], openTasks);
-  const completed = useLive(['tasks', 'completed'], completedTasks);
+  const open = useOpenTasks();
+  const completed = useDoneTasks();
+  const news = useNews().filter((n) => n.open.kind === 'past');
+  const seen = useMarkSeen();
+  const [page, setPage] = useState<Page>('open');
   const [who, setWho] = useState<string | null>('all');
+  const [tag, setTag] = useState<Tag>('all');
   const [editing, setEditing] = useState<TaskDraft | null>(null);
-  const shown = (assigned: string | null) => who === 'all' || assigned === who;
-  const openShown = (open.data ?? []).filter((t) => shown(t.assigned_to));
-  const doneShown = (completed.data ?? []).filter((t) => shown(t.assigned_to));
+  const [reading, setReading] = useState<Task | null>(null);
+  const openShown = (open.data ?? []).filter((t) => who === 'all' || t.assigned_to === who);
+  const doneShown = (completed.data ?? []).filter((t) => tag === 'all' || (tag === 'notes' ? t.outcome || t.outcome_voice_path : t.urgency === tag));
+
+  // This list shows notes in full, so looking at it is reading them. Urgent ones stay new until you open them.
+  const read = page === 'done' ? news.filter((n) => n.level !== 'red').map((n) => n.id).join() : '';
+  useEffect(() => {
+    if (!read) return;
+    const timer = setTimeout(() => void seen(read.split(',')), 2500);
+    return () => clearTimeout(timer);
+  }, [read, seen]);
 
   return (
     <>
-      <Screen title="Tasks and responsibilities" audience="both" loads={[open, completed]}>
-        <Chips options={[{ value: 'all' as string | null, label: 'Everything' }, ...people.slice(1), people[0]]} value={who} onChange={setWho} />
-        <Button label="Add a task" icon="plus" onPress={() => setEditing({ ...newTask, assigned_to: who === 'all' ? null : who })} />
-        <Section title="To do">
-          {openShown.length ? (
-            <List>{openShown.map((t) => <TaskRow key={t.id} task={t} onEdit={() => setEditing(t)} />)}</List>
-          ) : <Empty text="Nothing open here." />}
-        </Section>
-        {doneShown.length ? (
-          <Section title="Done">
-            <List>{doneShown.map((t) => <TaskRow key={t.id} task={t} />)}</List>
-          </Section>
-        ) : null}
+      <Screen title="Tasks" audience="both" loads={[open, completed]}>
+        <Button label="Add a task" icon="plus" onPress={() => setEditing({ ...newTask, assigned_to: page === 'done' || who === 'all' ? null : who })} />
+        <Segments name="Which tasks" options={[{ value: 'open' as Page, label: 'To do' }, { value: 'done' as Page, label: news.length ? `Done (${news.length} new)` : 'Done' }]} value={page} onChange={setPage} />
+        {page === 'open' ? (
+          <>
+            <Chips options={[{ value: 'all' as string | null, label: 'Everything' }, ...people.slice(1), people[0]]} value={who} onChange={setWho} />
+            {openShown.length ? (
+              <List>{openShown.map((t) => <TaskRow key={t.id} task={t} onEdit={() => setEditing(t)} />)}</List>
+            ) : <Empty text="Nothing open here." />}
+          </>
+        ) : (
+          <>
+            <Chips options={[{ value: 'all' as Tag, label: 'Everything' }, { value: 'notes', label: 'With notes' }, ...[...urgencies].reverse().map((u) => ({ value: u.value, label: u.label }))]} value={tag} onChange={setTag} />
+            {doneShown.length ? (
+              <List>{doneShown.map((t) => <PastTask key={t.id} task={t} isNew={news.some((n) => n.id === t.id)} onOpen={() => { void seen([t.id]); setReading(t); }} />)}</List>
+            ) : <Empty text={tag === 'all' ? 'Nothing done yet.' : 'Nothing with this tag.'} />}
+          </>
+        )}
       </Screen>
       {editing ? <TaskSheet initial={editing} onClose={() => setEditing(null)} /> : null}
+      {reading ? <PastTaskSheet task={reading} onClose={() => setReading(null)} /> : null}
     </>
   );
 }

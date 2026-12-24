@@ -3,12 +3,15 @@
 A private app for two partners, with connected spaces:
 
 - **Home**: each person's own dashboard, with a chart of what is piling up and cards from any space. People with little energy can add a card that says how much is enough for today; a partner only sees a low energy or flare tag, when one is put on.
-- **Household**: tasks, shopping lists and family administration, shared by both.
-- **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments.
+- **Household**: tasks, shopping lists and family administration, shared by both. Finishing a task asks who did it, how it went and how much that matters: green, orange or red.
+- **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments. An event with an address opens the trip in Google Maps.
 - **Us**: a communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
 - **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, savings targets, how much is enough to live on and UK rules of thumb. Generational: savings for children, what you would pass on and what to arrange.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
+- **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. Children have a profile but no login, and parents see what they did.
 - **Business** (optional, switched on in Settings): business ideas with to-dos, a tax pot and a receipt vault. Each business is shared or private.
+
+Notes anywhere can be typed or said out loud: the recording is kept, and the phone writes out the words. A card on Home and dots on the tabs show what a partner did or added and what is waiting.
 
 Each person picks a ready-made layout for every page or arranges its cards themselves, and chooses their own chart styles, colours, lettering and shapes, from ready-made styles or their own palette.
 
@@ -92,10 +95,14 @@ The database enforces privacy, not the app:
 - Check-in and conversation answers stay hidden until both partners have submitted, and are then locked.
 - Interpretations are private to their author until shared. When the AI flags a safety concern, the app does not offer sharing.
 - AI results can only be written by the Edge Functions, so nobody can forge one.
+- A recording can be opened only by whoever can see the note it belongs to. What someone has seen of the news is theirs alone.
+- The kids' space shows nothing from the other spaces, and no link or back button leads out of it.
 - After a partner leaves, a new partner can never join the old shared history.
 - The interpreter never reads anything from Me. Personal insights never read anything shared.
 
 AI features send the text shown on that screen, or the receipt photo, to Anthropic when the person presses the button. The default model requires Anthropic's 30-day data retention, so mention that in your privacy policy.
+
+Voice notes are written out by the phone's own speech service (on the phone itself on an iPhone; by Google's or the maker's service on Android), not by Anthropic.
 
 The money projections are estimates, not advice. The UK limits behind them (ISAs, Inheritance Tax) are in `rules` in `src/features/money/plans.ts` and in the texts next to it: check them every April.
 
@@ -116,4 +123,4 @@ npm run test:db
 
 ## Not in version 1
 
-Push notifications (reminders appear in the app), repeating tasks and events, live updates (open screens refresh every few seconds where both partners are likely active, others when opened), offline use and dark mode.
+Push notifications (reminders appear in the app; the red tag is meant for them), repeating tasks, live updates (open screens refresh every few seconds where both partners are likely active, others when opened), offline use, bank connections.

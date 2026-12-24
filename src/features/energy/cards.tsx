@@ -6,12 +6,13 @@ import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Button, Card, Icon, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
 import { addDays, dayLabel, today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
 import type { EnergyTag } from '@/lib/types';
 import { space } from '@/theme';
-import { finishWaiting, removeTag, saveTag, useSaveDay, useTags, useToday, useWaiting } from './api';
+import { finishTodo, removeTag, saveTag, useSaveDay, useTags, useToday, useWaiting } from './api';
 import { activeTag, isLow, leftToday, levels, pick } from './plan';
 
 /** A battery with as many bars as there is energy. */
@@ -35,6 +36,7 @@ export function EnergyCard({ home }: { home?: boolean }) {
   const saveDay = useSaveDay();
   const day = useToday();
   const waiting = useWaiting();
+  const finishTask = useFinishTask();
   const [skip, setSkip] = useState(0);
   const level = levels.find((l) => l.value === day?.level);
   const left = day && level ? leftToday(day) : 0;
@@ -64,7 +66,7 @@ export function EnergyCard({ home }: { home?: boolean }) {
             <View>
               {things.map((w) => (
                 <Item key={w.id} title={w.title} detail={w.note} check={`Finish ${w.title} today`}
-                  onCheck={async () => { if (await act(() => finishWaiting(w))) await saveDay((d) => ({ budget: leftToday(d) - 1 })); }} />
+                  asks={w.tick === 'task'} onCheck={async () => { if (await (w.tick === 'task' ? finishTask(w) : act(() => finishTodo(w)))) await saveDay((d) => ({ budget: leftToday(d) - 1 })); }} />
               ))}
             </View>
           ) : null}

@@ -283,7 +283,11 @@ export function List({ children }: { children: ReactNode }) {
 }
 
 /** Ticks at once, while `onPress` is still saving. Falls back to `checked` if saving fails. */
-export function Checkbox({ checked, label, onPress, small }: { checked: boolean; label: string; onPress: () => unknown; small?: boolean }) {
+export function Checkbox({ checked, label, onPress, small, asks }: {
+  checked: boolean; label: string; onPress: () => unknown; small?: boolean;
+  /** Asks something first, so it isn't ticked yet. */
+  asks?: boolean;
+}) {
   const styles = useStyles();
   const accent = useAccent();
   const { planColors } = useLook();
@@ -294,6 +298,7 @@ export function Checkbox({ checked, label, onPress, small }: { checked: boolean;
   const bounce = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const press = async () => {
     if (next !== null) return;
+    if (asks) { tick(); return onPress(); }
     setNext(!checked);
     if (checked) tick();
     else {

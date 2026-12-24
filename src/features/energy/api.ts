@@ -3,7 +3,6 @@ import { useCouple } from '@/features/account/session';
 import { setBusinessTaskDone } from '@/features/business/api';
 import { useBusinesses, useOpenTasks } from '@/features/dashboard/data';
 import { collectPiles, type Waiting } from '@/features/dashboard/piles';
-import { setTaskDone } from '@/features/home/api';
 import { useLive } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
 import { notify } from '@/lib/dialogs';
@@ -24,7 +23,7 @@ export function useWaiting(): Waiting[] {
   const businesses = useBusinesses().data ?? [];
   return collectPiles({ tasks, businesses, notes: [], lists: [], goals: [], checkIns: [], submissions: [], conversations: [], money: [] }, me.id).filter((w) => w.tick);
 }
-export const finishWaiting = (w: Waiting) => (w.tick === 'todo' ? setBusinessTaskDone(w.id, true) : setTaskDone(w.id, true));
+export const finishTodo = (w: Waiting) => setBusinessTaskDone(w.id, true);
 
 /** Changes something about today: at once here, then saved, so that quick taps all count. */
 export function useSaveDay() {

@@ -5,6 +5,7 @@ import { BoardCard, Few, Hint, Item, More } from '@/components/board';
 import { Field } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { Button, Card, T, useAccent } from '@/components/ui';
+import { NoteField } from '@/components/voice';
 import { saveJournalEntry, saveReflection } from '@/features/me/api';
 import { moods, reflectionKinds } from '@/features/me/content';
 import { useAction } from '@/lib/data';
@@ -60,15 +61,17 @@ export function JournalCard() {
   const again = entries.some((e) => e.entry_date === today());
   const { act, busy } = useAction();
   const [body, setBody] = useState('');
+  const [voice, setVoice] = useState<string | null>(null);
   const save = async () => {
-    if (!await act(() => saveJournalEntry({ entry_date: today(), title: '', body: body.trim(), category: null }))) return;
+    if (!await act(() => saveJournalEntry({ entry_date: today(), title: '', body: body.trim() || 'Voice note', category: null, voice_path: voice }))) return;
     success();
     setBody('');
+    setVoice(null);
   };
   return (
     <Card>
-      <Field label="Journal" placeholder={again ? 'You wrote today. Anything else?' : 'How was today?'} multiline value={body} onChangeText={setBody} maxLength={20000} style={{ minHeight: 76 }} />
-      {body.trim() ? <Button label="Save to journal" busy={busy} onPress={() => void save()} /> : null}
+      <NoteField label="Journal" placeholder={again ? 'You wrote today. Anything else?' : 'How was today?'} value={body} onChangeText={setBody} maxLength={20000} style={{ minHeight: 76 }} voice={voice} onVoice={setVoice} />
+      {body.trim() || voice ? <Button label="Save to journal" busy={busy} onPress={() => void save()} /> : null}
       {entries.length ? (
         <More label={entries.length === 1 ? '1 entry' : `${entries.length} entries`}>
           <Few items={entries.slice(0, 10)} max={3}>

@@ -1,7 +1,8 @@
+import { removeWithVoice } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
-import type { EventTag, HouseEvent, HouseholdNote, ShoppingList, Task } from '@/lib/types';
+import type { EventTag, HouseEvent, HouseholdNote, Outcome, ShoppingList, Task } from '@/lib/types';
 
-export type Draft<T> = Omit<T, 'id'> & { id?: string };
+export type Draft<T> = Omit<T, 'id' | 'created_by' | 'created_at'> & { id?: string };
 
 /** Creates or updates a shared row. */
 const save = (table: string, relationship_id: string, { id, ...values }: { id?: string } & object) =>
@@ -9,7 +10,7 @@ const save = (table: string, relationship_id: string, { id, ...values }: { id?: 
 const remove = (table: string) => (id: string) => run(supabase.from(table).delete().eq('id', id));
 const now = () => new Date().toISOString();
 
-const taskFields = 'id, title, description, assigned_to, due_on, completed_at';
+const taskFields = 'id, title, description, assigned_to, due_on, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path';
 /** Open tasks, soonest deadline first. */
 export const openTasks = () =>
   run(supabase.from('tasks').select(taskFields).is('completed_at', null)
@@ -17,10 +18,12 @@ export const openTasks = () =>
 export const completedTasks = () =>
   run(supabase.from('tasks').select(taskFields).not('completed_at', 'is', null)
     .order('completed_at', { ascending: false }).limit(50).returns<Task[]>());
-export const saveTask = (rel: string, task: Draft<Omit<Task, 'completed_at'>>) => save('tasks', rel, task);
-export const setTaskDone = (id: string, done: boolean) =>
-  run(supabase.from('tasks').update({ completed_at: done ? now() : null }).eq('id', id));
-export const deleteTask = remove('tasks');
+export type TaskDraft = Draft<Omit<Task, 'completed_at' | 'outcome_at' | keyof Outcome>>;
+export const saveTask = (rel: string, task: TaskDraft) => save('tasks', rel, task);
+export const finishTask = (id: string, outcome: Outcome) => run(supabase.from('tasks').update({ ...outcome, completed_at: now(), outcome_at: now() }).eq('id', id));
+export const saveOutcome = (id: string, outcome: Outcome) => run(supabase.from('tasks').update({ ...outcome, outcome_at: now() }).eq('id', id));
+export const reopenTask = (id: string) => run(supabase.from('tasks').update({ completed_at: null, outcome_at: null }).eq('id', id));
+export const deleteTask = (id: string) => removeWithVoice('tasks', id, 'voice_path, outcome_voice_path');
 
 const listFields = 'id, name, shopping_items(id, list_id, name, quantity, purchased_at)';
 export const shoppingLists = () =>
@@ -43,11 +46,11 @@ export const clearPurchased = (listId: string) =>
 
 /** Everything that may touch these days, repeating events included. The calendar works out on which days they fall. */
 export const eventsBetween = (from: string, to: string) =>
-  run(supabase.from('events').select('id, title, description, event_date, start_time, end_time, assigned_to, tag_id, end_date, repeats, repeats_until')
+  run(supabase.from('events').select('id, title, description, event_date, start_time, end_time, assigned_to, tag_id, end_date, repeats, repeats_until, place, voice_path, created_by, created_at')
     .lte('event_date', to).or(`repeats.neq.once,event_date.gte.${from},end_date.gte.${from}`)
     .order('event_date').returns<HouseEvent[]>());
 export const saveEvent = (rel: string, event: Draft<HouseEvent>) => save('events', rel, event);
-export const deleteEvent = remove('events');
+export const deleteEvent = (id: string) => removeWithVoice('events', id);
 export const eventTags = () => run(supabase.from('event_tags').select('id, name, color').order('created_at').returns<EventTag[]>());
 export const addTag = (relationship_id: string, name: string, color: string) =>
   run(supabase.from('event_tags').insert({ relationship_id, name, color }).select('id, name, color').single<EventTag>());
@@ -55,9 +58,9 @@ export const updateTag = ({ id, ...values }: EventTag) => run(supabase.from('eve
 export const deleteTag = remove('event_tags');
 
 export const householdNotes = () =>
-  run(supabase.from('household_notes').select('id, kind, title, body, remind_on, done_at')
+  run(supabase.from('household_notes').select('id, kind, title, body, remind_on, done_at, voice_path, created_by, created_at')
     .order('remind_on', { nullsFirst: false }).order('updated_at', { ascending: false }).returns<HouseholdNote[]>());
 export const saveNote = (rel: string, note: Draft<Omit<HouseholdNote, 'done_at'>>) => save('household_notes', rel, note);
 export const setReminderDone = (id: string, done: boolean) =>
   run(supabase.from('household_notes').update({ done_at: done ? now() : null }).eq('id', id));
-export const deleteNote = remove('household_notes');
+export const deleteNote = (id: string) => removeWithVoice('household_notes', id);
