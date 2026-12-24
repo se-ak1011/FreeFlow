@@ -46,7 +46,7 @@ export function PileCard({ chart }: { chart: ChartStyle }) {
       <Chart style={chart} selected={chosen?.key ?? null} onSelect={(key) => { tick(); setArea(key); }} value={String(waiting.length)} caption="waiting"
         parts={areas.map((a) => ({ key: a.key, label: a.label, value: waiting.filter((w) => w.area === a.key).length, color: a.fill, faded: a.faded }))} />
       <T kind="small" color={late ? colors.danger : undefined} style={{ textAlign: 'center' }}>
-        {!waiting.length ? 'Nothing waiting. Enjoy it! 🎉' : late ? `${late} of ${waiting.length} ${late === 1 ? 'is' : 'are'} late` : `${waiting.length} waiting, nothing late`}
+        {!waiting.length ? 'Nothing waiting. Enjoy it! 🎉' : late ? `${late} of ${waiting.length} ${late === 1 ? 'is' : 'are'} late` : chart === 'ring' || chart === 'rainbow' ? 'Nothing late' : `${waiting.length} waiting, nothing late`}
       </T>
       {chosen ? (
         <View style={{ gap: space.xs }}>

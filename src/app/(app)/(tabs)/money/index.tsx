@@ -124,7 +124,7 @@ export default function Money() {
 
 function Total({ label, amount, warn }: { label: string; amount: number; warn?: boolean }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center' }} accessible accessibilityLabel={`${label}: ${pounds(amount)}`}>
+    <View style={styles.total} accessible accessibilityLabel={`${label}: ${pounds(amount)}`}>
       <T kind="small" size={13}>{label}</T>
       <T kind="label" size={17} color={warn ? colors.danger : undefined}>{pounds(amount)}</T>
     </View>
@@ -133,5 +133,7 @@ function Total({ label, amount, warn }: { label: string; amount: number; warn?: 
 
 const styles = StyleSheet.create({
   month: { flexDirection: 'row', alignItems: 'center', marginTop: -space.s },
-  totals: { flexDirection: 'row', gap: space.s },
+  // The amounts go over two rows when the text is too large for three next to each other.
+  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  total: { flexGrow: 1, minWidth: '28%', alignItems: 'center' },
 });

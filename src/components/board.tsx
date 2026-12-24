@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tick } from '@/lib/haptics';
 import { colors, radius, space, type Tone } from '@/theme';
 import { Moving } from './motion';
-import { Checkbox, Icon, T, useAccent, useLook, type IconName } from './ui';
+import { Checkbox, FitTitle, Icon, type IconName, T, useAccent, useLook } from './ui';
 
 /** The colour someone gave a card, instead of its own. */
 export const CardTone = createContext<Tone | undefined>(undefined);
@@ -19,8 +19,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, children }
   const head = (
     <>
       <Icon name={icon} size={17} color={strong} />
-      <T kind="heading" size={15.5} color={strong} style={{ flexShrink: 1 }}>{title}</T>
-      {href ? <Icon name="chevron-right" size={15} color={strong} /> : null}
+      <FitTitle key={title} size={15.5} title={title} color={strong} end={href ? <Icon name="chevron-right" size={15} color={strong} /> : null} />
     </>
   );
   return (

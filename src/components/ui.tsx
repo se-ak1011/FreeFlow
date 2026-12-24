@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/lib/errors';
 import { success, tick } from '@/lib/haptics';
 import { colors, radius, space, type Tone } from '@/theme';
+import { fitWords } from './fit';
 import { AccentContext, useAccent, useLook } from './look';
 import { Burst, Press, Waves } from './motion';
 
@@ -38,6 +39,48 @@ export function T({ kind = 'body', size = sizes[kind], strong, color, style, chi
     }, style]}>
       {children}
     </Text>
+  );
+}
+
+/** Room for the arrow after a title, with the gap before it. */
+const endRoom = 20;
+
+/** A title whose words stay whole however little room there is: it measures them first, then shrinks a little or takes more lines. */
+export function FitTitle({ title, size: full, color, end }: { title: string; size: number; color?: string; end?: ReactNode }) {
+  const { lettering } = useLook();
+  const words = title.split(' ');
+  // Kept per lettering and size, because those change the widths.
+  const look = `${lettering.heading} ${lettering.headingScale}`;
+  const [room, setRoom] = useState(0);
+  const [measured, setMeasured] = useState<Record<string, number>>({});
+  const widths = words.map((w) => measured[`${look} ${w}`]);
+  const ready = room > 0 && widths.every(Boolean);
+  const fit = (width: number) => (ready ? fitWords(words, widths, full * lettering.headingScale * 0.28, width) : { lines: [title], scale: 1 });
+  const wide = fit(room);
+  const beside = fit(room - endRoom);
+  // The arrow makes way when the title would get small or need another line because of it.
+  const showEnd = Boolean(end) && beside.lines.length <= wide.lines.length && (beside.scale >= 0.9 || beside.scale >= wide.scale);
+  const { lines, scale } = showEnd ? beside : wide;
+  const size = Math.floor(full * scale * 10) / 10;
+  // Some letterings are tall, which would leave a gap between the lines. Each line keeps its full height, so no letter is cut off.
+  const overlap = Math.max(0, lettering.headingLine - 1.15) * size * lettering.headingScale;
+  return (
+    <View style={styles.fit} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
+      <View style={styles.measureClip} aria-hidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.measure}>
+          {words.map((w, i) => (
+            <T key={`${look}${i}`} kind="heading" size={full} accessibilityRole="none" numberOfLines={1} onLayout={(e) => {
+              const { width } = e.nativeEvent.layout;
+              setMeasured((m) => ({ ...m, [`${look} ${w}`]: Math.ceil(width) + 1 }));
+            }}>{w}</T>
+          ))}
+        </View>
+      </View>
+      <View accessible accessibilityRole="header" accessibilityLabel={title} style={styles.fitText}>
+        {lines.map((line, i) => <T key={i} kind="heading" size={size} color={color} accessibilityRole="none" style={i ? { marginTop: -overlap } : null}>{line}</T>)}
+      </View>
+      {showEnd ? end : null}
+    </View>
   );
 }
 
@@ -82,7 +125,7 @@ export function Screen({ title, audience, locked = audience === 'me', root, acti
   const heading = title ? (
     <View style={styles.titleRow}>
       <View style={styles.fill}>
-        <T kind="title" color={hero ? '#FFFFFF' : undefined}>{title}</T>
+        <FitTitle key={title} title={title!} size={sizes.title} color={hero ? '#FFFFFF' : undefined} />
         {audience ? <Audience of={audience} locked={locked} color={hero ? '#FFFFFF' : accent.strong} /> : null}
       </View>
       {action}
@@ -296,6 +339,10 @@ const styles = StyleSheet.create({
   heroInner: { marginTop: 600, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: space.l },
   heroStraight: { paddingBottom: space.l },
   page: { paddingTop: space.s, paddingBottom: 112, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  fit: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  fitText: { flexShrink: 1 },
+  measureClip: { position: 'absolute', left: 0, right: 0, top: 0, height: 0, overflow: 'hidden', opacity: 0, pointerEvents: 'none' },
+  measure: { width: 2000, flexDirection: 'row' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.m },
   audience: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.xs },
   sectionHead: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
