@@ -41,6 +41,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const { between } = useCalendar();
   const week = Array.from({ length: 7 }, (_, i) => addDays(now, i));
   const entries = between(week[0], week[6]);
+  const colorOf = (e: (typeof entries)[number]) => (e.source.kind === 'event' && !e.tag ? accents.calendar.strong : e.color);
   const say = (e: (typeof entries)[number]) => `${e.from <= now ? 'Today' : dayLabel(e.from)}: ${e.title}${e.time ? `, ${e.time.slice(0, 5)}` : ''}`;
 
   const status = checkInStatus(useCheckIns().data ?? [], useSubmissions().data ?? [], me.id, partnerName, relationship?.check_in_every_days ?? 14);
@@ -73,7 +74,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
     calendar: {
       detail: entries[0] ? say(entries[0]) : 'Nothing planned this week',
       lines: entries.slice(0, 3).map((e) => ({ text: say(e) })),
-      mini: <View style={styles.week} aria-hidden>{week.map((d) => <Bar key={d} on={onDay(entries, d).length > 0} color={accents.calendar.strong} />)}</View>,
+      mini: <View style={styles.week} aria-hidden>{week.map((d) => <Bar key={d} colors={[...new Set(onDay(entries, d).map(colorOf))].slice(0, 3)} />)}</View>,
     },
     us: {
       detail: status.title,
@@ -108,9 +109,10 @@ function Dots({ of }: { of: { urgency: Urgency }[] }) {
   return of.length ? <View style={styles.dots}>{of.slice(0, 5).map((t, i) => <UrgencyDot key={i} value={t.urgency} size={12} />)}</View> : null;
 }
 
-function Bar({ on, color }: { on: boolean; color: string }) {
+/** A day, in the colours of what is on it. */
+function Bar({ colors }: { colors: string[] }) {
   const { line } = useColors();
-  return <View style={{ width: 8, height: 18, borderRadius: 3, backgroundColor: on ? color : line }} />;
+  return <View style={styles.bar}>{(colors.length ? colors : [line]).map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}</View>;
 }
 
 function Meter({ part, color }: { part: number; color: string }) {
@@ -124,4 +126,5 @@ function Meter({ part, color }: { part: number; color: string }) {
 const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 4 },
   week: { flexDirection: 'row', gap: 3 },
+  bar: { width: 8, height: 18, borderRadius: 3, overflow: 'hidden' },
 });
