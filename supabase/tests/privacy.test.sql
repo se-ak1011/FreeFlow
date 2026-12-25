@@ -182,6 +182,7 @@ select throws_ok($$ insert into business_photos (business_id, path) select id, i
 select ok(is_our_channel((select 'couple:' || id from ids where key = 'rel')), 'both hear when something changes');
 select ok(not is_our_channel((select 'couple:' || id from ids where key = 'ben_rel')) and not is_our_channel('couple:') and is_our_channel(null) is not true, 'but nothing of a space they left');
 select results_eq($$ select name from storage.objects $$, $$ select id || '/a.jpg' from ids where key = 'joint_shop' $$, 'and only their receipts, and no backgrounds');
+select lives_ok($$ update business_tasks set due_on = current_date + 30, limit_from = current_date, start_urgency = 'orange', description = 'Call first' $$, 'to-dos get a time limit');
 select throws_ok($$ insert into business_tasks (business_id, title) select id, 'x' from ids where key = 'secret_shop' $$, '42501', null, 'cannot add to a private business of the partner');
 select throws_ok($$ insert into storage.objects (bucket_id, name) select 'receipts', id || '/b.jpg' from ids where key = 'secret_shop' $$, '42501', null, 'nor store a receipt there');
 select pg_temp.become('c');

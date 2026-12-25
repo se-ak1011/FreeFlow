@@ -5,7 +5,8 @@ import { renew } from './renew.ts';
 test('cards that were merged stay on the page once', () => {
   assert.deepEqual(renew('me', [{ id: 'mood' }, { id: 'write', folded: true }, { id: 'journal' }, { id: 'reflections' }, { id: 'notes' }]),
     [{ id: 'mood' }, { id: 'journal', folded: true }, { id: 'energy' }]);
-  assert.deepEqual(renew('money', [{ id: 'month' }, { id: 'bills', wide: true }, { id: 'subscriptions' }]).map((c) => c.id), ['month', 'where', 'wishes', 'pots']);
+  assert.deepEqual(renew('money', [{ id: 'month' }, { id: 'bills', wide: true }, { id: 'subscriptions' }]).map((c) => c.id), ['month', 'where', 'targets', 'pots']);
+  assert.deepEqual(renew('generations', [{ id: 'steps' }, { id: 'wishes' }, { id: 'children' }]).map((c) => c.id), ['targets', 'children']);
 });
 
 test('good to know made way for locked notes', () => {

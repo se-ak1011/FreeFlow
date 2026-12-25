@@ -8,10 +8,11 @@ export type Timed = Pick<Task, 'due_on' | 'limit_from' | 'start_urgency'>;
 
 const rank: Record<Urgency, number> = { red: 0, orange: 1, green: 2 };
 /** Days left when a task turns that colour. A week turns orange after two days, three days after one, and both turn red the day before. */
-const turns = { orange: 5, red: 1 };
+const atHome = { orange: 5, red: 1 };
+export type Turns = typeof atHome;
 
 /** How urgent a task is by now. It starts as you set it and only goes up. */
-export function urgencyNow({ due_on, limit_from, start_urgency }: Timed, now = today()): Urgency {
+export function urgencyNow({ due_on, limit_from, start_urgency }: Timed, now = today(), turns: Turns = atHome): Urgency {
   if (!due_on) return start_urgency;
   const left = daysBetween(now, due_on);
   // The day you set it, it stays as you set it, unless it has to be done that day.
@@ -33,12 +34,12 @@ export const limitOf = ({ due_on, limit_from }: Timed): Limit => {
 export const withLimit = (days: 3 | 7, now = today()) => ({ due_on: addDays(now, days), limit_from: now });
 
 /** When the colour will change, in words. */
-export function forecast(task: Timed, now = today()): string {
+export function forecast(task: Timed, now = today(), turns: Turns = atHome): string {
   if (!task.due_on) return 'Without a time limit the colour stays as it is.';
-  let color = urgencyNow(task, now);
+  let color = urgencyNow(task, now, turns);
   const changes: string[] = [];
   for (let day = addDays(now, 1); day <= task.due_on; day = addDays(day, 1)) {
-    const next = urgencyNow(task, day);
+    const next = urgencyNow(task, day, turns);
     if (next !== color) changes.push(`${next} ${dayLabel(day, now).replace('Tomorrow', 'tomorrow')}`);
     color = next;
   }

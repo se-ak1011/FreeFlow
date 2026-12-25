@@ -1,24 +1,24 @@
 import { Linking, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 import { Avatar } from '@/components/account-button';
-import { BoardCard, Few, Hint, Item, More } from '@/components/board';
+import { BoardCard, Few, Hint, Item, More, QuickAdd } from '@/components/board';
 import { Chips, Field, Segments, SwitchRow } from '@/components/forms';
 import { useColors } from '@/components/look';
-import { Button, Card, Progress, T } from '@/components/ui';
+import { Card, Progress, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useMoney, usePots, useSteps } from '@/features/dashboard/data';
 import { useAction } from '@/lib/data';
-import { dayLabel, today } from '@/lib/dates';
+import { today } from '@/lib/dates';
 import { parseAmount, pounds, roughly } from '@/lib/money';
-import type { Pot } from '@/lib/types';
+import type { Horizon, Pot } from '@/lib/types';
 import { space } from '@/theme';
 import { setStep, type PotDraft } from './api';
 import { GrowthChart } from './growth-chart';
 import { averageMonth, enoughFor, grown, ideas, kindOf, monthsBetween, outlook, potAfter, rules, spendable, steps, targetPlan, worth, yearsUntil } from './plans';
 import { newPot, PotSheet } from './pot-sheet';
+import { leftOver, targetText } from './targets';
 
 const inYears = (years: number) => (years === 0 ? 'already' : years === 1 ? 'in about a year' : `in about ${years} years`);
-const monthName = (months: number) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + months, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
 const Disclaimer = ({ children }: { children: string }) => <T kind="small" size={12}>{children}</T>;
 
 /** Everything put away and owed, added up. */
@@ -80,29 +80,32 @@ export function OutlookCard() {
   );
 }
 
-/** Pots with a target, and whether they get there in time. */
-export function TargetsCard() {
+const hints: Record<Horizon, string> = {
+  present: 'New shoes, a laptop. Add what it costs and see when you can get it.',
+  future: 'A bike, a trip, a car. Add what it costs and see when you can get it.',
+  generations: 'A house, land. Add what it costs and see when you’d get there.',
+};
+
+/** What you're saving for on this page, and when there is enough. */
+export function TargetsCard({ on }: { on: Horizon }) {
   const colors = useColors();
-  const pots = (usePots().data ?? []).filter((p) => p.target);
+  const all = usePots().data ?? [];
+  const pots = all.filter((p) => p.target && p.horizon === on);
   const [editing, setEditing] = useState<PotDraft | null>(null);
   const now = today();
+  const free = leftOver(useMoney().data ?? [], all, now);
+  const blank = newPot('savings', { horizon: on });
   return (
-    <BoardCard title="Savings targets" icon="target" tone="violet" addLabel="New savings target" onAdd={() => setEditing(newPot('savings'))}>
-      {pots.map((p) => {
-        const { share, months, needed } = targetPlan(p, now);
-        const late = Boolean(p.target_on && months !== 0 && (months === null || months > monthsBetween(now, p.target_on)));
-        const text = share >= 1 ? 'You’re there!'
-          : late && needed ? `${pounds(needed)} a month gets you there by ${dayLabel(p.target_on!)}. Now it’s ${pounds(p.monthly)}.`
-          : months === null ? 'Add a monthly amount to see when you’ll get there.' : `At this pace: ${monthName(months)}${p.target_on ? ', in time' : ''}.`;
-        return (
-          <View key={p.id} style={{ gap: space.xs, paddingBottom: space.s }}>
-            <Item title={p.title} onPress={() => setEditing(p)} end={<T kind="small" size={13} strong color={colors.ink}>{pounds(p.balance)} of {pounds(p.target!)}</T>} />
-            <Progress done={p.balance} total={p.target!} tone="violet" label={`${p.title}: ${Math.round(share * 100)}%`} />
-            <T kind="small" size={13} color={colors.ink}>{text}</T>
-          </View>
-        );
-      })}
-      {pots.length ? null : <Hint>A holiday, a deposit, a car. See what it takes each month, or when you’ll get there.</Hint>}
+    <BoardCard title="Savings targets" icon="target" tone="violet" addsInside addLabel="New savings target" onAdd={() => setEditing(blank)}>
+      {pots.map((p) => (
+        <View key={p.id} style={{ gap: space.xs, paddingBottom: space.s }}>
+          <Item title={p.title} onPress={() => setEditing(p)} end={<T kind="small" size={13} strong color={colors.ink}>{pounds(p.balance)} of {pounds(p.target!)}</T>} />
+          <Progress done={p.balance} total={p.target!} tone="violet" label={`${p.title}: ${Math.round(targetPlan(p, now).share * 100)}%`} />
+          <T kind="small" size={13} color={colors.ink}>{targetText(p, free, now)}</T>
+        </View>
+      ))}
+      {pots.length ? null : <Hint>{hints[on]}</Hint>}
+      <QuickAdd label="Save for something" maxLength={100} onAdd={async (title) => { setEditing({ ...blank, title }); return true; }} />
       {editing ? <PotSheet target initial={editing} onClose={() => setEditing(null)} /> : null}
     </BoardCard>
   );
@@ -223,7 +226,7 @@ export function EstateCard() {
           <Segments name="How far ahead" options={spans} value={years as 5} onChange={setYears} />
           <T kind="small">Everything together, home and pensions included, minus what you owe. In today’s money.</T>
         </>
-      ) : <T kind="small">Add what you have under Present, and this shows what the next generation could start with.</T>}
+      ) : <T kind="small">Add what you have under Money, and this shows what the next generation could start with.</T>}
       <More label="Tax on what you leave">
         <T kind="small" color={colors.ink}>{`Up to ${pounds(rules.inheritance)} per person is free of Inheritance Tax, and up to ${pounds(rules.homeToChildren)} more if a home goes to children or grandchildren. Above that it’s usually 40%. These limits are set until April 2031.`}</T>
         <T kind="small" color={colors.ink}>What married partners and civil partners leave each other is free of it. That isn’t so for partners who aren’t married. From 6 April 2027 most unused pensions count too.</T>
@@ -244,7 +247,7 @@ export function StepsCard() {
   const count = steps.filter((s) => done.has(s.id)).length;
   return (
     <BoardCard title="To arrange together" icon="check-square" tone="periwinkle">
-      <T kind="small" size={13}>{count} of {steps.length} done</T>
+      <T kind="small" size={13}>{count ? `${count} of ${steps.length} done. ` : ''}No rush: one at a time is plenty. Tap one to read about it.</T>
       {steps.map((s) => (
         <View key={s.id}>
           <Item title={s.title} done={done.has(s.id)} check={`${done.has(s.id) ? 'Reopen' : 'Finish'} ${s.title}`} onCheck={() => act(() => setStep(relationshipId, s.id, !done.has(s.id)))} onPress={() => setOpen(open === s.id ? null : s.id)} />
@@ -252,18 +255,6 @@ export function StepsCard() {
         </View>
       ))}
     </BoardCard>
-  );
-}
-
-/** A way to Present for someone who hasn't filled anything in yet. */
-export function StartCard({ onStart }: { onStart: () => void }) {
-  const colors = useColors();
-  return (
-    <Card tint style={{ padding: space.m }}>
-      <T kind="label">First, what you have now</T>
-      <T kind="small" color={colors.ink}>Rough numbers are enough. Everything here follows from them.</T>
-      <Button small label="Go to Present" onPress={onStart} />
-    </Card>
   );
 }
 

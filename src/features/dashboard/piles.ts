@@ -1,5 +1,6 @@
 import { addDays, daysBetween, today } from '../../lib/dates.ts';
 import type { Business, CheckIn, Conversation, Goal, HouseholdNote, MoneyItem, ShoppingList, Submission, Task } from '../../lib/types.ts';
+import { todoUrgency } from '../business/limits.ts';
 import { paymentsBetween } from '../money/schedule.ts';
 import type { Urgency } from '../../theme.ts';
 import { timed, urgencyNow } from '../home/limits.ts';
@@ -14,7 +15,7 @@ export interface Waiting {
   due: string | null;
   late: boolean;
   note?: string;
-  /** Of a task. */
+  /** Of a task or a to-do. */
   urgency?: Urgency;
   tick?: 'task' | 'reminder' | 'step' | 'todo';
 }
@@ -49,7 +50,7 @@ export function collectPiles(from: PileSource, me: string, now = today()): Waiti
     all.push({ id: `${item.id}${day}`, area: 'money', title: `Pay ${item.title}`, due: day, late: false });
   }
   for (const b of from.businesses) {
-    if (b.stage !== 'paused') for (const t of b.business_tasks) if (!t.completed_at) all.push({ id: t.id, area: 'business', title: t.title, note: b.name, due: null, late: false, tick: 'todo' });
+    if (b.stage !== 'paused') for (const t of b.business_tasks) if (!t.completed_at) all.push({ id: t.id, area: 'business', title: t.title, note: b.name, due: t.due_on, late: late(t.due_on), urgency: todoUrgency(t, now), tick: 'todo' });
     for (const e of b.business_entries) {
       if (e.needs_review) all.push({ id: e.id, area: 'business', title: `Check the receipt from ${e.title}`, note: b.name, due: null, late: false });
       // A month is the usual time to pay an invoice.

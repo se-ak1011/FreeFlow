@@ -33,7 +33,7 @@ export const accountGone = 'account_gone';
 async function loadCouple(userId: string) {
   const [people, relationship, invitation, settings, tablet] = await Promise.all([
     run(supabase.from('profiles').select('id, display_name').returns<Profile[]>()),
-    supabase.from('relationships').select('id, check_in_every_days, closed, wish_monthly, wish_saved, wish_saved_on').maybeSingle<Relationship>(),
+    supabase.from('relationships').select('id, check_in_every_days, closed').maybeSingle<Relationship>(),
     supabase.from('partner_invitations').select('id, code, expires_at, accepted_at').is('accepted_at', null)
       .gt('expires_at', new Date().toISOString()).maybeSingle<Invitation>(),
     supabase.from('personal_settings').select('palette, lettering, work_lettering, style, backgrounds, layouts, money, business, energy').maybeSingle<PersonalSettings>(),

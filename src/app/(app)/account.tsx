@@ -97,6 +97,8 @@ export default function Account() {
         </Group>
       ) : null}
 
+      {relationship ? <List><Row icon="folder" title="Family papers" detail="To arrange one day, in your own time" href="/papers" /></List> : null}
+
       <Group title="Privacy and account">
         <List>
           <Row icon="lock" title="What stays private" onPress={() => { tick(); setPrivacy(!privacy); }} right={<Icon name={privacy ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />

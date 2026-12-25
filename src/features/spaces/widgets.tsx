@@ -10,8 +10,7 @@ import { EnergyCard } from '@/features/energy/cards';
 import { useChildren } from '@/features/kids/api';
 import { KidsCard } from '@/features/kids/start';
 import { LockedCard } from '@/features/locked/card';
-import { ChildrenCard, EnoughCard, EstateCard, IdeasCard, OutlookCard, StepsCard, TargetsCard } from '@/features/money/plan-cards';
-import { WishCard } from '@/features/money/wish-card';
+import { ChildrenCard, EnoughCard, IdeasCard, OutlookCard, TargetsCard } from '@/features/money/plan-cards';
 
 /** The cards that each space can have, for its own page and for where it unfolds on Home. */
 type Widgets = Record<string, Widget | false>;
@@ -65,16 +64,13 @@ export function useTaxWidgets(): Widgets {
 
 /** The first page of Money is in features/money/present.tsx. */
 export const futureWidgets: Widgets = {
-    wishes: { title: 'Wish list', icon: 'gift', full: true, node: <WishCard on="future" /> },
     outlook: { title: 'Where we’re heading', icon: 'trending-up', full: true, node: <OutlookCard /> },
-    targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard /> },
+    targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard on="future" /> },
     enough: { title: 'Enough to live on', icon: 'sun', full: true, node: <EnoughCard /> },
     ideas: { title: 'Worth a look', icon: 'compass', full: true, node: <IdeasCard /> },
   };
 
 export const generationsWidgets: Widgets = {
-    wishes: { title: 'Wish list', icon: 'gift', full: true, node: <WishCard on="generations" /> },
+    targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard on="generations" /> },
     children: { title: 'For the children', icon: 'gift', full: true, node: <ChildrenCard /> },
-    estate: { title: 'What we’d pass on', icon: 'home', full: true, node: <EstateCard /> },
-    steps: { title: 'To arrange together', icon: 'check-square', full: true, node: <StepsCard /> },
   };

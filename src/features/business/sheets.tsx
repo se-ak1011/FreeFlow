@@ -128,6 +128,7 @@ export function Receipt({ path, style, contain }: { path: string | null; style: 
   const styles = useStyles();
   const source = usePhoto('receipts', path);
   if (!path) return <View style={[style, styles.none]}><Icon name="file-minus" size={18} color={colors.muted} /></View>;
+  if (!source) return <View style={[style, styles.none]}><Icon name="image" size={18} color={colors.muted} /></View>;
   return <Image source={source} style={[styles.receipt, style]} contentFit={contain ? 'contain' : 'cover'} accessibilityLabel="Photo of the receipt" />;
 }
 

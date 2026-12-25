@@ -1,10 +1,9 @@
-import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Chips, Field, Group, Segments, Sheet } from '@/components/forms';
-import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
+import { Thumb, Thumbs } from '@/components/thumbs';
 import { Button, Card, Empty, Icon, IconButton, List, Row, Screen, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { animals, faceOf } from '@/features/kids/animals';
@@ -137,7 +136,7 @@ function Media({ items }: { items: KidItem[] }) {
     <Group title="What they can see" note="Your own, from this phone. Videos can be up to 50 MB: a minute or two.">
       <Segments name="Videos or photos" options={[{ value: 'video' as KidItem['kind'], label: 'Videos' }, { value: 'photo', label: 'Photos' }]} value={kind} onChange={setKind} />
       {shown.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{shown.map((i, at) => <Thumb key={i.id} item={i} name={i.title || `${kind === 'video' ? 'Video' : 'Photo'} ${at + 1}`} onPress={() => setEditing(i)} />)}</View>
+        <Thumbs>{(size) => shown.map((i, at) => <Picture key={i.id} size={size} item={i} name={i.title || `${kind === 'video' ? 'Video' : 'Photo'} ${at + 1}`} onPress={() => setEditing(i)} />)}</Thumbs>
       ) : <Empty text={kind === 'video' ? 'No videos yet.' : 'No photos yet.'} />}
       <Button kind="soft" icon="plus" busy={Boolean(progress)} label={progress ?? (kind === 'video' ? 'Add a video' : 'Add photos')} onPress={() => void add()} />
       {editing ? <ItemSheet item={editing} onClose={() => setEditing(null)} /> : null}
@@ -145,13 +144,13 @@ function Media({ items }: { items: KidItem[] }) {
   );
 }
 
-function Thumb({ item, name, onPress }: { item: KidItem; name: string; onPress: () => void }) {
-  const colors = useColors();
+function Picture({ item, name, size, onPress }: { item: KidItem; name: string; size: number; onPress: () => void }) {
   const accent = useAccent();
   const source = usePhoto('kids', item.kind === 'photo' ? item.path : null);
+  if (item.kind === 'photo') return <Thumb size={size} source={source} label={`${name}: change`} onPress={onPress} />;
   return (
-    <Press accessibilityRole="button" accessibilityLabel={`${name}: change`} onPress={onPress} style={{ width: '31.5%', aspectRatio: 1, borderRadius: radius.s, overflow: 'hidden', backgroundColor: accent.soft, alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: colors.line }}>
-      {item.kind === 'photo' ? <Image source={source} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <><Icon name="film" size={26} color={accent.strong} /><T kind="small" size={12.5} numberOfLines={2} style={{ textAlign: 'center', paddingHorizontal: 4 }}>{name}</T></>}
+    <Press accessibilityRole="button" accessibilityLabel={`${name}: change`} onPress={onPress} style={{ width: size, height: size, borderRadius: radius.s, backgroundColor: accent.soft, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+      <Icon name="film" size={26} color={accent.strong} /><T kind="small" size={12.5} numberOfLines={2} style={{ textAlign: 'center', paddingHorizontal: 4 }}>{name}</T>
     </Press>
   );
 }

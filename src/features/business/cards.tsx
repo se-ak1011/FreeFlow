@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FlowNote } from '@/components/ai';
+import { UrgencyDot } from '@/components/badge';
 import { BoardCard, Few, Hint, Item, QuickAdd } from '@/components/board';
 import { Chips } from '@/components/forms';
 import { Moving } from '@/components/motion';
@@ -16,13 +17,12 @@ import { pounds, sum } from '@/lib/money';
 import { pickPhoto, uploadPhoto } from '@/lib/photos';
 import type { Business, BusinessEntry } from '@/lib/types';
 import { space } from '@/theme';
-import { addBusinessTask, clearBusinessTasks, setBusinessTaskDone, showBusinessTaskDone, updateBusiness, type EntryDraft } from './api';
+import { clearBusinessTasks, updateBusiness, type EntryDraft, type TodoDraft } from './api';
 import { expenseCategories, stages, taxRates } from './content';
 import { Logo } from './logo';
 import { BusinessSheet, EntrySheet, newExpense, newIncome, Receipt } from './sheets';
 import { claimable, taxPot } from './tax';
-
-const tickTask = (act: ReturnType<typeof useAction>['act'], id: string, done: boolean) => act(() => setBusinessTaskDone(id, done), () => showBusinessTaskDone(id, done));
+import { newTodo, openTodos, TodoLine, TodoSheet, useTickTodo } from './todos';
 
 /** Which business the page is about. */
 export function Picker({ list, business, choose }: { list: Business[]; business?: Business; choose: (id: string) => void }) {
@@ -35,7 +35,10 @@ export function Picker({ list, business, choose }: { list: Business[]; business?
           <T>Give each business idea its own place, with to-dos, a tax pot and a vault for receipts.</T>
         </>
       )}
-      {list.length > 1 ? <Chips options={list.map((b) => ({ value: b.id, label: b.name, picture: b.logo_path ? <Logo business={b} size={24} /> : null }))} value={business!.id} onChange={choose} /> : null}
+      {list.length > 1 ? <Chips options={list.map((b) => {
+        const first = openTodos([b])[0];
+        return { value: b.id, label: b.name, picture: b.logo_path || first ? <>{first ? <UrgencyDot value={first.urgency} size={10} /> : null}<Logo business={b} size={24} /></> : null };
+      })} value={business!.id} onChange={choose} /> : null}
       <Button small={Boolean(business)} kind={business ? 'soft' : 'solid'} icon="plus" label={business ? 'New business idea' : 'Add your first idea'} onPress={() => setAdding(true)} />
       {adding ? <BusinessSheet onClose={() => setAdding(false)} onSaved={choose} /> : null}
     </Card>
@@ -61,18 +64,22 @@ export function AboutCard({ business }: { business: Business }) {
 
 export function TodosCard({ business }: { business: Business }) {
   const { act } = useAction();
-  const open = business.business_tasks.filter((t) => !t.completed_at);
+  const tickTodo = useTickTodo();
+  const [todo, setTodo] = useState<TodoDraft | null>(null);
+  const open = openTodos([{ ...business, stage: 'running' }]);
   const done = business.business_tasks.filter((t) => t.completed_at);
   return (
-    <BoardCard title="To do" icon="check-square" tone="violet">
-      <Few items={open} max={6}>{(t) => <Item key={t.id} title={t.title} check={`Complete ${t.title}`} onCheck={() => tickTask(act, t.id, true)} />}</Few>
-      <QuickAdd label="Add a to-do" onAdd={(title) => act(() => addBusinessTask(business.id, title))} />
+    <BoardCard title="To do" icon="check-square" tone="violet" addsInside addLabel="New to-do" onAdd={() => setTodo(newTodo(business.id))}>
+      <Few items={open} max={6}>{(t) => <TodoLine key={t.id} todo={t} onPress={() => setTodo(t)} />}</Few>
+      {/* The sheet asks how long it may take. */}
+      <QuickAdd label="Add a to-do" onAdd={async (title) => { setTodo(newTodo(business.id, title)); return true; }} />
       {done.length ? (
         <>
-          <Few items={done} max={2}>{(t) => <Item key={t.id} done title={t.title} check={`Reopen ${t.title}`} onCheck={() => tickTask(act, t.id, false)} />}</Few>
+          <Few items={done} max={2}>{(t) => <Item key={t.id} done title={t.title} check={`Reopen ${t.title}`} onCheck={() => tickTodo(t.id, false)} />}</Few>
           <Button small kind="plain" label="Clear done" onPress={() => void act(() => clearBusinessTasks(business.id))} />
         </>
       ) : null}
+      {todo ? <TodoSheet initial={todo} onClose={() => setTodo(null)} /> : null}
     </BoardCard>
   );
 }
@@ -197,17 +204,18 @@ const styles = StyleSheet.create({
 /** On the home dashboard: what is left to do in every business, and what is in their tax pots together. */
 export function AllTodosCard() {
   const list = useBusinesses().data ?? [];
-  const { act } = useAction();
+  const [todo, setTodo] = useState<TodoDraft | null>(null);
   const pots = list.map((b) => taxPot(b.business_entries, b.tax_rate));
   const pot = sum(pots.map((p) => p.pot));
   const toReview = sum(pots.map((p) => p.toReview));
-  const open = list.filter((b) => b.stage !== 'paused').flatMap((b) => b.business_tasks.filter((t) => !t.completed_at).map((t) => ({ ...t, business: b })));
+  const open = openTodos(list);
   return (
     <BoardCard title="Business" icon="briefcase" tone="aubergine" href="/business">
-      <Few items={open}>{(t) => <Item key={t.id} title={t.title} detail={list.length > 1 ? t.business.name : undefined} start={t.business.logo_path ? <Logo business={t.business} size={22} /> : undefined} check={`Complete ${t.title}`} onCheck={() => tickTask(act, t.id, true)} />}</Few>
-      {list.length === 1 ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={(title) => act(() => addBusinessTask(list[0].id, title))} />
+      <Few items={open}>{(t) => <TodoLine key={t.id} todo={t} business={list.length > 1 ? t.business : undefined} onPress={() => setTodo(t)} />}</Few>
+      {list.length === 1 ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={async (title) => { setTodo(newTodo(list[0].id, title)); return true; }} />
         : open.length ? null : <Hint>{list.length ? 'Nothing left to do.' : 'Add your first business idea.'}</Hint>}
       {pot || toReview ? <Item title={`${pounds(pot)} in the tax pot`} detail={toReview ? (toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`) : undefined} onPress={() => router.push('/tax')} /> : null}
+      {todo ? <TodoSheet initial={todo} onClose={() => setTodo(null)} /> : null}
     </BoardCard>
   );
 }

@@ -4,8 +4,7 @@ import { Segments } from '@/components/forms';
 import { useLayout } from '@/components/layout';
 import { Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { useMoney, usePots, useSteps, useWishes } from '@/features/dashboard/data';
-import { StartCard } from '@/features/money/plan-cards';
+import { useMoney, usePots } from '@/features/dashboard/data';
 import { usePresentMoney } from '@/features/money/present';
 import { futureWidgets, generationsWidgets } from '@/features/spaces/widgets';
 
@@ -19,8 +18,6 @@ export default function Money() {
   const { partner } = useCouple();
   const all = useMoney();
   const pots = usePots();
-  const steps = useSteps();
-  const wishes = useWishes();
   const { widgets, sheet } = usePresentMoney();
   const present = useLayout('money', widgets);
   const future = useLayout('future', futureWidgets);
@@ -29,9 +26,8 @@ export default function Money() {
 
   return (
     <>
-      <Screen root title="Money" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={[all, pots, steps, wishes]}>
+      <Screen root title="Money" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={[all, pots]}>
         <Segments name="Which money" options={times} value={time} onChange={setTime} />
-        {time !== 'present' && pots.data && !pots.data.length ? <StartCard onStart={() => setTime('present')} /> : null}
         {page}
       </Screen>
       {sheet}

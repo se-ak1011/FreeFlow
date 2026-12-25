@@ -4,7 +4,7 @@ import type { Area, Style, Tone, Urgency } from '../theme.ts';
 // Row shapes for the tables in supabase/migrations.
 
 export interface Profile { id: string; display_name: string }
-export interface Relationship { id: string; check_in_every_days: number; closed: boolean; wish_monthly: number | null; wish_saved: number; wish_saved_on: string | null }
+export interface Relationship { id: string; check_in_every_days: number; closed: boolean }
 export interface Invitation { id: string; code: string; expires_at: string; accepted_at: string | null }
 
 export interface Task {
@@ -143,14 +143,14 @@ export interface MoneyItem {
 export interface Pot {
   id: string; kind: string; title: string; balance: number; monthly: number; growth: number;
   target: number | null; target_on: string | null; owner_id: string | null;
+  /** The page of Money its target is on. */
+  horizon: Horizon;
 }
 
-/** Something you'd like to buy. `horizon`: the money page it is on. `place`: the lowest comes first there. */
 export type Horizon = 'present' | 'future' | 'generations';
-export interface Wish { id: string; title: string; price: number; note: string; for_id: string | null; horizon: Horizon; place: number; bought_at: string | null }
 
 export type Stage = 'idea' | 'building' | 'running' | 'paused';
-export interface BusinessTask { id: string; business_id: string; title: string; completed_at: string | null }
+export interface BusinessTask extends Pick<Task, 'id' | 'title' | 'description' | 'due_on' | 'limit_from' | 'start_urgency' | 'completed_at'> { business_id: string }
 export interface BusinessEntry {
   id: string; business_id: string; direction: 'in' | 'out'; title: string; amount: number; happened_on: string; category: string;
   paid: boolean; tax_rate: number; business_share: number; receipt_path: string | null; needs_review: boolean;

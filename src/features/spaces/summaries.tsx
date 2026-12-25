@@ -9,6 +9,7 @@ import { useCouple } from '@/features/account/session';
 import { onDay } from '@/features/calendar/entries';
 import { useCalendar } from '@/features/calendar/use-calendar';
 import { taxPot } from '@/features/business/tax';
+import { openTodos } from '@/features/business/todos';
 import { useBusinesses, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
 import { useToday } from '@/features/energy/api';
 import { levels } from '@/features/energy/plan';
@@ -56,8 +57,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const mood = moods.find((m) => m.value === felt?.mood);
 
   const businesses = useBusinesses().data ?? [];
-  const todos = businesses.filter((b) => b.stage !== 'paused').flatMap((b) => b.business_tasks);
-  const open = todos.filter((t) => !t.completed_at);
+  const open = openTodos(businesses);
   const owed = sum(businesses.flatMap((b) => b.business_entries).filter((e) => e.direction === 'in' && !e.paid).map((e) => e.amount));
   const pots = businesses.map((b) => taxPot(b.business_entries, b.tax_rate));
   const review = sum(pots.map((p) => p.toReview));
@@ -66,7 +66,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
     household: {
       detail: first ? (when(first.due) ? first.title + when(first.due) : `${count(tasks.length, 'thing')} to do`) : toBuy ? `${toBuy} to buy` : 'Nothing to do',
       lines: [...tasks.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...(toBuy ? [{ text: `${toBuy} to buy` }] : [])],
-      mini: tasks.length ? <View style={styles.dots}>{tasks.slice(0, 5).map((t, i) => <UrgencyDot key={i} value={t.urgency} size={12} />)}</View> : null,
+      mini: <Dots of={tasks} />,
     },
     calendar: {
       detail: entries[0] ? say(entries[0]) : 'Nothing planned this week',
@@ -89,9 +89,9 @@ export function useSummaries(): Record<SpaceId, Summary> {
       mini: <Skull mood={felt?.mood ?? 3} size={27} color={accents.me.strong} behind={accents.me.soft} />,
     },
     business: {
-      detail: !businesses.length ? 'A place for your ideas' : [open.length ? count(open.length, 'to-do') : 'Nothing to do', owed ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
-      lines: [...open.slice(0, 2).map((t) => ({ text: t.title })), ...(owed ? [{ text: `${pounds(owed)} to come in` }] : [])],
-      mini: todos.length ? <Meter part={1 - open.length / todos.length} color={accents.business.strong} /> : null,
+      detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : count(open.length, 'to-do')) : 'Nothing to do', owed ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
+      lines: [...open.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...(owed ? [{ text: `${pounds(owed)} to come in` }] : [])],
+      mini: <Dots of={open} />,
     },
     tax: {
       detail: review ? `${count(review, 'receipt')} to check` : `${pounds(sum(pots.map((p) => p.pot)))} to put aside`,
@@ -99,6 +99,11 @@ export function useSummaries(): Record<SpaceId, Summary> {
       mini: null,
     },
   };
+}
+
+/** One for each thing to do, the most urgent first. */
+function Dots({ of }: { of: { urgency: Urgency }[] }) {
+  return of.length ? <View style={styles.dots}>{of.slice(0, 5).map((t, i) => <UrgencyDot key={i} value={t.urgency} size={12} />)}</View> : null;
 }
 
 function Bar({ on, color }: { on: boolean; color: string }) {

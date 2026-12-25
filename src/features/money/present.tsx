@@ -15,9 +15,8 @@ import { space } from '@/theme';
 import type { MoneyDraft } from './api';
 import { inCategories, outCategories, repeatOptions, yearlyCost } from './content';
 import { MoneySheet, newMoney } from './money-sheet';
-import { PotsCard } from './plan-cards';
+import { PotsCard, TargetsCard } from './plan-cards';
 import { monthRange, paymentDates, paymentsBetween } from './schedule';
-import { WishCard } from './wish-card';
 
 /** The cards about this month, and the sheet they open. */
 export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: ReactNode } {
@@ -71,7 +70,7 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
         </T>
       </Card>
     ) },
-    wishes: { title: 'Wish list', icon: 'gift', full: true, node: <WishCard on="present" /> },
+    targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard on="present" /> },
     where: { title: 'Where it goes', icon: 'pie-chart', full: true, node: (
       <BoardCard title="Where it goes" icon="pie-chart" tone="violet" addLabel="New bill or cost" onAdd={() => setEditing(newMoney('out', 'subscription'))}>
         {byCategory.map((c) => <Category key={c.value} name={c.label} spent={c.spent} most={byCategory[0].spent} count={c.items.length}

@@ -6,8 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoardCard, Hint } from '@/components/board';
 import { Field, Sheet } from '@/components/forms';
-import { useColors } from '@/components/look';
-import { Press } from '@/components/motion';
+import { Thumb, Thumbs } from '@/components/thumbs';
 import { Button, IconButton, T, useAccent } from '@/components/ui';
 import { useAction } from '@/lib/data';
 import { stampLabel } from '@/lib/dates';
@@ -48,9 +47,7 @@ export function PhotosCard({ business }: { business: Business }) {
   return (
     <BoardCard title="Photos and notes" icon="image" tone="lilac">
       {photos.length ? (
-        <View style={styles.grid}>
-          {(all ? photos : photos.slice(0, few)).map((p) => <Thumb key={p.id} photo={p} onPress={() => { tick(); setOpen(p.id); }} />)}
-        </View>
+        <Thumbs>{(size) => (all ? photos : photos.slice(0, few)).map((p) => <Photo key={p.id} size={size} photo={p} onPress={() => { tick(); setOpen(p.id); }} />)}</Thumbs>
       ) : <Hint>Screenshots of how it’s going, sketches, or a photo of notes on paper.</Hint>}
       {photos.length > few ? <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAll(!all)}><T kind="small" size={13} strong color={accent.strong}>{all ? 'Show fewer' : `Show ${photos.length - few} more`}</T></Pressable> : null}
       <View style={styles.actions}>
@@ -62,14 +59,11 @@ export function PhotosCard({ business }: { business: Business }) {
   );
 }
 
-function Thumb({ photo, onPress }: { photo: BusinessPhoto; onPress: () => void }) {
-  const colors = useColors();
-  const source = usePhoto('receipts', photo.path);
+function Photo({ photo, size, onPress }: { photo: BusinessPhoto; size: number; onPress: () => void }) {
   return (
-    <Press accessibilityRole="button" accessibilityLabel={`Open ${nameOf(photo)}`} onPress={onPress} style={[styles.thumb, { backgroundColor: colors.line }]}>
-      <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
+    <Thumb size={size} source={usePhoto('receipts', photo.path)} label={`Open ${nameOf(photo)}`} onPress={onPress}>
       {photo.caption ? <View style={styles.caption}><T kind="small" size={11.5} color="#FFFFFF" numberOfLines={1}>{photo.caption}</T></View> : null}
-    </Press>
+    </Thumb>
   );
 }
 
@@ -132,7 +126,7 @@ function Zoom({ photo, near, setNear }: { photo: BusinessPhoto; near: boolean; s
     <GestureDetector gesture={Gesture.Race(twice, Gesture.Simultaneous(pinch, drag))}>
       <View style={{ flex: 1, overflow: 'hidden' }}>
         <Animated.View style={[{ flex: 1 }, style]}>
-          <Image source={source} style={{ flex: 1 }} contentFit="contain" accessibilityLabel={nameOf(photo)} />
+          {source ? <Image source={source} style={{ width, height: '100%' }} contentFit="contain" accessibilityLabel={nameOf(photo)} /> : null}
         </Animated.View>
       </View>
     </GestureDetector>
@@ -152,9 +146,7 @@ function PhotoSheet({ photo, onClose, onDeleted }: { photo: BusinessPhoto; onClo
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  thumb: { width: '31.3%', aspectRatio: 1, borderRadius: radius.s, overflow: 'hidden' },
-  caption: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: '#000000AA' },
+  caption: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: '#000000AA', borderBottomLeftRadius: radius.s, borderBottomRightRadius: radius.s },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.s },
 });

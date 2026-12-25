@@ -32,7 +32,10 @@ export const unfolded: Record<SpaceId, () => ReactNode> = {
 function Week() { return <Bare value><WeekCard /></Bare>; }
 function Us() { return <Lines page="us" widgets={usWidgets} />; }
 function Me() { return <Lines page="me" widgets={useMeWidgets()} />; }
-function Business() { return <Work page="business" widgets={useBusinessWidgets()} />; }
+function Business() {
+  const todos = useBusinessChoice().business?.business_tasks.filter((t) => !t.completed_at).length;
+  return <Work page="business" widgets={useBusinessWidgets()} notes={{ todos: todos ? `${todos} to do` : '' }} />;
+}
 function Tax() { return <Work page="tax" widgets={useTaxWidgets()} />; }
 
 function Household() {
@@ -55,12 +58,12 @@ function Money() {
   );
 }
 
-function Work({ page, widgets }: { page: 'business' | 'tax'; widgets: Record<string, Widget | false> }) {
+function Work({ page, widgets, notes }: { page: 'business' | 'tax'; widgets: Record<string, Widget | false>; notes?: Record<string, string> }) {
   const { list, business, choose } = useBusinessChoice();
   return (
     <View style={{ gap: space.s }}>
       <Bare value><Picker list={list} business={business} choose={choose} /></Bare>
-      <Lines page={page} widgets={widgets} />
+      <Lines page={page} widgets={widgets} notes={notes} />
     </View>
   );
 }

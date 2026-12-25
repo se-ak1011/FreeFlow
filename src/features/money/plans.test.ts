@@ -4,7 +4,7 @@ import type { MoneyItem, Pot } from '../../lib/types.ts';
 import { averageMonth, enoughFor, grown, ideas, monthlyIn, monthsBetween, outlook, potAfter, spendable, targetPlan, worth, yearsUntil } from './plans.ts';
 
 const pot = (kind: string, balance: number, monthly = 0, growth = 0, more: Partial<Pot> = {}): Pot =>
-  ({ id: kind, kind, title: kind, balance, monthly, growth, target: null, target_on: null, owner_id: null, ...more });
+  ({ id: kind, kind, title: kind, balance, monthly, growth, target: null, target_on: null, owner_id: null, horizon: 'future', ...more });
 const item = (direction: 'in' | 'out', amount: number, more: Partial<MoneyItem> = {}): MoneyItem =>
   ({ id: `${direction}${amount}`, direction, title: 'x', amount, category: 'other', repeats: 'monthly', starts_on: '2026-01-01', ends_on: null, paid_by: null, ...more });
 const near = (a: number, b: number, by = 1) => assert.ok(Math.abs(a - b) <= by, `${a} is not near ${b}`);

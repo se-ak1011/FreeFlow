@@ -58,6 +58,7 @@ export default function AppLayout() {
           <Stack.Screen name="locked" options={plainHeader} />
           <Stack.Screen name="clock" options={plainHeader} />
           <Stack.Screen name="reminders" options={plainHeader} />
+          <Stack.Screen name="papers" options={plainHeader} />
           <Stack.Screen name="kids" options={plainHeader} />
           <Stack.Screen name="look" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Make it yours</T> }} />
         </Stack></FinishTasks>

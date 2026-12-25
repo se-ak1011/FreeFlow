@@ -6,12 +6,15 @@ const moved: Partial<Record<PageKey, Record<string, string | null>>> = {
   home: { write: 'journal', reminders: 'tasks', pot: 'business', info: 'codes' },
   household: { reminders: 'tasks', events: null, money: null, notes: null, info: 'codes' },
   me: { write: 'journal', reflections: 'mood', notes: null },
-  money: { subscriptions: 'where', bills: 'where', categories: 'where', next: null },
+  money: { wishes: 'targets', subscriptions: 'where', bills: 'where', categories: 'where', next: null },
+  future: { wishes: 'targets' },
+  // What to arrange for later moved to Settings.
+  generations: { wishes: 'targets', estate: null, steps: null },
   business: { energy: null, pot: null, receipts: null },
   tax: { income: null, todos: null },
 };
 /** New cards for such pages, at the end. */
-const added: Partial<Record<PageKey, string[]>> = { money: ['wishes', 'pots'], me: ['energy'] };
+const added: Partial<Record<PageKey, string[]>> = { money: ['targets', 'pots'], me: ['energy'] };
 
 /** Brings a page that was arranged with an earlier version up to date, and leaves others alone. */
 export function renew(page: PageKey, cards: Placed[]): Placed[] {
