@@ -10,6 +10,7 @@ import { myTabs } from '@/components/tabs';
 import { cardTones } from '@/components/templates';
 import { AccentProvider, Bare, Icon, T, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { ClockCard, useClockSummary } from '@/features/clock/card';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
@@ -24,6 +25,7 @@ export function useStart(notes: boolean) {
   const { settings } = useCouple();
   const widgets: Record<string, Widget> = {
     piles: { title: 'My chart', icon: 'pie-chart', full: true, node: (chart) => <PileCard chart={chart} /> },
+    clock: { title: 'Clock', icon: 'clock', full: true, colour: true, node: <Bare value><ClockCard /></Bare> },
     notes: { title: 'Quick notes', icon: 'edit-3', full: true, colour: true, node: <Bare value><NotesCard /></Bare> },
   };
   for (const { area, title, icon } of myTabs({ ...settings, order: undefined })) {
@@ -38,7 +40,7 @@ export function useStart(notes: boolean) {
 function Board({ cards, widgets, notes }: { cards: Placed[]; widgets: Record<string, Widget>; notes: boolean }) {
   const { gap } = useLook();
   const { width, fontScale } = useWindowDimensions();
-  const summaries = useSummaries();
+  const summaries: Record<string, Summary | undefined> = { ...useSummaries(), clock: useClockSummary() };
   const dots = useDots();
   const stays = (id: string) => !cards.find((c) => c.id === id)?.folded;
   const [open, setOpen] = useState(cards.filter((c) => !c.folded).map((c) => c.id));
@@ -47,7 +49,7 @@ function Board({ cards, widgets, notes }: { cards: Placed[]; widgets: Record<str
   const card = (c: Placed) => {
     const widget = widgets[c.id];
     if (c.id === 'piles' && !c.folded) return <Animated.View key={c.id} layout={slide}>{(widget.node as (chart: string) => ReactNode)(c.chart ?? 'ring')}</Animated.View>;
-    const props = { card: c, widget, summary: summaries[c.id as SpaceId] as Summary | undefined, open: open.includes(c.id), onPress: () => toggle(c.id), dot: dots[c.id as SpaceId] };
+    const props = { card: c, widget, summary: summaries[c.id], open: open.includes(c.id), onPress: () => toggle(c.id), dot: dots[c.id as SpaceId] };
     return notes && !props.open ? <Note key={c.id} {...props} /> : <Line key={c.id} {...props} />;
   };
   if (!notes) return <View style={{ flexGrow: 1, gap }}>{cards.map(card)}</View>;

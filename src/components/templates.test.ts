@@ -12,8 +12,8 @@ test('every page has three or four templates that differ and only use cards the 
     start: '', home: readFileSync('src/app/(app)/(tabs)/home/index.tsx', 'utf8'), money: readFileSync('src/features/money/present.tsx', 'utf8'), future, generations,
     household: part('Household'), us: part('us'), me: part('Me'), business: part('Business'), tax: part('Tax'),
   };
-  // Home as a menu has a line for each tab, and two more.
-  const spaces = [...tabs.map((t) => t.area as string), 'piles', 'notes'];
+  // Home as a menu has a line for each tab, and three more.
+  const spaces = [...tabs.map((t) => t.area as string), 'piles', 'notes', 'clock'];
   for (const area of Object.keys(pageTemplates) as PageKey[]) {
     const known = (id: string) => (area === 'start' ? spaces.includes(id) : new RegExp(`^ {4}${id}: `, 'm').test(code[area]));
     const list = pageTemplates[area];

@@ -44,6 +44,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Screen, T, useLook } from '@/components/ui';
 import { SessionProvider, useSession } from '@/features/account/session';
+import { useClockwork } from '@/features/clock/store';
 import { queryClient } from '@/lib/data';
 import { isConfigured } from '@/lib/supabase';
 
@@ -72,6 +73,7 @@ export default function RootLayout() {
 function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const { session, ready } = useSession();
   const { home } = useLook().accents;
+  useClockwork();
   const show = fontsReady && ready;
   useEffect(() => {
     if (show) SplashScreen.hide();

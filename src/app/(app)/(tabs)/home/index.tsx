@@ -10,6 +10,7 @@ import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { JournalCard, MoodCard } from '@/features/dashboard/me-cards';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard } from '@/features/dashboard/us-cards';
+import { ClockCard } from '@/features/clock/card';
 import { WeekCard } from '@/features/calendar/week-card';
 import { useDays, useToday } from '@/features/energy/api';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
@@ -58,6 +59,7 @@ function OwnMix() {
     energy: settings.energy && { title: 'My energy', icon: 'battery-charging', node: <EnergyCard home />, full: true },
     tasks: { title: 'Tasks', icon: 'check-square', node: <TasksCard own /> },
     events: { title: 'Calendar', icon: 'calendar', node: <WeekCard />, full: true },
+    clock: { title: 'Clock', icon: 'clock', node: <ClockCard />, full: true },
     notes: { title: 'Quick notes', icon: 'edit-3', node: <NotesCard /> },
     shopping: { title: 'Shopping', icon: 'shopping-cart', node: <ShoppingCard /> },
     money: { title: 'Money', icon: 'credit-card', node: <MoneyGlance /> },

@@ -41,6 +41,10 @@
         "speechRecognitionPermission": "Free-Flow writes out what you say in a voice note."
       }],
       "expo-video",
+      ["react-native-alarm-scheduler", {
+        "alarmKitUsageDescription": "Free-Flow rings when a timer is done or at the time of an alarm that you set.",
+        "addUseExactAlarmPermission": true
+      }],
       ["expo-navigation-bar", { "enforceContrast": false, "style": "light" }],
       ["expo-splash-screen", { "backgroundColor": "#000000", "image": "./assets/splash-icon.png", "imageWidth": 160 }]
     ],

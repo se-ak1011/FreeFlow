@@ -67,7 +67,7 @@ export function QuickNoteButton() {
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const path = usePathname();
   const onNotes = path === '/notes';
-  const hidden = path === '/account' || path === '/look' || path === '/kids' || path === '/locked';
+  const hidden = path === '/account' || path === '/look' || path === '/kids' || path === '/locked' || path === '/clock';
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(empty);
   const [typing, setTyping] = useState(false);

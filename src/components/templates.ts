@@ -19,9 +19,9 @@ export type PageKey = Exclude<Area, 'calendar'> | 'future' | 'generations' | 'st
 /** The first of each is how the page is until someone changes it. */
 export const pageTemplates: Record<PageKey, PageTemplate[]> = {
   start: [
-    { label: 'Everything', cards: folded('household', 'calendar', 'us', 'money', 'me', 'business', 'tax') },
-    { label: 'Me first', cards: folded('me', 'calendar', 'household', 'us', 'money', 'business', 'tax') },
-    { label: 'With my chart', cards: [{ id: 'piles', chart: 'piles' }, ...folded('household', 'calendar', 'us', 'money', 'me', 'business', 'tax')] },
+    { label: 'Everything', cards: folded('household', 'calendar', 'clock', 'us', 'money', 'me', 'business', 'tax') },
+    { label: 'Me first', cards: folded('me', 'calendar', 'clock', 'household', 'us', 'money', 'business', 'tax') },
+    { label: 'With my chart', cards: [{ id: 'piles', chart: 'piles' }, ...folded('household', 'calendar', 'clock', 'us', 'money', 'me', 'business', 'tax')] },
   ],
   home: [
     { label: 'Overview', cards: [{ id: 'piles', chart: 'piles' }, ...open('energy', 'events', 'tasks', 'shopping', 'notes', 'business', 'money', 'checkin', 'mood')] },
@@ -90,5 +90,5 @@ export const cardTones: Record<string, Tone> = {
   tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac', kids: 'lilac', wishes: 'lilac', photos: 'lilac',
   events: 'periwinkle', income: 'periwinkle', conversations: 'periwinkle', steps: 'periwinkle', business: 'aubergine', insights: 'aubergine', ideas: 'aubergine',
   household: 'violet', calendar: 'periwinkle', us: 'plum', me: 'lilac', tax: 'indigo',
-  notes: 'plum', checkin: 'plum', money: 'indigo', codes: 'indigo', journal: 'indigo', pots: 'indigo',
+  notes: 'plum', checkin: 'plum', money: 'indigo', codes: 'indigo', clock: 'lilac', journal: 'indigo', pots: 'indigo',
 };

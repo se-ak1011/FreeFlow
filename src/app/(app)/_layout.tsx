@@ -7,6 +7,7 @@ import { LookContext } from '@/components/look';
 import { AccentProvider, Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
 import { accountGone, useCouple, useCoupleQuery } from '@/features/account/session';
+import { Ringing } from '@/features/clock/ringing';
 import { FinishTasks } from '@/features/home/finish';
 import { KidModeProvider, useKidMode } from '@/features/kids/mode';
 import { KidSpace } from '@/features/kids/space';
@@ -54,10 +55,12 @@ export default function AppLayout() {
           <Stack.Screen name="account" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Settings</T> }} />
           <Stack.Screen name="notes" options={plainHeader} />
           <Stack.Screen name="locked" options={plainHeader} />
+          <Stack.Screen name="clock" options={plainHeader} />
           <Stack.Screen name="kids" options={plainHeader} />
           <Stack.Screen name="look" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Make it yours</T> }} />
         </Stack></FinishTasks>
         <QuickNoteButton />
+        <Ringing />
       </AccentProvider>
     </LookContext>
   );

@@ -154,4 +154,4 @@ Before the first review, both stores also ask for a privacy policy URL, screensh
 
 ## App permissions
 
-Free-Flow asks for the camera when someone first scans a receipt. Choosing a photo uses the phone's own picker. It uses no location, contacts, microphone or notifications. Android cloud backup is switched off so sign-in data stays on the phone.
+Free-Flow asks for the camera when someone first scans a receipt. Choosing a photo uses the phone's own picker. It asks for the microphone at the first voice note, and to ring (alarms, and notifications on Android) when someone sets the first timer or alarm. Google Play asks to declare `USE_EXACT_ALARM` as an alarm feature. It uses no location or contacts. Android cloud backup is switched off so sign-in data stays on the phone.

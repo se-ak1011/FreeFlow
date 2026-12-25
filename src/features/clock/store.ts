@@ -1,0 +1,130 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import { notify } from '@/lib/dialogs';
+import { errorMessage } from '@/lib/errors';
+import { storage } from '@/lib/storage';
+import { again, nextRing, plans, ringing, ringsFor, settle, stop, timeLeft, type Alarm, type Clock, type Plan, type Ring, type Timer } from './clock';
+import { phone } from './ring';
+
+/** Alarms and timers belong to this phone, not to an account: they have to ring without a connection. */
+const key = 'clock';
+interface Saved extends Clock { /** What the phone was told, by id. */ told: Record<string, string> }
+
+let clock: Clock | null = null;
+let rings: Ring[] = [];
+let told: Record<string, string> = {};
+const listeners = new Set<() => void>();
+let boundary: ReturnType<typeof setTimeout> | undefined;
+
+// AlarmKit writes ids in capitals, and only finds them back that way.
+const newId = () => 'XXXXXXXX-XXXX-4XXX-8XXX-XXXXXXXXXXXX'.replace(/X/g, () => Math.floor(Math.random() * 16).toString(16).toUpperCase());
+const said = (p: Plan) => [p.kind, p.title, p.at, p.time, p.days?.join('')].join('|');
+
+/** One thing after the other, so that two quick taps don't undo each other. */
+let line: Promise<unknown> = Promise.resolve();
+const inLine = <T,>(work: () => Promise<T>): Promise<T> => { const next = line.then(work, work); line = next.catch(() => {}); return next; };
+
+function put(next: Clock) {
+  // Looks again when something starts or stops ringing.
+  clearTimeout(boundary);
+  const now = Date.now();
+  clock = next;
+  rings = ringing(next, now);
+  listeners.forEach((l) => l());
+  const times = [
+    ...plans(next, now).map((p) => p.at),
+    ...rings.map((r) => r.since + ringsFor[r.kind]),
+  ];
+  if (times.length) boundary = setTimeout(() => void catchUp(), Math.min(Math.max(50, Math.min(...times) - now + 20), 2 ** 31 - 1));
+}
+
+/** Tells the phone what changed. Something it refuses is tried again the next time. */
+async function tell() {
+  if (!clock) return;
+  const now = Date.now();
+  const list = plans(clock, now);
+  const stays = new Set([...list.map((p) => p.id), ...ringing(clock, now).map((r) => r.id)]);
+  for (const id of Object.keys(told)) {
+    if (stays.has(id)) continue;
+    try { await phone.cancel(id); delete told[id]; } catch { /* next time */ }
+  }
+  for (const plan of list) {
+    if (told[plan.id] === said(plan)) continue;
+    try {
+      if (told[plan.id]) await phone.cancel(plan.id);
+      delete told[plan.id];
+      await phone.set(plan);
+      told[plan.id] = said(plan);
+    } catch { /* not allowed, or an older iPhone: the page says so */ }
+  }
+  await storage.setItem(key, JSON.stringify({ ...clock, told } satisfies Saved));
+}
+
+async function load(): Promise<Clock> {
+  if (clock) return clock;
+  const saved = await storage.getItem(key);
+  const { told: before = {}, alarms = [], timers = [] } = (saved ? JSON.parse(saved) : {}) as Partial<Saved>;
+  const known = new Set(await phone.known().catch(() => []));
+  // What the phone forgot, such as after moving to a new one, it is told again.
+  told = Object.fromEntries(Object.entries(before).filter(([id]) => known.has(id)));
+  return { alarms, timers };
+}
+
+/** Catches up with the phone: what was pressed on the lock screen, and what rang in the meantime. */
+export const catchUp = () => inLine(async () => {
+  let next = await load();
+  const now = Date.now();
+  for (const tap of await phone.taps().catch(() => [])) next = tap.what === 'again' && now - tap.at < ringsFor.alarm ? again(next, tap.id, now, newId()) : stop(next, tap.id, now);
+  put(settle(next, now));
+  await tell();
+}).catch(() => {}); // such as storage that is still locked: the next look tries again
+
+const change = (how: (clock: Clock, now: number) => Clock) => inLine(async () => {
+  const before = await load();
+  put(how(before, Date.now()));
+  await tell();
+}).catch((error) => notify(errorMessage(error)));
+
+/** Keeps the clock going for as long as the app is open. */
+export function useClockwork() {
+  useEffect(() => {
+    void catchUp();
+    const tapped = phone.onTap(() => void catchUp());
+    const state = AppState.addEventListener('change', (s) => { if (s === 'active') void catchUp(); });
+    return () => { tapped(); state.remove(); clearTimeout(boundary); };
+  }, []);
+}
+
+const none: Clock = { alarms: [], timers: [] };
+const listen = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const useClock = () => useSyncExternalStore(listen, () => clock ?? none, () => none);
+/** What rings right now. */
+export const useRings = () => useSyncExternalStore(listen, () => rings, () => rings);
+
+/** The time, renewed while `on` often enough to count seconds. */
+export function useNow(on = true) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), on ? 250 : 5000);
+    return () => clearInterval(timer);
+  }, [on]);
+  return now;
+}
+
+const timers = (how: (t: Timer, now: number) => Timer) => (id: string) => change((c, now) => ({ ...c, timers: c.timers.map((t) => (t.id === id ? how(t, now) : t)) }));
+export const startTimer = (length: number, label = '') => change((c, now) => ({ ...c, timers: [...c.timers, { id: newId(), label, length, ends: now + length, left: length }] }));
+export const pauseTimer = timers((t, now) => ({ ...t, left: timeLeft(t, now), ends: null }));
+export const resumeTimer = timers((t, now) => ({ ...t, ends: now + t.left }));
+/** Stops something that rings, or a timer that is still running. */
+export const stopRing = (id: string) => change((c, now) => stop(c, id, now));
+export const ringAgain = (id: string) => change((c, now) => again(c, id, now, newId()));
+
+export type AlarmValues = Pick<Alarm, 'time' | 'label' | 'days'> & { id?: string };
+export const saveAlarm = ({ id, ...values }: AlarmValues) => change((c, now) => {
+  const alarm: Alarm = { ...values, id: id ?? newId(), on: true, next: nextRing(values.time, values.days, now), snooze: null };
+  return { ...c, alarms: [...c.alarms.filter((a) => a.id !== id), alarm].sort((a, b) => a.time.localeCompare(b.time)) };
+});
+export const switchAlarm = (id: string, on: boolean) => change((c, now) => ({ ...c, alarms: c.alarms.map((a) => (a.id === id ? { ...a, on, next: on ? nextRing(a.time, a.days, now) : null, snooze: null } : a)) }));
+export const deleteAlarm = (id: string) => change((c) => ({ ...c, alarms: c.alarms.filter((a) => a.id !== id) }));
+/** For a phone that can't ring: an alarm that looks as if it is on would be worse than none. */
+export const alarmsOff = () => change((c) => ({ ...c, alarms: c.alarms.map((a) => ({ ...a, on: false, next: null, snooze: null })) }));
