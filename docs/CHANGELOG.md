@@ -2,6 +2,17 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 25 December 2026: a clock, reminders and signing in with a code
+
+- A clock with timers and alarms that ring on your phone. On iPhone, alarms need iOS 26.
+- Reminders on your own phone: before events, one message about your day, and tasks at a time you choose. They can also come 1, 3 and 7 days before.
+- An event can bring its own tasks, like booking dinner for Valentine's Day. They are due before it, and the reminder says what is still to do.
+- The Calendar card shows a week or a month, on Home and in the Family menu. The small week on Home takes the colours of your tags.
+- Business has a calendar of its own, and its to-dos have a time limit with green, orange and red.
+- Money has one kind of savings target, on each of its pages. Family papers moved to Settings.
+- Sign in with a code from an email when you forgot your password, and choose a new password in Settings. Both PINs can be set or changed with a code too.
+- Cards unfold in their own colour.
+
 ## 24 December 2026: a calmer Home, and both phones in step
 
 - Home is a menu now: every space is a folded card that unfolds where it is. Sticky notes, or your own mix of cards, are under Make it yours.
