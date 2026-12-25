@@ -46,7 +46,7 @@ export function useMeWidgets(): Widgets {
   };
 }
 
-const BusinessWeek = () => <Week calendar={useBusinessCalendar()} href="/business/calendar" />;
+const BusinessWeek = () => <Week of="work" calendar={useBusinessCalendar()} href="/business/calendar" />;
 
 export function useBusinessWidgets(): Widgets {
   const { business } = useBusinessChoice();

@@ -26,7 +26,7 @@ test('tags give the colour and can be left out', () => {
 });
 
 test('tasks and payments can be left out', () => {
-  const task = { id: 'x', title: 'Tap', description: '', assigned_to: null, due_on: '2026-01-10', completed_at: null, created_by: null, created_at: '', voice_path: null, completed_by: null, outcome: '', outcome_at: null, urgency: null, outcome_voice_path: null, limit_from: null, start_urgency: 'green' as const };
+  const task = { id: 'x', title: 'Tap', description: '', assigned_to: null, due_on: '2026-01-10', completed_at: null, created_by: null, created_at: '', voice_path: null, completed_by: null, outcome: '', outcome_at: null, urgency: null, outcome_voice_path: null, limit_from: null, start_urgency: 'green' as const, event_id: null, event: null };
   const item = { id: 'y', direction: 'out' as const, title: 'Rent', amount: 5, category: 'home', repeats: 'monthly' as const, starts_on: '2025-01-01', ends_on: null, paid_by: null };
   const titles = (hidden: string[]) => entriesBetween({ ...none, tasks: [task], money: [item] }, '2026-01-01', '2026-01-31', '#0', hidden).map((e) => e.title);
   assert.deepEqual(titles([]), ['Rent', 'Tap']);

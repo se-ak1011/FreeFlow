@@ -40,6 +40,7 @@ insert into locked_notes (relationship_id, sealed) select id, '' from ids where 
 select pg_temp.become('b');
 insert into event_tags (relationship_id, name, color) select id, 'Trips', 'green' from ids where key = 'ben_rel';
 insert into events (relationship_id, title, event_date, end_date, tag_id) select relationship_id, 'Camping', '2026-01-02', '2026-01-04', id from event_tags;
+insert into tasks (relationship_id, title, event_id) select relationship_id, 'Book the campsite', id from events where title = 'Camping';
 insert into money_items (relationship_id, direction, title, amount, category, repeats, starts_on)
   select id, 'in', 'Pay', 1000, 'salary', 'monthly', '2026-01-01' from ids where key = 'ben_rel';
 insert into businesses (relationship_id, name) select id, 'Ben shop' from ids where key = 'ben_rel';
@@ -55,7 +56,7 @@ select pg_temp.become('b');
 select results_eq($$ select relationship_id from money_items union all select relationship_id from businesses $$,
   $$ select id from ids, generate_series(1, 2) where key = 'rel' $$, 'and finances and businesses');
 delete from quick_notes; delete from money_items; delete from businesses;
-select is((select count(*) from tasks), 1::bigint, 'partner sees shared tasks');
+select is((select count(*) from tasks), 2::bigint, 'partner sees shared tasks');
 select throws_ok($$ select create_invitation() $$, 'already_connected', 'a couple cannot invite a third person');
 
 select pg_temp.become('c');
@@ -170,6 +171,7 @@ select pg_temp.become('b');
 select is((select title from money_items), 'Films', 'finances are shared');
 select is((select count(*) from personal_settings), 0::bigint, 'looks are personal');
 select is((select count(*) from event_tags) + (select count(*) from money_pots) + (select count(*) from money_steps), 4::bigint, 'tags and money plans are shared, also those someone brought along');
+select is((select e.title from tasks t join events e on e.id = t.event_id), 'Camping', 'a task knows the event it is for');
 select is((select count(*) from events e join event_tags t on t.id = e.tag_id), 2::bigint, 'events keep their tag when spaces join');
 select is((select count(*) from energy_days) + (select count(*) from energy_plan), 0::bigint, 'the partner cannot see energy, symptoms or plans');
 select results_eq($$ select message from energy_tags $$, $$ values ('Dinner?') $$, 'but sees a tag that was put on');
@@ -186,6 +188,8 @@ select ok(is_our_channel((select 'couple:' || id from ids where key = 'rel')), '
 select ok(not is_our_channel((select 'couple:' || id from ids where key = 'ben_rel')) and not is_our_channel('couple:') and is_our_channel(null) is not true, 'but nothing of a space they left');
 select results_eq($$ select name from storage.objects $$, $$ select id || '/a.jpg' from ids where key = 'joint_shop' $$, 'and only their receipts, and no backgrounds');
 select lives_ok($$ update business_tasks set due_on = current_date + 30, limit_from = current_date, start_urgency = 'orange', description = 'Call first' $$, 'to-dos get a time limit');
+select lives_ok($$ insert into business_tasks (business_id, title, event_id) select business_id, 'Price tags', id from business_events $$, 'to-dos can be for something a business planned');
+delete from business_tasks where title = 'Price tags';
 select throws_ok($$ insert into business_tasks (business_id, title) select id, 'x' from ids where key = 'secret_shop' $$, '42501', null, 'cannot add to a private business of the partner');
 select throws_ok($$ insert into storage.objects (bucket_id, name) select 'receipts', id || '/b.jpg' from ids where key = 'secret_shop' $$, '42501', null, 'nor store a receipt there');
 select pg_temp.become('c');
@@ -299,7 +303,14 @@ update auth.users set encrypted_password = extensions.crypt('password-' || left(
 select pg_temp.become('a');
 select is(open_locked_notes('1234') ->> 'error', 'no_pin', 'nothing opens before there is a PIN');
 select is(set_locked_pin('wrong', '1234') ->> 'error', 'wrong_password', 'choosing one takes the password');
-select is(set_locked_pin('password-a', '1234') -> 'notes', '[]', 'then it opens');
+select is(set_locked_pin_by_email('1234') ->> 'error', 'code_needed', 'or a code from an email');
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object('amr', jsonb_build_array(jsonb_build_object('method', 'otp', 'timestamp', extract(epoch from now() - interval '11 minutes')::bigint))))::text, true);
+select is(set_locked_pin_by_email('1234') ->> 'error', 'code_needed', 'typed just now, not long ago');
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object('amr', jsonb_build_array(jsonb_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint))))::text, true);
+select is(set_locked_pin_by_email('1234') ->> 'error', 'code_needed', 'and not another way of signing in');
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object('amr', jsonb_build_array(jsonb_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint))))::text, true);
+select is(set_locked_pin_by_email('4321') -> 'notes', '[]', 'with a fresh one it opens');
+select is(set_locked_pin('password-a', '1234') -> 'notes', '[]', 'and so it does with the password');
 select throws_ok($$ select set_locked_pin('password-a', '12') $$, 'invalid_pin', 'it has four digits');
 select is(jsonb_array_length(save_locked_note('1234', null, 'Bank', 'Hush-hush 1', false) -> 'notes'), 1, 'a private note');
 select is(jsonb_array_length(save_locked_note('1234', null, 'Wi-Fi', 'Hush-hush 2', true) -> 'notes'), 2, 'and a shared one');
@@ -353,7 +364,7 @@ select delete_my_account();
 reset role;
 select is((select count(*) from auth.users where email = 'alice@example.com'), 0::bigint, 'account is deleted');
 select is((select count(*) from journal_entries), 0::bigint, 'with its private content');
-select is((select count(*) from tasks), 1::bigint, 'shared household data stays for the partner');
+select is((select count(*) from tasks), 2::bigint, 'shared household data stays for the partner');
 select results_eq($$ select body from quick_notes $$, $$ values ('Alice shared note') $$, 'shared quick notes stay, private ones are gone');
 select results_eq($$ select id from locked_notes $$, $$ select id from ids where key = 'wifi' $$, 'so with locked ones');
 

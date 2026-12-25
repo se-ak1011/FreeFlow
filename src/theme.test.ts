@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contrast, hueOf, makeLook, ownPalette, palettes, plain, readOwn, readyMade, strengths, styleOptions, turnHue, urgencies, type Paint } from './theme.ts';
+import { cardTones } from './components/templates.ts';
 
 test('a full turn comes back to the same colour', () => {
   assert.equal(turnHue('#6C39BD', 0), '#6C39BD');
@@ -75,5 +76,12 @@ test('ready-made styles only use things that exist', () => {
     assert.ok(palettes.some((p) => p.value === r.palette), r.label);
     const values = Object.entries(r.style).filter(([k]) => k !== 'titles');
     for (const [k, v] of values) assert.ok(styleOptions[k as keyof typeof styleOptions].some((o) => o.value === v), `${r.label} ${k}`);
+  }
+});
+
+test('a space has the colour of its card on Home, in every palette', () => {
+  for (const palette of palettes) for (const mode of ['dark', 'light'] as const) {
+    const { accents, tones } = makeLook({ palette: palette.value, style: { mode } });
+    for (const area of ['household', 'calendar', 'us', 'money', 'me', 'business', 'tax'] as const) assert.equal(accents[area].strong, tones[cardTones[area]].strong, `${palette.value} ${mode} ${area}`);
   }
 });

@@ -97,7 +97,7 @@ function Line(props: Props) {
       </Press>
       {used ? (
         <View style={[{ paddingHorizontal: pad + 4, paddingBottom: pad }, !open && { display: 'none' }]}>
-          <AccentProvider value={card.id in accents ? accents[card.id as SpaceId] : accents.home}>{content}</AccentProvider>
+          <AccentProvider value={{ ...(card.id in accents ? accents[card.id as SpaceId] : accents.home), ...tone }}>{content}</AccentProvider>
         </View>
       ) : null}
     </Animated.View>

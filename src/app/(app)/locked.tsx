@@ -6,6 +6,7 @@ import { Chips, Field, Sheet } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { PinPad } from '@/components/pin-pad';
 import { Button, Card, Empty, Icon, List, Row, Screen, T, useAccent } from '@/components/ui';
+import { ChoosePin } from '@/features/account/proof';
 import { useCouple } from '@/features/account/session';
 import { deleteNote, hasPin, openNotes, saveNote, setPin, type LockedNote } from '@/features/locked/api';
 import { linesOf } from '@/features/locked/lines';
@@ -62,40 +63,16 @@ export default function LockedNotes() {
           </View>
         )}
       </Screen>
-      {choosing ? <ChoosePin onClose={() => setChoosing(false)} onDone={(pin, notes) => { setChoosing(false); setOpen({ pin, notes }); success(); void pinned.refetch(); }} /> : null}
+      {choosing ? (
+        <ChoosePin about="Four digits that others don’t know." onClose={() => setChoosing(false)} onDone={async (pin, proof) => {
+          const notes = await setPin(proof, pin);
+          setChoosing(false);
+          setOpen({ pin, notes });
+          success();
+          void pinned.refetch();
+        }} />
+      ) : null}
     </>
-  );
-}
-
-/** Twice, so a slip doesn't lock you out, and then the password, so it takes more than a phone that lies around. */
-function ChoosePin({ onDone, onClose }: { onDone: (pin: string, notes: LockedNote[]) => void; onClose: () => void }) {
-  const [first, setFirst] = useState('');
-  const [pin, setChosen] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    setBusy(true);
-    try { onDone(pin, await setPin(password, pin)); } catch (error) { notify(errorMessage(error)); setBusy(false); }
-  };
-  if (pin) {
-    return (
-      <Sheet title="Is it you?" onClose={onClose}>
-        <T>Type the password you sign in to Free-Flow with. You only need it when you choose a PIN.</T>
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" />
-        <Button label="Use this PIN" busy={busy} disabled={!password} onPress={() => void save()} />
-      </Sheet>
-    );
-  }
-  return (
-    <Sheet title={first ? 'Once more' : 'Choose a PIN'} onClose={onClose}>
-      <T>{first ? 'Type the same four digits again.' : 'Four digits that others don’t know.'}</T>
-      <PinPad key={first ? 'again' : 'first'} onDone={async (next) => {
-        if (!first) setFirst(next);
-        else if (next === first) setChosen(next);
-        else { setFirst(''); notify('Those weren’t the same. Choose your PIN again.'); }
-        return null;
-      }} />
-    </Sheet>
   );
 }
 

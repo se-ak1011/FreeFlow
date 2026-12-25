@@ -7,13 +7,14 @@ import { tick } from '@/lib/haptics';
 import { worst } from '@/features/news/news';
 import type { Dot } from '@/features/news/api';
 import { useChildren } from '@/features/kids/api';
+import { WeekCard } from '@/features/calendar/week-card';
 import { useSummaries } from '@/features/spaces/summaries';
 import { radius, space, type Area } from '@/theme';
 import { Marker } from './badge';
 import { themed, useColors } from './look';
 import { Press } from './motion';
 import { aroundHome, groupTabs, type Tab, type TabGroup } from './tabs';
-import { Icon, T, useLook, type IconName } from './ui';
+import { AccentProvider, Bare, Icon, T, useLook, type IconName } from './ui';
 
 export const barHeight = 66;
 export const railWidth = 58;
@@ -25,8 +26,11 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
   const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const { accents, tabs: place, tabNames, corner } = useLook();
-  const [open, setOpen] = useState<TabGroup | 'menu' | null>(null);
   const current = state.routes[state.index].name as Area;
+  // Whatever takes you to another space closes it.
+  const [opened, setOpened] = useState<{ what: TabGroup | 'menu'; at: Area } | null>(null);
+  const open = opened?.at === current ? opened.what : null;
+  const setOpen = (what: TabGroup | 'menu' | null) => setOpened(what && { what, at: current });
   /** One dot for several tabs. Home repeats what the others say. */
   const together = (areas: Area[]): Dot | undefined => {
     const all = areas.filter((a) => a !== 'home' || areas.length === 1).map((a) => dots[a]).filter((d) => d !== undefined);
@@ -81,7 +85,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
 
   const panel = open && open !== 'menu' ? (
     <Over onClose={() => setOpen(null)}>
-      <Animated.View entering={FadeInDown.duration(180)} style={[styles.group, { borderRadius: corner, bottom: barHeight + insets.bottom + (place === 'home' ? space.xl + 4 : space.s), left: insets.left + space.m, right: insets.right + space.m }]}>
+      <Animated.View entering={FadeInDown.duration(180)} style={[styles.group, { borderRadius: corner, bottom: barHeight + insets.bottom + (place === 'home' ? space.xl + 4 : space.s), left: insets.left + space.m, right: insets.right + space.m, maxHeight: height - insets.top - insets.bottom - barHeight - space.xl * 2 }]}>
         {place === 'home' ? <Spaces group={open} dots={dots} current={current} onOpen={go} onKids={() => { setOpen(null); router.push('/kids'); }} />
           : open.tabs.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} dot={dots[t.area]} on={t.area === current} onPress={() => go(t.area)} />)}
       </Animated.View>
@@ -128,16 +132,26 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
 /** The spaces behind a button, each with what is going on there. */
 function Spaces({ group, dots, current, onOpen, onKids }: { group: TabGroup; dots: Partial<Record<Area, Dot>>; current: Area; onOpen: (area: Area) => void; onKids: () => void }) {
   const summaries = useSummaries();
+  const [unfolded, setUnfolded] = useState(false);
+  const { calendar } = useLook().accents;
   const kids = (useChildren().data ?? []).map((c) => c.name).join(' and ');
   return (
-    <>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 4 }}>
       <T kind="heading" size={22} style={{ paddingHorizontal: space.m, paddingTop: space.s }}>{group.title}</T>
       {group.tabs.map((t) => {
         const { detail, mini } = summaries[t.area as keyof typeof summaries];
+        if (t.area === 'calendar') {
+          return (
+            <View key={t.area}>
+              <Line icon={t.icon} title={t.title} area={t.area} detail={detail} end={mini} dot={dots[t.area]} unfolded={unfolded} onPress={() => { tick(); setUnfolded(!unfolded); }} />
+              {unfolded ? <View style={{ padding: space.m, paddingTop: space.s }}><AccentProvider value={calendar}><Bare value><WeekCard menu onPage={() => onOpen('calendar')} /></Bare></AccentProvider></View> : null}
+            </View>
+          );
+        }
         return <Line key={t.area} icon={t.icon} title={t.title} area={t.area} detail={detail} end={mini} dot={dots[t.area]} on={t.area === current} onPress={() => onOpen(t.area)} />;
       })}
       {kids && group.title === 'Family' ? <Line icon="smile" title="Kids" area="us" detail={kids} onPress={onKids} /> : null}
-    </>
+    </ScrollView>
   );
 }
 
@@ -186,11 +200,11 @@ function Item({ title, icon, areas, current, width, height, named, dot, onPress 
   );
 }
 
-function Line({ icon, title, area, on, dot, detail, end, onPress }: { dot?: Dot; detail?: string; end?: ReactNode; icon: IconName; title: string; area: Area; on?: boolean; onPress: () => void }) {
+function Line({ icon, title, area, on, dot, detail, end, unfolded, onPress }: { /** For one that unfolds where it is. */ unfolded?: boolean; dot?: Dot; detail?: string; end?: ReactNode; icon: IconName; title: string; area: Area; on?: boolean; onPress: () => void }) {
   const styles = useStyles();
   const accent = useLook().accents[area];
   return (
-    <Press accessibilityRole={on === undefined ? 'button' : 'tab'} accessibilityLabel={said(title, dot)} accessibilityState={{ selected: on }} aria-selected={on} onPress={onPress} style={[styles.line, on && { backgroundColor: accent.soft }]}>
+    <Press accessibilityRole={on === undefined ? 'button' : 'tab'} accessibilityLabel={said(title, dot)} accessibilityState={{ selected: on }} aria-selected={on} aria-expanded={unfolded} onPress={onPress} style={[styles.line, on && { backgroundColor: accent.soft }]}>
       <Icon name={icon} size={20} color={accent.strong} />
       <View style={{ flex: 1 }}>
         <T kind="label" color={on ? accent.strong : undefined}>{title}</T>
@@ -198,6 +212,7 @@ function Line({ icon, title, area, on, dot, detail, end, onPress }: { dot?: Dot;
       </View>
       <Marker dot={dot} style={{ position: 'relative' }} />
       {end}
+      {unfolded === undefined ? null : <Icon name={unfolded ? 'chevron-up' : 'chevron-down'} size={18} color={accent.strong} />}
     </Press>
   );
 }

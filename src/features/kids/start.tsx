@@ -4,22 +4,29 @@ import { View } from 'react-native';
 import { BoardCard, Hint } from '@/components/board';
 import { Press } from '@/components/motion';
 import { Button, Icon, T, useAccent } from '@/components/ui';
+import { checkProof, ChoosePin } from '@/features/account/proof';
+import { useSession } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
 import { today } from '@/lib/dates';
 import type { Child } from '@/lib/types';
 import { faceOf } from './animals';
 import { useChildren, useKidProgress, useKidsWaiting } from './api';
 import { useKidMode } from './mode';
-import { NewPinSheet } from './pin';
 import { summarize } from './summary';
+
+export const kidsPin = 'Four digits to get back out of the kids’ space. It counts for this phone only.';
 
 /** Hands the phone over: asks for a PIN first if there is none yet. */
 export function useStartKids(): { start: (child: string) => void; sheet: ReactNode } {
+  const { session } = useSession();
   const { hasPin, setPin, enter } = useKidMode();
   const [child, setChild] = useState<string | null>(null);
   return {
     start: (id) => { tick(); if (hasPin) void enter(id); else setChild(id); },
-    sheet: child ? <NewPinSheet onClose={() => setChild(null)} onDone={async (pin) => { await setPin(pin); setChild(null); await enter(child); }} /> : null,
+    sheet: child ? (
+      <ChoosePin about={kidsPin} onClose={() => setChild(null)}
+        onDone={async (pin, proof) => { await checkProof(session!.user.email!, proof); await setPin(pin); setChild(null); await enter(child); }} />
+    ) : null,
   };
 }
 

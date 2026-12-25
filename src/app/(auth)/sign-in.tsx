@@ -31,7 +31,7 @@ export default function SignIn() {
         <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" inputMode="email" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" onSubmitEditing={submit} />
         <Button label="Sign in" onPress={submit} busy={busy} disabled={!email.trim() || !password} />
-        <Button label="Forgot password?" kind="plain" onPress={() => router.push('/reset')} />
+        <Button label="Forgot it? Sign in with a code" kind="plain" onPress={() => router.push({ pathname: '/code', params: { email: email.trim() } })} />
       </View>
       <View style={{ gap: space.m }}>
         <T color={colors.muted} style={{ textAlign: 'center' }}>New here? Each partner makes their own account.</T>

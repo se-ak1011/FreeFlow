@@ -5,15 +5,15 @@ import { Chips, Field, Group, Segments, Sheet } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { Thumb, Thumbs } from '@/components/thumbs';
 import { Button, Card, Empty, Icon, IconButton, List, Row, Screen, T, useAccent } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { checkProof, ChoosePin } from '@/features/account/proof';
+import { useCouple, useSession } from '@/features/account/session';
 import { animals, faceOf } from '@/features/kids/animals';
 import { addFile, chooseFiles, deleteChild, removeItem, renameItem, saveChild, useChildren, useKidItems, useKidProgress } from '@/features/kids/api';
 import { LettersPicker } from '@/features/kids/letters';
 import { useKidMode } from '@/features/kids/mode';
-import { NewPinSheet } from '@/features/kids/pin';
 import { ChildPoints, Jobs, Waiting } from '@/features/kids/rewards';
 import { TabletSheet } from '@/features/kids/tablet';
-import { useStartKids, week } from '@/features/kids/start';
+import { kidsPin, useStartKids, week } from '@/features/kids/start';
 import { summarize } from '@/features/kids/summary';
 import { useAction } from '@/lib/data';
 import { stampLabel, today } from '@/lib/dates';
@@ -29,6 +29,7 @@ export default function Kids() {
   const { relationshipId, partner } = useCouple();
   const loads = [useChildren(), useKidItems(), useKidProgress()] as const;
   const [children, items, progress] = [loads[0].data ?? [], loads[1].data ?? [], loads[2].data ?? []];
+  const { session } = useSession();
   const { hasPin, setPin } = useKidMode();
   const { start, sheet } = useStartKids();
   const [child, setChild] = useState<ChildDraft | null>(null);
@@ -68,7 +69,10 @@ export default function Kids() {
       ) : null}
       {sheet}
       {tablet ? <TabletSheet child={tablet} onClose={() => setTablet(null)} /> : null}
-      {newPin ? <NewPinSheet onClose={() => setNewPin(false)} onDone={async (pin) => { await setPin(pin); setNewPin(false); }} /> : null}
+      {newPin ? (
+        <ChoosePin about={kidsPin} onClose={() => setNewPin(false)}
+          onDone={async (pin, proof) => { await checkProof(session!.user.email!, proof); await setPin(pin); setNewPin(false); }} />
+      ) : null}
       {child ? <ChildSheet start={child} relationshipId={relationshipId} onClose={() => setChild(null)} /> : null}
       {reading ? <ProgressSheet child={reading} progress={progress} onClose={() => setReading(null)} /> : null}
     </Screen>

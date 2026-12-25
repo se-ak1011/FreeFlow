@@ -18,6 +18,7 @@ import { tick } from '@/lib/haptics';
 import type { Business, EventTag, HouseEvent } from '@/lib/types';
 import { radius, space } from '@/theme';
 import { PlaceField } from './directions';
+import { usePreparing } from './preparing';
 import { fillOf, starterTags, tagColors } from './entries';
 
 const repeatOptions = [{ value: 'once', label: 'Just once' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }] as const;
@@ -40,14 +41,20 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
   const wrongStop = Boolean(event.repeats !== 'once' && event.repeats_until && event.repeats_until < event.event_date);
   const { id } = event;
   const reminder = useOwn(id);
+  const preparing = usePreparing(event, Boolean(businesses));
   const save = async () => {
     const values = {
       ...event, title: event.title.trim(), description: event.description.trim(), place: event.place.trim(),
       end_date: event.end_date === event.event_date ? null : event.end_date, repeats_until: event.repeats === 'once' ? null : event.repeats_until,
     };
-    await reminder.save(await (businesses ? saveBusinessEvent(values) : saveEvent(relationshipId, values)));
+    const saved = await (businesses ? saveBusinessEvent(values) : saveEvent(relationshipId, values));
+    // If what follows fails, trying again changes this event instead of making another.
+    setEvent((e) => ({ ...e, id: saved }));
+    await preparing.save(saved, relationshipId, values);
+    await reminder.save(saved);
   };
   const more = [event.end_date, event.repeats !== 'once', event.description || event.voice_path, reminder.own].filter(Boolean).length;
+  if (preparing.sheet) return preparing.sheet;
   return (
     <Sheet title={id ? 'Edit event' : 'New event'} onClose={onClose}>
       <Field label="What’s happening?" value={event.title} onChangeText={(v) => setEvent({ ...event, title: v })} maxLength={200} />
@@ -61,6 +68,7 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
       {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
       <PlaceField value={event.place} onChange={(place) => setEvent({ ...event, place })} />
       {businesses ? null : <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />}
+      {preparing.fields}
       <More label={more ? `More options (${more} used)` : 'More: reminder, notes, several days, repeats'}>
         <EventReminder own={reminder.own} onChange={reminder.change} timed={Boolean(event.start_time)} />
         <DateField label="Last day" optional value={event.end_date} onChange={(v) => setEvent({ ...event, end_date: v })} />

@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { Chips, Group, SwitchRow, TimeField } from '@/components/forms';
+import { Group, Picks, SwitchRow, TimeField } from '@/components/forms';
 import { Button, Card, Empty, List, Row, Screen, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { clockTime } from '@/features/clock/clock';
 import { phone } from '@/features/reminders/phone';
-import { beforeLabel } from '@/features/reminders/plan';
+import { aDay, beforeLabel, dayTime } from '@/features/reminders/plan';
 import { changeReminders, switchOn, useReminders } from '@/features/reminders/store';
 import { dayLabel, stampLabel, today } from '@/lib/dates';
 import { notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
 import { space } from '@/theme';
 
-const moments = [...[0, 15, 30, 60, 120].map((value) => ({ value, label: beforeLabel(value) })), { value: null, label: 'Never' }];
+const moments = [0, 15, 30, 60, 120, aDay, 3 * aDay, 7 * aDay].map((value) => ({ value, label: beforeLabel(value) }));
 
 export default function Reminders() {
   const { settings: { money, business }, partner } = useCouple();
@@ -40,8 +40,8 @@ export default function Reminders() {
       ) : null}
       {on ? (
         <>
-          <Group title="Before an event starts" note="You can choose something else for one event, under its More options.">
-            <Chips options={moments} value={before} onChange={(v) => void changeReminders({ before: v })} />
+          <Group title="Before an event" note={`As many as you like. Days before, they come at ${evening ?? dayTime}. You can choose something else for one event, under its More options.`}>
+            <Picks options={moments} values={before} onChange={(v) => void changeReminders({ before: v })} />
           </Group>
           <Group title="The day in one message" note="Only when there is something. Tasks that are late are never in it.">
             <List>

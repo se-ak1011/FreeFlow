@@ -11,8 +11,8 @@ import { Bare, Button, Checkbox, FitTitle, Icon, type IconName, T, useAccent, us
 export const CardTone = createContext<Tone | undefined>(undefined);
 
 /** One subject on a dashboard, where you can see and do the most common things. The title opens its full page, if it has one. */
-export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside, children }: {
-  title: string; icon: IconName; tone: Tone; href?: Href; onAdd?: () => void; addLabel?: string;
+export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside, onOpen, children }: {
+  title: string; icon: IconName; tone: Tone; href?: Href; /** Instead of just going to `href`. */ onOpen?: () => void; onAdd?: () => void; addLabel?: string;
   /** There is a field on the card to add things, so the + is only there for the corner. */
   addsInside?: boolean;
   children: ReactNode;
@@ -20,6 +20,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
   const colors = useColors();
   const styles = useStyles();
   const { tones, cards, corner, pad } = useLook();
+  const go = onOpen ?? (() => router.push(href!, { withAnchor: true }));
   const chosen = use(CardTone);
   const { strong, soft, solid, glaze } = tones[chosen ?? tone] ?? tones[tone];
   if (use(Bare)) {
@@ -30,7 +31,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
           {href || (onAdd && !addsInside) ? (
             <View style={styles.foot}>
               {onAdd && !addsInside ? <Button small kind="soft" icon="plus" label={addLabel!} onPress={() => { tick(); onAdd(); }} /> : null}
-              {href ? <Button small kind="plain" label={`Open ${title.toLowerCase()}`} onPress={() => router.push(href, { withAnchor: true })} /> : null}
+              {href ? <Button small kind="plain" label={`Open ${title.toLowerCase()}`} onPress={go} /> : null}
             </View>
           ) : null}
         </View>
@@ -47,7 +48,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
     <View style={[styles.card, { borderRadius: corner, padding: pad }, cards === 'colour' ? glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: soft }]}>
       <View style={styles.head}>
         {href
-          ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title.toLowerCase()}`} hitSlop={6} onPress={() => router.push(href, { withAnchor: true })} style={styles.title}>{head}</Pressable>
+          ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title.toLowerCase()}`} hitSlop={6} onPress={go} style={styles.title}>{head}</Pressable>
           : <View style={styles.title}>{head}</View>}
         {onAdd ? (
           <Pressable accessibilityRole="button" accessibilityLabel={addLabel} hitSlop={8} onPress={() => { tick(); onAdd(); }}
@@ -130,12 +131,16 @@ export function More({ label, children }: { label: string; children: ReactNode }
 }
 
 /** Type and press return: adds something without opening anything, and stays ready for the next. */
-export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onAdd: (text: string) => Promise<boolean>; maxLength?: number }) {
+export function QuickAdd({ label, name = label, onAdd, onType, maxLength = 200 }: {
+  label: string; /** For screen readers, if the label is only an example. */ name?: string;
+  onAdd: (text: string) => Promise<boolean>; /** For who also wants what isn't added yet. */ onType?: (text: string) => void; maxLength?: number;
+}) {
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
   const { lettering, cards } = useLook();
-  const [text, setText] = useState('');
+  const [text, put] = useState('');
+  const setText = (value: string) => { put(value); onType?.(value); };
   const add = async () => {
     const value = text.trim();
     if (!value) return;
@@ -145,11 +150,11 @@ export function QuickAdd({ label, onAdd, maxLength = 200 }: { label: string; onA
   };
   return (
     <View style={[styles.quick, cards !== 'colour' && { backgroundColor: accent.page }]}>
-      <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.muted} value={text} onChangeText={setText}
+      <TextInput accessibilityLabel={name} placeholder={label} placeholderTextColor={colors.muted} value={text} onChangeText={setText}
         maxLength={maxLength} returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => void add()}
         style={[styles.input, { fontFamily: lettering.body, fontSize: 14 * lettering.bodyScale }]} />
       {text.trim() ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${label}: save`} hitSlop={8} onPress={() => void add()} style={styles.send}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${name}: save`} hitSlop={8} onPress={() => void add()} style={styles.send}>
           <Icon name="arrow-up-circle" size={22} color={accent.strong} />
         </Pressable>
       ) : null}

@@ -4,14 +4,15 @@ import { Avatar } from '@/components/account-button';
 import { Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Button, Card, FitTitle, Icon, IconButton, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
-import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, signOut } from '@/features/account/api';
+import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, setPassword, signOut } from '@/features/account/api';
 import { EnterCode, Invite } from '@/features/account/connect';
 import { useCouple, useSession, useSettings } from '@/features/account/session';
 import { removeTag } from '@/features/energy/api';
 import { useReminders } from '@/features/reminders/store';
 import { useAction } from '@/lib/data';
-import { confirm } from '@/lib/dialogs';
+import { confirm, notify } from '@/lib/dialogs';
 import { tick } from '@/lib/haptics';
+import { isOwner } from '@/lib/owner';
 import { space } from '@/theme';
 
 const rhythms = [{ value: 7, label: 'Weekly' }, { value: 14, label: 'Every 2 weeks' }, { value: 30, label: 'Monthly' }];
@@ -23,6 +24,7 @@ export default function Account() {
   const { me, partner, relationship } = useCouple();
   const [name, setName] = useState(me.display_name);
   const [renaming, setRenaming] = useState(false);
+  const [password, setNew] = useState<string | null>(null);
   const [privacy, setPrivacy] = useState(false);
   const { act, busy } = useAction();
   const accent = useAccent();
@@ -50,6 +52,13 @@ export default function Account() {
     if (await act(() => rename(me.id, name.trim()))) setRenaming(false);
   };
 
+  // Without the old one, which may be forgotten. So the phone checks that it is you.
+  const savePassword = async () => {
+    if (!await isOwner('Choose a new password') || !await act(() => setPassword(password!))) return;
+    setNew(null);
+    notify('Your new password is saved. This phone stays signed in.');
+  };
+
   return (
     <Screen>
       <View style={[styles.profile, accent.solid, { borderRadius: corner }]}>
@@ -67,7 +76,7 @@ export default function Account() {
 
       <List>
         <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and shapes" href="/look"
-          right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.household, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
+          right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.calendar, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
         {relationship ? <Row icon="bell" title="Reminders" detail={reminders.on ? 'On for this phone' : 'Off'} href="/reminders" /> : null}
         {relationship ? <Row icon="smile" title="Kids" detail="Their own space, behind a PIN" href="/kids" /> : null}
       </List>
@@ -108,6 +117,7 @@ export default function Account() {
               <T kind="small">Flow is the helper behind the interpreter, insights, conversations and receipts. When you ask it something, the text or photo it needs is sent to a service outside the app, Anthropic, to be answered. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}
+          <Row icon="key" title="Choose a new password" detail="Also if you forgot the old one" onPress={() => setNew('')} />
           <Row icon="log-out" title="Sign out" right={null} onPress={() => void act(signOut)} />
           {relationship ? <Row danger icon="user-x" title={partner ? 'Disconnect from partner' : 'Leave this space'} onPress={leave} /> : null}
           <Row danger icon="trash-2" title="Delete my account" onPress={() => confirm(
@@ -117,6 +127,13 @@ export default function Account() {
         </List>
       </Group>
 
+      {password !== null ? (
+        <Sheet title="A new password" onClose={() => setNew(null)}>
+          <T>You don’t need the old one. Your phone may ask for your fingerprint, face or code first.</T>
+          <Field label="New password" hint="At least 8 characters." value={password} onChangeText={setNew} secureTextEntry autoComplete="new-password" />
+          <Button label="Save password" busy={busy} disabled={password.length < 8} onPress={() => void savePassword()} />
+        </Sheet>
+      ) : null}
       {renaming ? (
         <Sheet title="Your name" onClose={() => setRenaming(false)}>
           <Field label="Name" value={name} onChangeText={setName} maxLength={60} autoFocus />

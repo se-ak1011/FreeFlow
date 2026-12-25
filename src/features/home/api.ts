@@ -17,7 +17,7 @@ const saveAs = async (table: string, relationship_id: string, { id, ...values }:
 const remove = (table: string) => (id: string) => run(supabase.from(table).delete().eq('id', id));
 const now = () => new Date().toISOString();
 
-const taskFields = 'id, title, description, assigned_to, due_on, limit_from, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path';
+const taskFields = 'id, title, description, assigned_to, due_on, limit_from, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title)';
 /** Open tasks, soonest deadline first. */
 export const openTasks = () =>
   run(supabase.from('tasks').select(taskFields).is('completed_at', null)
@@ -25,7 +25,12 @@ export const openTasks = () =>
 export const completedTasks = () =>
   run(supabase.from('tasks').select(taskFields).not('completed_at', 'is', null)
     .order('completed_at', { ascending: false }).limit(50).returns<Task[]>());
-export type TaskDraft = Draft<Omit<Task, 'completed_at' | 'outcome_at' | keyof Outcome>>;
+/** What has to be done for an event, or was. */
+export const eventTasks = (event_id: string) =>
+  run(supabase.from('tasks').select(taskFields).eq('event_id', event_id).order('due_on', { nullsFirst: false }).order('created_at').returns<Task[]>());
+export const saveEventTasks = (relationship_id: string, event_id: string, titles: string[], values: Pick<Task, 'due_on' | 'limit_from' | 'assigned_to'>) =>
+  run(supabase.from('tasks').insert(titles.map((title) => ({ ...values, title, event_id, relationship_id }))));
+export type TaskDraft = Draft<Omit<Task, 'event_id' | 'event' | 'completed_at' | 'outcome_at' | keyof Outcome>>;
 export const saveTask = (rel: string, task: TaskDraft) => saveAs('tasks', rel, task);
 export const finishTask = (id: string, outcome: Outcome) => run(supabase.from('tasks').update({ ...outcome, completed_at: now(), outcome_at: now() }).eq('id', id));
 export const saveOutcome = (id: string, outcome: Outcome) => run(supabase.from('tasks').update({ ...outcome, outcome_at: now() }).eq('id', id));

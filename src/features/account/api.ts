@@ -36,9 +36,13 @@ export const verifySignUp = (email: string, token: string) =>
   auth(supabase.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'signup' }));
 export const resendSignUp = (email: string) => auth(supabase.auth.resend({ email: email.trim(), type: 'signup' }));
 
-export const requestReset = (email: string) => auth(supabase.auth.resetPasswordForEmail(email.trim()));
-export const verifyReset = (email: string, token: string) =>
-  auth(supabase.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'recovery' }));
+/** Emails a code to sign in with. Whether there is such an account stays unsaid. */
+export async function requestCode(email: string) {
+  const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+  if (error && error.code !== 'otp_disabled') throw error;
+}
+export const signInWithCode = (email: string, token: string) =>
+  auth(supabase.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'email' }));
 export const setPassword = (password: string) => auth(supabase.auth.updateUser({ password }));
 
 export const signOut = () => auth(supabase.auth.signOut({ scope: 'local' }));

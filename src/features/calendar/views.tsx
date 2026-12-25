@@ -76,7 +76,9 @@ export function WeekView({ day, entries, onAdd, onOpen }: { day: string; entries
   );
 }
 
-export function MonthView({ month, selected, entries, onSelect }: { month: string; selected: string; entries: Entry[]; onSelect: (day: string) => void }) {
+export function MonthView({ month, selected, entries, onSelect, chosen }: {
+  month: string; selected: string; entries: Entry[]; onSelect: (day: string) => void; /** Behind the selected day, on a card that has a colour itself. */ chosen?: string;
+}) {
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
@@ -94,7 +96,7 @@ export function MonthView({ month, selected, entries, onSelect }: { month: strin
               const more = rows.slice(barsShown).filter((row) => row[j]).length;
               return (
                 <Pressable key={j} accessibilityRole="button" accessibilityLabel={`${dayLabel(d)}${inWords(onDay(entries, d))}`} accessibilityState={{ selected: on }} onPress={() => onSelect(d)}
-                  style={[styles.monthDay, on && { backgroundColor: accent.soft }]}>
+                  style={[styles.monthDay, on && { backgroundColor: chosen ?? accent.soft }]}>
                   <View style={[styles.smallNumber, d === now && accent.solid]}><T kind="small" size={13} strong={on || d === now} color={d === now ? '#FFFFFF' : colors.ink}>{Number(d.slice(8))}</T></View>
                   {rows.slice(0, barsShown).map((row, k) => {
                     const e = row[j];

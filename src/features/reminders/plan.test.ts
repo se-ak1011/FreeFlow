@@ -19,7 +19,7 @@ test('an event reminds before it starts, and the morning sums up the day', () =>
   const list = plan({ events: [event({ place: 'Main Street 4' }), event({ id: 'f', title: 'Holiday', start_time: null })], tasks: [task({})], money: [bill({})] });
   assert.deepEqual(list.slice(0, 2), [
     { id: 'morning:2027-01-02', at: at(2, 8, 30), title: 'Today', body: '14:00 Dentist\nHoliday\nLaundry\nRent', url: '/home' },
-    { id: 'event:e:2027-01-02', at: at(2, 13, 30), title: 'Dentist', body: 'At 14:00, in 30 minutes\nMain Street 4', url: '/calendar' },
+    { id: 'event:e:2027-01-02:30', at: at(2, 13, 30), title: 'Dentist', body: 'At 14:00, in 30 minutes\nMain Street 4', url: '/calendar' },
   ]);
 });
 
@@ -37,10 +37,24 @@ test('a locked screen can keep it to itself', () => {
 test('one event can differ from the rest', () => {
   const ids = (own: ReminderSettings['own'], more: Partial<HouseEvent> = {}) => plan({ events: [event(more)] }, { morning: null, own }).map((r) => r.at);
   assert.deepEqual(ids({}), [at(2, 13, 30)]);
-  assert.deepEqual(ids({ e: { before: null } }), []);
-  assert.deepEqual(ids({ e: { before: 1440 } }), [at(1, 14)]);
+  assert.deepEqual(ids({ e: { before: [] } }), []);
+  assert.deepEqual(ids({ e: { before: [1440] } }), [at(1, 18)]);
   assert.deepEqual(ids({}, { start_time: null }), []);
-  assert.deepEqual(ids({ e: { before: 1440 } }, { start_time: null }), [at(1, 18)]);
+  assert.deepEqual(ids({ e: { before: [1440] } }, { start_time: null }), [at(1, 18)]);
+});
+
+test('an event can remind days before, more than once, with what is still to do for it', () => {
+  const dinner = event({ id: 'v', title: 'Valentine’s', event_date: '2027-02-14', start_time: '19:30:00' });
+  const book = task({ title: 'Book dinner', due_on: null, event_id: 'v' });
+  const list = plan({ events: [dinner], tasks: [book] }, { morning: null, own: { v: { before: [60, 7 * 1440, 3 * 1440, 1440] } } }, new Date(2027, 1, 1).getTime());
+  const on = (day: number, h: number, m = 0) => new Date(2027, 1, day, h, m).getTime();
+  assert.deepEqual(list.map((r) => [r.at, r.body.split('\n')[0]]), [
+    [on(7, 18), 'In a week, Sun 14 Feb at 19:30'], [on(11, 18), 'In 3 days, Sun 14 Feb at 19:30'], [on(13, 18), 'Tomorrow at 19:30'], [on(14, 18, 30), 'At 19:30, in 1 hour'],
+  ]);
+  assert.equal(list[0].body.split('\n')[1], 'Still to do: Book dinner');
+  // A birthday has no time: of the usual ones only the days count.
+  const birthday = event({ start_time: null, event_date: '1990-02-20', repeats: 'yearly' });
+  assert.deepEqual(plan({ events: [birthday] }, { morning: null, before: [30, 7 * 1440] }, on(1, 9)).map((r) => r.at), [on(13, 18)]);
 });
 
 test('a task reminds at the moment someone asked for', () => {
@@ -61,7 +75,7 @@ test('no more than an iPhone keeps, soonest first', () => {
 });
 
 const business = (id: string, more: Partial<Business> = {}) => ({ id, name: id, stage: 'running', business_tasks: [], business_events: [], ...more }) as unknown as Business;
-const todo = (id: string, due_on: string | null, limit_from: string | null = null, business_id = 'Candles') => ({ id, business_id, title: id, description: '', due_on, limit_from, start_urgency: 'green' as const, completed_at: null });
+const todo = (id: string, due_on: string | null, limit_from: string | null = null, business_id = 'Candles') => ({ id, business_id, title: id, description: '', due_on, limit_from, start_urgency: 'green' as const, completed_at: null, event_id: null, event: null });
 const fair = { id: 'f', business_id: 'Candles', title: 'Fair', description: '', event_date: '2027-01-03', start_time: '10:00:00', end_time: null, end_date: null, repeats: 'once' as const, repeats_until: null, place: '' };
 
 test('a business reminds too: of what it planned, of what is due, and early of what takes long', () => {

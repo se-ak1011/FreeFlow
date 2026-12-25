@@ -32,7 +32,7 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const finish = useFinishTask();
   return (
     <Row title={task.title} onPress={onEdit}
-      detail={[nameOf(task.assigned_to), task.due_on ? dueText(task.due_on).replace(/^./, (c) => c.toLowerCase()) : null].filter(Boolean).join(', ')}
+      detail={[nameOf(task.assigned_to), task.event && `for ${task.event.title}`, task.due_on ? dueText(task.due_on).replace(/^./, (c) => c.toLowerCase()) : null].filter(Boolean).join(', ')}
       right={<Assigned to={task.assigned_to}><UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
   );
 }

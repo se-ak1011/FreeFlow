@@ -10,6 +10,7 @@ const messages: Record<string, string> = {
   // Locked notes
   wrong_pin: 'That isn’t it. Try again.',
   wrong_password: 'That isn’t the password of your Free-Flow account.',
+  code_needed: 'That code was too long ago. Ask for a new one.',
   too_many_tries: 'Too many wrong tries, so it stays locked for a while. Try again later.',
   // Signing in
   invalid_credentials: 'That email and password don’t match.',
@@ -18,6 +19,8 @@ const messages: Record<string, string> = {
   weak_password: 'Choose a stronger password, with at least 8 characters.',
   same_password: 'Choose a password you haven’t used here before.',
   otp_expired: 'That code is wrong or has expired. Request a new one.',
+  email_address_not_authorized: 'Free-Flow can’t send emails yet. Use your password for now.',
+  reauthentication_needed: 'You signed in a while ago. Sign out, sign in with a code, and then choose a new password.',
   over_email_send_rate_limit: 'Too many emails were sent. Wait a few minutes and try again.',
   // Photos
   camera_denied: 'Free-Flow can’t use your camera. You can allow it in your phone’s settings, or choose a photo instead.',

@@ -104,7 +104,7 @@ function ReadyTile({ label, about, onPress }: { label: string; about: string; on
   const { accents, corner } = useLook();
   return (
     <Press accessibilityRole="button" accessibilityLabel={`${label}: ${about}`} onPress={onPress} style={[styles.option, { flexBasis: '42%', borderRadius: corner }, accents.home.glaze, { borderColor: accents.home.soft }]}>
-      <Dots of={[accents.home.strong, accents.household.strong, accents.us.strong]} />
+      <Dots of={[accents.home.strong, accents.calendar.strong, accents.us.strong]} />
       <T kind="heading" size={19} color={accents.home.strong} accessibilityRole="none">{label}</T>
       <T kind="small" size={12.5} style={{ textAlign: 'center' }}>{about}</T>
     </Press>
@@ -135,7 +135,7 @@ function Colours() {
             return (
               <Press key={value} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on}
                 onPress={() => { tick(); void change({ palette: value }); }} style={tile(on)}>
-                <Dots of={[look.accents.home.strong, look.accents.household.strong, look.accents.us.strong]} />
+                <Dots of={[look.accents.home.strong, look.accents.calendar.strong, look.accents.us.strong]} />
                 <T kind="label" size={13.5} style={{ textAlign: 'center' }}>{label}</T>
               </Press>
             );

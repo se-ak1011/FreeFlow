@@ -31,7 +31,7 @@ export const openTodos = (list: Business[]) => list.filter((b) => b.stage !== 'p
 export function TodoLine({ todo, business, onPress }: { todo: BusinessTask; /** Said when there are more of them. */ business?: Business; onPress: () => void }) {
   const tickTodo = useTickTodo();
   return (
-    <Item title={todo.title} detail={[business?.name, todo.due_on ? dueText(todo.due_on) : null].filter(Boolean).join(', ') || undefined} onPress={onPress}
+    <Item title={todo.title} detail={[business?.name, todo.event && `For ${todo.event.title}`, todo.due_on ? dueText(todo.due_on) : null].filter(Boolean).join(', ') || undefined} onPress={onPress}
       start={business?.logo_path ? <Logo business={business} size={22} /> : undefined}
       check={`Complete ${todo.title}`} onCheck={() => tickTodo(todo.id, true)} end={<View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={todoUrgency(todo)} /></View>} />
   );

@@ -31,16 +31,16 @@ export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | '
 
 /** Everything that takes its colour from the palette, in the original purple on a light background. Other palettes turn the hue. */
 const pastel = {
-  /** Each area has its own shade, so you always know whether you are in shared or private space. */
+  /** Each area has the shade of its card on Home (`cardTones`), so that a space looks the same everywhere. */
   accents: {
     home: { area: 'home' as Area, strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
-    household: { area: 'household' as Area, strong: '#5044B4', soft: '#D8D5FD', page: '#F7F6FF', wave: '#7F74DB' },
+    household: { area: 'household' as Area, strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
     us: { area: 'us' as Area, strong: '#6E2F80', soft: '#E8D0F1', page: '#FBF6FD', wave: '#9455A7' },
-    money: { area: 'money' as Area, strong: '#733FA0', soft: '#EFE1FD', page: '#FCF8FF', wave: '#A070CB' },
-    me: { area: 'me' as Area, strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
-    calendar: { area: 'calendar' as Area, strong: '#613C94', soft: '#E3D8F7', page: '#FAF7FF', wave: '#8D67C4' },
+    money: { area: 'money' as Area, strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
+    me: { area: 'me' as Area, strong: '#733FA0', soft: '#EFE1FD', page: '#FCF8FF', wave: '#A070CB' },
+    calendar: { area: 'calendar' as Area, strong: '#5044B4', soft: '#D8D5FD', page: '#F7F6FF', wave: '#7F74DB' },
     business: { area: 'business' as Area, strong: '#451A5E', soft: '#D9C7EC', page: '#FAF6FD', wave: '#6F4489' },
-    tax: { area: 'tax' as Area, strong: '#592A85', soft: '#E1D2F4', page: '#FAF6FE', wave: '#8454B3' },
+    tax: { area: 'tax' as Area, strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
   },
   /** For cards and rows. `strong` is readable as text on `soft` and behind white icons. */
   tones: {
@@ -68,13 +68,13 @@ type Paints = Omit<typeof pastel, 'accents'> & { accents: Accents };
 const night: Paints = {
   accents: {
     home: { area: 'home', strong: '#C3A3FF', soft: '#241640', page: '#000000', wave: '#8E5BEA' },
-    household: { area: 'household', strong: '#A9B0FF', soft: '#1A1C48', page: '#000000', wave: '#6A70F0' },
+    household: { area: 'household', strong: '#C3A3FF', soft: '#241640', page: '#000000', wave: '#8E5BEA' },
     us: { area: 'us', strong: '#E0A0F2', soft: '#33153D', page: '#000000', wave: '#B255CC' },
-    money: { area: 'money', strong: '#D0A6FF', soft: '#2A1744', page: '#000000', wave: '#9F5FDC' },
-    me: { area: 'me', strong: '#B6A8FF', soft: '#1F1947', page: '#000000', wave: '#7A66EE' },
-    calendar: { area: 'calendar', strong: '#C0A8FA', soft: '#241A40', page: '#000000', wave: '#8A66DC' },
+    money: { area: 'money', strong: '#B6A8FF', soft: '#1F1947', page: '#000000', wave: '#7A66EE' },
+    me: { area: 'me', strong: '#D0A6FF', soft: '#2A1744', page: '#000000', wave: '#9F5FDC' },
+    calendar: { area: 'calendar', strong: '#A9B0FF', soft: '#1A1C48', page: '#000000', wave: '#6A70F0' },
     business: { area: 'business', strong: '#D3A5EE', soft: '#2C163B', page: '#000000', wave: '#9A55C4' },
-    tax: { area: 'tax', strong: '#C9A4F5', soft: '#28173F', page: '#000000', wave: '#915BD0' },
+    tax: { area: 'tax', strong: '#B6A8FF', soft: '#1F1947', page: '#000000', wave: '#7A66EE' },
   },
   tones: {
     violet: { strong: '#C3A3FF', soft: '#241640' },
@@ -178,10 +178,10 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   titles?: string;
   /** The order of the tabs, if someone changed it. */
   tabOrder?: Area[];
-  /** How this person looks at the calendar, and what they leave out of it. */
-  calendar?: { view?: 'week' | 'month' | 'year'; hidden?: string[] };
+  /** How this person looks at the calendar, also on its `card` and in the `menu`, and what they leave out of it. */
+  calendar?: { view?: 'week' | 'month' | 'year'; card?: 'week' | 'month'; menu?: 'week' | 'month'; hidden?: string[] };
   /** The same for the calendar of the businesses. */
-  work?: { view?: 'week' | 'month' | 'year'; hidden?: string[] };
+  work?: { view?: 'week' | 'month' | 'year'; card?: 'week' | 'month'; hidden?: string[] };
   /** Whether tabs have their name under the icon. They do unless this is false. */
   tabNames?: boolean;
 };
@@ -268,7 +268,7 @@ function eachColor<T>(value: T, change: (hex: string) => string): T {
 
 /** Which of the three colours of a recipe each thing gets. */
 const colourOf: Record<string, 0 | 1 | 2> = {
-  home: 0, household: 1, us: 2, money: 0, me: 2, calendar: 1, business: 0, tax: 1,
+  home: 0, household: 0, us: 2, money: 1, me: 2, calendar: 1, business: 0, tax: 1,
   violet: 0, periwinkle: 1, plum: 2, lilac: 2, indigo: 1, aubergine: 0,
   done: 0, todo: 2, today: 1, overdue: 0,
 };

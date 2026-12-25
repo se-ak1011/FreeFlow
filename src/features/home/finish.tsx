@@ -20,21 +20,26 @@ const FinishContext = createContext<Finish>(async () => false);
 export const useFinishTask = () => use(FinishContext);
 
 export function FinishTasks({ children }: { children: ReactNode }) {
-  const { me } = useCouple();
   const [task, setTask] = useState<Pick<Task, 'id' | 'title'> | null>(null);
   const answer = useRef<(done: boolean) => void>(() => {});
-  const { act, busy } = useAction();
-  const seen = useMarkSeen();
   const finish: Finish = (next) => new Promise((resolve) => { answer.current = resolve; setTask(next); });
   const close = (done: boolean) => { setTask(null); answer.current(done); };
   return (
     <FinishContext value={finish}>
       {children}
-      {task ? (
-        <OutcomeSheet key={task.id} title={task.title} start={{ completed_by: me.id, outcome: '', urgency: null, outcome_voice_path: null }} button="Done" busy={busy} onClose={() => close(false)}
-          onSave={async (outcome) => { if (await act(async () => { await finishTask(task.id, outcome); await seen([task.id]); }, () => show<Task[]>(['tasks', 'open'], (tasks) => tasks.filter((t) => t.id !== task.id)))) { success(); close(true); } }} />
-      ) : null}
+      {task ? <FinishSheet key={task.id} task={task} onClose={close} /> : null}
     </FinishContext>
+  );
+}
+
+/** Asks, and then finishes the task. */
+export function FinishSheet({ task, onClose }: { task: Pick<Task, 'id' | 'title'>; onClose: (done: boolean) => void }) {
+  const { me } = useCouple();
+  const { act, busy } = useAction();
+  const seen = useMarkSeen();
+  return (
+    <OutcomeSheet title={task.title} start={{ completed_by: me.id, outcome: '', urgency: null, outcome_voice_path: null }} button="Done" busy={busy} onClose={() => onClose(false)}
+      onSave={async (outcome) => { if (await act(async () => { await finishTask(task.id, outcome); await seen([task.id]); }, () => show<Task[]>(['tasks', 'open'], (tasks) => tasks.filter((t) => t.id !== task.id)))) { success(); onClose(true); } }} />
   );
 }
 

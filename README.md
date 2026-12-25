@@ -4,18 +4,18 @@ A private app for two partners, with connected spaces:
 
 - **Home**: the menu. Every space is a folded card, or a sticky note, that together fill the screen and unfold in place (`src/features/spaces`). Whoever prefers it makes their own mix of cards instead, with a chart of what is piling up. The bar has Home in the middle, with Me and Family on one side and Business on the other. People with little energy can add a card that says how much is enough for today; a partner only sees a low energy or flare tag, when one is put on.
 - **Household**: tasks and shopping lists, shared by both. A task gets 3 days, 7 days or a date, and its dot turns from green to orange to red as time runs out (`src/features/home/limits.ts`). Finishing a task asks who did it, how it went and how much that matters: green, orange or red.
-- **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments. An event with an address opens the trip in Google Maps.
+- **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments. An event can hand out what has to be done before it as tasks. An event with an address opens the trip in Google Maps.
 - **Us**: a communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
 - **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, how much is enough to live on and UK rules of thumb. Generational: savings for children. Each part has savings targets that say when you can afford each thing. Wills and the like are kept out of the way under Family papers in Settings.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. Parents choose jobs at home that earn points; children tap what they did, save up for their wishes and ask for them, and nothing counts until a parent says yes. A child can use the space on a parent's phone, or on a tablet of their own that a parent connects with a code. Such a tablet has an account without an email of anyone, which Row Level Security limits to that child's space.
 - **Business** (optional, switched on in Settings): business ideas with a logo, to-dos, a calendar of their own, photos and notes on paper, a tax pot and a receipt vault. Each business is shared or private.
 
-**Locked notes** keep passwords and codes, for one person or shared. They open with a personal PIN that the database checks, with longer and longer waits after wrong tries. The app cannot read their tables, and what is in them is encrypted with a key from Supabase Vault.
+**Locked notes** keep passwords and codes, for one person or shared. They open with a personal PIN that the database checks, with longer and longer waits after wrong tries. Choosing or changing it takes a code from an email or the account's password, and so does the PIN that leads out of the kids' space. The app cannot read their tables, and what is in them is encrypted with a key from Supabase Vault.
 
 The **clock** (`src/features/clock`) has timers, shown as a slice that shrinks, and alarms. They are kept on the phone, need no connection, and ring when the app is closed: on Android like its own clock app, on iPhones through AlarmKit, which needs iOS 26. For a release on Google Play, `USE_EXACT_ALARM` in `app.json` has to be declared as an alarm feature.
 
-**Reminders** (`src/features/reminders`, in Settings) are off until someone wants them: before an event, one message about the day, or a moment chosen for one task. The phone schedules them itself, up to a month ahead, so nothing goes through a server. It learns about a partner's changes when the app is opened.
+**Reminders** (`src/features/reminders`, in Settings) are off until someone wants them: before an event (from minutes to a week, as many as they like), one message about the day, or a moment chosen for one task. The phone schedules them itself, up to a month ahead, so nothing goes through a server. It learns about a partner's changes when the app is opened.
 
 Notes anywhere can be typed or said out loud: the recording is kept, and the phone writes out the words. A card on Home and dots on the tabs show what a partner did or added and what is waiting.
 
@@ -47,7 +47,7 @@ npx supabase@2 functions deploy --use-api
 Then, in the Supabase dashboard:
 
 1. **Edge Functions → Secrets**: add `ANTHROPIC_API_KEY`.
-2. **Authentication → Emails**: replace the "Confirm sign up" and "Reset password" templates with the ones in `supabase/templates`. The app asks for a code, which the default templates don't contain, so sign-up doesn't work without this step.
+2. **Authentication → Emails**: replace the "Confirm sign up" and "Magic link or OTP" templates with the ones in `supabase/templates`. The app asks for a code, which the default templates don't contain, so sign-up and signing in with a code don't work without this step.
 3. **Authentication → Emails → SMTP Settings**: connect an email service such as Resend. Supabase's built-in sender only reaches members of your own Supabase team, so nobody else receives a code. While testing without one, switch off **Confirm email** under **Authentication → Sign In / Providers**; the app then skips the code. Switch it back on before launch.
 
 ### 2. App

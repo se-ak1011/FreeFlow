@@ -49,7 +49,7 @@ export async function setOwn(id: string, own: Own | null) {
   // Moments that have passed are of no use any more.
   const rest = Object.entries(state.settings.own).filter(([other, o]) => other !== id && !('day' in o && o.day < today()));
   await changeReminders({ own: { ...Object.fromEntries(rest), ...(own && { [id]: own }) } });
-  if (own && !('before' in own && own.before === null) && !state.settings.on) await switchOn();
+  if (own && !('before' in own && !own.before.length) && !state.settings.on) await switchOn();
 }
 
 /** One change of the phone after the other. */

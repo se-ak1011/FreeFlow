@@ -14,6 +14,8 @@ export interface Task {
   limit_from: string | null;
   /** How urgent it was made to begin with. `urgency` is about how it ended. */
   start_urgency: Urgency;
+  /** The event it has to be done for. */
+  event_id: string | null; event: { title: string } | null;
   /** Something said about it, next to the description. */
   voice_path: string | null;
   /** Nobody means both of you. */
@@ -150,7 +152,7 @@ export interface Pot {
 export type Horizon = 'present' | 'future' | 'generations';
 
 export type Stage = 'idea' | 'building' | 'running' | 'paused';
-export interface BusinessTask extends Pick<Task, 'id' | 'title' | 'description' | 'due_on' | 'limit_from' | 'start_urgency' | 'completed_at'> { business_id: string }
+export interface BusinessTask extends Pick<Task, 'id' | 'title' | 'description' | 'due_on' | 'limit_from' | 'start_urgency' | 'completed_at' | 'event_id' | 'event'> { business_id: string }
 export type BusinessEvent = Omit<HouseEvent, 'assigned_to' | 'tag_id' | 'voice_path' | 'created_by' | 'created_at'> & { business_id: string };
 export interface BusinessEntry {
   id: string; business_id: string; direction: 'in' | 'out'; title: string; amount: number; happened_on: string; category: string;

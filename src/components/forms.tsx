@@ -87,6 +87,29 @@ export function Chips<V extends string | number | boolean | null>({ label, optio
   );
 }
 
+/** Like chips, but any number of them, or none. */
+export function Picks<V extends string | number>({ label, options, values, onChange }: { label?: string; options: readonly { value: V; label: string }[]; values: V[]; onChange: (values: V[]) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const accent = useAccent();
+  return (
+    <View style={{ gap: space.s }}>
+      {label ? <T kind="label">{label}</T> : null}
+      <View style={styles.chips}>
+        {options.map(({ value, label: name }) => {
+          const on = values.includes(value);
+          return (
+            <Press key={String(value)} accessibilityRole="checkbox" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
+              onPress={() => { tick(); onChange(on ? values.filter((v) => v !== value) : [...values, value]); }} style={[styles.chip, on && accent.solid, on && { borderColor: accent.fill }]}>
+              <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{name}</T>
+            </Press>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 /** Two to four short options side by side, in one bar. */
 export function Segments<V extends string | number | boolean>({ label, name = label, options, value, onChange }: {
   label?: string;

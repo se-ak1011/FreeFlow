@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Chips, DateField, TimeField } from '@/components/forms';
+import { Chips, DateField, Picks, TimeField } from '@/components/forms';
+import { T } from '@/components/ui';
 import { space } from '@/theme';
 import { addDays, today } from '@/lib/dates';
-import { beforeLabel, type Own } from './plan';
+import { aDay, beforeLabel, dayTime, type Own } from './plan';
 import { setOwn, useReminders } from './store';
 
 /** What a sheet shows, and what to call once the event or task is saved. */
@@ -14,16 +15,19 @@ export function useOwn(id: string | undefined) {
   return { own, change: (next: Own | null) => { setTouched(true); set(next); }, save: async (saved: string) => { if (touched) await setOwn(saved, own); } };
 }
 
-/** For one event: the usual reminder, another moment, or none. */
+const some = [0, 60, aDay, 3 * aDay, 7 * aDay];
+/** For one event: as usual until someone changes it, as many as they like. */
 export function EventReminder({ own, onChange, timed }: { own: Own | null; onChange: (own: Own | null) => void; timed: boolean }) {
-  const { settings: { on, before } } = useReminders();
-  const usually = on && timed && before !== null ? `As usual: ${beforeLabel(before).toLowerCase()}` : 'No';
-  const options = [
-    { value: 'usual' as const, label: usually },
-    ...(timed ? [0, 60, 24 * 60] : [24 * 60]).map((value) => ({ value, label: beforeLabel(value) })),
-    ...(on && timed && before !== null ? [{ value: null, label: 'Not this one' }] : []),
-  ].filter((o) => !(on && timed && o.value === before && !(own && 'before' in own && own.before === before)));
-  return <Chips label="Remind me, on this phone" options={options} value={own && 'before' in own ? own.before : 'usual'} onChange={(v) => onChange(v === 'usual' ? null : { before: v })} />;
+  const { settings: { on, before, evening } } = useReminders();
+  const fits = (minutes: number) => timed || (minutes > 0 && minutes % aDay === 0);
+  const chosen = (own && 'before' in own ? own.before : on ? before : []).filter(fits);
+  const options = [...new Set([...some.filter(fits), ...chosen])].sort((a, b) => a - b).map((value) => ({ value, label: beforeLabel(value) }));
+  return (
+    <View style={{ gap: space.s }}>
+      <Picks label="Remind me, on this phone" options={options} values={chosen} onChange={(values) => onChange({ before: values })} />
+      {chosen.some((m) => m && m % aDay === 0) ? <T kind="small">{`Days before, it comes at ${evening ?? dayTime}.`}</T> : null}
+    </View>
+  );
 }
 
 /** For a task: a day and a time. */

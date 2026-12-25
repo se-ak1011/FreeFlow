@@ -1,3 +1,4 @@
+import type { Proof } from '@/features/account/proof';
 import { run, supabase } from '@/lib/supabase';
 
 /** Only the page that shows them holds these, and only while it is open: they never go into the app's other data. */
@@ -12,7 +13,7 @@ async function ask(name: string, values: Record<string, unknown>): Promise<Locke
 
 export const hasPin = () => run(supabase.rpc('has_locked_pin')) as Promise<boolean>;
 export const openNotes = (pin: string) => ask('open_locked_notes', { pin });
-export const setPin = (password: string, pin: string) => ask('set_locked_pin', { password, pin });
+export const setPin = (proof: Proof, pin: string) => (proof === 'code' ? ask('set_locked_pin_by_email', { pin }) : ask('set_locked_pin', { password: proof.password, pin }));
 export const saveNote = (pin: string, { id, title, body, shared }: Omit<LockedNote, 'id' | 'mine'> & { id?: string }) =>
   ask('save_locked_note', { pin, note: id ?? null, title, body, shared });
 export const deleteNote = (pin: string, note: string) => ask('delete_locked_note', { pin, note });
