@@ -8,6 +8,7 @@ import { useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { onDay } from '@/features/calendar/entries';
 import { useCalendar } from '@/features/calendar/use-calendar';
+import { activeOnes, businessEntries } from '@/features/business/calendar';
 import { taxPot } from '@/features/business/tax';
 import { openTodos } from '@/features/business/todos';
 import { useBusinesses, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
@@ -58,6 +59,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
 
   const businesses = useBusinesses().data ?? [];
   const open = openTodos(businesses);
+  const planned = businessEntries(businesses, activeOnes(businesses), week[0], week[6]).filter((e) => e.source.kind === 'event');
   const owed = sum(businesses.flatMap((b) => b.business_entries).filter((e) => e.direction === 'in' && !e.paid).map((e) => e.amount));
   const pots = businesses.map((b) => taxPot(b.business_entries, b.tax_rate));
   const review = sum(pots.map((p) => p.toReview));
@@ -89,8 +91,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
       mini: <Skull mood={felt?.mood ?? 3} size={27} color={accents.me.strong} behind={accents.me.soft} />,
     },
     business: {
-      detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : count(open.length, 'to-do')) : 'Nothing to do', owed ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
-      lines: [...open.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...(owed ? [{ text: `${pounds(owed)} to come in` }] : [])],
+      detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : planned[0] ? say(planned[0]) : count(open.length, 'to-do')) : planned[0] ? say(planned[0]) : 'Nothing to do', owed ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
+      lines: [...open.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...planned.slice(0, 1).map((e) => ({ text: say(e) })), ...(owed ? [{ text: `${pounds(owed)} to come in` }] : [])],
       mini: <Dots of={open} />,
     },
     tax: {

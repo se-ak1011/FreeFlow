@@ -151,6 +151,7 @@ export type Horizon = 'present' | 'future' | 'generations';
 
 export type Stage = 'idea' | 'building' | 'running' | 'paused';
 export interface BusinessTask extends Pick<Task, 'id' | 'title' | 'description' | 'due_on' | 'limit_from' | 'start_urgency' | 'completed_at'> { business_id: string }
+export type BusinessEvent = Omit<HouseEvent, 'assigned_to' | 'tag_id' | 'voice_path' | 'created_by' | 'created_at'> & { business_id: string };
 export interface BusinessEntry {
   id: string; business_id: string; direction: 'in' | 'out'; title: string; amount: number; happened_on: string; category: string;
   paid: boolean; tax_rate: number; business_share: number; receipt_path: string | null; needs_review: boolean;
@@ -159,7 +160,7 @@ export interface BusinessEntry {
 export interface Business {
   id: string; owner_id: string | null; relationship_id: string | null; name: string; about: string; stage: Stage;
   tax_rate: number; created_by: string | null; logo_path: string | null; /** Whether the logo needs something dark behind it. */ logo_dark: boolean;
-  business_tasks: BusinessTask[]; business_entries: BusinessEntry[]; business_photos: BusinessPhoto[];
+  business_tasks: BusinessTask[]; business_events: BusinessEvent[]; business_entries: BusinessEntry[]; business_photos: BusinessPhoto[];
 }
 export interface BusinessPhoto { id: string; business_id: string; path: string; caption: string; created_at: string }
 export interface ReceiptReading {

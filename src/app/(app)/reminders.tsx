@@ -15,7 +15,7 @@ import { space } from '@/theme';
 const moments = [...[0, 15, 30, 60, 120].map((value) => ({ value, label: beforeLabel(value) })), { value: null, label: 'Never' }];
 
 export default function Reminders() {
-  const { settings: { money }, partner } = useCouple();
+  const { settings: { money, business }, partner } = useCouple();
   const { settings, coming } = useReminders();
   const { on, before, morning, evening, payments, show, quiet } = settings;
   const [allowed, setAllowed] = useState(true);
@@ -53,6 +53,7 @@ export default function Reminders() {
             </List>
           </Group>
           <List>
+            {business ? <SwitchRow icon="briefcase" title="Business too" detail="Its to-dos and events. Big to-dos also when they turn red" on={settings.business} onChange={(v) => void changeReminders({ business: v })} /> : null}
             <SwitchRow icon="eye" title="Say what it is about" detail={show ? 'Titles show on a locked screen' : 'It only says that there is something'} on={show} onChange={(v) => void changeReminders({ show: v })} />
           </List>
           <Group title="Coming up" note={`Open the app now and then: that is when this phone hears what ${partner?.display_name ?? 'your partner'} added.`}>

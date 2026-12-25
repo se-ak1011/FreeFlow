@@ -3,6 +3,8 @@ import { useCouple } from '@/features/account/session';
 import { AboutCard, IncomeCard, ReceiptsCard, TaxCard, TodosCard } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
 import { PhotosCard } from '@/features/business/photos';
+import { useBusinessCalendar } from '@/features/business/use-calendar';
+import { Week } from '@/features/calendar/week-card';
 import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { InsightsCard, JournalCard, MoodCard } from '@/features/dashboard/me-cards';
 import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard, ProfilesCard } from '@/features/dashboard/us-cards';
@@ -44,10 +46,13 @@ export function useMeWidgets(): Widgets {
   };
 }
 
+const BusinessWeek = () => <Week calendar={useBusinessCalendar()} href="/business/calendar" />;
+
 export function useBusinessWidgets(): Widgets {
   const { business } = useBusinessChoice();
   return business ? {
     about: { title: 'About', icon: 'briefcase', node: <AboutCard key={business.id} business={business} />, full: true },
+    calendar: { title: 'Calendar', icon: 'calendar', node: <BusinessWeek />, full: true },
     todos: { title: 'To do', icon: 'check-square', node: <TodosCard key={business.id} business={business} /> },
     income: { title: 'Money in', icon: 'arrow-down-left', node: <IncomeCard key={business.id} business={business} /> },
     photos: { title: 'Photos and notes', icon: 'image', node: <PhotosCard key={business.id} business={business} />, full: true },

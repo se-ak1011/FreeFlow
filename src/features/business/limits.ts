@@ -19,3 +19,11 @@ export const lengthOf = ({ due_on, limit_from }: Timed): Length => {
   return lengths.find((l) => l.value === days)?.value ?? 'date';
 };
 export const withLength = (days: number, now = today()) => ({ due_on: addDays(now, days), limit_from: now });
+
+/** The day it turns red by itself, if that is before it is due. */
+export function redOn(todo: Timed): string | null {
+  const turns = turnsOf(todo);
+  if (!turns || todo.start_urgency === 'red') return null;
+  const day = addDays(todo.due_on!, -turns.red);
+  return day > todo.limit_from! ? day : null;
+}

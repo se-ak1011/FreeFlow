@@ -2,12 +2,13 @@ import type { ImagePickerAsset } from 'expo-image-picker';
 import { show } from '@/lib/data';
 import { removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
-import type { Business, BusinessEntry, BusinessPhoto, BusinessTask, Stage } from '@/lib/types';
+import type { Draft } from '@/features/home/api';
+import type { Business, BusinessEntry, BusinessPhoto, BusinessTask, HouseEvent, Stage } from '@/lib/types';
 
 /** Your own businesses and the ones the two of you share, with everything inside them. */
 export const businesses = () =>
   run(supabase.from('businesses')
-    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, logo_path, logo_dark, business_photos(id, business_id, path, caption, created_at), business_tasks(id, business_id, title, description, due_on, limit_from, start_urgency, completed_at), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
+    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, logo_path, logo_dark, business_photos(id, business_id, path, caption, created_at), business_tasks(id, business_id, title, description, due_on, limit_from, start_urgency, completed_at), business_events(id, business_id, title, description, event_date, start_time, end_time, end_date, repeats, repeats_until, place), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
     .order('created_at')
     .order('created_at', { referencedTable: 'business_tasks' })
     .order('happened_on', { referencedTable: 'business_entries', ascending: false })
@@ -29,10 +30,19 @@ export async function deleteBusiness(business: Business) {
 }
 
 export type TodoDraft = Omit<BusinessTask, 'id' | 'completed_at'> & { id?: string };
-export const saveBusinessTask = ({ id, title, description, due_on, limit_from, start_urgency, business_id }: TodoDraft) => {
+export const saveBusinessTask = async ({ id, title, description, due_on, limit_from, start_urgency, business_id }: TodoDraft) => {
   const values = { title, description, due_on, limit_from, start_urgency };
-  return run(id ? supabase.from('business_tasks').update(values).eq('id', id) : supabase.from('business_tasks').insert({ ...values, business_id }));
+  const query = id ? supabase.from('business_tasks').update(values).eq('id', id) : supabase.from('business_tasks').insert({ ...values, business_id });
+  return (await run(query.select('id').single<{ id: string }>())).id;
 };
+/** The business is in the place of the tag, as everywhere in its calendar. */
+export const saveBusinessEvent = async ({ id, tag_id, title, description, event_date, start_time, end_time, end_date, repeats, repeats_until, place }: Draft<HouseEvent>) => {
+  const values = { business_id: tag_id, title, description, event_date, start_time, end_time, end_date, repeats, repeats_until, place };
+  const query = id ? supabase.from('business_events').update(values).eq('id', id) : supabase.from('business_events').insert(values);
+  return (await run(query.select('id').single<{ id: string }>())).id;
+};
+export const deleteBusinessEvent = (id: string) => run(supabase.from('business_events').delete().eq('id', id));
+
 export const deleteBusinessTask = (id: string) => run(supabase.from('business_tasks').delete().eq('id', id));
 /** On every page at once. */
 export const showBusinessTaskDone = (id: string, done: boolean) => show<Business[]>(['businesses'], (all) => all.map((b) => ({

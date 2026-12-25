@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { useCouple } from '@/features/account/session';
+import { businesses } from '@/features/business/api';
 import { eventsBetween, householdNotes, openTasks } from '@/features/home/api';
 import { moneyItems } from '@/features/money/api';
 import { addDays, today } from '@/lib/dates';
@@ -59,7 +60,7 @@ export const forgetReminders = () => { put({ user: null, settings: usual, coming
 
 /** Keeps the phone up to date with what is planned, for as long as the app is open. */
 export function ReminderKeeper() {
-  const { me, settings: { money: usesMoney } } = useCouple();
+  const { me, settings: { money: usesMoney, business: usesBusiness } } = useCouple();
   const { user, settings } = useReminders();
   const ready = user === me.id;
   const enabled = ready && settings.on;
@@ -69,19 +70,20 @@ export function ReminderKeeper() {
   const tasks = useQuery({ queryKey: ['tasks', 'open'], queryFn: openTasks, enabled }).data;
   const notes = useQuery({ queryKey: ['notes'], queryFn: householdNotes, enabled }).data;
   const money = useQuery({ queryKey: ['money'], queryFn: moneyItems, enabled: enabled && usesMoney }).data;
+  const work = useQuery({ queryKey: ['businesses'], queryFn: businesses, enabled: enabled && usesBusiness }).data;
   useEffect(() => { load(me.id).catch(() => {}); }, [me.id]);
   useEffect(() => phone.onOpen((url) => router.navigate(url as Href)), []);
   useEffect(() => {
     if (!ready) return;
-    if (settings.on && !(events && tasks && notes && (money || !usesMoney))) return;
-    const work = () => {
-      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [] }, me.id, settings, Date.now());
+    if (settings.on && !(events && tasks && notes && (money || !usesMoney) && (work || !usesBusiness))) return;
+    const plan = () => {
+      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? work ?? [] : [] }, me.id, settings, Date.now());
       put({ coming });
       keep(coming);
     };
-    work();
-    const listener = AppState.addEventListener('change', (s) => { if (s === 'active') work(); });
+    plan();
+    const listener = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
     return () => listener.remove();
-  }, [ready, settings, events, tasks, notes, money, usesMoney, me.id]);
+  }, [ready, settings, events, tasks, notes, money, usesMoney, work, usesBusiness, me.id]);
   return null;
 }

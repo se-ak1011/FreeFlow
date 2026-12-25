@@ -180,6 +180,8 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   tabOrder?: Area[];
   /** How this person looks at the calendar, and what they leave out of it. */
   calendar?: { view?: 'week' | 'month' | 'year'; hidden?: string[] };
+  /** The same for the calendar of the businesses. */
+  work?: { view?: 'week' | 'month' | 'year'; hidden?: string[] };
   /** Whether tabs have their name under the icon. They do unless this is false. */
   tabNames?: boolean;
 };

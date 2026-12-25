@@ -33,7 +33,7 @@ test('businesses pile up to-dos, receipts to check and unpaid income', () => {
     ({ id, business_id: 'b', direction: 'in', title: id, amount: 1, happened_on: now, category: 'sales', paid: true, tax_rate: 0, business_share: 100, receipt_path: null, needs_review: false, ...more });
   const todo = (id: string, completed_at: string | null) => ({ id, business_id: 'b', title: id, description: '', due_on: null, limit_from: null, start_urgency: 'green' as const, completed_at });
   const business: Business = {
-    id: 'b', owner_id: 'me', relationship_id: null, name: 'Shop', about: '', stage: 'running', tax_rate: 30, created_by: 'me', logo_path: null, logo_dark: false, business_photos: [],
+    id: 'b', owner_id: 'me', relationship_id: null, name: 'Shop', about: '', stage: 'running', tax_rate: 30, created_by: 'me', logo_path: null, logo_dark: false, business_photos: [], business_events: [],
     business_tasks: [todo('todo', null), todo('done', now)],
     business_entries: [entry('paid', {}), entry('new', { paid: false }), entry('old', { paid: false, happened_on: '2026-04-01' }), entry('receipt', { direction: 'out', needs_review: true })],
   };

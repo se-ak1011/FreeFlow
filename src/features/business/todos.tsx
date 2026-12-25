@@ -7,6 +7,7 @@ import { Button, T } from '@/components/ui';
 import { UrgencyPicker } from '@/features/home/finish';
 import { byUrgency } from '@/features/home/limits';
 import { dueText } from '@/features/home/parts';
+import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
@@ -48,6 +49,7 @@ export function TodoSheet({ initial, onClose }: { initial: TodoDraft; onClose: (
     // A date starts empty, so nobody saves one they didn't choose.
     setTodo({ ...todo, ...(typeof next === 'number' ? withLength(next) : { due_on: null, limit_from: null }) });
   };
+  const reminder = useOwn(id);
   const run = async (change: () => Promise<unknown>) => { if (await act(change)) { success(); onClose(); } };
   return (
     <Sheet title={id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
@@ -57,7 +59,8 @@ export function TodoSheet({ initial, onClose }: { initial: TodoDraft; onClose: (
       <UrgencyPicker always label="How urgent is it now?" words={urgencyWords} value={start_urgency} onChange={(v) => setTodo({ ...todo, start_urgency: v ?? 'green' })} />
       {length === 'date' && !due_on ? null : <T kind="small">{todoForecast(todo)}</T>}
       <Field label="Notes (optional)" value={description} onChangeText={(v) => setTodo({ ...todo, description: v })} maxLength={4000} multiline style={{ minHeight: 76 }} />
-      <Button label="Save to-do" busy={busy} disabled={!title.trim() || (length === 'date' && !due_on)} onPress={() => void run(() => saveBusinessTask({ ...todo, title: title.trim(), description: description.trim() }))} />
+      <TaskReminder own={reminder.own} onChange={reminder.change} />
+      <Button label="Save to-do" busy={busy} disabled={!title.trim() || (length === 'date' && !due_on)} onPress={() => void run(async () => reminder.save(await saveBusinessTask({ ...todo, title: title.trim(), description: description.trim() })))} />
       {id ? <Button label="Delete to-do" kind="danger" onPress={() => confirm('Delete this to-do?', 'This can’t be undone.', 'Delete', () => void run(() => deleteBusinessTask(id)))} /> : null}
     </Sheet>
   );

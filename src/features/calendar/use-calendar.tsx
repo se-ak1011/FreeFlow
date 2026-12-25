@@ -1,17 +1,25 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { useAccent, useLook } from '@/components/ui';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { Screen, useAccent, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useEvents, useEventTags, useHouseholdNotes, useMoney, useOpenTasks } from '@/features/dashboard/data';
 import { NoteSheet, TaskSheet } from '@/features/home/parts';
+import type { EventTag } from '@/lib/types';
 import { entriesBetween, type Entry } from './entries';
 import { EventSheet, newEvent, type EventDraft } from './sheets';
 
 /** Payments are left out until someone asks for them: they come back every month. */
 export const hiddenAtFirst = ['money'];
 
+/** What a calendar needs, whichever one it is. */
+export interface CalendarOf {
+  between: (from: string, to: string) => Entry[]; hidden: string[]; tags: EventTag[];
+  loads: ComponentProps<typeof Screen>['loads']; events: { isPending: boolean };
+  open: (entry: Entry) => void; add: (day: string) => void; sheets: ReactNode;
+}
+
 /** Everything there is on a range of days in `year`, and the sheets to change it. */
-export function useCalendar(year?: string) {
+export function useCalendar(year?: string): CalendarOf {
   const { settings } = useCouple();
   const accent = useAccent();
   const { mode } = useLook();

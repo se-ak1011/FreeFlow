@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { HouseEvent, HouseholdNote, MoneyItem, Task } from '../../lib/types.ts';
+import type { Business, HouseEvent, HouseholdNote, MoneyItem, Task } from '../../lib/types.ts';
 import { remindersFrom, usual, type ReminderSettings } from './plan.ts';
 
 const at = (day: number, h: number, m = 0) => new Date(2027, 0, day, h, m).getTime();
 const event = (more: Partial<HouseEvent>): HouseEvent => ({ id: 'e', title: 'Dentist', description: '', event_date: '2027-01-02', start_time: '14:00:00', end_time: null, assigned_to: null, tag_id: null, end_date: null, repeats: 'once', repeats_until: null, place: '', voice_path: null, created_by: null, created_at: '', ...more });
 const task = (more: Partial<Task>) => ({ id: 't', title: 'Laundry', assigned_to: null, due_on: '2027-01-02', ...more }) as Task;
 const bill = (more: Partial<MoneyItem>) => ({ id: 'm', direction: 'out', title: 'Rent', repeats: 'monthly', starts_on: '2026-01-02', ends_on: null, paid_by: 'you', amount: 900, ...more }) as MoneyItem;
-const plan = (data: { events?: HouseEvent[]; tasks?: Task[]; notes?: HouseholdNote[]; money?: MoneyItem[] }, settings: Partial<ReminderSettings> = {}, now = at(1, 9)) =>
+const plan = (data: { events?: HouseEvent[]; tasks?: Task[]; notes?: HouseholdNote[]; money?: MoneyItem[]; businesses?: Business[] }, settings: Partial<ReminderSettings> = {}, now = at(1, 9)) =>
   remindersFrom({ events: [], tasks: [], notes: [], money: [], ...data }, 'me', { ...usual, on: true, ...settings }, now);
 
 test('nothing comes until it is switched on, or when there is nothing', () => {
@@ -58,4 +58,24 @@ test('no more than an iPhone keeps, soonest first', () => {
   const list = plan({ events: Array.from({ length: 30 }, (_, i) => event({ id: `e${i}`, repeats: 'weekly' })) });
   assert.equal(list.length, 50);
   assert.ok(list.every((r, i) => !i || r.at >= list[i - 1].at));
+});
+
+const business = (id: string, more: Partial<Business> = {}) => ({ id, name: id, stage: 'running', business_tasks: [], business_events: [], ...more }) as unknown as Business;
+const todo = (id: string, due_on: string | null, limit_from: string | null = null, business_id = 'Candles') => ({ id, business_id, title: id, description: '', due_on, limit_from, start_urgency: 'green' as const, completed_at: null });
+const fair = { id: 'f', business_id: 'Candles', title: 'Fair', description: '', event_date: '2027-01-03', start_time: '10:00:00', end_time: null, end_date: null, repeats: 'once' as const, repeats_until: null, place: '' };
+
+test('a business reminds too: of what it planned, of what is due, and early of what takes long', () => {
+  const candles = business('Candles', { business_tasks: [todo('Pay the stall', '2027-01-02'), todo('Website', '2027-01-14', '2026-10-15')], business_events: [fair] });
+  assert.deepEqual(plan({ businesses: [candles] }).map((r) => [r.at, r.title, r.body, r.url]), [
+    [at(2, 8, 30), 'Today', 'Pay the stall', '/home'],
+    [at(3, 8, 30), 'Today', '10:00 Fair', '/home'],
+    [at(3, 9, 30), 'Fair', 'At 10:00, in 30 minutes', '/business/calendar'],
+    [at(5, 8, 30), 'Today', 'Website, due Thu 14 Jan', '/home'],
+    [at(14, 8, 30), 'Today', 'Website', '/home'],
+  ]);
+  assert.match(plan({ businesses: [candles, business('Prints')] })[0].body, /^Candles: Pay the stall$/);
+  assert.deepEqual(plan({ businesses: [candles] }, { business: false }), []);
+  assert.deepEqual(plan({ businesses: [{ ...candles, stage: 'paused' }] }), []);
+  // One you asked for yourself always comes.
+  assert.deepEqual(plan({ businesses: [candles] }, { business: false, own: { Website: { day: '2027-01-01', time: '15:00' } } }).map((r) => [r.title, r.url]), [['Website', '/business']]);
 });

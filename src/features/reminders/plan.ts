@@ -1,5 +1,7 @@
-import { addDays, daysBetween, fromDay, toDay } from '../../lib/dates.ts';
-import type { HouseEvent, HouseholdNote, MoneyItem, Task } from '../../lib/types.ts';
+import { addDays, dayLabel, daysBetween, fromDay, toDay } from '../../lib/dates.ts';
+import type { Business, HouseEvent, HouseholdNote, MoneyItem, Task } from '../../lib/types.ts';
+import { activeOnes, businessEntries } from '../business/calendar.ts';
+import { redOn } from '../business/limits.ts';
 import { entriesBetween, onDay, type Entry } from '../calendar/entries.ts';
 
 /** What someone chose for one event or task, instead of the usual. */
@@ -18,13 +20,15 @@ export interface ReminderSettings {
   /** The same about tomorrow. */
   evening: string | null;
   payments: boolean;
+  /** To-dos and events of your businesses. */
+  business: boolean;
   /** Whether a locked screen shows what it is about. */
   show: boolean;
   /** A day on which nothing comes at all. */
   quiet: string | null;
   own: Record<string, Own>;
 }
-export const usual: ReminderSettings = { on: false, before: 30, morning: '08:30', evening: null, payments: true, show: true, quiet: null, own: {} };
+export const usual: ReminderSettings = { on: false, before: 30, morning: '08:30', evening: null, payments: true, business: true, show: true, quiet: null, own: {} };
 
 export interface Reminder { id: string; at: number; title: string; body: string; url: string }
 
@@ -47,21 +51,24 @@ const joined = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).jo
 
 export const beforeLabel = (minutes: number) => (minutes === 0 ? 'At the start' : minutes === aDay ? '1 day before' : minutes % 60 ? `${minutes} minutes before` : `${minutes / 60} hour${minutes === 60 ? '' : 's'} before`);
 
+/** Says which business something is for, if there are more. */
+const nameOf = (e: Entry) => (e.source.kind === 'todo' || (e.business && e.tag) ? [e.tag?.name, e.title].filter(Boolean).join(': ') : e.title);
+
 /** One message about a whole day. A day without anything stays quiet. */
-function summary(entries: Entry[], day: string, show: boolean): string | null {
+function summary(entries: Entry[], day: string, show: boolean, soon: string[] = []): string | null {
   const list = onDay(entries, day);
-  if (!list.length) return null;
+  if (!list.length && !soon.length) return null;
   if (!show) {
     const of = (...kinds: Entry['source']['kind'][]) => list.filter((e) => kinds.includes(e.source.kind)).length;
-    return joined([...count(of('event'), 'event'), ...count(of('task', 'reminder'), 'task'), ...count(of('money'), 'payment')]);
+    return joined([...count(of('event'), 'event'), ...count(of('task', 'reminder', 'todo') + soon.length, 'task'), ...count(of('money'), 'payment')]);
   }
   const start = (e: Entry) => (e.from === day && e.time ? e.time.slice(0, 5) : '');
-  const lines = [...list].sort((a, b) => (start(a) || '99').localeCompare(start(b) || '99')).map((e) => [start(e), e.title].filter(Boolean).join(' '));
+  const lines = [...[...list].sort((a, b) => (start(a) || '99').localeCompare(start(b) || '99')).map((e) => [start(e), nameOf(e)].filter(Boolean).join(' ')), ...soon];
   return [...lines.slice(0, 5), ...(lines.length > 5 ? [`and ${lines.length - 5} more`] : [])].join('\n');
 }
 
 /** Everything this phone should say in the coming weeks, soonest first. */
-export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[] }, me: string, settings: ReminderSettings, now: number): Reminder[] {
+export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; businesses?: Business[] }, me: string, settings: ReminderSettings, now: number): Reminder[] {
   if (!settings.on) return [];
   const { before, morning, evening, show, own, quiet } = settings;
   const today = toDay(new Date(now));
@@ -70,11 +77,16 @@ export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes
   // What is only the other's stays with them.
   const entries = entriesBetween({ ...data, tags: [], money: settings.payments ? out : [] }, from, to, '')
     .filter((e) => e.source.kind === 'money' || !e.person || e.person === me);
+  const all = data.businesses ?? [];
+  const active = settings.business ? activeOnes(all) : [];
+  entries.push(...businessEntries(all, active, from, to).map((e) => ({ ...e, business: true })));
   const list: Reminder[] = [];
   const add = (id: string, at: number, title: string, body: string, url: string) => { if (at > now && toDay(new Date(at)) !== quiet) list.push({ id, at, title, body, url }); };
 
-  for (const { source, from: day, title } of entries) {
+  for (const entry of entries) {
+    const { source, from: day } = entry;
     if (source.kind !== 'event') continue;
+    const title = nameOf(entry);
     const { id, start_time, place } = source.event;
     const mine = own[id];
     const minutes = mine && 'before' in mine ? mine.before : start_time ? before : null;
@@ -83,14 +95,17 @@ export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes
     // Without a time, only the day before makes sense.
     const at = time ? moment(day, time) - minutes * 60_000 : moment(addDays(day, -1), evening ?? '18:00');
     const when = [time ? `At ${time}` : 'All day', minutes >= aDay ? 'tomorrow' : minutes ? `in ${beforeLabel(minutes).replace(' before', '')}` : ''].filter(Boolean).join(', ');
-    add(`event:${id}:${day}`, at, show ? title : 'Something is coming up', show && place ? `${when}\n${place}` : when, '/calendar');
+    add(`event:${id}:${day}`, at, show ? title : 'Something is coming up', show && place ? `${when}\n${place}` : when, entry.business ? '/business/calendar' : '/calendar');
   }
-  for (const { id, title } of data.tasks) {
+  const todos = activeOnes(all).flatMap((b) => b.business_tasks.filter((t) => !t.completed_at));
+  for (const { id, title, page } of [...data.tasks.map((t) => ({ ...t, page: '/household/tasks' })), ...todos.map((t) => ({ ...t, page: '/business' }))]) {
     const mine = own[id];
-    if (mine && 'day' in mine) add(`task:${id}`, moment(mine.day, mine.time), show ? title : 'A reminder you set', 'You asked to be reminded.', '/household/tasks');
+    if (mine && 'day' in mine) add(`task:${id}`, moment(mine.day, mine.time), show ? title : 'A reminder you set', 'You asked to be reminded.', page);
   }
+  // The day itself is late for something that takes months, so it is also said when it turns red.
+  const turning = todos.filter((t) => active.some((b) => b.id === t.business_id)).flatMap((t) => { const day = redOn(t); return day ? [{ day, text: `${t.title}, due ${dayLabel(t.due_on!, day)}` }] : []; });
   for (let day = from; daysBetween(from, day) <= ahead; day = addDays(day, 1)) {
-    if (morning) { const text = summary(entries, day, show); if (text) add(`morning:${day}`, moment(day, morning), 'Today', text, '/home'); }
+    if (morning) { const text = summary(entries, day, show, turning.filter((t) => t.day === day).map((t) => t.text)); if (text) add(`morning:${day}`, moment(day, morning), 'Today', text, '/home'); }
     if (evening) { const next = addDays(day, 1); const text = summary(entries, next, show); if (text) add(`evening:${day}`, moment(day, evening), 'Tomorrow', text, '/calendar'); }
   }
   return list.sort((a, b) => a.at - b.at).slice(0, most);

@@ -1,7 +1,10 @@
 import { Pressable, View } from 'react-native';
 import { Avatar } from '@/components/account-button';
+import { UrgencyDot } from '@/components/badge';
 import { themed, useColors } from '@/components/look';
 import { Checkbox, Icon, T, useAccent, type IconName } from '@/components/ui';
+import { todoUrgency } from '@/features/business/limits';
+import { useTickTodo } from '@/features/business/todos';
 import { setReminderDone } from '@/features/home/api';
 import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
@@ -22,11 +25,12 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
   const { act } = useAction();
   const { source } = entry;
   const detail = source.kind === 'money' ? `${source.item.direction === 'in' ? '+' : '-'}${pounds(source.item.amount)}`
-    : source.kind === 'event' ? [entry.time, spanLabel(entry), entry.tag?.name].filter(Boolean).join(', ') : '';
+    : source.kind === 'event' ? [entry.time, spanLabel(entry), entry.tag?.name].filter(Boolean).join(', ') : source.kind === 'todo' ? entry.tag?.name ?? '' : '';
   const place = source.kind === 'event' ? source.event.place : '';
   const icon: IconName | null = source.kind === 'money' ? 'credit-card' : source.kind === 'event' && source.event.repeats !== 'once' ? 'repeat' : source.kind === 'reminder' ? 'bell' : null;
   const finishTask = useFinishTask();
-  const finish = source.kind === 'task' ? () => finishTask(source.task) : source.kind === 'reminder' ? () => act(() => setReminderDone(source.note.id, true)) : null;
+  const tickTodo = useTickTodo();
+  const finish = source.kind === 'task' ? () => finishTask(source.task) : source.kind === 'reminder' ? () => act(() => setReminderDone(source.note.id, true)) : source.kind === 'todo' ? () => tickTodo(source.todo.id, true) : null;
   return (
     <View style={styles.entry}>
       <View style={[styles.stripe, { backgroundColor: entry.color }]} />
@@ -37,6 +41,7 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
           {detail ? <T kind="small" size={12} numberOfLines={1}>{detail}</T> : null}
         </View>
         {icon ? <Icon name={icon} size={13} color={colors.muted} /> : null}
+        {source.kind === 'todo' ? <UrgencyDot value={todoUrgency(source.todo)} /> : null}
         {place ? <DirectionsButton place={place} /> : null}
         {entry.person ? <Avatar id={entry.person} size={22} /> : null}
       </Pressable>

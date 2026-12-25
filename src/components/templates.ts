@@ -61,9 +61,9 @@ export const pageTemplates: Record<PageKey, PageTemplate[]> = {
     { label: 'Calm', cards: [...open('energy', 'mood'), ...folded('journal', 'insights')] },
   ],
   business: [
-    { label: 'Overview', cards: open('about', 'income', 'todos', 'photos') },
-    { label: 'To-dos first', cards: [...wide('todos'), ...folded('income', 'photos', 'about')] },
-    { label: 'Money first', cards: [...wide('income', 'todos'), ...folded('photos', 'about')] },
+    { label: 'Overview', cards: open('about', 'todos', 'income', 'calendar', 'photos') },
+    { label: 'To-dos first', cards: [...wide('todos', 'calendar'), ...folded('income', 'photos', 'about')] },
+    { label: 'Money first', cards: [...wide('income', 'todos'), ...folded('calendar', 'photos', 'about')] },
   ],
   tax: [
     { label: 'Overview', cards: open('tax', 'receipts') },

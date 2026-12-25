@@ -7,6 +7,7 @@ import { Press } from '@/components/motion';
 import { Button, Card, Icon, IconButton, T, useAccent, useLook } from '@/components/ui';
 import { NoteField } from '@/components/voice';
 import { useCouple } from '@/features/account/session';
+import { deleteBusinessEvent, saveBusinessEvent } from '@/features/business/api';
 import { useEventTags } from '@/features/dashboard/data';
 import { addTag, deleteEvent, deleteTag, saveEvent, updateTag, type Draft } from '@/features/home/api';
 import { useSheet } from '@/features/home/parts';
@@ -14,7 +15,7 @@ import { EventReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { tick } from '@/lib/haptics';
-import type { EventTag, HouseEvent } from '@/lib/types';
+import type { Business, EventTag, HouseEvent } from '@/lib/types';
 import { radius, space } from '@/theme';
 import { PlaceField } from './directions';
 import { fillOf, starterTags, tagColors } from './entries';
@@ -26,7 +27,8 @@ export const newEvent = (day: string): EventDraft => ({
   title: '', description: '', event_date: day, start_time: null, end_time: null, assigned_to: null, tag_id: null, end_date: null, repeats: 'once', repeats_until: null, place: '', voice_path: null,
 });
 
-export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose: () => void }) {
+/** `businesses`: for an event of one of these, which then stands in `tag_id`. */
+export function EventSheet({ initial, businesses, onClose }: { initial: EventDraft; businesses?: Business[]; onClose: () => void }) {
   const colors = useColors();
   const { people, relationshipId } = useCouple();
   const [event, setEvent] = useState({
@@ -38,15 +40,19 @@ export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose:
   const wrongStop = Boolean(event.repeats !== 'once' && event.repeats_until && event.repeats_until < event.event_date);
   const { id } = event;
   const reminder = useOwn(id);
-  const save = async () => reminder.save(await saveEvent(relationshipId, {
-    ...event, title: event.title.trim(), description: event.description.trim(), place: event.place.trim(),
-    end_date: event.end_date === event.event_date ? null : event.end_date, repeats_until: event.repeats === 'once' ? null : event.repeats_until,
-  }));
+  const save = async () => {
+    const values = {
+      ...event, title: event.title.trim(), description: event.description.trim(), place: event.place.trim(),
+      end_date: event.end_date === event.event_date ? null : event.end_date, repeats_until: event.repeats === 'once' ? null : event.repeats_until,
+    };
+    await reminder.save(await (businesses ? saveBusinessEvent(values) : saveEvent(relationshipId, values)));
+  };
   const more = [event.end_date, event.repeats !== 'once', event.description || event.voice_path, reminder.own].filter(Boolean).length;
   return (
     <Sheet title={id ? 'Edit event' : 'New event'} onClose={onClose}>
       <Field label="What’s happening?" value={event.title} onChangeText={(v) => setEvent({ ...event, title: v })} maxLength={200} />
-      <TagPicker value={event.tag_id} onChange={(tag_id) => setEvent((e) => ({ ...e, tag_id }))} />
+      {!businesses ? <TagPicker value={event.tag_id} onChange={(tag_id) => setEvent((e) => ({ ...e, tag_id }))} />
+        : businesses.length > 1 ? <Chips label="Which business?" options={businesses.map((b) => ({ value: b.id, label: b.name }))} value={event.tag_id ?? ''} onChange={(tag_id) => setEvent({ ...event, tag_id })} /> : null}
       <DateField label="Date" value={event.event_date} onChange={(v) => v && setEvent({ ...event, event_date: v })} />
       <View style={{ flexDirection: 'row', gap: space.m }}>
         <TimeField label="Starts" value={event.start_time} onChange={(v) => setEvent({ ...event, start_time: v, end_time: v ? event.end_time : null })} />
@@ -54,7 +60,7 @@ export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose:
       </View>
       {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
       <PlaceField value={event.place} onChange={(place) => setEvent({ ...event, place })} />
-      <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />
+      {businesses ? null : <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />}
       <More label={more ? `More options (${more} used)` : 'More: reminder, notes, several days, repeats'}>
         <EventReminder own={reminder.own} onChange={reminder.change} timed={Boolean(event.start_time)} />
         <DateField label="Last day" optional value={event.end_date} onChange={(v) => setEvent({ ...event, end_date: v })} />
@@ -62,10 +68,11 @@ export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose:
         <Chips label="Does it repeat?" options={repeatOptions} value={event.repeats} onChange={(repeats) => setEvent({ ...event, repeats })} />
         {event.repeats === 'once' ? null : <DateField label="Stops after" optional value={event.repeats_until} onChange={(v) => setEvent({ ...event, repeats_until: v })} />}
         {wrongStop ? <T kind="small" color={colors.danger}>It stops before it starts.</T> : null}
-        <NoteField label="Notes" value={event.description} onChangeText={(v) => setEvent((e) => ({ ...e, description: v }))} maxLength={4000} voice={event.voice_path} onVoice={(path) => setEvent((e) => ({ ...e, voice_path: path }))} />
+        {businesses ? <Field label="Notes" value={event.description} onChangeText={(v) => setEvent({ ...event, description: v })} maxLength={4000} multiline style={{ minHeight: 76 }} />
+          : <NoteField label="Notes" value={event.description} onChangeText={(v) => setEvent((e) => ({ ...e, description: v }))} maxLength={4000} voice={event.voice_path} onVoice={(path) => setEvent((e) => ({ ...e, voice_path: path }))} />}
       </More>
       <Button label="Save event" busy={busy} disabled={!event.title.trim() || wrongEnd || wrongDay || wrongStop} onPress={() => submit(save)} />
-      {id ? <Button label={event.repeats === 'once' ? 'Delete event' : 'Delete every time'} kind="danger" onPress={() => askDelete('event', () => deleteEvent(id))} /> : null}
+      {id ? <Button label={event.repeats === 'once' ? 'Delete event' : 'Delete every time'} kind="danger" onPress={() => askDelete('event', () => (businesses ? deleteBusinessEvent(id) : deleteEvent(id)))} /> : null}
     </Sheet>
   );
 }

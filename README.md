@@ -9,7 +9,7 @@ A private app for two partners, with connected spaces:
 - **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, how much is enough to live on and UK rules of thumb. Generational: savings for children. Each part has savings targets that say when you can afford each thing. Wills and the like are kept out of the way under Family papers in Settings.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. Parents choose jobs at home that earn points; children tap what they did, save up for their wishes and ask for them, and nothing counts until a parent says yes. A child can use the space on a parent's phone, or on a tablet of their own that a parent connects with a code. Such a tablet has an account without an email of anyone, which Row Level Security limits to that child's space.
-- **Business** (optional, switched on in Settings): business ideas with a logo, to-dos, photos and notes on paper, a tax pot and a receipt vault. Each business is shared or private.
+- **Business** (optional, switched on in Settings): business ideas with a logo, to-dos, a calendar of their own, photos and notes on paper, a tax pot and a receipt vault. Each business is shared or private.
 
 **Locked notes** keep passwords and codes, for one person or shared. They open with a personal PIN that the database checks, with longer and longer waits after wrong tries. The app cannot read their tables, and what is in them is encrypted with a key from Supabase Vault.
 

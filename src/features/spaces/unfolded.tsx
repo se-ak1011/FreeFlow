@@ -9,10 +9,12 @@ import { Bare, Button, Icon, T, useAccent, type IconName } from '@/components/ui
 import { useCouple } from '@/features/account/session';
 import { Picker } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
+import { useBusinessCalendar } from '@/features/business/use-calendar';
 import { WeekCard } from '@/features/calendar/week-card';
 import { useLists, useOpenTasks } from '@/features/dashboard/data';
 import { useKidsWaiting } from '@/features/kids/api';
 import { usePresentMoney } from '@/features/money/present';
+import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import type { SpaceId } from './summaries';
@@ -34,7 +36,8 @@ function Us() { return <Lines page="us" widgets={usWidgets} />; }
 function Me() { return <Lines page="me" widgets={useMeWidgets()} />; }
 function Business() {
   const todos = useBusinessChoice().business?.business_tasks.filter((t) => !t.completed_at).length;
-  return <Work page="business" widgets={useBusinessWidgets()} notes={{ todos: todos ? `${todos} to do` : '' }} />;
+  const week = useBusinessCalendar().between(today(), addDays(today(), 6)).length;
+  return <Work page="business" widgets={useBusinessWidgets()} notes={{ todos: todos ? `${todos} to do` : '', calendar: week ? `${week} this week` : '' }} />;
 }
 function Tax() { return <Work page="tax" widgets={useTaxWidgets()} />; }
 

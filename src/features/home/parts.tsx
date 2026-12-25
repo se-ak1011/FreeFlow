@@ -94,7 +94,7 @@ export function useSheet(onClose: () => void) {
     busy,
     submit: async (change: () => Promise<unknown>) => { if (await act(change)) onClose(); },
     askDelete: (what: string, change: () => Promise<unknown>) =>
-      confirm(`Delete this ${what}?`, 'It will be removed for both of you.', 'Delete', async () => { if (await act(change)) onClose(); }),
+      confirm(`Delete this ${what}?`, 'It will be removed for everyone who can see it.', 'Delete', async () => { if (await act(change)) onClose(); }),
   };
 }
 
