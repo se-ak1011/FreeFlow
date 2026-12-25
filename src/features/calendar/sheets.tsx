@@ -10,6 +10,7 @@ import { useCouple } from '@/features/account/session';
 import { useEventTags } from '@/features/dashboard/data';
 import { addTag, deleteEvent, deleteTag, saveEvent, updateTag, type Draft } from '@/features/home/api';
 import { useSheet } from '@/features/home/parts';
+import { EventReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { tick } from '@/lib/haptics';
@@ -36,11 +37,12 @@ export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose:
   const wrongDay = Boolean(event.end_date && event.end_date < event.event_date);
   const wrongStop = Boolean(event.repeats !== 'once' && event.repeats_until && event.repeats_until < event.event_date);
   const { id } = event;
-  const save = () => saveEvent(relationshipId, {
+  const reminder = useOwn(id);
+  const save = async () => reminder.save(await saveEvent(relationshipId, {
     ...event, title: event.title.trim(), description: event.description.trim(), place: event.place.trim(),
     end_date: event.end_date === event.event_date ? null : event.end_date, repeats_until: event.repeats === 'once' ? null : event.repeats_until,
-  });
-  const more = [event.end_date, event.repeats !== 'once', event.description || event.voice_path].filter(Boolean).length;
+  }));
+  const more = [event.end_date, event.repeats !== 'once', event.description || event.voice_path, reminder.own].filter(Boolean).length;
   return (
     <Sheet title={id ? 'Edit event' : 'New event'} onClose={onClose}>
       <Field label="What’s happening?" value={event.title} onChangeText={(v) => setEvent({ ...event, title: v })} maxLength={200} />
@@ -53,7 +55,8 @@ export function EventSheet({ initial, onClose }: { initial: EventDraft; onClose:
       {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
       <PlaceField value={event.place} onChange={(place) => setEvent({ ...event, place })} />
       <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />
-      <More label={more ? `More options (${more} used)` : 'More: notes, several days, repeats'}>
+      <More label={more ? `More options (${more} used)` : 'More: reminder, notes, several days, repeats'}>
+        <EventReminder own={reminder.own} onChange={reminder.change} timed={Boolean(event.start_time)} />
         <DateField label="Last day" optional value={event.end_date} onChange={(v) => setEvent({ ...event, end_date: v })} />
         {wrongDay ? <T kind="small" color={colors.danger}>The last day is before the first.</T> : null}
         <Chips label="Does it repeat?" options={repeatOptions} value={event.repeats} onChange={(repeats) => setEvent({ ...event, repeats })} />

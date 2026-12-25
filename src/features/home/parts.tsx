@@ -6,6 +6,7 @@ import { useColors } from '@/components/look';
 import { Button, Checkbox, Icon, Row, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useMarkSeen } from '@/features/news/api';
+import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
 import { dayLabel, stampLabel, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
@@ -108,6 +109,7 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
   const { busy, submit, askDelete } = useSheet(onClose);
   const [limit, setLimit] = useState(limitOf(initial));
   const { id, title, description, assigned_to, due_on, limit_from, start_urgency, voice_path } = task;
+  const reminder = useOwn(id);
   const choose = (next: Limit) => {
     setLimit(next);
     if (typeof next === 'number') setTask({ ...task, ...withLimit(next) });
@@ -124,8 +126,9 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
       {limit === 'date' ? <DateField label="Which day?" value={due_on} onChange={(v) => setTask({ ...task, due_on: v, limit_from: today() })} /> : null}
       <UrgencyPicker always label="How urgent is it now?" words={urgencyWords} value={start_urgency} onChange={(v) => setTask({ ...task, start_urgency: v ?? 'green' })} />
       {limit === 'date' && !due_on ? null : <T kind="small">{forecast(task)}</T>}
+      <TaskReminder own={reminder.own} onChange={reminder.change} />
       <Button label="Save task" busy={busy} disabled={!title.trim() || (limit === 'date' && !due_on)}
-        onPress={() => submit(() => saveTask(relationshipId, { id, title: title.trim(), description: description.trim(), assigned_to, due_on, limit_from, start_urgency, voice_path }))} />
+        onPress={() => submit(async () => reminder.save(await saveTask(relationshipId, { id, title: title.trim(), description: description.trim(), assigned_to, due_on, limit_from, start_urgency, voice_path })))} />
       {id ? <Button label="Delete task" kind="danger" onPress={() => askDelete('task', () => deleteTask(id))} /> : null}
     </Sheet>
   );

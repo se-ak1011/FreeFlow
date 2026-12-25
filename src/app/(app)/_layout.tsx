@@ -12,6 +12,7 @@ import { FinishTasks } from '@/features/home/finish';
 import { KidModeProvider, useKidMode } from '@/features/kids/mode';
 import { KidSpace } from '@/features/kids/space';
 import { QuickNoteButton } from '@/features/notes/quick-note';
+import { ReminderKeeper } from '@/features/reminders/store';
 import { refresh } from '@/lib/data';
 import { errorMessage } from '@/lib/errors';
 import { useOtherPhones } from '@/lib/live';
@@ -56,11 +57,13 @@ export default function AppLayout() {
           <Stack.Screen name="notes" options={plainHeader} />
           <Stack.Screen name="locked" options={plainHeader} />
           <Stack.Screen name="clock" options={plainHeader} />
+          <Stack.Screen name="reminders" options={plainHeader} />
           <Stack.Screen name="kids" options={plainHeader} />
           <Stack.Screen name="look" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Make it yours</T> }} />
         </Stack></FinishTasks>
         <QuickNoteButton />
         <Ringing />
+        {relationship ? <ReminderKeeper /> : null}
       </AccentProvider>
     </LookContext>
   );

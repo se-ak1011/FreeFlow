@@ -8,6 +8,7 @@ import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, signOut } f
 import { EnterCode, Invite } from '@/features/account/connect';
 import { useCouple, useSession, useSettings } from '@/features/account/session';
 import { removeTag } from '@/features/energy/api';
+import { useReminders } from '@/features/reminders/store';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { tick } from '@/lib/haptics';
@@ -27,6 +28,7 @@ export default function Account() {
   const accent = useAccent();
   const { accents, corner } = useLook();
   const { settings, change } = useSettings();
+  const reminders = useReminders().settings;
 
   const switchEnergy = async (energy: boolean) => {
     // A tag nobody can reach any more shouldn't stay on.
@@ -66,6 +68,7 @@ export default function Account() {
       <List>
         <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and shapes" href="/look"
           right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.household, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
+        {relationship ? <Row icon="bell" title="Reminders" detail={reminders.on ? 'On for this phone' : 'Off'} href="/reminders" /> : null}
         {relationship ? <Row icon="smile" title="Kids" detail="Their own space, behind a PIN" href="/kids" /> : null}
       </List>
 

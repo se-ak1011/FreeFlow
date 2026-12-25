@@ -15,6 +15,8 @@ A private app for two partners, with connected spaces:
 
 The **clock** (`src/features/clock`) has timers, shown as a slice that shrinks, and alarms. They are kept on the phone, need no connection, and ring when the app is closed: on Android like its own clock app, on iPhones through AlarmKit, which needs iOS 26. For a release on Google Play, `USE_EXACT_ALARM` in `app.json` has to be declared as an alarm feature.
 
+**Reminders** (`src/features/reminders`, in Settings) are off until someone wants them: before an event, one message about the day, or a moment chosen for one task. The phone schedules them itself, up to a month ahead, so nothing goes through a server. It learns about a partner's changes when the app is opened.
+
 Notes anywhere can be typed or said out loud: the recording is kept, and the phone writes out the words. A card on Home and dots on the tabs show what a partner did or added and what is waiting.
 
 Each person picks a ready-made layout for every page or arranges its cards themselves, and chooses their own chart styles, colours, lettering and shapes, from ready-made styles or their own palette.

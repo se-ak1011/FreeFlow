@@ -1,0 +1,87 @@
+import { useQuery } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
+import { useEffect, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import { useCouple } from '@/features/account/session';
+import { eventsBetween, householdNotes, openTasks } from '@/features/home/api';
+import { moneyItems } from '@/features/money/api';
+import { addDays, today } from '@/lib/dates';
+import { notify } from '@/lib/dialogs';
+import { errorMessage } from '@/lib/errors';
+import { storage } from '@/lib/storage';
+import { phone } from './phone';
+import { reach, remindersFrom, usual, type Own, type Reminder, type ReminderSettings } from './plan';
+
+/** The choices belong to this phone and this account. */
+interface State { user: string | null; settings: ReminderSettings; coming: Reminder[] }
+let state: State = { user: null, settings: usual, coming: [] };
+const listeners = new Set<() => void>();
+const put = (next: Partial<State>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
+const listen = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+export const useReminders = () => useSyncExternalStore(listen, () => state, () => state);
+
+const key = (user: string) => `reminders.${user}`;
+async function load(user: string) {
+  if (state.user === user) return;
+  const saved = await storage.getItem(key(user));
+  put({ user, settings: { ...usual, ...(saved ? JSON.parse(saved) as Partial<ReminderSettings> : {}) }, coming: [] });
+}
+
+export async function changeReminders(change: Partial<ReminderSettings>) {
+  const { user, settings } = state;
+  if (!user) return;
+  const next = { ...settings, ...change };
+  put({ settings: next });
+  try { await storage.setItem(key(user), JSON.stringify(next)); } catch (error) { notify(errorMessage(error)); }
+}
+
+/** Switches reminders on, if the phone lets them through. */
+export async function switchOn() {
+  const allowed = await phone.ask();
+  if (allowed) await changeReminders({ on: true });
+  else notify('Your phone doesn’t let Free-Flow send notifications yet. Allow them in its settings, then switch this on.');
+  return allowed;
+}
+
+/** Remembers a choice for one event or task. Without one it goes the usual way. */
+export async function setOwn(id: string, own: Own | null) {
+  // Moments that have passed are of no use any more.
+  const rest = Object.entries(state.settings.own).filter(([other, o]) => other !== id && !('day' in o && o.day < today()));
+  await changeReminders({ own: { ...Object.fromEntries(rest), ...(own && { [id]: own }) } });
+  if (own && !('before' in own && own.before === null) && !state.settings.on) await switchOn();
+}
+
+/** One change of the phone after the other. */
+let line: Promise<unknown> = Promise.resolve();
+const keep = (list: Reminder[]) => { line = line.then(() => phone.keep(list)).catch(() => {}); };
+/** After signing out, nothing may show up any more. */
+export const forgetReminders = () => { put({ user: null, settings: usual, coming: [] }); keep([]); };
+
+/** Keeps the phone up to date with what is planned, for as long as the app is open. */
+export function ReminderKeeper() {
+  const { me, settings: { money: usesMoney } } = useCouple();
+  const { user, settings } = useReminders();
+  const ready = user === me.id;
+  const enabled = ready && settings.on;
+  const [from, to] = reach(today());
+  // Under the same names as the pages, so that a change there arrives here.
+  const events = useQuery({ queryKey: ['events', 'reminders', from], queryFn: () => eventsBetween(addDays(from, -1), to), enabled }).data;
+  const tasks = useQuery({ queryKey: ['tasks', 'open'], queryFn: openTasks, enabled }).data;
+  const notes = useQuery({ queryKey: ['notes'], queryFn: householdNotes, enabled }).data;
+  const money = useQuery({ queryKey: ['money'], queryFn: moneyItems, enabled: enabled && usesMoney }).data;
+  useEffect(() => { load(me.id).catch(() => {}); }, [me.id]);
+  useEffect(() => phone.onOpen((url) => router.navigate(url as Href)), []);
+  useEffect(() => {
+    if (!ready) return;
+    if (settings.on && !(events && tasks && notes && (money || !usesMoney))) return;
+    const work = () => {
+      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [] }, me.id, settings, Date.now());
+      put({ coming });
+      keep(coming);
+    };
+    work();
+    const listener = AppState.addEventListener('change', (s) => { if (s === 'active') work(); });
+    return () => listener.remove();
+  }, [ready, settings, events, tasks, notes, money, usesMoney, me.id]);
+  return null;
+}

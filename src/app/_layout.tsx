@@ -45,6 +45,7 @@ import { useEffect } from 'react';
 import { Screen, T, useLook } from '@/components/ui';
 import { SessionProvider, useSession } from '@/features/account/session';
 import { useClockwork } from '@/features/clock/store';
+import { forgetReminders } from '@/features/reminders/store';
 import { queryClient } from '@/lib/data';
 import { isConfigured } from '@/lib/supabase';
 
@@ -74,6 +75,7 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const { session, ready } = useSession();
   const { home } = useLook().accents;
   useClockwork();
+  useEffect(() => { if (ready && !session) forgetReminders(); }, [ready, session]);
   const show = fontsReady && ready;
   useEffect(() => {
     if (show) SplashScreen.hide();

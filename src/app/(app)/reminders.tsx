@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react';
+import { AppState, View } from 'react-native';
+import { Chips, Group, SwitchRow, TimeField } from '@/components/forms';
+import { Button, Card, Empty, List, Row, Screen, T } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { clockTime } from '@/features/clock/clock';
+import { phone } from '@/features/reminders/phone';
+import { beforeLabel } from '@/features/reminders/plan';
+import { changeReminders, switchOn, useReminders } from '@/features/reminders/store';
+import { dayLabel, stampLabel, today } from '@/lib/dates';
+import { notify } from '@/lib/dialogs';
+import { errorMessage } from '@/lib/errors';
+import { space } from '@/theme';
+
+const moments = [...[0, 15, 30, 60, 120].map((value) => ({ value, label: beforeLabel(value) })), { value: null, label: 'Never' }];
+
+export default function Reminders() {
+  const { settings: { money }, partner } = useCouple();
+  const { settings, coming } = useReminders();
+  const { on, before, morning, evening, payments, show, quiet } = settings;
+  const [allowed, setAllowed] = useState(true);
+  useEffect(() => {
+    const check = () => { phone.allowed().then(setAllowed).catch(() => {}); };
+    check();
+    const listener = AppState.addEventListener('change', (s) => { if (s === 'active') check(); });
+    return () => listener.remove();
+  }, []);
+  const quietNow = quiet === today();
+  return (
+    <Screen title="Reminders" audience="On this phone only" locked>
+      <List>
+        <SwitchRow icon="bell" title="Remind me" detail={on ? undefined : 'Off. Nothing comes until you want it to.'} on={on} onChange={(v) => { if (v) void switchOn().then(setAllowed); else void changeReminders({ on: false }); }} />
+        {on ? <SwitchRow icon="moon" title="Quiet for today" detail="They start again tomorrow" on={quietNow} onChange={(v) => void changeReminders({ quiet: v ? today() : null })} /> : null}
+      </List>
+      {on && !allowed ? (
+        <Card tint>
+          <T>Your phone doesn’t let Free-Flow send notifications.</T>
+          <Button small kind="soft" label="Allow it" onPress={() => void phone.ask().then(setAllowed)} />
+        </Card>
+      ) : null}
+      {on ? (
+        <>
+          <Group title="Before an event starts" note="You can choose something else for one event, under its More options.">
+            <Chips options={moments} value={before} onChange={(v) => void changeReminders({ before: v })} />
+          </Group>
+          <Group title="The day in one message" note="Only when there is something. Tasks that are late are never in it.">
+            <List>
+              <SwitchRow icon="sun" title="In the morning" detail="What is on today" on={morning !== null} onChange={(v) => void changeReminders({ morning: v ? '08:30' : null })} />
+              {morning ? <View style={{ paddingBottom: space.m }}><TimeField label="Morning message" value={morning} onChange={(v) => void changeReminders({ morning: v })} /></View> : null}
+              <SwitchRow icon="sunset" title="The evening before" detail="What is on tomorrow" on={evening !== null} onChange={(v) => void changeReminders({ evening: v ? '19:00' : null })} />
+              {evening ? <View style={{ paddingBottom: space.m }}><TimeField label="Evening message" value={evening} onChange={(v) => void changeReminders({ evening: v })} /></View> : null}
+              {money ? <SwitchRow icon="credit-card" title="Payments too" detail="Only what it is for, never the amount" on={payments} onChange={(v) => void changeReminders({ payments: v })} /> : null}
+            </List>
+          </Group>
+          <List>
+            <SwitchRow icon="eye" title="Say what it is about" detail={show ? 'Titles show on a locked screen' : 'It only says that there is something'} on={show} onChange={(v) => void changeReminders({ show: v })} />
+          </List>
+          <Group title="Coming up" note={`Open the app now and then: that is when this phone hears what ${partner?.display_name ?? 'your partner'} added.`}>
+            {coming.length ? <List>{coming.slice(0, 5).map((r) => <Row key={r.id} title={r.id.startsWith('morning:') ? 'Morning message' : r.id.startsWith('evening:') ? 'Evening message' : r.title} detail={r.body.replaceAll('\n', ', ')} right={<T kind="small">{dayLabel(today()) === stampLabel(new Date(r.at).toISOString()) ? '' : `${stampLabel(new Date(r.at).toISOString())} `}{clockTime(r.at)}</T>} />)}</List>
+              : <Empty text="Nothing planned for the coming month." />}
+          </Group>
+          <Button kind="soft" icon="bell" label="Try one now" onPress={() => void phone.test().then(() => notify('It comes in 5 seconds. Lock your phone to see it there.')).catch((e) => notify(errorMessage(e)))} />
+        </>
+      ) : <T kind="small">Events, tasks and payments, at moments you choose. For something that has to wake you or ring, use an alarm on the Clock page.</T>}
+    </Screen>
+  );
+}
