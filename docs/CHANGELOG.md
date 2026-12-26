@@ -2,6 +2,13 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 26 December 2026: meals, and Flow with a business hat on
+
+- Meals, in Household: what you eat in the next seven days, who cooks, and what is easy enough for a tired day. One button puts what you still need on the shopping list. Flow can plan the week with you.
+- Your day shows what's for dinner, if dinner is in your routine.
+- Plan and research, in Business: plan it part by part with Flow as your business consultant, or have something looked up on the internet, with links to where it came from. You choose whether Flow can use your photos, income and expenses, and the internet.
+- Flow works out when a task needs doing from what you say, and it gets its green, orange or red dot by itself.
+
 ## 26 December 2026: Flow keeps track for you
 
 - Tell Flow what to add, move, change or tick off, and it does it: tasks, events, shopping, reminders, your routine and business to-dos. Everything it did is listed with an undo. Its own ideas, and deleting, wait for your tap.
