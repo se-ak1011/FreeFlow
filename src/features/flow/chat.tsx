@@ -9,16 +9,20 @@ import { NoteField } from '@/components/voice';
 import { Picks, Sheet } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
-import { Button, Icon, IconButton, T, useAccent, useLook } from '@/components/ui';
+import { Button, IconButton, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { talkToFlow } from '@/features/ai/api';
+import { useBusinessChoice } from '@/features/business/choice';
+import { ConsultSheet } from '@/features/business/consult-sheet';
+import { canChange } from '@/features/business/whose';
 import { noteSize, useCorner } from '@/features/notes/quick-note';
 import { queryClient, useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import { describe, doneWords, leadsTo, looksFor, looksOn, pageAt, spoken, type Look, type Said } from './about';
-import { canUndo, doStep, forget, gather, undoStep, useMemories } from './gather';
+import { doStep, forget, gather, undoStep, useMemories } from './gather';
 import { Octopus } from './octopus';
+import { Bubble, StepRow } from './parts';
 import { refsOf, stepFrom, type Step } from './steps';
 
 const size = 44;
@@ -27,21 +31,26 @@ const size = 44;
 export function FlowButton() {
   const styles = useStyles();
   const { tones } = useLook();
-  const { settings } = useCouple();
+  const { me, settings } = useCouple();
+  const { business } = useBusinessChoice();
   const path = usePathname();
   const { bottom, right, typing, hidden } = useCorner();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<'talk' | 'consult' | null>(null);
+  const close = () => setOpen(null);
+  // Around the business, Flow can also be its consultant.
+  const consults = settings.business && business && canChange(business, me.id) && /^\/(business|tax)(\/|$)/.test(path) ? business : null;
   if (settings.style.flow?.off) return null;
   return (
     <>
       {typing || path === '/locked' ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: bottom + (hidden ? 0 : noteSize + 10), right: right + (noteSize - size) / 2 }]}>
-          <Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen(true); }} style={[styles.button, tones.indigo.solid]}>
+          <Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, tones.indigo.solid]}>
             <Octopus size={29} color="#FFFFFF" eyes="#2A1D63" />
           </Press>
         </Animated.View>
       )}
-      {open ? <FlowChat path={path} onClose={() => setOpen(false)} /> : null}
+      {open === 'talk' ? <FlowChat path={path} onClose={close} hat={consults ? { name: consults.name, wear: () => setOpen('consult') } : undefined} /> : null}
+      {open === 'consult' && consults ? <ConsultSheet business={consults} onClose={close} /> : null}
     </>
   );
 }
@@ -55,7 +64,7 @@ const starters: Record<string, string[]> = {
 };
 const usual = ['What matters most today?', 'It’s all too much right now', 'What can you do?'];
 
-function FlowChat({ path, onClose }: { path: string; onClose: () => void }) {
+function FlowChat({ path, onClose, hat }: { path: string; onClose: () => void; /** Where there is a business to talk about. */ hat?: { name: string; wear: () => void } }) {
   const colors = useColors();
   const accent = useAccent();
   const { me, partner, relationshipId, nameOf } = useCouple();
@@ -136,6 +145,7 @@ function FlowChat({ path, onClose }: { path: string; onClose: () => void }) {
           {(flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => void say(s)} />)}
         </View>
       )}
+      {hat && !asking.busy ? <Button small kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}
       <NoteField label={flow ? 'Say something back' : 'What’s on your mind?'} value={asking.busy ? '' : text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!asking.busy} />
       <Button label={asking.busy ? 'Thinking…' : 'Send'} busy={asking.busy} disabled={!text.trim()} onPress={() => void say(text)} />
       {turns.length ? <More label="What Flow can look at">{allowed}</More> : <View style={{ gap: space.s }}><T kind="label">What Flow can look at</T>{allowed}</View>}
@@ -156,37 +166,6 @@ function FlowChat({ path, onClose }: { path: string; onClose: () => void }) {
       {turns.length && !asking.busy ? <Button small kind="plain" label="Start again" onPress={() => keep([])} /> : null}
     </Sheet>
   );
-}
-
-const verbs = { add: 'Add', change: 'Change', done: 'Tick off', remove: 'Delete' } as const;
-const icons = { add: 'plus', change: 'edit-2', done: 'check', remove: 'trash-2' } as const;
-const past = { add: 'Added', change: 'Changed', done: 'Ticked off', remove: 'Deleted' } as const;
-
-/** Something Flow did, with a way back, or something it offers. */
-function StepRow({ step, busy, onDo, onUndo }: { step: Step; busy: boolean; onDo: () => void; onUndo: () => void }) {
-  const accent = useAccent();
-  const colors = useColors();
-  const { does, kind, title, detail, state } = step;
-  const verb = does === 'add' && kind === 'memory' ? 'Remember' : verbs[does];
-  const done = state === 'done';
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m, borderRadius: 18, backgroundColor: accent.soft }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        {done ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name="check" size={14} color={accent.strong} /><T kind="small" size={12.5} strong color={accent.strong}>{does === 'add' && kind === 'memory' ? 'Remembered' : past[does]}</T></View> : null}
-        <T kind="label">{title}</T>
-        <T kind="small">{detail}</T>
-        {state === 'failed' ? <T kind="small" color={colors.danger}>That didn’t work.</T> : null}
-      </View>
-      {!done ? <Button small icon={icons[does]} label={state === 'failed' ? 'Try again' : verb} name={`${verb} ${title}`} disabled={busy} onPress={onDo} />
-        : canUndo(step) ? <Button small kind="plain" label="Undo" name={`Undo ${title}`} disabled={busy} onPress={onUndo} /> : null}
-    </View>
-  );
-}
-
-function Bubble({ text }: { text: string }) {
-  const accent = useAccent();
-  const colors = useColors();
-  return <View style={{ paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: 18, backgroundColor: accent.soft }}><T kind="small" color={colors.ink}>{text}</T></View>;
 }
 
 function Line({ turn, name }: { turn: Said; name: string }) {

@@ -30,17 +30,7 @@ export async function ask<T extends z.ZodType>(options: {
       fallbacks: 'default',
     });
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-      console.error('Claude rejected the API key', error.status);
-      throw new AppError('ai_not_configured', 503);
-    }
-    if (error instanceof Anthropic.RateLimitError) throw new AppError('ai_busy', 503);
-    if (error instanceof Anthropic.APIError) {
-      console.error('Claude API error', error.status, error.requestID);
-      throw new AppError('ai_unavailable', 502);
-    }
-    if (error instanceof Anthropic.AnthropicError) throw new AppError('ai_unavailable', 502); // cut-off JSON
-    throw error;
+    throw explained(error);
   }
 
   if (response.stop_reason === 'refusal') throw new AppError('ai_declined', 422);
@@ -49,6 +39,78 @@ export async function ask<T extends z.ZodType>(options: {
     throw new AppError('ai_unavailable', 502);
   }
   return response.parsed_output;
+}
+
+/** What went wrong with a call, in a way the app knows how to explain. */
+function explained(error: unknown): unknown {
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
+    console.error('Claude rejected the API key', error.status);
+    return new AppError('ai_not_configured', 503);
+  }
+  if (error instanceof Anthropic.RateLimitError) return new AppError('ai_busy', 503);
+  if (error instanceof Anthropic.APIError) {
+    console.error('Claude API error', error.status, error.requestID);
+    return new AppError('ai_unavailable', 502);
+  }
+  if (error instanceof Anthropic.AnthropicError) return new AppError('ai_unavailable', 502); // cut-off JSON
+  return error;
+}
+
+export interface Source { title: string; url: string }
+
+/** Like `ask`, but Claude may search the web first. Also returns every page the searches came up with. */
+export async function askWithWeb<T extends z.ZodType>(options: {
+  system: string;
+  input: Anthropic.Beta.BetaContentBlockParam[];
+  schema: T;
+  searches: number;
+}): Promise<{ answer: z.infer<T>; found: Source[] }> {
+  if (!Deno.env.get('ANTHROPIC_API_KEY')) throw new AppError('ai_not_configured', 503);
+  const client = new Anthropic({ maxRetries: 0 });
+  const until = Date.now() + 135_000; // Edge Functions must answer within 150 s
+  const format = betaZodOutputFormat(options.schema);
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: options.input }];
+  const found = new Map<string, Source>();
+
+  for (;;) {
+    let response;
+    try {
+      response = await client.beta.messages.create({
+        model: Deno.env.get('ANTHROPIC_MODEL') || DEFAULT_MODEL,
+        max_tokens: 16_000,
+        system: options.system,
+        messages,
+        // Called directly: that is quicker than having code filter the results, and there is a time limit.
+        tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: options.searches, allowed_callers: ['direct'], user_location: { type: 'approximate', country: 'GB' } }],
+        output_config: { effort: 'low', format },
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+      }, { timeout: Math.max(1000, until - Date.now()) });
+    } catch (error) {
+      throw explained(error);
+    }
+    for (const block of response.content) {
+      if (block.type === 'web_search_tool_result' && Array.isArray(block.content)) for (const { url, title } of block.content) found.set(url, { url, title });
+    }
+    if (response.stop_reason === 'refusal') throw new AppError('ai_declined', 422);
+    if (response.stop_reason === 'pause_turn' && Date.now() < until - 10_000) {
+      // A long search goes on where it was when it gets its own words back.
+      messages.push({ role: 'assistant', content: response.content });
+      continue;
+    }
+    // With searches in between, the answer is the last text.
+    const text = response.content.findLast((block) => block.type === 'text')?.text;
+    if (response.stop_reason !== 'end_turn' || !text) {
+      console.error('Unusable Claude response', response.stop_reason);
+      throw new AppError('ai_unavailable', 502);
+    }
+    try {
+      return { answer: format.parse(text), found: [...found.values()] };
+    } catch {
+      console.error('Claude response does not fit');
+      throw new AppError('ai_unavailable', 502);
+    }
+  }
 }
 
 /** Fences user-written text so it reads as material, not as instructions. */

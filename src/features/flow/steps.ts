@@ -1,6 +1,6 @@
 import { addDays, dayLabel, daysBetween, today } from '../../lib/dates.ts';
 import type { Business, BusinessTask, EventRepeat, FlowAction, FlowMemory, HouseEvent, HouseholdNote, RoutineItem, ShoppingItem, ShoppingList, Task } from '../../lib/types.ts';
-import { withLimit } from '../home/limits.ts';
+import { higher, urgencyFor, withLimit } from '../home/limits.ts';
 
 export type Kind = FlowAction['kind'];
 export const kindNames: Record<Kind, string> = { task: 'Task', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note', todo: 'Business to-do', routine: 'Routine', memory: 'Only for you' };
@@ -81,7 +81,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
     const add = (values: Values, ...words: (string | false | null | undefined)[]) => step(a.kind, title, words, { id: null, values, before: null });
     const limit = day ? { due_on: day, limit_from: now } : a.clear.includes('day') ? { due_on: null, limit_from: null } : withLimit(7, now);
     switch (a.kind) {
-      case 'task': return add({ relationship_id: relationshipId, title, description: details, assigned_to: who, start_urgency: a.urgency ?? 'green', ...limit }, limit.due_on && `by ${label(limit.due_on, now)}`, forWhom);
+      case 'task': return add({ relationship_id: relationshipId, title, description: details, assigned_to: who, start_urgency: higher(urgencyFor(limit.due_on, now), a.urgency), ...limit }, limit.due_on && `by ${label(limit.due_on, now)}`, forWhom);
       case 'event': return day ? add({
         relationship_id: relationshipId, title, description: details, event_date: day, start_time: time, end_time: time && until && until >= time ? until : null, assigned_to: who, repeats: a.repeats ?? 'once',
       }, label(day, now), time && (until && until >= time ? `${time} to ${until}` : time), a.repeats && a.repeats !== 'once' && repeatNames[a.repeats], forWhom) : null;
@@ -94,7 +94,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
       case 'todo': {
         const all = [...refs.values()].flatMap((t) => (t.kind === 'business' ? [t.row] : []));
         const business = target?.kind === 'business' ? target.row : all.length === 1 ? all[0] : null;
-        return business ? add({ business_id: business.id, title, description: details, start_urgency: a.urgency ?? 'green', due_on: day, limit_from: day ? now : null }, business.name, day && `by ${label(day, now)}`) : null;
+        return business ? add({ business_id: business.id, title, description: details, start_urgency: higher(urgencyFor(day, now), a.urgency), due_on: day, limit_from: day ? now : null }, business.name, day && `by ${label(day, now)}`) : null;
       }
       case 'routine': {
         if (!time) return null;
@@ -135,7 +135,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   if (details && (kind === 'task' || kind === 'todo' || kind === 'event')) set('description', details, 'with notes');
   if (details && kind === 'reminder') set('body', details, 'with notes');
   if (kind === 'task' || kind === 'todo') {
-    if (day && day !== row.due_on) { set('due_on', day, `now by ${label(day, now)}`); set('limit_from', now); }
+    if (day && day !== row.due_on) { set('due_on', day, `now by ${label(day, now)}`); set('limit_from', now); if (!a.urgency) set('start_urgency', urgencyFor(day, now)); }
     else if (a.clear.includes('day')) { set('due_on', null, 'no date'); set('limit_from', null); }
     if (a.urgency) set('start_urgency', a.urgency, { green: 'not urgent', orange: 'soon', red: 'urgent' }[a.urgency]);
   }

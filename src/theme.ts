@@ -185,7 +185,7 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** Whether tabs have their name under the icon. They do unless this is false. */
   tabNames?: boolean;
   /** Whether Flow's button is away, and what Flow may look at if someone chose. */
-  flow?: { off?: boolean; looks?: string[] };
+  flow?: { off?: boolean; looks?: string[]; /** What Flow may use as a business consultant. */ consult?: string[] };
 };
 
 export const standardStyle = { mode: 'dark', tabs: 'home', start: 'lines', header: 'light', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;

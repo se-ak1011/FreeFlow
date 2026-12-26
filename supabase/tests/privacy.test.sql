@@ -166,6 +166,9 @@ insert into business_entries (business_id, direction, title, amount, happened_on
   select id, 'out', 'For ' || name, 5, '2026-01-01', 'other', id || '/a.jpg' from businesses;
 insert into storage.objects (bucket_id, name) select 'receipts', id || '/a.jpg' from businesses;
 insert into business_photos (business_id, path, caption) select id, id || '/p.jpg', 'For ' || name from businesses;
+insert into business_pages (business_id, part, body) select id, 'idea', 'Plan of ' || name from businesses;
+insert into business_pages (business_id, title, body, sources) select id, 'Prices', 'About £20', '[{"title": "A shop", "url": "https://example.com"}]' from businesses;
+select throws_ok($$ insert into business_pages (business_id, part, body) select id, 'idea', 'Again' from businesses $$, '23505', null, 'a plan has each part once');
 select lives_ok($$ update businesses set logo_path = id || '/logo.png', logo_dark = true $$, 'a business gets a logo');
 select throws_ok($$ update businesses set logo_path = gen_random_uuid() || '/logo.png' $$, '23514', null, 'but not out of the folder of another');
 select throws_ok($$ insert into business_photos (business_id, path) select id, gen_random_uuid() || '/p.jpg' from businesses $$, '23514', null, 'and neither do photos');
@@ -188,6 +191,11 @@ select throws_ok($$ insert into energy_tags (user_id, kind, until) values ('0000
 select results_eq($$ select name from businesses order by name $$, $$ values ('Alice secret shop'), ('Joint shop') $$, 'the partner sees every business');
 select is((select count(*) from business_tasks) + (select count(*) from business_entries), 4::bigint, 'and what is inside');
 select is((select count(*) from business_events) + (select count(*) from business_photos), 4::bigint, 'and what is planned, and the photos');
+select is((select count(*) from business_pages), 4::bigint, 'and the plan and research');
+update business_pages set body = 'Changed'; delete from business_pages where body <> 'Changed';
+select results_eq($$ select b.name, count(*) from business_pages p join businesses b on b.id = p.business_id where p.body = 'Changed' group by b.name $$, $$ values ('Joint shop', 2::bigint) $$, 'the plan of the other cannot be changed');
+select is((select count(*) from business_pages), 4::bigint, 'nor removed');
+select throws_ok($$ insert into business_pages (business_id, body) select id, 'x' from ids where key = 'secret_shop' $$, '42501', null, 'nor added to');
 update businesses set name = 'Taken over' where id = (select id from ids where key = 'secret_shop');
 update businesses set owner_id = auth.uid() where id = (select id from ids where key = 'secret_shop');
 delete from businesses where id = (select id from ids where key = 'secret_shop');
@@ -218,7 +226,7 @@ select pg_temp.become('c');
 select is((select count(*) from event_tags) + (select count(*) from money_pots) + (select count(*) from money_steps), 0::bigint, 'a stranger sees no tags or money plans');
 select ok(not is_our_channel((select 'couple:' || id from ids where key = 'rel')), 'a stranger does not hear a couple');
 select is((select count(*) from business_events), 0::bigint, 'or see what a business has planned');
-select is((select count(*) from business_photos), 0::bigint, 'or see photos of a business');
+select is((select count(*) from business_photos) + (select count(*) from business_pages), 0::bigint, 'or see photos or the plan of a business');
 select is((select count(*) from money_items) + (select count(*) from businesses) + (select count(*) from business_tasks)
   + (select count(*) from business_entries) + (select count(*) from storage.objects), 0::bigint, 'a stranger sees none of it');
 

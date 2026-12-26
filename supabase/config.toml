@@ -31,6 +31,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.flow]
 verify_jwt = false
+[functions.business-consult]
+verify_jwt = false
 [functions.money-think]
 verify_jwt = false
 [functions.read-receipt]

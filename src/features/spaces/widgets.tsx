@@ -3,6 +3,7 @@ import { useCouple } from '@/features/account/session';
 import { AboutCard, IncomeCard, ReceiptsCard, TaxCard, TodosCard } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
 import { PhotosCard } from '@/features/business/photos';
+import { PlanCard } from '@/features/business/plan';
 import { useBusinessCalendar } from '@/features/business/use-calendar';
 import { Week } from '@/features/calendar/week-card';
 import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
@@ -52,6 +53,7 @@ export function useBusinessWidgets(): Widgets {
   const { business } = useBusinessChoice();
   return business ? {
     about: { title: 'About', icon: 'briefcase', node: <AboutCard key={business.id} business={business} />, full: true },
+    plan: { title: 'Plan and research', icon: 'map', node: <PlanCard key={business.id} business={business} />, full: true },
     calendar: { title: 'Calendar', icon: 'calendar', node: <BusinessWeek />, full: true },
     todos: { title: 'To do', icon: 'check-square', node: <TodosCard key={business.id} business={business} /> },
     income: { title: 'Money in', icon: 'arrow-down-left', node: <IncomeCard key={business.id} business={business} /> },

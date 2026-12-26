@@ -170,7 +170,16 @@ export interface BusinessEntry {
 export interface Business {
   id: string; owner_id: string | null; relationship_id: string | null; name: string; about: string; stage: Stage;
   tax_rate: number; created_by: string | null; logo_path: string | null; /** Whether the logo needs something dark behind it. */ logo_dark: boolean;
-  business_tasks: BusinessTask[]; business_events: BusinessEvent[]; business_entries: BusinessEntry[]; business_photos: BusinessPhoto[];
+  business_tasks: BusinessTask[]; business_events: BusinessEvent[]; business_entries: BusinessEntry[]; business_photos: BusinessPhoto[]; business_pages: BusinessPage[];
+}
+export type PlanPart = 'idea' | 'customers' | 'offer' | 'others' | 'reach' | 'money' | 'steps';
+export interface Source { title: string; url: string }
+/** A part of the business plan, or, without a part, something that was found out. */
+export interface BusinessPage { id: string; business_id: string; part: PlanPart | null; title: string; body: string; sources: Source[]; created_at: string }
+/** What Flow says as a business consultant. `keep` and `todos` are only offered. */
+export interface Consult {
+  reply: string; question: string | null; answers: string[]; keep: { part: PlanPart | 'research'; title: string; body: string }[];
+  todos: { title: string; details: string | null; day: string | null; urgency: Urgency | null }[]; sources: Source[]; safety: string | null;
 }
 export interface BusinessPhoto { id: string; business_id: string; path: string; caption: string; created_at: string }
 export interface ReceiptReading {

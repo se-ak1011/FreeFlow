@@ -7,6 +7,7 @@ import { LookContext } from '@/components/look';
 import { AccentProvider, Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
 import { accountGone, useCouple, useCoupleQuery } from '@/features/account/session';
+import { BusinessChoice } from '@/features/business/choice';
 import { Ringing } from '@/features/clock/ringing';
 import { FlowButton } from '@/features/flow/chat';
 import { FinishTasks } from '@/features/home/finish';
@@ -49,7 +50,7 @@ export default function AppLayout() {
   };
   const pages = (
     <LookContext value={look}>
-      <AccentProvider value={home}>
+      <AccentProvider value={home}><BusinessChoice>
         <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <NavigationBar style={mode === 'dark' ? 'light' : 'dark'} />
         <FinishTasks><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: home.page } }}>
@@ -69,7 +70,7 @@ export default function AppLayout() {
         {relationship ? <FlowButton /> : null}
         <Ringing />
         {relationship ? <ReminderKeeper /> : null}
-      </AccentProvider>
+      </BusinessChoice></AccentProvider>
     </LookContext>
   );
   return <KidModeProvider>{relationship ? <ForKids>{pages}</ForKids> : pages}</KidModeProvider>;

@@ -10,6 +10,7 @@ import { useMoney, usePots, useSteps } from '@/features/dashboard/data';
 import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
+import { site } from '@/lib/links';
 import { parseAmount, pounds, roughly } from '@/lib/money';
 import type { Horizon, Pot } from '@/lib/types';
 import { space } from '@/theme';
@@ -184,7 +185,6 @@ export function IdeasCard() {
   );
 }
 
-const site = (link: string) => link.split('/')[2].replace('www.', '');
 const ReadMore = ({ link, about }: { link: string; about: string }) => (
   <T kind="small" size={13} strong accessibilityRole="link" accessibilityLabel={`${about}: read more at ${site(link)}`} style={{ textDecorationLine: 'underline', paddingVertical: 4 }} onPress={() => void Linking.openURL(link)}>Read more at {site(link)}</T>
 );

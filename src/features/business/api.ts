@@ -3,17 +3,18 @@ import { show } from '@/lib/data';
 import { removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { Draft } from '@/features/home/api';
-import type { Business, BusinessEntry, BusinessPhoto, BusinessTask, HouseEvent, Stage } from '@/lib/types';
+import type { Business, BusinessEntry, BusinessPage, BusinessPhoto, BusinessTask, HouseEvent, Stage } from '@/lib/types';
 
 /** Every business of the two of you, with everything inside. Whose it is decides who can change it. */
 export const businesses = () =>
   run(supabase.from('businesses')
-    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, logo_path, logo_dark, business_photos(id, business_id, path, caption, created_at), business_tasks(id, business_id, title, description, due_on, limit_from, start_urgency, completed_at, event_id, event:business_events(title)), business_events(id, business_id, title, description, event_date, start_time, end_time, end_date, repeats, repeats_until, place), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
+    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, logo_path, logo_dark, business_photos(id, business_id, path, caption, created_at), business_pages(id, business_id, part, title, body, sources, created_at), business_tasks(id, business_id, title, description, due_on, limit_from, start_urgency, completed_at, event_id, event:business_events(title)), business_events(id, business_id, title, description, event_date, start_time, end_time, end_date, repeats, repeats_until, place), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
     .order('created_at')
     .order('created_at', { referencedTable: 'business_tasks' })
     .order('happened_on', { referencedTable: 'business_entries', ascending: false })
     .order('created_at', { referencedTable: 'business_entries', ascending: false })
     .order('created_at', { referencedTable: 'business_photos', ascending: false })
+    .order('created_at', { referencedTable: 'business_pages', ascending: false })
     .returns<Business[]>());
 
 export interface BusinessDraft { id?: string; name: string; about: string; stage: Stage; tax_rate: number; logo_dark: boolean; shared: boolean }
@@ -74,6 +75,16 @@ export async function addPhoto(business_id: string, photo: ImagePickerAsset) {
   const path = await uploadPhoto('receipts', business_id, photo);
   await run(supabase.from('business_photos').insert({ business_id, path }));
 }
+export type PageDraft = Omit<BusinessPage, 'id' | 'created_at'> & { id?: string };
+/** A plan has each part once, so what was there is replaced. */
+export const savePage = async ({ id, business_id, part, title, body, sources }: PageDraft) => {
+  const values = { title, body, sources };
+  const old = id ?? (part ? (await run(supabase.from('business_pages').select('id').eq('business_id', business_id).eq('part', part).maybeSingle<{ id: string }>()))?.id : undefined);
+  const query = old ? supabase.from('business_pages').update(values).eq('id', old) : supabase.from('business_pages').insert({ ...values, business_id, part });
+  return (await run(query.select('id').single<{ id: string }>())).id;
+};
+export const deletePage = (id: string) => run(supabase.from('business_pages').delete().eq('id', id));
+
 export const describePhoto = (id: string, caption: string) => run(supabase.from('business_photos').update({ caption }).eq('id', id));
 export async function deletePhoto({ id, path }: BusinessPhoto) {
   await run(supabase.from('business_photos').delete().eq('id', id));

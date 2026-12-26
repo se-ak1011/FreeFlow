@@ -21,6 +21,13 @@ export function urgencyNow({ due_on, limit_from, start_urgency }: Timed, now = t
   return rank[byTime] < rank[start_urgency] ? byTime : start_urgency;
 }
 
+/** The colour that fits with the time there is, for who doesn't choose one. The same steps as later on, but from the first day. */
+export function urgencyFor(due_on: string | null, now = today()): Urgency {
+  const left = due_on ? daysBetween(now, due_on) : Infinity;
+  return left <= atHome.red ? 'red' : left <= atHome.orange ? 'orange' : 'green';
+}
+export const higher = (a: Urgency, b: Urgency | null) => (b && rank[b] < rank[a] ? b : a);
+
 /** Most urgent first, then what is due soonest. */
 export const byUrgency = <T extends { urgency: Urgency; due: string | null }>(a: T, b: T) =>
   rank[a.urgency] - rank[b.urgency] || (a.due ?? '9999').localeCompare(b.due ?? '9999');

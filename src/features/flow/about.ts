@@ -88,6 +88,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
       const owed = sum(b.business_entries.filter((e) => e.direction === 'in' && !e.paid).map((e) => e.amount));
       parts.push(`${ref(b.id)}${b.name}, ${{ idea: 'an idea', building: 'being built', running: 'up and running', paused: 'paused' }[b.stage]}${b.owner_id ? `. Only ${b.owner_id === business.me ? who.me : who.partner ?? 'its owner'} can change it` : ', of both'}. ${short(b.about, 300)}`,
         `This tax year: ${pounds(pot.income)} earned, ${pounds(pot.expenses)} of expenses to claim, ${pounds(pot.pot)} to have put aside for tax. ${owed ? `Still to be paid by others: ${pounds(owed)}.` : ''}`,
+        b.business_pages.length ? `In its plan: ${b.business_pages.filter((p) => p.part).map((p) => `${p.part} (${short(p.body, 200)})`).join('; ') || 'nothing yet'}. Research kept: ${b.business_pages.filter((p) => !p.part).map((p) => short(p.title, 80)).join('; ') || 'none'}.` : '',
         ...list('To do', b.business_tasks.filter((t) => !t.completed_at).map((t) => words(ref(t.id) + short(t.title, 150), t.due_on && `due ${t.due_on}`)), 25),
         ...list('Planned', planned(b.business_events.map((e) => ({ ...e, assigned_to: null, tag_id: null, voice_path: null, created_by: null, created_at: '' }))), 15));
     }

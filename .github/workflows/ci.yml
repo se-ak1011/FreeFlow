@@ -47,7 +47,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check
         run: |
-          for name in interpret conversation-assist personal-insight read-receipt money-think flow; do
+          for name in interpret conversation-assist personal-insight read-receipt money-think flow business-consult; do
             (cd "supabase/functions/$name" && deno check --no-lock index.ts)
           done
 

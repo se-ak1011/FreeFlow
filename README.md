@@ -10,7 +10,7 @@ A private app for two partners, with connected spaces:
 - **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, how much is enough to live on and UK rules of thumb. Generational: savings for children. Each part has savings targets that say when you can afford each thing. Flow can talk a target through: what it is for, whether it can wait and what should come first. It only ever suggests a change to the plan, which someone has to accept. Wills and the like are kept out of the way under Family papers in Settings.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. It is calm and silent unless a parent switches reading out loud on, and it follows the child's age: a child who can't read yet chooses from pictures. Children pick what they would like to do today, and an octopus tells them what comes next in the routine, after the video that is playing. Parents choose jobs at home that earn points; children tap what they did, save up for their wishes and ask for them, and nothing counts until a parent says yes. A child can use the space on a parent's phone, or on a tablet of their own that a parent connects with a code. Such a tablet has an account without an email of anyone, which Row Level Security limits to that child's space.
-- **Business** (optional, switched on in Settings): business ideas with a logo, to-dos, a calendar of their own, photos and notes on paper, a tax pot and a receipt vault. Both partners see every business, and its money counts in the household's; one that belongs to one of them can only be changed by that person.
+- **Business** (optional, switched on in Settings): business ideas with a logo, to-dos, a calendar of their own, photos and notes on paper, a tax pot and a receipt vault. Flow can be its business consultant (`src/features/business/consult.ts`): it reads the business with its photos and money, as far as someone allows, helps write a plan part by part and looks things up on the web, with links to where it found them. What is worth keeping goes into the plan after a tap (`business_pages`). Both partners see every business, and its money counts in the household's; one that belongs to one of them can only be changed by that person.
 
 **Locked notes** keep passwords and codes, for one person or shared. They open with a personal PIN that the database checks, with longer and longer waits after wrong tries. Choosing or changing it takes a code from an email or the account's password, and so does the PIN that leads out of the kids' space. The app cannot read their tables, and what is in them is encrypted with a key from Supabase Vault.
 
@@ -91,7 +91,7 @@ src/features/       Data access and logic per area: account, home, us, me, ai
 src/components/     Shared interface parts
 src/lib/            Supabase client, data loading, dates, types, error texts
 supabase/migrations One file each for accounts, home, us and me
-supabase/functions  interpret, conversation-assist, personal-insight, money-think, flow
+supabase/functions  interpret, conversation-assist, personal-insight, money-think, flow, business-consult
 supabase/tests      Tests of who can see what
 ```
 
