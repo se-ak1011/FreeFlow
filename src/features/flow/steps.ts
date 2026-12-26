@@ -1,0 +1,170 @@
+import { addDays, dayLabel, daysBetween, today } from '../../lib/dates.ts';
+import type { Business, BusinessTask, EventRepeat, FlowAction, FlowMemory, HouseEvent, HouseholdNote, RoutineItem, ShoppingItem, ShoppingList, Task } from '../../lib/types.ts';
+import { withLimit } from '../home/limits.ts';
+
+export type Kind = FlowAction['kind'];
+export const kindNames: Record<Kind, string> = { task: 'Task', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note', todo: 'Business to-do', routine: 'Routine', memory: 'Only for you' };
+const tables: Record<Kind, string> = { task: 'tasks', event: 'events', shopping: 'shopping_items', reminder: 'household_notes', note: 'quick_notes', todo: 'business_tasks', routine: 'routine_items', memory: 'flow_memory' };
+
+/** What Flow can point at, and what it can be added to. */
+type Target =
+  | { kind: 'task'; row: Task } | { kind: 'event'; row: HouseEvent } | { kind: 'shopping'; row: ShoppingItem } | { kind: 'reminder'; row: HouseholdNote }
+  | { kind: 'todo'; row: BusinessTask } | { kind: 'routine'; row: RoutineItem } | { kind: 'memory'; row: FlowMemory }
+  | { kind: 'list'; row: ShoppingList } | { kind: 'business'; row: Business };
+export interface Things {
+  home?: { tasks: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[] };
+  business?: { businesses: Business[]; me: string };
+  memory?: FlowMemory[];
+}
+const letters: Record<Target['kind'], string> = { task: 'K', event: 'E', shopping: 'S', reminder: 'R', todo: 'B', routine: 'U', memory: 'M', list: 'L', business: 'P' };
+
+/** Short names for everything that Flow may change, such as K3. They are good for one question. A business of the partner has none. */
+export function refsOf({ home, business, memory = [] }: Things): Map<string, Target> {
+  const mine = business?.businesses.filter((b) => !b.owner_id || b.owner_id === business.me) ?? [];
+  const all: Target[] = [
+    ...(home?.tasks ?? []).map((row) => ({ kind: 'task' as const, row })), ...(home?.events ?? []).map((row) => ({ kind: 'event' as const, row })),
+    ...(home?.lists ?? []).map((row) => ({ kind: 'list' as const, row })), ...(home?.lists ?? []).flatMap((l) => l.shopping_items.filter((i) => !i.purchased_at)).map((row) => ({ kind: 'shopping' as const, row })),
+    ...(home?.notes ?? []).filter((n) => n.kind === 'reminder' && !n.done_at).map((row) => ({ kind: 'reminder' as const, row })), ...(home?.routine ?? []).map((row) => ({ kind: 'routine' as const, row })),
+    ...mine.map((row) => ({ kind: 'business' as const, row })), ...mine.flatMap((b) => b.business_tasks.filter((t) => !t.completed_at)).map((row) => ({ kind: 'todo' as const, row })),
+    ...memory.map((row) => ({ kind: 'memory' as const, row })),
+  ];
+  const count: Partial<Record<Target['kind'], number>> = {};
+  return new Map(all.map((t) => [`${letters[t.kind]}${count[t.kind] = (count[t.kind] ?? 0) + 1}`, t]));
+}
+
+type Values = Record<string, unknown>;
+/** One thing Flow does or offers. It is worked out completely before anything happens, and holds what it takes to undo it. */
+export interface Step {
+  does: FlowAction['does']; kind: Kind; title: string; detail: string; table: string;
+  /** Null for something new. */
+  id: string | null; values: Values;
+  /** How it was. For something deleted: the row to put back, if that is all there is to it. */
+  before: Values | null;
+  /** The reader asked for exactly this, and it can be undone, so it happens without another tap. */
+  now: boolean;
+  state: 'open' | 'done' | 'failed';
+  /** The row that was made. */
+  made?: string;
+}
+
+const isDay = (day: string | null): day is string => /^\d{4}-\d{2}-\d{2}$/.test(day ?? '') && !Number.isNaN(Date.parse(day!)) && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day!);
+const timeOf = (time: string | null) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(time ?? '') ? time : null);
+const inMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const clean = (text: string | null, most: number) => (text ?? '').replace(/\s+/g, ' ').trim().slice(0, most);
+const everyDay = [1, 2, 3, 4, 5, 6, 7];
+const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const daysLabel = (days: number[]) => (days.length === 7 ? 'every day' : `on ${days.map((d) => dayNames[d - 1]).join(', ')}`);
+const repeatNames: Record<EventRepeat, string> = { once: 'once', weekly: 'every week', monthly: 'every month', yearly: 'every year' };
+const label = (day: string, now: string) => dayLabel(day, now).replace(/^(To|Ye)/, (s) => s.toLowerCase());
+
+export interface Ids { me: string; partner: { id: string; name: string } | null; relationshipId: string }
+
+/** What an answer comes down to, in the words of the database. Null when it can't be done: something that isn't there, a day that is gone, nothing that changes. */
+export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner, relationshipId }: Ids, now = today(), at = new Date().toISOString()): Step | null {
+  const title = clean(a.title, a.kind === 'memory' ? 300 : a.kind === 'routine' ? 80 : 200);
+  const details = (a.details ?? '').trim().slice(0, 1000);
+  const day = isDay(a.day) && a.day >= now ? a.day : null;
+  if (a.day && !day) return null;
+  const time = timeOf(a.time);
+  const until = timeOf(a.until);
+  const who = a.who === 'reader' ? me : a.who === 'partner' && partner ? partner.id : null;
+  const forWhom = who === me ? 'for you' : who ? `for ${partner!.name}` : '';
+  const days = a.days?.length && a.days.every((d) => everyDay.includes(d)) ? [...new Set(a.days)].sort((x, y) => x - y) : null;
+  const target = a.ref ? refs.get(a.ref) : undefined;
+  const step = (kind: Kind, name: string, words: (string | false | null | undefined)[], rest: Pick<Step, 'id' | 'values' | 'before'>): Step => ({
+    does: a.does, kind, title: name, detail: [kindNames[kind], ...words].filter(Boolean).join(', '), table: tables[kind], state: 'open',
+    now: a.sure && (a.does !== 'remove' || Boolean(rest.before)), ...rest,
+  });
+
+  if (a.does === 'add') {
+    if (!title) return null;
+    const add = (values: Values, ...words: (string | false | null | undefined)[]) => step(a.kind, title, words, { id: null, values, before: null });
+    const limit = day ? { due_on: day, limit_from: now } : a.clear.includes('day') ? { due_on: null, limit_from: null } : withLimit(7, now);
+    switch (a.kind) {
+      case 'task': return add({ relationship_id: relationshipId, title, description: details, assigned_to: who, start_urgency: a.urgency ?? 'green', ...limit }, limit.due_on && `by ${label(limit.due_on, now)}`, forWhom);
+      case 'event': return day ? add({
+        relationship_id: relationshipId, title, description: details, event_date: day, start_time: time, end_time: time && until && until >= time ? until : null, assigned_to: who, repeats: a.repeats ?? 'once',
+      }, label(day, now), time && (until && until >= time ? `${time} to ${until}` : time), a.repeats && a.repeats !== 'once' && repeatNames[a.repeats], forWhom) : null;
+      case 'shopping': {
+        const list = target?.kind === 'list' ? target.row : [...refs.values()].find((t) => t.kind === 'list')?.row as ShoppingList | undefined;
+        return add({ relationship_id: relationshipId, list_id: list?.id ?? null, name: title, quantity: '' }, target?.kind === 'list' && list?.name);
+      }
+      case 'reminder': return day ? add({ relationship_id: relationshipId, kind: 'reminder', title, body: details, remind_on: day }, label(day, now)) : null;
+      case 'note': return add({ owner_id: me, body: details ? `${title}\n${details}` : title });
+      case 'todo': {
+        const all = [...refs.values()].flatMap((t) => (t.kind === 'business' ? [t.row] : []));
+        const business = target?.kind === 'business' ? target.row : all.length === 1 ? all[0] : null;
+        return business ? add({ business_id: business.id, title, description: details, start_urgency: a.urgency ?? 'green', due_on: day, limit_from: day ? now : null }, business.name, day && `by ${label(day, now)}`) : null;
+      }
+      case 'routine': {
+        if (!time) return null;
+        const minutes = until && until > time ? Math.min(720, Math.max(5, inMinutes(until) - inMinutes(time))) : 30;
+        return add({ relationship_id: relationshipId, title, starts: time, minutes, days: days ?? everyDay, for_kids: false }, time, daysLabel(days ?? everyDay));
+      }
+      case 'memory': return add({ body: title });
+    }
+  }
+
+  if (!target || target.kind === 'list' || target.kind === 'business') return null;
+  const { kind, row } = target;
+  const name = 'title' in row ? row.title : 'name' in row ? row.name : row.body;
+  if (a.does === 'remove') {
+    // Only what is whole in one row can be put back.
+    const before = kind === 'memory' ? { body: row.body } : kind === 'shopping' ? { relationship_id: relationshipId, list_id: row.list_id, name: row.name, quantity: row.quantity } : null;
+    return step(kind, name, [kind === 'event' && row.repeats !== 'once' && 'every time', a.sure && before ? 'taken off' : 'delete this?'], { id: row.id, values: {}, before });
+  }
+  if (a.does === 'done') {
+    const done = (values: Values, before: Values) => step(kind, name, [], { id: row.id, values, before });
+    if (kind === 'task') return done({ completed_at: at, outcome_at: at, completed_by: a.who === 'both' ? null : who ?? me, outcome: details }, { completed_at: null, outcome_at: null, completed_by: null, outcome: '' });
+    if (kind === 'todo') return done({ completed_at: at }, { completed_at: null });
+    if (kind === 'shopping') return done({ purchased_at: at }, { purchased_at: null });
+    if (kind === 'reminder') return done({ done_at: at }, { done_at: null });
+    return null;
+  }
+
+  // A change. Only what is really different counts.
+  const values: Values = {};
+  const words: string[] = [];
+  const set = (field: string, value: unknown, say?: string) => {
+    const old = (row as unknown as Values)[field];
+    if (JSON.stringify(typeof old === 'string' && field.match(/time$|^starts$/) ? old.slice(0, 5) : old) === JSON.stringify(value)) return;
+    values[field] = value;
+    if (say) words.push(say);
+  };
+  if (title && title !== name) set(kind === 'shopping' ? 'name' : kind === 'memory' ? 'body' : 'title', title, `was “${name}”`);
+  if (details && (kind === 'task' || kind === 'todo' || kind === 'event')) set('description', details, 'with notes');
+  if (details && kind === 'reminder') set('body', details, 'with notes');
+  if (kind === 'task' || kind === 'todo') {
+    if (day && day !== row.due_on) { set('due_on', day, `now by ${label(day, now)}`); set('limit_from', now); }
+    else if (a.clear.includes('day')) { set('due_on', null, 'no date'); set('limit_from', null); }
+    if (a.urgency) set('start_urgency', a.urgency, { green: 'not urgent', orange: 'soon', red: 'urgent' }[a.urgency]);
+  }
+  if ((kind === 'task' || kind === 'event') && a.who && (a.who !== 'partner' || partner)) set('assigned_to', who, forWhom || 'for both of you');
+  if (kind === 'reminder' && day) set('remind_on', day, `now ${label(day, now)}`);
+  if (kind === 'routine') {
+    if (time) set('starts', time, `now ${time}`);
+    const starts = time ?? row.starts.slice(0, 5);
+    if (until && until > starts) set('minutes', Math.min(720, Math.max(5, inMinutes(until) - inMinutes(starts))), `until ${until}`);
+    if (days) set('days', days, daysLabel(days));
+  }
+  if (kind === 'event') {
+    // Moving one time of something that repeats would move them all, and lose the ones before.
+    if (day && row.repeats === 'once') {
+      set('event_date', day, `now ${label(day, now)}`);
+      if (row.end_date) set('end_date', addDays(day, daysBetween(row.event_date, row.end_date)));
+    }
+    if (a.clear.includes('time')) { set('start_time', null, 'all day'); set('end_time', null); }
+    else if (time || until) {
+      const start = time ?? row.start_time?.slice(0, 5) ?? null;
+      // It takes as long as it did, unless that goes past midnight.
+      const length = row.start_time && row.end_time ? inMinutes(row.end_time) - inMinutes(row.start_time) : null;
+      const end = start && until && until >= start ? until : start && time && length !== null && inMinutes(start) + length < 1440
+        ? `${String(Math.floor((inMinutes(start) + length) / 60)).padStart(2, '0')}:${String((inMinutes(start) + length) % 60).padStart(2, '0')}` : null;
+      if (start) { set('start_time', start, `at ${start}`); set('end_time', end, until ? `until ${until}` : undefined); }
+    }
+    if (day && row.repeats !== 'once' && !Object.keys(values).length) return null;
+  }
+  const fields = Object.keys(values);
+  if (!fields.length) return null;
+  return step(kind, title || name, words, { id: row.id, values, before: Object.fromEntries(fields.map((f) => [f, (row as unknown as Values)[f] ?? null])) });
+}

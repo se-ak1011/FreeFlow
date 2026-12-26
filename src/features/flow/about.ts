@@ -1,14 +1,15 @@
 import { addDays, dayLabel, fromDay, today } from '../../lib/dates.ts';
 import { pounds, sum } from '../../lib/money.ts';
-import type { Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowPage, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Task } from '../../lib/types.ts';
+import type { Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Task } from '../../lib/types.ts';
 import { businessMoney } from '../business/household.ts';
 import { taxPot } from '../business/tax.ts';
-import { entriesBetween, eventTime } from '../calendar/entries.ts';
+import { eventTime } from '../calendar/entries.ts';
 import { levels } from '../energy/plan.ts';
 import { timed, urgencyNow } from '../home/limits.ts';
 import { ages } from '../kids/ages.ts';
-import { monthRange, paymentsBetween } from '../money/schedule.ts';
+import { monthRange, paymentDates, paymentsBetween } from '../money/schedule.ts';
 import { numbers } from '../money/think.ts';
+import { daysLabel, kindNames, refsOf, type Step } from './steps.ts';
 
 /** What someone can let Flow look at. `quiet`: off until they switch it on. */
 export const looks = [
@@ -28,7 +29,9 @@ export const looksOn = (settings: Uses): Look[] => looksFor(settings).filter((l)
 
 /** Everything that was loaded. What someone didn't allow is never loaded, so it isn't here. */
 export interface Seen {
-  home?: { tasks: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[] };
+  /** What someone asked Flow to remember. */
+  memory?: FlowMemory[];
+  home?: { tasks: Task[]; /** Ticked off lately. */ finished: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[] };
   us?: { goals: Goal[]; checkIns: CheckIn[] };
   money?: { items: MoneyItem[]; pots: Pot[]; businesses: Business[] };
   business?: { businesses: Business[]; me: string };
@@ -44,9 +47,14 @@ const words = (...parts: (string | false | null | undefined)[]) => parts.filter(
 /** The app in words, as Flow gets it. `nameOf` gives "You" for the reader. */
 export function describe(seen: Seen, who: { me: string; partner: string | null; page: string; clock: string; off: string[] }, nameOf: (id: string) => string, now = today()): string {
   const person = (id: string | null) => (id ? `for ${nameOf(id) === 'You' ? who.me : nameOf(id)}` : '');
-  const soon = addDays(now, 21);
-  const planned = (events: HouseEvent[]) => entriesBetween({ events, tags: [], tasks: [], notes: [], money: [] }, now, soon, '')
-    .flatMap((e) => (e.source.kind === 'event' ? [words(`${e.from}${e.to > e.from ? ` to ${e.to}` : ''}: ${short(e.title, 120)}`, eventTime(e.source.event), person(e.person), e.source.event.place && `at ${short(e.source.event.place, 100)}`)] : []));
+  const [before, soon] = [addDays(now, -7), addDays(now, 120)];
+  const names = new Map([...refsOf(seen)].map(([ref, t]) => [t.row.id, `[${ref}] `]));
+  const ref = (id: string) => names.get(id) ?? '';
+  /** Something that repeats is there once, with the next time. */
+  const planned = (events: HouseEvent[]) => events.flatMap((e) => {
+    const next = e.repeats === 'once' ? (e.event_date <= soon && (e.end_date ?? e.event_date) >= before ? e.event_date : undefined) : paymentDates({ repeats: e.repeats, starts_on: e.event_date, ends_on: e.repeats_until }, now, soon)[0];
+    return next ? [{ next, line: words(`${ref(e.id)}${next}${e.end_date && e.repeats === 'once' ? ` to ${e.end_date}` : ''}: ${short(e.title, 120)}`, e.repeats !== 'once' && `repeats ${e.repeats}`, eventTime(e), person(e.assigned_to), e.place && `at ${short(e.place, 100)}`) }] : [];
+  }).sort((a, b) => a.next.localeCompare(b.next)).map((e) => e.line);
   const parts: string[] = [
     `Today: ${fromDay(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} (${now}), ${who.clock}.`,
     `The reader is ${who.me}. ${who.partner ? `Their partner is ${who.partner}.` : 'Their partner hasn’t joined yet.'}`,
@@ -54,13 +62,15 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
     who.off.length ? `Flow may not look at: ${who.off.join('; ')}.` : '',
   ];
   const { home, us, money, business, kids, me } = seen;
+  parts.push('', ...list(`What ${who.me} asked you to remember`, (seen.memory ?? []).map((m) => `${ref(m.id)}${m.body}`), 60));
   if (home) {
     parts.push('', '== Household and calendar ==',
-      ...list('Open tasks', home.tasks.map((t) => words(short(t.title, 150), person(t.assigned_to), t.due_on && `due ${t.due_on}`, { red: 'urgent', orange: 'soon', green: '' }[urgencyNow(timed(t), now)], t.event?.title && `before ${short(t.event.title, 80)}`))),
-      ...list('Events in the next three weeks', planned(home.events)),
-      ...list('Reminders', home.notes.filter((n) => n.kind === 'reminder' && !n.done_at).map((n) => words(short(n.title, 150), n.remind_on)), 20),
-      ...home.lists.flatMap((l) => list(`To buy, on ${short(l.name, 60)}`, l.shopping_items.filter((i) => !i.purchased_at).map((i) => words(short(i.name, 80), i.quantity)))),
-      ...list('Routine', home.routine.map((r) => `${r.starts.slice(0, 5)} ${short(r.title, 80)}, ${r.days.length === 7 ? 'every day' : `on ${r.days.map((d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d - 1]).join(' ')}`}`), 30));
+      ...list('Open tasks', home.tasks.map((t) => words(ref(t.id) + short(t.title, 150), person(t.assigned_to), t.due_on && `due ${t.due_on}`, { red: 'urgent', orange: 'soon', green: '' }[urgencyNow(timed(t), now)], t.event?.title && `before ${short(t.event.title, 80)}`))),
+      ...list('Ticked off in the last two weeks', home.finished.map((t) => words(short(t.title, 100), t.completed_at?.slice(0, 10), t.outcome && `how it went: ${short(t.outcome, 120)}`)), 20),
+      ...list('Events, from a week ago to four months ahead', planned(home.events), 60),
+      ...list('Reminders', home.notes.filter((n) => n.kind === 'reminder' && !n.done_at).map((n) => words(ref(n.id) + short(n.title, 150), n.remind_on)), 20),
+      ...home.lists.flatMap((l) => list(`To buy, on ${ref(l.id)}${short(l.name, 60)}`, l.shopping_items.filter((i) => !i.purchased_at).map((i) => words(ref(i.id) + short(i.name, 80), i.quantity)))),
+      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}`), 30));
   }
   if (us) {
     parts.push('', '== Us ==', us.checkIns[0] ? `Last check-in: ${us.checkIns[0].created_at.slice(0, 10)}.` : 'No check-ins yet.',
@@ -76,9 +86,9 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
     for (const b of business.businesses) {
       const pot = taxPot(b.business_entries, b.tax_rate, now);
       const owed = sum(b.business_entries.filter((e) => e.direction === 'in' && !e.paid).map((e) => e.amount));
-      parts.push(`${b.name}, ${{ idea: 'an idea', building: 'being built', running: 'up and running', paused: 'paused' }[b.stage]}${b.owner_id ? `. Only ${b.owner_id === business.me ? who.me : who.partner ?? 'its owner'} can change it` : ', of both'}. ${short(b.about, 300)}`,
+      parts.push(`${ref(b.id)}${b.name}, ${{ idea: 'an idea', building: 'being built', running: 'up and running', paused: 'paused' }[b.stage]}${b.owner_id ? `. Only ${b.owner_id === business.me ? who.me : who.partner ?? 'its owner'} can change it` : ', of both'}. ${short(b.about, 300)}`,
         `This tax year: ${pounds(pot.income)} earned, ${pounds(pot.expenses)} of expenses to claim, ${pounds(pot.pot)} to have put aside for tax. ${owed ? `Still to be paid by others: ${pounds(owed)}.` : ''}`,
-        ...list('To do', b.business_tasks.filter((t) => !t.completed_at).map((t) => words(short(t.title, 150), t.due_on && `due ${t.due_on}`)), 25),
+        ...list('To do', b.business_tasks.filter((t) => !t.completed_at).map((t) => words(ref(t.id) + short(t.title, 150), t.due_on && `due ${t.due_on}`)), 25),
         ...list('Planned', planned(b.business_events.map((e) => ({ ...e, assigned_to: null, tag_id: null, voice_path: null, created_by: null, created_at: '' }))), 15));
     }
     if (!business.businesses.length) parts.push('None yet.');
@@ -123,25 +133,14 @@ export function leadsTo(open: FlowPage | null, path: string, { money, business }
   return page;
 }
 
-export interface Offer { kind: FlowAnswer['offers'][number]['kind']; title: string; day: string | null; time: string | null; who: 'reader' | 'partner' | null }
-export const kindNames = { task: 'Task', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note' } as const;
-const isDay = (day: string | null): day is string => /^\d{4}-\d{2}-\d{2}$/.test(day ?? '') && !Number.isNaN(Date.parse(day!)) && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day!);
-
-/** What can really be added. Something with a day that doesn't exist or is long gone isn't offered at all. */
-export function offersFrom(raw: FlowAnswer['offers'], hasPartner: boolean, now = today()): Offer[] {
-  return raw.flatMap((o): Offer[] => {
-    const title = o.title.replace(/\s+/g, ' ').trim().slice(0, 200);
-    const day = isDay(o.day) && o.day >= now ? o.day : null;
-    const dated = o.kind === 'event' || o.kind === 'reminder';
-    if (!title || (o.day && !day) || (dated && !day)) return [];
-    const shared = o.kind === 'task' || o.kind === 'event';
-    return [{ kind: o.kind, title, day: dated || o.kind === 'task' ? day : null, time: o.kind === 'event' && /^([01]\d|2[0-3]):[0-5]\d$/.test(o.time ?? '') ? o.time : null, who: shared && (o.who === 'reader' || hasPartner) ? o.who : null }];
-  }).slice(0, 8);
-}
-
-export type Said = { from: 'me'; text: string } | { from: 'flow'; answer: FlowAnswer; offers: Offer[]; /** Which of them were added. */ added: number[] };
+export type Said = { from: 'me'; text: string } | { from: 'flow'; answer: FlowAnswer; steps: Step[]; /** How many couldn't be made sense of. */ lost: number };
+const did = { add: 'added', change: 'changed', done: 'ticked off', remove: 'deleted' } as const;
+/** What was really done, in words. */
+export const doneWords = (steps: Step[]) => steps.filter((s) => s.state === 'done').map((s) => `${s.title}: ${did[s.does]}`);
 /** The talk so far, as Flow gets it back. */
 export const spoken = (turns: Said[]) => turns.slice(-30).map((t) => (t.from === 'me' ? t : {
   from: t.from,
-  text: [t.answer.reply, t.offers.length ? `(You offered: ${t.offers.map((o, i) => `${kindNames[o.kind].toLowerCase()} "${o.title}"${o.day ? ` on ${o.day}` : ''}, ${t.added.includes(i) ? 'which they added' : 'not added'}`).join('; ')}.)` : ''].filter(Boolean).join(' ').slice(0, 4000),
+  text: [t.answer.reply,
+    ...t.steps.map((s) => `(${kindNames[s.kind]} "${s.title}": ${s.state === 'done' ? `${did[s.does]}, as the app says` : s.state === 'failed' ? 'this went wrong and did not happen' : 'offered or undone, so not in the app'}.)`),
+    t.lost ? `(${t.lost} of what you wanted to do could not be done.)` : ''].filter(Boolean).join(' ').slice(0, 4000),
 }));

@@ -30,8 +30,9 @@ async function upload(userId: string, file: { uri: string; type: string; ending:
 export function NoteField({ voice, onVoice, value, onChangeText, keeps, ...field }: Omit<ComponentProps<typeof Field>, 'value' | 'onChangeText' | 'multiline'> & {
   value: string;
   onChangeText: (text: string) => void;
-  voice: string | null;
-  onVoice: (path: string | null) => void;
+  /** Leave out `onVoice` to keep only the words. */
+  voice?: string | null;
+  onVoice?: (path: string | null) => void;
   /** The note stays around after this closes, so its recording has to as well. */
   keeps?: boolean;
 }) {
@@ -90,12 +91,12 @@ export function NoteField({ voice, onVoice, value, onChangeText, keeps, ...field
     try {
       const { file, text } = await now.stop();
       if (text) onChangeText(joinSpeech(value, text).slice(0, field.maxLength));
-      if (file) {
+      if (file && onVoice) {
         const path = await upload(session!.user.id, file);
         files.current.add(path);
         onVoice(path);
       }
-      if (file || text) success();
+      if ((file && onVoice) || text) success();
       else notify(errorMessage(new Error('recording_failed')));
     } catch (error) {
       notify(errorMessage(error));
@@ -121,7 +122,7 @@ export function NoteField({ voice, onVoice, value, onChangeText, keeps, ...field
       ) : voice ? (
         <View style={styles.line}>
           <View style={{ flex: 1 }}><VoicePlayer path={voice} /></View>
-          <IconButton name="x" label="Remove the voice note" color={colors.muted} onPress={() => onVoice(null)} />
+          <IconButton name="x" label="Remove the voice note" color={colors.muted} onPress={() => onVoice?.(null)} />
         </View>
       ) : (
         <View style={{ alignSelf: 'flex-start' }}><Button small kind="soft" icon="mic" label="Say it instead" onPress={() => void start()} /></View>

@@ -115,7 +115,7 @@ export default function Account() {
           {privacy ? (
             <View style={{ paddingBottom: space.m, gap: space.s }}>
               <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy. A low energy or flare tag shows only when you put one on.</T>
-              <T kind="small">Flow is the helper you can talk to from every page, and the one behind the interpreter, insights, conversations, receipts and thinking savings targets through. When you ask it something, the text or photo it needs, and in a talk what you let it look at, is sent to a service outside the app, Anthropic, to be answered. That happens only when you press the button, and each screen says what is sent.</T>
+              <T kind="small">Flow is the helper you can talk to from every page, and the one behind the interpreter, insights, conversations, receipts and thinking savings targets through. When you ask it something, the text or photo it needs, and in a talk what you let it look at and what it remembers for you, is sent to a service outside the app, Anthropic, to be answered. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}
           <Row icon="key" title="Choose a new password" detail="Also if you forgot the old one" onPress={() => setNew('')} />

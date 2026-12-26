@@ -30,4 +30,4 @@ export const readReceipt = (path: string) => call<ReceiptReading>('read-receipt'
 
 export const thinkThrough = (input: { numbers: string; about: string | null; turns: { from: 'me' | 'flow'; text: string }[] }) => call<Thought>('money-think', input);
 
-export const talkToFlow = (input: { about: string; turns: { from: 'me' | 'flow'; text: string }[] }) => call<FlowAnswer>('flow-chat', input);
+export const talkToFlow = (input: { about: string; turns: { from: 'me' | 'flow'; text: string }[] }) => call<FlowAnswer>('flow', input);

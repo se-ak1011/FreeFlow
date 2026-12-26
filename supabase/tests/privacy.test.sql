@@ -75,6 +75,7 @@ select throws_ok($$ select claim_ai_request(auth.uid(), 'x', 1) $$, '42501', nul
 select pg_temp.become('a');
 insert into journal_entries (body) values ('Alice secret');
 insert into reflections (kind, body) values ('emotion', 'Alice feeling');
+insert into flow_memory (body) values ('Alice gets tired after four');
 reset role;
 insert into ai_insights (user_id, prompt, result) values ('00000000-0000-0000-0000-00000000000a', 'p', '{}');
 insert into interpretations (author_id, relationship_id, direction, message, result)
@@ -83,6 +84,8 @@ select pg_temp.become('b');
 select is((select count(*) from journal_entries), 0::bigint, 'partner cannot read the journal');
 select is((select count(*) from reflections), 0::bigint, 'partner cannot read reflections');
 select is((select count(*) from ai_insights), 0::bigint, 'partner cannot read insights');
+select is((select count(*) from flow_memory), 0::bigint, 'partner cannot read what Flow remembers');
+select throws_ok($$ insert into flow_memory (user_id, body) values ('00000000-0000-0000-0000-00000000000a', 'x') $$, '42501', null, 'or make it remember something');
 select throws_ok($$ insert into journal_entries (user_id, body) values ('00000000-0000-0000-0000-00000000000a', 'x') $$, '42501', null, 'partner cannot write into the journal');
 select is((select count(*) from interpretations), 0::bigint, 'interpretations are private at first');
 select pg_temp.become('a');
@@ -92,6 +95,7 @@ select pg_temp.become('b');
 select is((select count(*) from interpretations), 1::bigint, 'shared interpretations reach the partner');
 select pg_temp.become('a');
 select is((select count(*) from journal_entries), 1::bigint, 'the owner still has their journal');
+select is((select count(*) from flow_memory), 1::bigint, 'and what Flow remembers');
 
 -- Communication profiles ----------------------------------------------------------
 insert into communication_profiles (communication_style) values ('Direct');
@@ -416,7 +420,7 @@ select pg_temp.become('a');
 select delete_my_account();
 reset role;
 select is((select count(*) from auth.users where email = 'alice@example.com'), 0::bigint, 'account is deleted');
-select is((select count(*) from journal_entries), 0::bigint, 'with its private content');
+select is((select count(*) from journal_entries) + (select count(*) from flow_memory), 0::bigint, 'with its private content');
 select is((select count(*) from tasks), 2::bigint, 'shared household data stays for the partner');
 select results_eq($$ select body from quick_notes $$, $$ values ('Alice shared note') $$, 'shared quick notes stay, private ones are gone');
 select results_eq($$ select id from locked_notes $$, $$ select id from ids where key = 'wifi' $$, 'so with locked ones');

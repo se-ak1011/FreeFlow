@@ -29,13 +29,14 @@ export interface ShoppingItem {
   id: string; list_id: string; name: string; quantity: string; purchased_at: string | null;
 }
 export interface ShoppingList { id: string; name: string; shopping_items: ShoppingItem[] }
+export type EventRepeat = 'once' | 'weekly' | 'monthly' | 'yearly';
 export interface HouseEvent {
   id: string; title: string; description: string; event_date: string;
   start_time: string | null; end_time: string | null; assigned_to: string | null;
   tag_id: string | null;
   /** Last day, if it takes more than one. */
   end_date: string | null;
-  repeats: 'once' | 'weekly' | 'monthly' | 'yearly';
+  repeats: EventRepeat;
   /** Last day it can still start again. */
   repeats_until: string | null;
   /** Where it is, for the way there. */
@@ -206,9 +207,15 @@ export interface Thought {
 
 export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'calendar' | 'us' | 'interpreter' | 'conversations' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
   | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'kids' | 'look' | 'settings';
-/** What Flow says when someone talks to it. */
-export interface FlowAnswer {
-  reply: string; next: string[];
-  offers: { kind: 'task' | 'event' | 'shopping' | 'reminder' | 'note'; title: string; day: string | null; time: string | null; who: 'reader' | 'partner' | null }[];
-  open: FlowPage | null; safety: string | null;
+/** Something Flow does or offers. `ref` is the thing it changes, or the list or business it adds to. */
+export interface FlowAction {
+  does: 'add' | 'change' | 'done' | 'remove'; kind: 'task' | 'event' | 'shopping' | 'reminder' | 'note' | 'todo' | 'routine' | 'memory';
+  ref: string | null; title: string | null; details: string | null; day: string | null; time: string | null; until: string | null; days: number[] | null;
+  who: 'reader' | 'partner' | 'both' | null; repeats: EventRepeat | null; urgency: Urgency | null; clear: ('day' | 'time')[];
+  /** The reader asked for exactly this. */
+  sure: boolean;
 }
+/** What Flow says when someone talks to it. */
+export interface FlowAnswer { reply: string; next: string[]; actions: FlowAction[]; open: FlowPage | null; safety: string | null }
+/** Something Flow keeps in mind for one person. */
+export interface FlowMemory { id: string; body: string; created_at: string }
