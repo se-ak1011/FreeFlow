@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { useCouple } from '@/features/account/session';
 import { businesses } from '@/features/business/api';
+import { canChange } from '@/features/business/whose';
 import { eventsBetween, householdNotes, openTasks } from '@/features/home/api';
 import { moneyItems } from '@/features/money/api';
 import { addDays, today } from '@/lib/dates';
@@ -77,7 +78,7 @@ export function ReminderKeeper() {
     if (!ready) return;
     if (settings.on && !(events && tasks && notes && (money || !usesMoney) && (work || !usesBusiness))) return;
     const plan = () => {
-      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? work ?? [] : [] }, me.id, settings, Date.now());
+      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? (work ?? []).filter((b) => canChange(b, me.id)) : [] }, me.id, settings, Date.now());
       put({ coming });
       keep(coming);
     };

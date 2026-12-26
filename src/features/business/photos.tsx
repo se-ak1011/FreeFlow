@@ -16,6 +16,7 @@ import { success, tick } from '@/lib/haptics';
 import { pickPhoto, pickPhotos, usePhoto } from '@/lib/photos';
 import type { Business, BusinessPhoto } from '@/lib/types';
 import { radius, space } from '@/theme';
+import { useOwnerOf } from './whose';
 import { addPhoto, deletePhoto, describePhoto } from './api';
 
 const few = 6;
@@ -28,6 +29,7 @@ export function PhotosCard({ business }: { business: Business }) {
   const [adding, setAdding] = useState<{ from: 'camera' | 'library'; label: string } | null>(null);
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const owner = useOwnerOf()(business.id);
   const photos = business.business_photos;
   const at = photos.findIndex((p) => p.id === open);
   const add = async (from: 'camera' | 'library') => {
@@ -48,13 +50,13 @@ export function PhotosCard({ business }: { business: Business }) {
     <BoardCard title="Photos and notes" icon="image" tone="lilac">
       {photos.length ? (
         <Thumbs>{(size) => (all ? photos : photos.slice(0, few)).map((p) => <Photo key={p.id} size={size} photo={p} onPress={() => { tick(); setOpen(p.id); }} />)}</Thumbs>
-      ) : <Hint>Screenshots of how it’s going, sketches, or a photo of notes on paper.</Hint>}
+      ) : <Hint>{owner ? 'Nothing yet.' : 'Screenshots of how it’s going, sketches, or a photo of notes on paper.'}</Hint>}
       {photos.length > few ? <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAll(!all)}><T kind="small" size={13} strong color={accent.strong}>{all ? 'Show fewer' : `Show ${photos.length - few} more`}</T></Pressable> : null}
-      <View style={styles.actions}>
+      {owner ? null : <View style={styles.actions}>
         <Button small icon="image" label={adding?.from === 'library' ? adding.label : 'Add photos'} busy={adding?.from === 'library'} disabled={adding?.from === 'camera'} onPress={() => void add('library')} />
         <Button small kind="soft" icon="camera" label={adding?.from === 'camera' ? adding.label : 'Scan a note'} busy={adding?.from === 'camera'} disabled={adding?.from === 'library'} onPress={() => void add('camera')} />
-      </View>
-      {at >= 0 ? <Viewer photos={photos} at={at} go={(i) => { tick(); setOpen(photos[i].id); }} onClose={() => setOpen(null)} /> : null}
+      </View>}
+      {at >= 0 ? <Viewer fixed={Boolean(owner)} photos={photos} at={at} go={(i) => { tick(); setOpen(photos[i].id); }} onClose={() => setOpen(null)} /> : null}
     </BoardCard>
   );
 }
@@ -68,7 +70,7 @@ function Photo({ photo, size, onPress }: { photo: BusinessPhoto; size: number; o
 }
 
 /** One photo across the whole screen, close enough to read what is on it. */
-function Viewer({ photos, at, go, onClose }: { photos: BusinessPhoto[]; at: number; go: (at: number) => void; onClose: () => void }) {
+function Viewer({ photos, at, go, onClose, fixed }: { /** Only to look at. */ fixed: boolean; photos: BusinessPhoto[]; at: number; go: (at: number) => void; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [editing, setEditing] = useState(false);
   const [near, setNear] = useState(false);
@@ -80,7 +82,7 @@ function Viewer({ photos, at, go, onClose }: { photos: BusinessPhoto[]; at: numb
         <View style={styles.bar}>
           <T kind="label" color="#FFFFFF" style={{ flex: 1, paddingLeft: space.s }}>{`${at + 1} of ${photos.length}`}</T>
           <IconButton name={near ? 'zoom-out' : 'zoom-in'} label={near ? 'See all of it' : 'Closer'} color="#FFFFFF" onPress={() => setNear(!near)} />
-          <IconButton name="edit-2" label="Describe or delete" color="#FFFFFF" onPress={() => setEditing(true)} />
+          {fixed ? null : <IconButton name="edit-2" label="Describe or delete" color="#FFFFFF" onPress={() => setEditing(true)} />}
           <IconButton name="x" label="Close photo" color="#FFFFFF" onPress={onClose} />
         </View>
         <Zoom key={photo.id} photo={photo} near={near} setNear={setNear} />

@@ -11,7 +11,8 @@ import { useCalendar } from '@/features/calendar/use-calendar';
 import { activeOnes, businessEntries } from '@/features/business/calendar';
 import { taxPot } from '@/features/business/tax';
 import { openTodos } from '@/features/business/todos';
-import { useBusinesses, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
+import { businessMoney } from '@/features/business/household';
+import { useBusinesses, useBusinessMoney, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
 import { useToday } from '@/features/energy/api';
 import { levels } from '@/features/energy/plan';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
@@ -49,7 +50,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
 
   const payments = paymentsBetween(useMoney().data ?? [], ...monthRange(now.slice(0, 7)));
   const total = (direction: 'in' | 'out') => sum(payments.filter((p) => p.item.direction === direction).map((p) => p.item.amount));
-  const [incoming, outgoing] = [total('in'), total('out')];
+  const work = businessMoney(useBusinessMoney(), ...monthRange(now.slice(0, 7)));
+  const [incoming, outgoing] = [sum([total('in'), work.incoming]), sum([total('out'), work.outgoing])];
   const left = sum([incoming, -outgoing]);
   const next = payments.find((p) => p.item.direction === 'out' && p.day >= now);
 
@@ -82,8 +84,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
       mini: partner ? <View style={{ flexDirection: 'row' }} aria-hidden><Avatar id={me.id} size={24} /><View style={{ marginLeft: -7 }}><Avatar id={partner.id} size={24} /></View></View> : null,
     },
     money: {
-      detail: !payments.length ? 'What comes in and goes out' : left < 0 ? `${pounds(-left)} short this month` : `${pounds(left)} left this month`,
-      lines: payments.length ? [{ text: left < 0 ? `${pounds(-left)} short this month` : `${pounds(left)} left this month` }, ...(next ? [{ text: `${next.item.title}, ${dayLabel(next.day)}` }] : [])] : [],
+      detail: !incoming && !outgoing ? 'What comes in and goes out' : left < 0 ? `${pounds(-left)} short this month` : `${pounds(left)} left this month`,
+      lines: incoming || outgoing ? [{ text: left < 0 ? `${pounds(-left)} short this month` : `${pounds(left)} left this month` }, ...(next ? [{ text: `${next.item.title}, ${dayLabel(next.day)}` }] : [])] : [],
       mini: incoming ? <Meter part={outgoing / incoming} color={accents.money.strong} /> : null,
     },
     me: {

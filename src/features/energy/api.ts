@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCouple } from '@/features/account/session';
 import { setBusinessTaskDone } from '@/features/business/api';
-import { useBusinesses, useOpenTasks } from '@/features/dashboard/data';
+import { useMyBusinesses } from '@/features/business/whose';
+import { useOpenTasks } from '@/features/dashboard/data';
 import { collectPiles, type Waiting } from '@/features/dashboard/piles';
 import { useLive } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
@@ -21,7 +22,7 @@ export const useTags = () => useLive(['energy', 'tags'], () => run(supabase.from
 export function useWaiting(): Waiting[] {
   const { me } = useCouple();
   const tasks = useOpenTasks().data ?? [];
-  const businesses = useBusinesses().data ?? [];
+  const businesses = useMyBusinesses();
   return collectPiles({ tasks, businesses, notes: [], lists: [], goals: [], checkIns: [], submissions: [], conversations: [], money: [] }, me.id).filter((w) => w.tick);
 }
 export const finishTodo = (w: Waiting) => setBusinessTaskDone(w.id, true);

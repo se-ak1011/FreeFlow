@@ -5,6 +5,7 @@ import { themed, useColors } from '@/components/look';
 import { Checkbox, Icon, T, useAccent, type IconName } from '@/components/ui';
 import { todoUrgency } from '@/features/business/limits';
 import { useTickTodo } from '@/features/business/todos';
+import { useOwnerOf } from '@/features/business/whose';
 import { setReminderDone } from '@/features/home/api';
 import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
@@ -30,7 +31,8 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
   const icon: IconName | null = source.kind === 'money' ? 'credit-card' : source.kind === 'event' && source.event.repeats !== 'once' ? 'repeat' : source.kind === 'reminder' ? 'bell' : null;
   const finishTask = useFinishTask();
   const tickTodo = useTickTodo();
-  const finish = source.kind === 'task' ? () => finishTask(source.task) : source.kind === 'reminder' ? () => act(() => setReminderDone(source.note.id, true)) : source.kind === 'todo' ? () => tickTodo(source.todo.id, true) : null;
+  const ownerOf = useOwnerOf();
+  const finish = source.kind === 'task' ? () => finishTask(source.task) : source.kind === 'reminder' ? () => act(() => setReminderDone(source.note.id, true)) : source.kind === 'todo' && !ownerOf(source.todo.business_id) ? () => tickTodo(source.todo.id, true) : null;
   return (
     <View style={styles.entry}>
       <View style={[styles.stripe, { backgroundColor: entry.color }]} />
@@ -50,7 +52,7 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
 }
 
 /** Seven days under each other, each with everything on it. */
-export function WeekView({ day, entries, onAdd, onOpen }: { day: string; entries: Entry[]; onAdd: (day: string) => void; onOpen: (entry: Entry) => void }) {
+export function WeekView({ day, entries, onAdd, onOpen }: { day: string; entries: Entry[]; onAdd?: (day: string) => void; onOpen: (entry: Entry) => void }) {
   const styles = useStyles();
   const accent = useAccent();
   const now = today();
@@ -61,13 +63,13 @@ export function WeekView({ day, entries, onAdd, onOpen }: { day: string; entries
         const isToday = d === now;
         return (
           <View key={d} style={[styles.weekRow, i > 0 && styles.rule]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Add on ${dayLabel(d)}`} onPress={() => onAdd(d)} style={styles.weekDay}>
+            <Pressable accessibilityRole="button" disabled={!onAdd} accessibilityLabel={onAdd ? `Add on ${dayLabel(d)}` : dayLabel(d)} onPress={() => onAdd?.(d)} style={styles.weekDay}>
               <T kind="small" size={12} color={isToday ? accent.strong : undefined}>{fromDay(d).toLocaleDateString('en-GB', { weekday: 'short' })}</T>
               <View style={[styles.number, isToday && accent.solid]}><T kind="label" color={isToday ? '#FFFFFF' : undefined}>{Number(d.slice(8))}</T></View>
             </Pressable>
             <View style={styles.weekList}>
               {list.map((e) => <EntryRow key={e.key} entry={e} onOpen={onOpen} />)}
-              {list.length ? null : <Pressable accessibilityRole="button" accessibilityLabel={`${dayLabel(d)} is free: add something`} onPress={() => onAdd(d)} style={{ flex: 1, minHeight: 40 }} />}
+              {list.length || !onAdd ? null : <Pressable accessibilityRole="button" accessibilityLabel={`${dayLabel(d)} is free: add something`} onPress={() => onAdd(d)} style={{ flex: 1, minHeight: 40 }} />}
             </View>
           </View>
         );

@@ -12,6 +12,7 @@ import { PileCard } from '@/features/dashboard/pile-card';
 import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard } from '@/features/dashboard/us-cards';
 import { ClockCard } from '@/features/clock/card';
 import { WeekCard } from '@/features/calendar/week-card';
+import { DayCard } from '@/features/day/card';
 import { useDays, useToday } from '@/features/energy/api';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
 import { isLow } from '@/features/energy/plan';
@@ -37,6 +38,7 @@ function Start({ notes }: { notes: boolean }) {
   const { arrange, page } = useStart(notes);
   return (
     <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<AccountButton alone /></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+      <DayCard />
       <PartnerTag />
       <NewsCard />
       {page}
@@ -74,6 +76,7 @@ function OwnMix() {
   }, quiet ? 'energy' : undefined);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<AccountButton alone /></>} loads={loads}>
+      <DayCard />
       <PartnerTag />
       <NewsCard />
       {page}

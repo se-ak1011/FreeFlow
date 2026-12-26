@@ -61,8 +61,8 @@ async function removeFiles(which: 'private' | 'shared' | 'all') {
 }
 
 /** `alone`: nobody stays behind who still uses what was shared. */
-export async function deleteAccount(alone: boolean, backgrounds: string[]) {
-  await removeBusinessFiles(alone ? 'all' : 'private');
+export async function deleteAccount(alone: boolean, me: string, backgrounds: string[]) {
+  await removeBusinessFiles(alone ? 'all' : 'private', me);
   await removeFiles(alone ? 'all' : 'private');
   await removePhotos('backgrounds', backgrounds);
   await run(supabase.rpc('delete_my_account'));
@@ -74,8 +74,8 @@ export const rename = (id: string, display_name: string) =>
 
 export const createInvitation = () => run(supabase.rpc('create_invitation')) as Promise<Invitation>;
 export const acceptInvitation = (code: string) => run(supabase.rpc('accept_invitation', { invite_code: code }));
-export async function leaveRelationship(alone: boolean) {
-  if (alone) await removeBusinessFiles('shared');
+export async function leaveRelationship(alone: boolean, me: string) {
+  if (alone) await removeBusinessFiles('shared', me);
   if (alone) await removeFiles('shared');
   await run(supabase.rpc('leave_relationship'));
 }

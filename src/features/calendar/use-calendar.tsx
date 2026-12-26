@@ -15,7 +15,9 @@ export const hiddenAtFirst = ['money'];
 export interface CalendarOf {
   between: (from: string, to: string) => Entry[]; hidden: string[]; tags: EventTag[];
   loads: ComponentProps<typeof Screen>['loads']; events: { isPending: boolean };
-  open: (entry: Entry) => void; add: (day: string) => void; sheets: ReactNode;
+  open: (entry: Entry) => void; add: (day: string, time?: string) => void; sheets: ReactNode;
+  /** Only to look at. */
+  fixed?: boolean;
 }
 
 /** Everything there is on a range of days in `year`, and the sheets to change it. */
@@ -46,5 +48,5 @@ export function useCalendar(year?: string): CalendarOf {
       {opened?.kind === 'reminder' ? <NoteSheet initial={opened.note} onClose={() => setOpened(null)} /> : null}
     </>
   );
-  return { between, hidden, tags: tags.data ?? [], loads: [tags, tasks, notes, money], events, open, add: (day: string) => setEditing(newEvent(day)), sheets };
+  return { between, hidden, tags: tags.data ?? [], loads: [tags, tasks, notes, money], events, open, add: (day, time) => setEditing({ ...newEvent(day), start_time: time ?? null }), sheets };
 }

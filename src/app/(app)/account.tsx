@@ -46,7 +46,7 @@ export default function Account() {
     partner
       ? `You lose access to Household, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including what you shared in check-ins and conversations. Your Me space is not affected.`
       : 'Everything in Household, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
-    partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner)));
+    partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner, me.id)));
 
   const saveName = async () => {
     if (await act(() => rename(me.id, name.trim()))) setRenaming(false);
@@ -113,7 +113,7 @@ export default function Account() {
           <Row icon="lock" title="What stays private" onPress={() => { tick(); setPrivacy(!privacy); }} right={<Icon name={privacy ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />
           {privacy ? (
             <View style={{ paddingBottom: space.m, gap: space.s }}>
-              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, private businesses, or energy. A low energy or flare tag shows only when you put one on.</T>
+              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy. A low energy or flare tag shows only when you put one on.</T>
               <T kind="small">Flow is the helper behind the interpreter, insights, conversations and receipts. When you ask it something, the text or photo it needs is sent to a service outside the app, Anthropic, to be answered. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}
@@ -122,8 +122,8 @@ export default function Account() {
           {relationship ? <Row danger icon="user-x" title={partner ? 'Disconnect from partner' : 'Leave this space'} onPress={leave} /> : null}
           <Row danger icon="trash-2" title="Delete my account" onPress={() => confirm(
             'Delete your account?',
-            'Your profile, everything in your Me space, your private businesses and your photos will be permanently deleted. This can’t be undone.',
-            'Delete account', () => act(() => deleteAccount(!partner, Object.values(settings.backgrounds))))} />
+            'Your profile, everything in your Me space, your own businesses and your photos will be permanently deleted. This can’t be undone.',
+            'Delete account', () => act(() => deleteAccount(!partner, me.id, Object.values(settings.backgrounds))))} />
         </List>
       </Group>
 

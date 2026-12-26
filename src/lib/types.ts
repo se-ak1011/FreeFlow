@@ -1,3 +1,4 @@
+import type { Age } from '../features/kids/ages.ts';
 import type { PageKey } from '../components/templates.ts';
 import type { Area, Style, Tone, Urgency } from '../theme.ts';
 
@@ -55,10 +56,16 @@ export interface QuickNote {
 }
 
 /** A child's profile: no login, and only the parents fill it. */
-export interface Child { id: string; name: string; animal: string; /** What titles are written with in their space. */ letters: string }
+export interface Child { id: string; name: string; animal: string; /** What titles are written with in their space. */ letters: string; age: Age; backdrop: string; /** Whether menus and games talk. */ sounds: boolean }
 export interface KidItem { id: string; kind: 'video' | 'photo'; title: string; path: string }
-export interface KidJob { id: string; /** Null: for all the kids. */ child_id: string | null; title: string; points: number; daily: boolean }
-export interface KidWish { id: string; child_id: string; title: string; /** Null until a parent says how many points it takes. */ cost: number | null; asked_at: string | null; got_at: string | null; created_at: string }
+export interface KidJob { id: string; /** Null: for all the kids. */ child_id: string | null; title: string; points: number; daily: boolean; picture: string | null }
+export interface KidWish { id: string; child_id: string; title: string; /** Null until a parent says how many points it takes. */ cost: number | null; asked_at: string | null; got_at: string | null; created_at: string; picture: string | null }
+/** Something a child would like to do on a day. */
+export interface KidWant { id: string; child_id: string; title: string; picture: string | null; day: string; answer: 'yes' | 'no' | null; at: string | null; created_at: string }
+/** What comes back on most days. Monday is 1. */
+export interface RoutineItem { id: string; title: string; picture: string | null; starts: string; minutes: number; days: number[]; for_kids: boolean; /** Null: all the kids. */ child_id: string | null }
+/** What is different on one day, for something of the routine or a task. */
+export interface DayMark { day: string; item_id: string; at: string | null; state: 'done' | 'skipped' | null }
 export interface KidPoint { id: string; child_id: string; job_id: string | null; title: string; points: number; approved_at: string | null; created_at: string }
 export interface KidTablet { user_id: string; child_id: string; created_at: string }
 export interface KidProgress { id: string; child_id: string; activity: 'coins' | 'colouring' | 'video'; detail: string; score: number | null; total: number | null; created_at: string }

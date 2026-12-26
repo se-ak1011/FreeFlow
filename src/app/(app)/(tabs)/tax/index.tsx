@@ -7,12 +7,12 @@ import { useBusinessChoice } from '@/features/business/choice';
 import { useTaxWidgets } from '@/features/spaces/widgets';
 
 export default function TaxPot() {
-  const { partnerName } = useCouple();
+  const { me, partner, partnerName } = useCouple();
   const { all, list, business, choose } = useBusinessChoice();
   const { arrange, page } = useLayout('tax', useTaxWidgets());
   return (
-    <Screen root title="Tax pot" action={<>{business ? arrange : null}<AccountButton alone={Boolean(business?.owner_id)} /></>} loads={[all]} locked={Boolean(business?.owner_id)}
-      audience={!business ? 'Your ideas, alone or together' : business.owner_id ? `Only you can see ${business.name}` : `${business.name} is shared with ${partnerName}`}>
+    <Screen root title="Tax pot" action={<>{business ? arrange : null}<AccountButton /></>} loads={[all]}
+      audience={!business ? 'Your ideas, alone or together' : !partner && business.owner_id ? `${business.name} is yours` : business.owner_id ? `You both see ${business.name}. ${business.owner_id === me.id ? 'Only you' : `Only ${partnerName}`} can change it` : `${business.name} is shared with ${partnerName}`}>
       <Picker list={list} business={business} choose={choose} />
       {business ? page : null}
     </Screen>

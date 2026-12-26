@@ -16,6 +16,8 @@ import type { Business, BusinessTask } from '@/lib/types';
 import { deleteBusinessTask, saveBusinessTask, setBusinessTaskDone, showBusinessTaskDone, type TodoDraft } from './api';
 import { lengthOf, lengths, todoForecast, todoUrgency, withLength, type Length } from './limits';
 import { Logo } from './logo';
+import { LookSheet } from './look-sheet';
+import { useOwnerOf } from './whose';
 
 export const newTodo = (business_id: string, title = ''): TodoDraft => ({ business_id, title, description: '', due_on: null, limit_from: null, start_urgency: 'green' });
 
@@ -30,10 +32,11 @@ export const openTodos = (list: Business[]) => list.filter((b) => b.stage !== 'p
 
 export function TodoLine({ todo, business, onPress }: { todo: BusinessTask; /** Said when there are more of them. */ business?: Business; onPress: () => void }) {
   const tickTodo = useTickTodo();
+  const locked = useOwnerOf()(todo.business_id);
   return (
     <Item title={todo.title} detail={[business?.name, todo.event && `For ${todo.event.title}`, todo.due_on ? dueText(todo.due_on) : null].filter(Boolean).join(', ') || undefined} onPress={onPress}
       start={business?.logo_path ? <Logo business={business} size={22} /> : undefined}
-      check={`Complete ${todo.title}`} onCheck={() => tickTodo(todo.id, true)} end={<View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={todoUrgency(todo)} /></View>} />
+      check={`Complete ${todo.title}`} onCheck={locked ? undefined : () => tickTodo(todo.id, true)} end={<View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={todoUrgency(todo)} /></View>} />
   );
 }
 
@@ -50,7 +53,9 @@ export function TodoSheet({ initial, onClose }: { initial: TodoDraft; onClose: (
     setTodo({ ...todo, ...(typeof next === 'number' ? withLength(next) : { due_on: null, limit_from: null }) });
   };
   const reminder = useOwn(id);
+  const owner = useOwnerOf()(todo.business_id);
   const run = async (change: () => Promise<unknown>) => { if (await act(change)) { success(); onClose(); } };
+  if (owner) return <LookSheet title={title} owner={owner} onClose={onClose} lines={[['When', due_on && dueText(due_on)], ['How urgent', urgencyWords[todoUrgency(todo)]], ['For', initial.id && (initial as BusinessTask).event?.title], ['Notes', description]]} />;
   return (
     <Sheet title={id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTodo({ ...todo, title: v })} maxLength={200} />

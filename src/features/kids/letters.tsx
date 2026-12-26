@@ -56,7 +56,7 @@ export function LettersPicker({ name, value, onChange }: { name: string; value: 
           const on = k.value === value;
           return (
             <Press key={k.value} accessibilityRole="radio" accessibilityLabel={k.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(k.value); }}
-              style={{ width: '48.5%', minHeight: 92, padding: 8, gap: 6, borderRadius: 18, alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F6F1FF', borderWidth: 3, borderColor: on ? '#6B3FC0' : '#F6F1FF' }}>
+              style={{ width: '48.5%', minHeight: 92, padding: 8, gap: 6, borderRadius: 18, alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#E6EDEF', borderWidth: 3, borderColor: on ? '#6B3FC0' : '#E6EDEF' }}>
               <View style={{ flex: 1, justifyContent: 'center', maxWidth: '100%' }}>
                 {k.font ? <Letters kind={k.value} size={22} fit>{name || 'Hello'}</Letters> : <T kind="heading" size={22} color="#2B2440" accessibilityRole="text" numberOfLines={1}>{name || 'Hello'}</T>}
               </View>

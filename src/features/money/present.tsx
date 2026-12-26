@@ -6,7 +6,8 @@ import type { Widget } from '@/components/layout';
 import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Card, Icon, IconButton, Progress, T } from '@/components/ui';
-import { useMoney } from '@/features/dashboard/data';
+import { businessMoney } from '@/features/business/household';
+import { useBusinessMoney, useMoney } from '@/features/dashboard/data';
 import { addMonths, dayLabel, monthLabel, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
 import { pounds, sum } from '@/lib/money';
@@ -28,8 +29,9 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
   const [from, to] = monthRange(month);
   const payments = paymentsBetween(items, from, to);
   const total = (some: typeof payments) => sum(some.map((p) => p.item.amount));
-  const incoming = total(payments.filter((p) => p.item.direction === 'in'));
-  const outgoing = total(payments.filter((p) => p.item.direction === 'out'));
+  const work = businessMoney(useBusinessMoney(), from, to);
+  const incoming = sum([total(payments.filter((p) => p.item.direction === 'in')), work.incoming]);
+  const outgoing = sum([total(payments.filter((p) => p.item.direction === 'out')), work.outgoing]);
   const toCome = total(payments.filter((p) => p.item.direction === 'out' && p.day >= now));
 
   // What belongs to this month: anything paid in it, and whatever is running but not due, like a yearly bill.
@@ -64,10 +66,13 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
         </View>
         {incoming ? <Progress done={outgoing} total={incoming} tone="violet" label={`${Math.round((outgoing / incoming) * 100)}% of what comes in goes out`} /> : null}
         <T kind="small" style={{ textAlign: 'center' }}>
-          {!items.length ? 'Add what comes in and goes out below, and this adds it up for you.'
+          {!items.length && !work.incoming && !work.outgoing ? 'Add what comes in and goes out below, and this adds it up for you.'
             : thisMonth ? (toCome ? `${pounds(toCome)} still has to go out this month.` : 'Everything for this month has gone out.')
             : `Planned for ${monthLabel(month)}.`}
         </T>
+        {work.incoming || work.outgoing ? (
+          <T kind="small" style={{ textAlign: 'center' }}>{`Your businesses are in this: ${pounds(work.incoming)} in and ${pounds(work.outgoing)} out.${work.tax ? ` ${pounds(work.tax)} of it is for the tax.` : ''}`}</T>
+        ) : null}
       </Card>
     ) },
     targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard on="present" /> },

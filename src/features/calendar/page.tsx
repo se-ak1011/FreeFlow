@@ -54,7 +54,7 @@ export function CalendarPage({ title, audience, action, root, calendar, view = '
             <T kind="heading" size={19} style={{ flex: 1, textAlign: 'center' }}>{view === 'week' ? weekLabel(day) : view === 'month' ? monthLabel(month) : year}</T>
             <IconButton name="chevron-right" label={`Next ${what}`} onPress={() => turn(1)} />
           </View>
-          {view === 'week' ? <WeekView day={day} entries={between(week[0], week[6])} onAdd={add} onOpen={open} />
+          {view === 'week' ? <WeekView day={day} entries={between(week[0], week[6])} onAdd={calendar.fixed ? undefined : add} onOpen={open} />
             : view === 'month' ? <MonthView month={month} selected={day} entries={between(`${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1))} onSelect={(d) => { tick(); setDay(d); }} />
             : <YearView year={year} onMonth={(m) => { tick(); setDay(m === today().slice(0, 7) ? today() : `${m}-01`); remember({ view: 'month' }); }}
                 // What comes back every week or month would fill the whole year.
@@ -66,14 +66,14 @@ export function CalendarPage({ title, audience, action, root, calendar, view = '
           <Card style={styles.card}>
             <View style={styles.head}>
               <T kind="heading" size={19} style={{ flex: 1 }}>{dayLabel(day)}</T>
-              <Button small kind="soft" icon="plus" label="Add" onPress={() => add(day)} />
+              {calendar.fixed ? null : <Button small kind="soft" icon="plus" label="Add" onPress={() => add(day)} />}
             </View>
             <View>
               {list.map((e) => <EntryRow key={e.key} entry={e} onOpen={open} />)}
               {list.length ? null : <T kind="small">Nothing planned.</T>}
             </View>
           </Card>
-        ) : <Button icon="plus" kind="soft" label="Add an event" onPress={() => add(atNow ? today() : day)} />}
+        ) : calendar.fixed ? null : <Button icon="plus" kind="soft" label="Add an event" onPress={() => add(atNow ? today() : day)} />}
         {legend.length || beside ? (
           <View style={{ gap: space.s }}>
             {note ? <T kind="small">{note}</T> : null}

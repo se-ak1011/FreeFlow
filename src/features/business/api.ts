@@ -5,7 +5,7 @@ import { run, supabase } from '@/lib/supabase';
 import type { Draft } from '@/features/home/api';
 import type { Business, BusinessEntry, BusinessPhoto, BusinessTask, HouseEvent, Stage } from '@/lib/types';
 
-/** Your own businesses and the ones the two of you share, with everything inside them. */
+/** Every business of the two of you, with everything inside. Whose it is decides who can change it. */
 export const businesses = () =>
   run(supabase.from('businesses')
     .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, logo_path, logo_dark, business_photos(id, business_id, path, caption, created_at), business_tasks(id, business_id, title, description, due_on, limit_from, start_urgency, completed_at, event_id, event:business_events(title)), business_events(id, business_id, title, description, event_date, start_time, end_time, end_date, repeats, repeats_until, place), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
@@ -82,6 +82,6 @@ export async function deletePhoto({ id, path }: BusinessPhoto) {
 
 const filesOf = (some: Business[]) => some.flatMap((b) => [b.logo_path, ...b.business_photos.map((p) => p.path), ...b.business_entries.map((e) => e.receipt_path)].filter((path) => path !== null));
 /** Photos aren't removed together with the rows that mention them, so clear them before leaving. */
-export async function removeBusinessFiles(which: 'private' | 'shared' | 'all') {
-  await removePhotos('receipts', filesOf((await businesses()).filter((b) => which === 'all' || (which === 'private') === Boolean(b.owner_id))));
+export async function removeBusinessFiles(which: 'private' | 'shared' | 'all', me: string) {
+  await removePhotos('receipts', filesOf((await businesses()).filter((b) => (b.owner_id ? which !== 'shared' && b.owner_id === me : which !== 'private'))));
 }

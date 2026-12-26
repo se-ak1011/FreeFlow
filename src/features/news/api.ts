@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { todoUrgency } from '@/features/business/limits';
 import { useCouple } from '@/features/account/session';
-import { useBusinesses, useCheckIns, useConversations, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions } from '@/features/dashboard/data';
+import { useMyBusinesses } from '@/features/business/whose';
+import { useCheckIns, useConversations, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions } from '@/features/dashboard/data';
 import { timed, urgencyNow } from '@/features/home/limits';
 import { stageOf } from '@/features/us/status';
 import { useKidsWaiting } from '@/features/kids/api';
@@ -49,7 +50,7 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const checkIn = (useCheckIns().data ?? [])[0];
   const talks = (useConversations().data ?? []).filter((c) => !c.completed_at);
   const toAnswer = [...(checkIn ? [checkIn] : []), ...talks].filter((a) => stageOf(a.id, submissions, me.id) === 'answer');
-  const businesses = useBusinesses().data ?? [];
+  const businesses = useMyBusinesses();
   const pressing = businesses.filter((b) => b.stage !== 'paused').flatMap((b) => b.business_tasks).filter((t) => !t.completed_at && todoUrgency(t) === 'red');
   const toCheck = businesses.flatMap((b) => b.business_entries).filter((e) => e.needs_review);
   const kids = useKidsWaiting();
@@ -57,7 +58,7 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const of = (area: string) => news.filter((n) => n.area === area).map((n) => n.level);
   return {
     home: dot(news.map((n) => n.level)),
-    household: dot([...of('household'), ...urgent.map(() => 'red' as const), ...[...kids.jobs, ...kids.prices, ...kids.wanted].map(() => 'new' as const)]),
+    household: dot([...of('household'), ...urgent.map(() => 'red' as const), ...Array.from({ length: kids.count }, () => 'new' as const)]),
     calendar: dot(of('calendar')),
     us: dot(toAnswer.map(() => 'new')),
     business: dot([...pressing.map(() => 'red' as const), ...toCheck.map(() => 'new' as const)]),

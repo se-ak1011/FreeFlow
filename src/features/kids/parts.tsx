@@ -36,11 +36,13 @@ export function CoinPicture({ coin, scale }: { coin: number; scale: number }) {
 }
 
 const ink = '#2B2440';
+/** Drawing paper: a little warm, never pure white. */
+export const paper = '#F7F2E7';
 /** A colouring page. Without `onFill` it is only a picture. */
 export function Drawing({ picture, fills, size, onFill }: { picture: Picture; fills: Record<number, string>; size: number; onFill?: (area: number) => void }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 300 300">
-      {picture.areas.map((d, i) => <Path key={i} d={d} fill={fills[i] ?? '#FFFFFF'} stroke={ink} strokeWidth={5} strokeLinejoin="round" onPress={onFill && (() => onFill(i))} />)}
+      {picture.areas.map((d, i) => <Path key={i} d={d} fill={fills[i] ?? paper} stroke={ink} strokeWidth={5} strokeLinejoin="round" onPress={onFill && (() => onFill(i))} />)}
       <G pointerEvents="none">
         {picture.lines?.map((d) => <Path key={d} d={d} fill="none" stroke={ink} strokeWidth={4.5} strokeLinecap="round" />)}
         {picture.dots?.map(([x, y, r]) => <Circle key={`${x} ${y}`} cx={x} cy={y} r={r} fill={ink} />)}
@@ -59,21 +61,32 @@ export function Tile({ label, onPress, color, width, height, children }: { label
 }
 
 /** Plays one of the parents' own videos. */
-export function Film({ path, height, onEnd }: { path: string; height: number; onEnd: () => void }) {
+export function Film({ path, height, onEnd, onLeft }: { path: string; height: number; onEnd: () => void; /** So many seconds to go, 0 as long as that isn't known, and null once it is over. */ onLeft: (seconds: number | null) => void }) {
   const source = usePhoto('kids', path);
+  // From the first moment, so that nothing covers the beginning.
+  const left = useEffectEvent(onLeft);
+  useEffect(() => { left(0); return () => left(null); }, []);
   // A renewed link shouldn't start it over.
   const [uri, setUri] = useState<string | null>(null);
   if (source && !uri) setUri(source.uri);
-  return uri ? <Player uri={uri} height={height} onEnd={onEnd} /> : <View style={{ height, alignItems: 'center', justifyContent: 'center' }}><T>One moment…</T></View>;
+  return uri ? <Player uri={uri} height={height} onEnd={onEnd} onLeft={onLeft} /> : <View style={{ height, alignItems: 'center', justifyContent: 'center' }}><T>One moment…</T></View>;
 }
 
-function Player({ uri, height, onEnd }: { uri: string; height: number; onEnd: () => void }) {
+function Player({ uri, height, onEnd, onLeft }: { uri: string; height: number; onEnd: () => void; onLeft: (seconds: number | null) => void }) {
   const [failed, setFailed] = useState(false);
   const ended = useEffectEvent(onEnd);
+  const left = useEffectEvent(onLeft);
   const player = useVideoPlayer(uri, (p) => { p.play(); });
   useEffect(() => {
-    const all = [player.addListener('playToEnd', () => ended()), player.addListener('statusChange', ({ status }) => setFailed(status === 'error'))];
+    const all = [player.addListener('playToEnd', () => { ended(); left(null); }), player.addListener('statusChange', ({ status }) => setFailed(status === 'error'))];
     return () => all.forEach((l) => l.remove());
+  }, [player]);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const togo = player.duration > 0 ? player.duration - player.currentTime : 0;
+      left(player.duration > 0 && togo < 0.5 && !player.playing ? null : togo);
+    }, 1000);
+    return () => clearInterval(timer);
   }, [player]);
   if (failed) return <View style={{ height, alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icon name="cloud-off" size={40} color="#6A6186" /><T>This video doesn’t play right now.</T></View>;
   return <VideoView player={player} style={{ width: '100%', height, borderRadius: 24, backgroundColor: '#000000' }} contentFit="contain" fullscreenOptions={{ enable: false }} allowsPictureInPicture={false} />;

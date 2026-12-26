@@ -20,6 +20,8 @@ import { space } from '@/theme';
 import { clearBusinessTasks, updateBusiness, type EntryDraft, type TodoDraft } from './api';
 import { expenseCategories, stages, taxRates } from './content';
 import { Logo } from './logo';
+import { OnlyThey } from './look-sheet';
+import { useOwnerOf } from './whose';
 import { BusinessSheet, EntrySheet, newExpense, newIncome, Receipt } from './sheets';
 import { claimable, taxPot } from './tax';
 import { newTodo, openTodos, TodoLine, TodoSheet, useTickTodo } from './todos';
@@ -48,15 +50,16 @@ export function Picker({ list, business, choose }: { list: Business[]; business?
 export function AboutCard({ business }: { business: Business }) {
   const { act } = useAction();
   const [editing, setEditing] = useState(false);
+  const owner = useOwnerOf()(business.id);
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
         <Logo business={business} size={52} />
         <T kind="heading" size={24} style={{ flex: 1 }}>{business.name}</T>
-        <IconButton name="edit-2" label={`Edit ${business.name}`} onPress={() => setEditing(true)} />
+        {owner ? null : <IconButton name="edit-2" label={`Edit ${business.name}`} onPress={() => setEditing(true)} />}
       </View>
       {business.about ? <T>{business.about}</T> : null}
-      <Chips options={stages} value={business.stage} onChange={(stage) => void act(() => updateBusiness(business.id, { stage }))} />
+      {owner ? <><T kind="small">{stages.find((s) => s.value === business.stage)?.label}</T><OnlyThey owner={owner} /></> : <Chips options={stages} value={business.stage} onChange={(stage) => void act(() => updateBusiness(business.id, { stage }))} />}
       {editing ? <BusinessSheet business={business} onClose={() => setEditing(false)} onSaved={() => {}} /> : null}
     </Card>
   );
@@ -66,17 +69,18 @@ export function TodosCard({ business }: { business: Business }) {
   const { act } = useAction();
   const tickTodo = useTickTodo();
   const [todo, setTodo] = useState<TodoDraft | null>(null);
+  const owner = useOwnerOf()(business.id);
   const open = openTodos([{ ...business, stage: 'running' }]);
   const done = business.business_tasks.filter((t) => t.completed_at);
   return (
-    <BoardCard title="To do" icon="check-square" tone="violet" addsInside addLabel="New to-do" onAdd={() => setTodo(newTodo(business.id))}>
+    <BoardCard title="To do" icon="check-square" tone="violet" addsInside addLabel="New to-do" onAdd={owner ? undefined : () => setTodo(newTodo(business.id))}>
       <Few items={open} max={6}>{(t) => <TodoLine key={t.id} todo={t} onPress={() => setTodo(t)} />}</Few>
       {/* The sheet asks how long it may take. */}
-      <QuickAdd label="Add a to-do" onAdd={async (title) => { setTodo(newTodo(business.id, title)); return true; }} />
+      {owner ? open.length ? null : <Hint>Nothing left to do.</Hint> : <QuickAdd label="Add a to-do" onAdd={async (title) => { setTodo(newTodo(business.id, title)); return true; }} />}
       {done.length ? (
         <>
-          <Few items={done} max={2}>{(t) => <Item key={t.id} done title={t.title} check={`Reopen ${t.title}`} onCheck={() => tickTodo(t.id, false)} />}</Few>
-          <Button small kind="plain" label="Clear done" onPress={() => void act(() => clearBusinessTasks(business.id))} />
+          <Few items={done} max={2}>{(t) => <Item key={t.id} done title={t.title} check={`Reopen ${t.title}`} onCheck={owner ? undefined : () => tickTodo(t.id, false)} />}</Few>
+          {owner ? null : <Button small kind="plain" label="Clear done" onPress={() => void act(() => clearBusinessTasks(business.id))} />}
         </>
       ) : null}
       {todo ? <TodoSheet initial={todo} onClose={() => setTodo(null)} /> : null}
@@ -85,14 +89,15 @@ export function TodosCard({ business }: { business: Business }) {
 }
 
 export function IncomeCard({ business }: { business: Business }) {
+  const owner = useOwnerOf()(business.id);
   const income = business.business_entries.filter((e) => e.direction === 'in');
   const [entry, setEntry] = useState<EntryDraft | null>(null);
   return (
-    <BoardCard title="Money in" icon="arrow-down-left" tone="periwinkle" addLabel="New income" onAdd={() => setEntry(newIncome(business))}>
+    <BoardCard title="Money in" icon="arrow-down-left" tone="periwinkle" addLabel="New income" onAdd={owner ? undefined : () => setEntry(newIncome(business))}>
       <Few items={income} max={5}>
         {(e) => <Item key={e.id} title={e.title} detail={`${pounds(e.amount)}, ${e.paid ? dayLabel(e.happened_on) : 'not paid yet'}`} onPress={() => setEntry(e)} />}
       </Few>
-      {income.length ? null : <Hint>Add what you earn, and the tax pot fills itself.</Hint>}
+      {income.length ? null : <Hint>{owner ? 'Nothing yet.' : 'Add what you earn, and the tax pot fills itself.'}</Hint>}
       {entry ? <EntrySheet initial={entry} onClose={() => setEntry(null)} /> : null}
     </BoardCard>
   );
@@ -100,6 +105,7 @@ export function IncomeCard({ business }: { business: Business }) {
 
 export function TaxCard({ business }: { business: Business }) {
   const { act } = useAction();
+  const owner = useOwnerOf()(business.id);
   const pot = taxPot(business.business_entries, business.tax_rate);
   return (
     <Card tint>
@@ -119,7 +125,7 @@ export function TaxCard({ business }: { business: Business }) {
         {pot.waiting ? <Line label="Still to be paid to you" amount={pot.waiting} /> : null}
       </View>
       {pot.income ? <T kind="small">At this pace you’ll earn about {pounds(pot.yearIncome)} by {dayLabel(pot.year.to)}, with about {pounds(pot.yearTax)} in tax.</T> : null}
-      <Chips label="Put aside from new income" options={taxRates} value={business.tax_rate} onChange={(tax_rate) => void act(() => updateBusiness(business.id, { tax_rate }))} />
+      {owner ? <OnlyThey owner={owner} /> : <Chips label="Put aside from new income" options={taxRates} value={business.tax_rate} onChange={(tax_rate) => void act(() => updateBusiness(business.id, { tax_rate }))} />}
       <T kind="small" size={12}>These are estimates, not tax advice. Check with an accountant what you owe and may claim.</T>
     </Card>
   );
@@ -128,6 +134,7 @@ export function TaxCard({ business }: { business: Business }) {
 export function ReceiptsCard({ business }: { business: Business }) {
   const [entry, setEntry] = useState<{ draft: EntryDraft; note?: string } | null>(null);
   const [scanning, setScanning] = useState<'camera' | 'library' | null>(null);
+  const owner = useOwnerOf()(business.id);
   const expenses = business.business_entries.filter((e) => e.direction === 'out');
   const { toReview } = taxPot(business.business_entries, business.tax_rate);
   /** Stores the photo first, so that it is safe even if nobody can read it. */
@@ -160,12 +167,12 @@ export function ReceiptsCard({ business }: { business: Business }) {
   return (
     <Section title="Receipt vault">
       <Card>
-        <View style={styles.actions}>
+        {owner ? expenses.length ? null : <Hint>Nothing yet.</Hint> : <><View style={styles.actions}>
           <Button small icon="camera" label={scanning === 'camera' ? 'Reading…' : 'Scan a receipt'} busy={scanning === 'camera'} disabled={scanning === 'library'} onPress={() => void scan('camera')} />
           <Button small kind="soft" icon="image" label={scanning === 'library' ? 'Reading…' : 'From photos'} busy={scanning === 'library'} disabled={scanning === 'camera'} onPress={() => void scan('library')} />
           <Button small kind="soft" icon="plus" label="Without receipt" disabled={Boolean(scanning)} onPress={() => setEntry({ draft: newExpense(business) })} />
         </View>
-        <FlowNote>The photo goes to Flow, which fills in the shop, amount and date for you.</FlowNote>
+        <FlowNote>The photo goes to Flow, which fills in the shop, amount and date for you.</FlowNote></>}
         {toReview ? <T kind="label">{toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`}</T> : null}
         <Few items={expenses} max={5}>{(e) => <Moving key={e.id}><ExpenseRow entry={e} onPress={() => setEntry({ draft: e })} /></Moving>}</Few>
       </Card>
@@ -204,6 +211,7 @@ const styles = StyleSheet.create({
 /** On the home dashboard: what is left to do in every business, and what is in their tax pots together. */
 export function AllTodosCard() {
   const list = useBusinesses().data ?? [];
+  const ownerOf = useOwnerOf();
   const [todo, setTodo] = useState<TodoDraft | null>(null);
   const pots = list.map((b) => taxPot(b.business_entries, b.tax_rate));
   const pot = sum(pots.map((p) => p.pot));
@@ -212,7 +220,7 @@ export function AllTodosCard() {
   return (
     <BoardCard title="Business" icon="briefcase" tone="aubergine" href="/business">
       <Few items={open}>{(t) => <TodoLine key={t.id} todo={t} business={list.length > 1 ? t.business : undefined} onPress={() => setTodo(t)} />}</Few>
-      {list.length === 1 ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={async (title) => { setTodo(newTodo(list[0].id, title)); return true; }} />
+      {list.length === 1 && !ownerOf(list[0].id) ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={async (title) => { setTodo(newTodo(list[0].id, title)); return true; }} />
         : open.length ? null : <Hint>{list.length ? 'Nothing left to do.' : 'Add your first business idea.'}</Hint>}
       {pot || toReview ? <Item title={`${pounds(pot)} in the tax pot`} detail={toReview ? (toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`) : undefined} onPress={() => router.push('/tax')} /> : null}
       {todo ? <TodoSheet initial={todo} onClose={() => setTodo(null)} /> : null}

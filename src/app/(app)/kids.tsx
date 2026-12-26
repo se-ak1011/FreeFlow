@@ -1,12 +1,13 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Chips, Field, Group, Segments, Sheet } from '@/components/forms';
+import { Chips, Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { Thumb, Thumbs } from '@/components/thumbs';
 import { Button, Card, Empty, Icon, IconButton, List, Row, Screen, T, useAccent } from '@/components/ui';
 import { checkProof, ChoosePin } from '@/features/account/proof';
 import { useCouple, useSession } from '@/features/account/session';
+import { ages, backdropOf, backdrops } from '@/features/kids/ages';
 import { animals, faceOf } from '@/features/kids/animals';
 import { addFile, chooseFiles, deleteChild, removeItem, renameItem, saveChild, useChildren, useKidItems, useKidProgress } from '@/features/kids/api';
 import { LettersPicker } from '@/features/kids/letters';
@@ -18,6 +19,7 @@ import { summarize } from '@/features/kids/summary';
 import { useAction } from '@/lib/data';
 import { stampLabel, today } from '@/lib/dates';
 import { confirm, notify } from '@/lib/dialogs';
+import { tick } from '@/lib/haptics';
 import { usePhoto } from '@/lib/photos';
 import type { Child, KidItem, KidProgress } from '@/lib/types';
 import { radius, space } from '@/theme';
@@ -59,7 +61,8 @@ export default function Kids() {
           <T>Your own videos and photos, colouring and a coin game. No login, no adverts, no links, and nothing of yours: the only way out is your PIN.</T>
         </Card>
       )}
-      <Button kind={children.length ? 'soft' : 'solid'} icon="plus" label="Add a child" onPress={() => setChild({ name: '', animal: 'fox', letters: 'chalk' })} />
+      <Button kind={children.length ? 'soft' : 'solid'} icon="plus" label="Add a child" onPress={() => setChild({ name: '', animal: 'fox', letters: 'chalk', age: 'little', backdrop: 'mist', sounds: false })} />
+      {children.length ? <List><Row icon="repeat" title="What comes back every day" detail="Meals, teeth and bedtime. Their space tells them when it’s nearly time." href="/routine" /></List> : null}
       {children.length ? <Jobs items={children} relationshipId={relationshipId} /> : null}
       {children.length ? <Media items={items} /> : null}
       {children.length ? (
@@ -87,10 +90,37 @@ function ChildSheet({ start, relationshipId, onClose }: { start: ChildDraft; rel
     <Sheet title={start.id ? 'Edit profile' : 'Add a child'} onClose={onClose}>
       <Field label="Name or nickname" value={child.name} onChangeText={(name) => setChild({ ...child, name })} maxLength={40} autoFocus={!start.id} />
       <Chips label="Their animal" options={animals.map((a) => ({ value: a.value, label: `${a.face} ${a.label}` }))} value={child.animal} onChange={(animal) => setChild({ ...child, animal })} />
+      <View style={{ gap: space.s }}>
+        <Segments label="How old?" options={ages} value={child.age} onChange={(age) => setChild({ ...child, age })} />
+        <T kind="small">{ages.find((a) => a.value === child.age)?.about}</T>
+      </View>
+      <BackdropPicker value={child.backdrop} onChange={(backdrop) => setChild({ ...child, backdrop })} />
+      <SwitchRow title="Read things out loud" detail="Off keeps the games and buttons silent. Their videos keep their own sound." icon="volume-2" on={child.sounds} onChange={(sounds) => setChild({ ...child, sounds })} />
       <LettersPicker name={child.name.trim()} value={child.letters} onChange={(letters) => setChild({ ...child, letters })} />
       <Button label="Save" busy={busy} disabled={!child.name.trim()} onPress={() => void save()} />
       {start.id ? <Button kind="danger" label="Remove profile" onPress={() => confirm(`Remove ${start.name}’s profile?`, 'What they did in the games is removed too. The videos and photos stay.', 'Remove', async () => { if (await act(() => deleteChild(start.id!))) onClose(); })} /> : null}
     </Sheet>
+  );
+}
+
+function BackdropPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const accent = useAccent();
+  const kept = backdropOf(value).value;
+  return (
+    <View style={{ gap: space.s }}>
+      <T kind="label">Calm background</T>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Calm background" style={{ flexDirection: 'row', gap: space.s }}>
+        {backdrops.map((b) => {
+          const on = b.value === kept;
+          return (
+            <Press key={b.value} accessibilityRole="radio" accessibilityLabel={b.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(b.value); }}
+              style={{ flex: 1, minHeight: 72, borderRadius: radius.s, padding: 8, justifyContent: 'flex-end', backgroundColor: b.page, borderWidth: 3, borderColor: on ? accent.strong : b.page }}>
+              <View style={{ borderRadius: 8, paddingVertical: 4, alignItems: 'center', backgroundColor: b.paper }}><T kind="small" size={13} strong={on} color="#2B2440">{b.label}</T></View>
+            </Press>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 

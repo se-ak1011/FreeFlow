@@ -1,11 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
+import { useWants } from '@/features/day/api';
 import { useLive } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
 import { newPath, removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { Child, KidItem, KidJob, KidPoint, KidProgress, KidTablet, KidWish } from '@/lib/types';
 
-const children = () => run(supabase.from('children').select('id, name, animal, letters').order('created_at').returns<Child[]>());
+const children = () => run(supabase.from('children').select('id, name, animal, letters, age, backdrop, sounds').order('created_at').returns<Child[]>());
 const items = () => run(supabase.from('kid_items').select('id, kind, title, path').order('created_at', { ascending: false }).returns<KidItem[]>());
 const progress = () => run(supabase.from('kid_progress').select('id, child_id, activity, detail, score, total, created_at').gte('created_at', addDays(today(), -28))
   .order('created_at', { ascending: false }).limit(500).returns<KidProgress[]>());
@@ -62,24 +63,26 @@ export async function removeItem({ id, path }: KidItem) {
 
 /** Someone may be waiting for an answer on another screen. */
 const poll = 45_000;
-export const useKidJobs = () => useLive(['kid-jobs'], () => run(supabase.from('kid_jobs').select('id, child_id, title, points, daily').order('created_at').returns<KidJob[]>()), poll);
-export const useKidWishes = () => useLive(['kid-wishes'], () => run(supabase.from('kid_wishes').select('id, child_id, title, cost, asked_at, got_at, created_at').order('created_at').returns<KidWish[]>()), poll);
+export const useKidJobs = () => useLive(['kid-jobs'], () => run(supabase.from('kid_jobs').select('id, child_id, title, points, daily, picture').order('created_at').returns<KidJob[]>()), poll);
+export const useKidWishes = () => useLive(['kid-wishes'], () => run(supabase.from('kid_wishes').select('id, child_id, title, cost, asked_at, got_at, created_at, picture').order('created_at').returns<KidWish[]>()), poll);
 /** The last four weeks, and everything that still waits for a yes. */
 export const useKidPoints = () => useLive(['kid-points'], () => run(supabase.from('kid_points').select('id, child_id, job_id, title, points, approved_at, created_at')
   .or(`approved_at.is.null,created_at.gte.${addDays(today(), -28)}`).order('created_at', { ascending: false }).limit(500).returns<KidPoint[]>()), poll);
 export const useKidBalances = () => useLive(['kid-balances'], () => run(supabase.from('kid_balances').select('child_id, points').returns<{ child_id: string; points: number }[]>()), poll);
 export const useKidTablets = () => useLive(['kid-tablets'], () => run(supabase.from('child_devices').select('user_id, child_id, created_at').order('created_at').returns<KidTablet[]>()), 10_000);
 
-/** What a child is waiting for: a job to be checked, a price, or something they have the points for. */
+/** What a child is waiting for: a job to be checked, a price, something they have the points for, or an answer about today. */
 export function useKidsWaiting() {
   const [points, wishes] = [useKidPoints().data ?? [], useKidWishes().data ?? []];
-  return { jobs: points.filter((p) => !p.approved_at), prices: wishes.filter((w) => !w.cost), wanted: wishes.filter((w) => w.asked_at && !w.got_at) };
+  const asked = (useWants().data ?? []).filter((w) => !w.answer && w.day === today());
+  const [jobs, prices, wanted] = [points.filter((p) => !p.approved_at), wishes.filter((w) => !w.cost), wishes.filter((w) => w.asked_at && !w.got_at)];
+  return { jobs, prices, wanted, asked, count: jobs.length + prices.length + wanted.length + asked.length };
 }
 
 export const saveJob = (relationship_id: string, { id, ...values }: Omit<KidJob, 'id'> & { id?: string }) =>
   run(id ? supabase.from('kid_jobs').update(values).eq('id', id) : supabase.from('kid_jobs').insert({ ...values, relationship_id }));
 export const deleteJob = (id: string) => run(supabase.from('kid_jobs').delete().eq('id', id));
-export const saveKidWish = (relationship_id: string, { id, ...values }: Pick<KidWish, 'child_id' | 'title'> & { id?: string; cost?: number }) =>
+export const saveKidWish = (relationship_id: string, { id, ...values }: Pick<KidWish, 'child_id' | 'title'> & { id?: string; cost?: number; picture?: string | null }) =>
   run(id ? supabase.from('kid_wishes').update(values).eq('id', id) : supabase.from('kid_wishes').insert({ ...values, relationship_id }));
 export const deleteKidWish = (id: string) => run(supabase.from('kid_wishes').delete().eq('id', id));
 export const giveWish = (wish: string) => run(supabase.rpc('give_wish', { wish }));

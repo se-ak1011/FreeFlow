@@ -28,5 +28,7 @@ export const useQuickNotes = (pollMs?: number) => useLive(['quick-notes'], quick
 export const useJournal = () => useLive(['journal'], journalEntries);
 export const useReflections = () => useLive(['reflections'], reflections);
 export const useInsights = () => useLive(['insights'], insights);
+/** For the money of the household, which counts whether or not someone uses the business spaces. */
+export const useBusinessMoney = () => useLive(['businesses', 'money'], businesses, undefined, useCouple().settings.money).data ?? [];
 /** Loads nothing while someone has the business spaces switched off. */
 export const useBusinesses = () => useLive(['businesses'], businesses, undefined, useCouple().settings.business);

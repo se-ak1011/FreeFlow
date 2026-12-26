@@ -41,7 +41,7 @@ export function Week({ calendar, href, of, menu, onPage, onYear }: {
   const entries = span === 'week' ? between(days[0], days[6]) : between(`${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1));
   const list = onDay(entries, day);
   return (
-    <BoardCard title="Calendar" icon="calendar" tone="periwinkle" href={href} onOpen={onPage} addLabel="New event" onAdd={() => add(day)}>
+    <BoardCard title="Calendar" icon="calendar" tone="periwinkle" href={href} onOpen={onPage} addLabel="New event" onAdd={calendar.fixed ? undefined : () => add(day)}>
       <Segments name="Week or month" options={spans} value={span} onChange={(value) => { go(null); void change({ style: { ...settings.style, [of]: { ...settings.style[of], [menu ? 'menu' : 'card']: value } } }); }} />
       {span === 'week' ? (
         <View style={{ flexDirection: 'row' }}>

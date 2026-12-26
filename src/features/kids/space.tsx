@@ -1,40 +1,51 @@
 import { Image } from 'expo-image';
 import { NavigationBar } from 'expo-navigation-bar';
-import * as Speech from 'expo-speech';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Appearance, BackHandler, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { BounceIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccentContext, LookContext } from '@/components/look';
+import { AccentContext, LookContext, useColors } from '@/components/look';
 import { Burst, Press } from '@/components/motion';
 import { Button, Icon, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { useMinute } from '@/features/day/use-day';
 import { success, tick } from '@/lib/haptics';
 import { usePhoto } from '@/lib/photos';
-import type { KidItem } from '@/lib/types';
-import { makeLook } from '@/theme';
+import type { KidItem, PersonalSettings } from '@/lib/types';
+import { makeLook, type Look } from '@/theme';
+import { backdropOf, type Age } from './ages';
 import { faceOf } from './animals';
 import { saveProgress, useChildren, useKidItems } from './api';
-import { coinName, findRound, purse, rounds, shopRound, spoken } from './coins';
+import { coinName, findRound, rounds, shopRound, shops, spoken } from './coins';
 import { Letters, LettersContext } from './letters';
-import { CoinPicture, Drawing, Film, Tile } from './parts';
+import { MyDay, Octopus, useHeadsUp, useMyDay, words } from './my-day';
+import { CoinPicture, Drawing, Film, paper as drawingPaper, Tile } from './parts';
 import { crayons, pictures } from './pictures';
 import { LeaveSheet } from './pin';
 import { Points, PointsTile } from './points';
+import { hush, SoundContext, speak, useSay } from './sound';
+import { Wants } from './wants';
 
-type Page = 'home' | 'points' | 'coins' | 'colouring' | 'video' | 'photo';
-const tints = { points: '#E6DAFF', video: '#CFE3FF', photo: '#D9F2DC', colouring: '#FFE1C7', coins: '#FFF0B8' };
-const pageColor = '#F6F1FF';
-const party = ['#F2913D', '#5BB974', '#4778E6', '#9B6BE8', '#F7D046'];
+type Page = 'home' | 'wants' | 'points' | 'coins' | 'colouring' | 'video' | 'photo';
+/** Soft colours: nothing in here shouts. */
+const tints = { video: '#B7C9DF', photo: '#BAD2BD', colouring: '#E2C8B0', coins: '#E0D3A4', wants: '#DEC3CB' };
+const yesColor = '#BFDCC4';
+const dark = '#443A66';
+const party = ['#D9A06B', '#8DB89A', '#8AA3CF', '#AE97CF', '#DCC988'];
+/** One size for all coins next to each other, so that they are as big compared to each other as real ones. */
+const coinScale = 3.3;
 
-/** Reads things out, because most of whom this is for can't read yet. */
-function say(text: string) {
-  void Speech.stop();
-  Speech.speak(text, { language: 'en-GB', rate: 0.9 });
-}
+/** The minute of the day at which so many seconds are over. */
+const endsAt = (seconds: number) => { const now = new Date(); return Math.ceil(now.getHours() * 60 + now.getMinutes() + (now.getSeconds() + seconds) / 60); };
 
 type Log = (activity: 'coins' | 'colouring' | 'video', detail: string, score?: number, total?: number) => void;
+
+function calmLook(settings: PersonalSettings, backdrop: string | undefined): Look {
+  const light = makeLook({ ...settings, style: { ...settings.style, mode: 'light', text: 'normal' } });
+  const { paper } = backdropOf(backdrop);
+  return { ...light, colors: { ...light.colors, surface: paper }, accents: { ...light.accents, home: { ...light.accents.home, sheet: paper } } };
+}
 
 /** All there is on the phone while it is in a child's hands. Nothing in here leads to the parents' pages. */
 export function KidSpace({ childId, relationshipId, own }: { childId: string; relationshipId: string; /** The child's own tablet, which has nothing else to go back to. */ own?: boolean }) {
@@ -46,15 +57,29 @@ export function KidSpace({ childId, relationshipId, own }: { childId: string; re
   const [leaving, setLeaving] = useState(false);
   const [colours, setColours] = useState<Record<string, Record<number, string>>>({});
   const insets = useSafeAreaInsets();
+  const backdrop = child?.backdrop;
   // Always light and friendly, whatever the parents chose for themselves.
-  const look = useMemo(() => makeLook({ ...settings, style: { ...settings.style, mode: 'light', text: 'normal' } }), [settings]);
+  const look = calmLook(settings, backdrop);
+  const { page: pageColor, paper } = backdropOf(backdrop);
+  const age = child?.age ?? 'little';
+  const minute = useMinute();
+  const slots = useMyDay(childId, relationshipId);
+  /** When the video that is on will be over. */
+  const [ends, setEnds] = useState<number | null>(null);
+  const { next: up, seen } = useHeadsUp(slots, minute, ends === null ? null : { ends });
+  const [side, setSide] = useState<'today' | 'wishes'>('today');
   useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme('light'); }, []);
 
   const title = page === 'home' ? `Hello${child ? `, ${child.name}` : ''}!` : titles[page];
   // The coloured letters are about two thirds as wide as they are tall, and the title shares its line with a button.
   const room = (useWindowDimensions().width - 140) / 0.7;
 
-  const home = () => { void Speech.stop(); tick(); setPage('home'); };
+  const say = child?.sounds ? speak : () => {};
+  const upWords = up ? words(up) : null;
+  const announce = useEffectEvent((text: string) => say(text));
+  useEffect(() => { if (upWords) announce(upWords); }, [upWords]);
+
+  const home = () => { hush(); tick(); setPage('home'); };
   const back = useEffectEvent(() => { if (page !== 'home') home(); return true; });
   // The phone's own back button goes to the tiles, never out.
   useEffect(() => { const listener = BackHandler.addEventListener('hardwareBackPress', () => back()); return () => listener.remove(); }, []);
@@ -63,14 +88,14 @@ export function KidSpace({ childId, relationshipId, own }: { childId: string; re
 
   return (
     <LookContext value={look}>
-      <AccentContext value={look.accents.home}><LettersContext value={child?.letters ?? 'chalk'}>
+      <AccentContext value={look.accents.home}><LettersContext value={child?.letters ?? 'chalk'}><SoundContext value={Boolean(child?.sounds)}>
         <StatusBar style="dark" />
         <NavigationBar style="dark" />
         <View style={{ flex: 1, backgroundColor: pageColor, paddingTop: insets.top + 8, paddingLeft: insets.left, paddingRight: insets.right }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 60 }}>
             {page === 'home' ? null : (
-              <Press accessibilityRole="button" accessibilityLabel="Back to the start" onPress={home} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="home" size={28} color="#4B3F73" />
+              <Press accessibilityRole="button" accessibilityLabel="Back to the start" onPress={home} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: paper, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="home" size={28} color={dark} />
               </Press>
             )}
             <View style={{ flex: 1, alignItems: 'flex-start' }}>{ready ? <Letters size={Math.min(27, room / title.length)} fit header>{title}</Letters> : null}</View>
@@ -81,25 +106,27 @@ export function KidSpace({ childId, relationshipId, own }: { childId: string; re
             ) : null}
           </View>
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, flexGrow: 1 }}>
-            {page === 'home' ? <Tiles childId={childId} face={child ? faceOf(child.animal) : '🦊'} onOpen={(p) => { tick(); say(titles[p]); setPage(p); }} /> : null}
-            {page === 'points' ? <Points childId={childId} relationshipId={relationshipId} say={say} /> : null}
-            {page === 'coins' ? <Coins log={log} /> : null}
+            {page === 'home' ? <Tiles day={<MyDay slots={slots} now={minute} age={age} />} childId={childId} face={child ? faceOf(child.animal) : '🦊'} onOpen={(p) => { tick(); say(titles[p]); setPage(p); }} /> : null}
+            {page === 'wants' ? <Wants childId={childId} relationshipId={relationshipId} age={age} side={side} onSide={setSide} /> : null}
+            {page === 'points' ? <Points childId={childId} onWish={() => { tick(); setSide('wishes'); setPage('wants'); }} /> : null}
+            {page === 'coins' ? <Coins log={log} age={age} /> : null}
             {page === 'colouring' ? <Colouring colours={colours} onColours={setColours} log={log} /> : null}
-            {page === 'video' || page === 'photo' ? <Gallery key={page} kind={page} log={log} /> : null}
+            {page === 'video' || page === 'photo' ? <Gallery key={page} kind={page} log={log} onLeft={(left) => setEnds(left === null ? null : endsAt(left))} /> : null}
           </ScrollView>
+          {up ? <Octopus up={up} onSeen={() => { tick(); hush(); seen(); }} /> : null}
         </View>
         {leaving ? <LeaveSheet onClose={() => setLeaving(false)} /> : null}
-      </LettersContext></AccentContext>
+      </SoundContext></LettersContext></AccentContext>
     </LookContext>
   );
 }
 
-const titles: Record<Exclude<Page, 'home'>, string> = { points: 'My points', coins: 'Coins', colouring: 'Colouring', video: 'Videos', photo: 'Photos' };
+const titles: Record<Exclude<Page, 'home'>, string> = { wants: 'I’d like…', points: 'My points', coins: 'Coins', colouring: 'Colouring', video: 'Videos', photo: 'Photos' };
 
-function Tiles({ childId, face, onOpen }: { childId: string; face: string; onOpen: (page: Exclude<Page, 'home'>) => void }) {
+function Tiles({ childId, face, day, onOpen }: { childId: string; day: ReactNode; face: string; onOpen: (page: Exclude<Page, 'home'>) => void }) {
   const { height } = useWindowDimensions();
-  const tall = Math.max(150, Math.min(230, (height - 330) / 2));
-  const tile = (page: Exclude<Page, 'home'>, picture: ReactNode) => (
+  const tall = Math.max(150, Math.min(230, (height - 430) / 2));
+  const tile = (page: Exclude<Page, 'home' | 'points'>, picture: ReactNode) => (
     <Tile key={page} label={titles[page]} color={tints[page]} width="46.5%" height={tall} onPress={() => onOpen(page)}>
       {picture}
       <Letters size={19} fit>{titles[page]}</Letters>
@@ -107,30 +134,37 @@ function Tiles({ childId, face, onOpen }: { childId: string; face: string; onOpe
   );
   return (
     <View style={{ gap: 16 }}>
-      <Animated.View entering={BounceIn.duration(700)} style={{ alignItems: 'center' }}><T size={84} aria-hidden style={{ lineHeight: 104 }}>{face}</T></Animated.View>
+      <Animated.View entering={BounceIn.duration(700)} style={{ alignItems: 'center' }}><T size={72} aria-hidden style={{ lineHeight: 90 }}>{face}</T></Animated.View>
+      {day}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between' }}>
         <PointsTile childId={childId} onPress={() => onOpen('points')} />
+        {tile('wants', <T size={54} aria-hidden style={{ lineHeight: 72 }}>🌳🎁</T>)}
         {tile('video', <Icon name="film" size={62} color="#2F62B5" />)}
         {tile('photo', <Icon name="image" size={62} color="#2E7D46" />)}
-        {tile('colouring', <Drawing picture={pictures[1]} fills={{ 0: '#9B6BE8', 1: '#9B6BE8', 2: '#F2913D', 3: '#F2913D', 4: '#F7D046', 5: '#F7D046', 6: '#7CC8F0', 7: '#7CC8F0', 8: '#A9744F', 9: '#A9744F' }} size={84} />)}
-        {tile('coins', <View style={{ flexDirection: 'row', alignItems: 'center' }}><CoinPicture coin={100} scale={2.7} /><CoinPicture coin={2} scale={2.4} /></View>)}
+        {tile('colouring', <Drawing picture={pictures[1]} fills={{ 0: '#AE97CF', 1: '#AE97CF', 2: '#D9A06B', 3: '#D9A06B', 4: '#DCC988', 5: '#DCC988', 6: '#9CC3D8', 7: '#9CC3D8', 8: '#A9846B', 9: '#A9846B' }} size={84} />)}
+        {tile('coins', <View style={{ flexDirection: 'row', alignItems: 'center' }}><CoinPicture coin={5} scale={2.7} /><CoinPicture coin={200} scale={2.7} /></View>)}
       </View>
     </View>
   );
 }
 
 const Middle = ({ children }: { children: ReactNode }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 }}>{children}</View>;
-const Again = ({ text }: { text: string }) => <Press accessibilityRole="button" accessibilityLabel="Say it again" onPress={() => say(text)} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Icon name="volume-2" size={26} color="#4B3F73" /></Press>;
+/** Only when things are read out at all. */
+function Again({ text }: { text: string }) {
+  const colors = useColors();
+  const { on, say } = useSay();
+  return on ? <Press accessibilityRole="button" accessibilityLabel="Say it again" onPress={() => say(text)} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="volume-2" size={26} color={dark} /></Press> : null;
+}
 
 /** One money game with two sides: knowing the coins, and paying with them. */
-function Coins({ log }: { log: Log }) {
+function Coins({ log, age }: { log: Log; age: Age }) {
   const [game, setGame] = useState<'find' | 'shop' | null>(null);
   const [played, setPlayed] = useState(0);
   if (game === null) {
     return (
       <Middle>
         <Tile label="Find the coin" color={tints.coins} width="100%" height={190} onPress={() => { tick(); setGame('find'); }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><CoinPicture coin={1} scale={3} /><CoinPicture coin={50} scale={3} /><CoinPicture coin={200} scale={3} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><CoinPicture coin={1} scale={coinScale} /><CoinPicture coin={50} scale={coinScale} /><CoinPicture coin={200} scale={coinScale} /></View>
           <Letters>Find the coin</Letters>
         </Tile>
         <Tile label="Go to the shop" color={tints.colouring} width="100%" height={190} onPress={() => { tick(); setGame('shop'); }}>
@@ -141,7 +175,7 @@ function Coins({ log }: { log: Log }) {
     );
   }
   const props = { onDone: (score: number) => log('coins', game === 'find' ? 'Find the coin' : 'In the shop', score, rounds), onAgain: () => setPlayed(played + 1), onStop: () => setGame(null) };
-  return game === 'find' ? <FindCoin key={played} {...props} /> : <Shop key={played} {...props} />;
+  return game === 'find' ? <FindCoin key={played} {...props} /> : <Shop key={played} age={age} {...props} />;
 }
 
 interface GameProps { onDone: (score: number) => void; onAgain: () => void; onStop: () => void }
@@ -163,12 +197,14 @@ function useRounds(onDone: (score: number) => void) {
 
 const Dots = ({ round }: { round: number }) => (
   <View accessible accessibilityLabel={`Round ${round} of ${rounds}`} style={{ flexDirection: 'row', gap: 10 }}>
-    {Array.from({ length: rounds }, (_, i) => <View key={i} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: i < round ? '#9B6BE8' : '#DDD3F2' }} />)}
+    {Array.from({ length: rounds }, (_, i) => <View key={i} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: i < round ? '#7C6BA6' : 'rgba(68, 58, 102, 0.22)' }} />)}
   </View>
 );
 
 function Finished({ onAgain, onStop }: Omit<GameProps, 'onDone'>) {
-  useEffect(() => { success(); say('Well done!'); }, []);
+  const { say } = useSay();
+  const cheer = useEffectEvent(() => { success(); say('Well done!'); });
+  useEffect(() => cheer(), []);
   return (
     <Middle>
       <View><Burst count={1} colors={party} /><Animated.View entering={BounceIn.duration(700)}><T size={96} aria-hidden style={{ lineHeight: 118 }}>🎉</T></Animated.View></View>
@@ -194,8 +230,11 @@ function FindCoin({ onDone, onAgain, onStop }: GameProps) {
   const game = useRounds(onDone);
   const [{ coin, options }, setRound] = useState(() => findRound());
   const [missed, setMissed] = useState<number[]>([]);
+  const colors = useColors();
+  const { say } = useSay();
   const ask = `Find the ${spoken(coin)} coin`;
-  useEffect(() => { if (!game.finished) say(ask); }, [ask, game.finished]);
+  const read = useEffectEvent(() => say(ask));
+  useEffect(() => { if (!game.finished) read(); }, [ask, game.finished]);
   useThen(game.right, () => { game.next(); setMissed([]); setRound(findRound(coin)); });
   if (game.finished) return <Finished onAgain={onAgain} onStop={onStop} />;
   const choose = (choice: number) => {
@@ -217,9 +256,9 @@ function FindCoin({ onDone, onAgain, onStop }: GameProps) {
           const [yes, no] = [game.right && option === coin, missed.includes(option)];
           return (
             <Press key={option} accessibilityRole="button" accessibilityLabel={coinName(option)} accessibilityState={{ disabled: no }} disabled={no} onPress={() => choose(option)}
-              style={{ width: Math.min(220, width - 60), height: 130, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: yes ? '#CFF0D6' : '#FFFFFF', opacity: no ? 0.35 : 1 }}>
+              style={{ width: Math.min(220, width - 60), height: 130, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: yes ? yesColor : colors.surface, opacity: no ? 0.35 : 1 }}>
               {yes ? <Burst count={1} colors={party} /> : null}
-              <CoinPicture coin={option} scale={4} />
+              <CoinPicture coin={option} scale={4.2} />
             </Press>
           );
         })}
@@ -228,14 +267,19 @@ function FindCoin({ onDone, onAgain, onStop }: GameProps) {
   );
 }
 
-function Shop({ onDone, onAgain, onStop }: GameProps) {
+function Shop({ onDone, onAgain, onStop, age }: GameProps & { age: Age }) {
+  const colors = useColors();
+  const { say } = useSay();
+  // Said on screen, for when it isn't said out loud.
+  const [over, setOver] = useState(false);
   const game = useRounds(onDone);
-  const [good, setGood] = useState(() => shopRound());
+  const [good, setGood] = useState(() => shopRound(undefined, age));
   const [paid, setPaid] = useState<number[]>([]);
   const sum = paid.reduce((n, c) => n + c, 0);
   const ask = `Buy ${good.name}. It costs ${spoken(good.price)}`;
-  useEffect(() => { if (!game.finished) say(ask); }, [ask, game.finished]);
-  useThen(game.right, () => { game.next(); setPaid([]); setGood(shopRound(good)); });
+  const read = useEffectEvent(() => say(ask));
+  useEffect(() => { if (!game.finished) read(); }, [ask, game.finished]);
+  useThen(game.right, () => { game.next(); setPaid([]); setGood(shopRound(good, age)); });
   if (game.finished) return <Finished onAgain={onAgain} onStop={onStop} />;
   const pay = (coin: number) => {
     if (game.right) return;
@@ -243,9 +287,11 @@ function Shop({ onDone, onAgain, onStop }: GameProps) {
     if (next > good.price) {
       tick();
       game.slip();
+      setOver(true);
       return say(`That is too much. You need ${spoken(good.price - sum)} more`);
     }
     tick();
+    setOver(false);
     setPaid([...paid, coin]);
     if (next === good.price) { game.win(); say('Yes! Thank you!'); } else say(spoken(next));
   };
@@ -257,14 +303,15 @@ function Shop({ onDone, onAgain, onStop }: GameProps) {
         <T kind="title" size={34}>{coinName(good.price)}</T>
         <Again text={ask} />
       </View>
-      <View accessible accessibilityLabel={`Paid ${coinName(sum)} of ${coinName(good.price)}`} style={{ alignSelf: 'stretch', minHeight: 130, borderRadius: 28, backgroundColor: game.right ? '#CFF0D6' : '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>{paid.map((coin, i) => <CoinPicture key={i} coin={coin} scale={2.1} />)}</View>
+      <View accessible accessibilityLabel={`Paid ${coinName(sum)} of ${coinName(good.price)}`} style={{ alignSelf: 'stretch', minHeight: 130, borderRadius: 28, backgroundColor: game.right ? yesColor : colors.surface, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>{paid.map((coin, i) => <CoinPicture key={i} coin={coin} scale={coinScale} />)}</View>
         <T kind="heading" accessibilityRole="text">{coinName(sum)}</T>
+        {over ? <T accessibilityRole="alert" strong>{`Too much. Try a smaller coin.`}</T> : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        {purse.map((coin) => (
-          <Press key={coin} accessibilityRole="button" accessibilityLabel={`Pay ${coinName(coin)}`} onPress={() => pay(coin)} style={{ width: 96, height: 96, borderRadius: 28, backgroundColor: tints.coins, alignItems: 'center', justifyContent: 'center' }}>
-            <CoinPicture coin={coin} scale={3} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+        {shops[age].purse.map((coin) => (
+          <Press key={coin} accessibilityRole="button" accessibilityLabel={`Pay ${coinName(coin)}`} onPress={() => pay(coin)} style={{ width: 102, height: 102, borderRadius: 28, backgroundColor: tints.coins, alignItems: 'center', justifyContent: 'center' }}>
+            <CoinPicture coin={coin} scale={coinScale} />
           </Press>
         ))}
       </View>
@@ -275,6 +322,7 @@ function Shop({ onDone, onAgain, onStop }: GameProps) {
 
 function Colouring({ colours, onColours, log }: { colours: Record<string, Record<number, string>>; onColours: (next: Record<string, Record<number, string>>) => void; log: Log }) {
   const { width, height } = useWindowDimensions();
+  const { say } = useSay();
   const [open, setOpen] = useState<string | null>(null);
   const [crayon, setCrayon] = useState(crayons[0].fill);
   const [done, setDone] = useState(false);
@@ -283,7 +331,7 @@ function Colouring({ colours, onColours, log }: { colours: Record<string, Record
     return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between' }}>
         {pictures.map((p) => (
-          <Tile key={p.id} label={p.name} color="#FFFFFF" width="46.5%" onPress={() => { tick(); setDone(false); setOpen(p.id); }}>
+          <Tile key={p.id} label={p.name} color={drawingPaper} width="46.5%" onPress={() => { tick(); setDone(false); setOpen(p.id); }}>
             <Drawing picture={p} fills={colours[p.id] ?? {}} size={Math.min(170, width / 2 - 60)} />
           </Tile>
         ))}
@@ -294,7 +342,7 @@ function Colouring({ colours, onColours, log }: { colours: Record<string, Record
   const size = Math.min(width - 32, height - 430, 560);
   return (
     <View style={{ alignItems: 'center', gap: 16 }}>
-      <View style={{ backgroundColor: '#FFFFFF', borderRadius: 24, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: drawingPaper, borderRadius: 24, overflow: 'hidden' }}>
         <Drawing picture={picture} fills={fills} size={size} onFill={(area) => { tick(); setDone(false); onColours({ ...colours, [picture.id]: { ...fills, [area]: crayon } }); }} />
         {done ? <View pointerEvents="none" style={{ position: 'absolute', left: size / 2, top: size / 2 }}><Burst count={1} colors={party} /></View> : null}
       </View>
@@ -314,7 +362,7 @@ function Colouring({ colours, onColours, log }: { colours: Record<string, Record
 }
 
 /** Videos and photos the parents chose, and nothing else. */
-function Gallery({ kind, log }: { kind: KidItem['kind']; log: Log }) {
+function Gallery({ kind, log, onLeft }: { kind: KidItem['kind']; log: Log; onLeft: (seconds: number | null) => void }) {
   const { height } = useWindowDimensions();
   const items = useKidItems();
   const list = (items.data ?? []).filter((i) => i.kind === kind);
@@ -325,7 +373,7 @@ function Gallery({ kind, log }: { kind: KidItem['kind']; log: Log }) {
     const move = (by: number) => { tick(); setOpen((open! + by + list.length) % list.length); };
     return (
       <View style={{ gap: 16, alignItems: 'center' }}>
-        <View style={{ alignSelf: 'stretch' }}>{kind === 'video' ? <Film key={item.id} path={item.path} height={size} onEnd={() => log('video', item.title || 'A video')} /> : <Photo path={item.path} height={size} fit="contain" />}</View>
+        <View style={{ alignSelf: 'stretch' }}>{kind === 'video' ? <Film key={item.id} path={item.path} height={size} onLeft={onLeft} onEnd={() => log('video', item.title || 'A video')} /> : <Photo path={item.path} height={size} fit="contain" />}</View>
         {item.title ? <Letters lines={2}>{item.title}</Letters> : null}
         <View style={{ flexDirection: 'row', gap: 16 }}>
           {list.length > 1 ? <Round icon="arrow-left" label="Previous" onPress={() => move(-1)} /> : null}
@@ -347,9 +395,10 @@ function Gallery({ kind, log }: { kind: KidItem['kind']; log: Log }) {
   );
 }
 
-const Round = ({ icon, label, onPress }: { icon: 'arrow-left' | 'arrow-right' | 'grid'; label: string; onPress: () => void }) => (
-  <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={30} color="#4B3F73" /></Press>
-);
+function Round({ icon, label, onPress }: { icon: 'arrow-left' | 'arrow-right' | 'grid'; label: string; onPress: () => void }) {
+  const colors = useColors();
+  return <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={30} color={dark} /></Press>;
+}
 
 function Photo({ path, height, fit }: { path: string; height: number; fit: 'contain' | 'cover' }) {
   const source = usePhoto('kids', path);

@@ -44,8 +44,7 @@ function Tax() { return <Work page="tax" widgets={useTaxWidgets()} />; }
 function Household() {
   const tasks = useOpenTasks().data?.length;
   const toBuy = (useLists().data ?? []).flatMap((l) => l.shopping_items).filter((i) => !i.purchased_at).length;
-  const { jobs, prices, wanted } = useKidsWaiting();
-  const waiting = jobs.length + prices.length + wanted.length;
+  const waiting = useKidsWaiting().count;
   return <Lines page="household" widgets={useHouseholdWidgets()} notes={{ tasks: tasks ? `${tasks} to do` : '', shopping: toBuy ? `${toBuy} to buy` : '', kids: waiting ? `${waiting} waiting` : '' }} />;
 }
 

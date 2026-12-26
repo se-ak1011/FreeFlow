@@ -40,8 +40,7 @@ export function KidsCard() {
   const accent = useAccent();
   const children = useChildren().data ?? [];
   const progress = useKidProgress().data ?? [];
-  const waiting = useKidsWaiting();
-  const count = waiting.jobs.length + waiting.prices.length + waiting.wanted.length;
+  const { count } = useKidsWaiting();
   const { start, sheet } = useStartKids();
   return (
     <BoardCard title="Kids" icon="smile" tone="lilac" href="/kids">

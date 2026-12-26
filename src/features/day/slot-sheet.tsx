@@ -1,0 +1,55 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Sheet, TimeField } from '@/components/forms';
+import { Button, T } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { useTickTodo } from '@/features/business/todos';
+import { useFinishTask } from '@/features/home/finish';
+import { TaskSheet } from '@/features/home/parts';
+import { useAction } from '@/lib/data';
+import { success } from '@/lib/haptics';
+import type { DayMark } from '@/lib/types';
+import { answerWant, saveMark } from './api';
+import { toTime, type Slot } from './plan';
+import type { Day } from './use-day';
+
+/** Ticking something off, whatever it is. */
+export function useTickSlot(day: string, all: Day) {
+  const { relationshipId } = useCouple();
+  const { act } = useAction();
+  const finish = useFinishTask();
+  const tickTodo = useTickTodo();
+  return (slot: Pick<Slot, 'id' | 'title' | 'kind' | 'done'>) => {
+    if (slot.kind === 'task') return finish(slot);
+    if (slot.kind === 'todo') return tickTodo(slot.id, true);
+    const mark = all.marks.find((m) => m.item_id === slot.id);
+    return act(() => saveMark(relationshipId, { day, item_id: slot.id, at: mark?.at ?? null, state: slot.done ? null : 'done' }));
+  };
+}
+
+/** Something on a day that isn't an appointment: another time for today, or not today. */
+export function SlotSheet({ slot, day, all, onClose }: { slot: Slot; day: string; all: Day; onClose: () => void }) {
+  const { relationshipId } = useCouple();
+  const { act, busy } = useAction();
+  const mark = all.marks.find((m) => m.item_id === slot.id);
+  const [at, setAt] = useState<string | null>(toTime(slot.from));
+  const [editing, setEditing] = useState(false);
+  const run = async (change: () => Promise<unknown>) => { if (await act(change)) { success(); onClose(); } };
+  const save = (values: Partial<DayMark>) => run(() => saveMark(relationshipId, { day, item_id: slot.id, at: mark?.at ?? null, state: mark?.state ?? null, ...values }));
+  const task = slot.kind === 'task' ? all.tasks.find((t) => t.id === slot.id) : undefined;
+  const want = slot.kind === 'want';
+  if (editing && task) return <TaskSheet initial={task} onClose={onClose} />;
+  const on = all.isToday ? 'today' : 'this day';
+  return (
+    <Sheet title={slot.title} onClose={onClose}>
+      {slot.kind === 'routine' ? <T kind="small">{slot.moved && !mark?.at ? 'Moved a little to make room for something else.' : `This only changes ${on}. The routine stays as it is.`}</T> : null}
+      {slot.kind === 'task' || slot.kind === 'todo' ? <T kind="small">{mark?.at ? 'You chose this time.' : 'It’s here because there is room. Give it a time if you like.'}</T> : null}
+      <TimeField label={`Time ${on}`} value={at} onChange={setAt} />
+      <Button label="Save this time" busy={busy} disabled={!at || at === toTime(slot.from)} onPress={() => void (want ? run(() => answerWant(slot.id, 'yes', at)) : save({ at }))} />
+      {mark?.at ? <Button kind="soft" label={slot.kind === 'routine' ? 'Back to the usual time' : 'Let the day decide'} busy={busy} onPress={() => void save({ at: null })} /> : null}
+      {task ? <Button kind="soft" icon="edit-2" label="Edit the task" onPress={() => setEditing(true)} /> : null}
+      {slot.kind === 'routine' ? <Button kind="soft" icon="repeat" label="Edit the routine" onPress={() => { onClose(); router.push('/routine'); }} /> : null}
+      <Button kind="plain" label={`Not ${on}`} busy={busy} onPress={() => void (want ? run(() => answerWant(slot.id, 'no', null)) : save({ state: 'skipped' }))} />
+    </Sheet>
+  );
+}

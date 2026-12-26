@@ -7,7 +7,7 @@ import { themed, useColors } from '@/components/look';
 import { Button, Icon, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useAction } from '@/lib/data';
-import { today } from '@/lib/dates';
+import { dayLabel, today } from '@/lib/dates';
 import { confirm, notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
 import { success } from '@/lib/haptics';
@@ -18,7 +18,9 @@ import { radius, space } from '@/theme';
 import { deleteBusiness, deleteEntry, saveBusiness, saveEntry, setLogo, type BusinessDraft, type EntryDraft } from './api';
 import { expenseCategories, shares, stages } from './content';
 import { Logo } from './logo';
+import { LookSheet } from './look-sheet';
 import { claimable, setAside } from './tax';
+import { useOwnerOf } from './whose';
 
 export function BusinessSheet({ business, onClose, onSaved }: { business?: Business; onClose: () => void; onSaved: (id: string) => void }) {
   const { me, partner, relationshipId } = useCouple();
@@ -56,9 +58,10 @@ export function BusinessSheet({ business, onClose, onSaved }: { business?: Busin
       <Field label="What is the idea?" multiline value={draft.about} onChangeText={(about) => setDraft({ ...draft, about })} maxLength={10000} />
       <Chips label="Where is it at?" options={stages} value={draft.stage} onChange={(stage) => setDraft({ ...draft, stage })} />
       {relationshipId && mine ? (
-        <Chips label="Who can see it?" value={draft.shared} onChange={(shared) => setDraft({ ...draft, shared })}
+        <Chips label="Who can change it?" value={draft.shared} onChange={(shared) => setDraft({ ...draft, shared })}
           options={[{ value: true, label: partner ? `${partner.display_name} and me` : 'My partner and me' }, { value: false, label: 'Only me' }]} />
-      ) : <T kind="small">{draft.shared ? 'You can both see and change this.' : 'Only you can see this.'}</T>}
+      ) : null}
+      <T kind="small">{!relationshipId ? 'Once your partner joins, they can see it too. Only you can change it.' : draft.shared ? 'You can both see and change it.' : `${partner?.display_name ?? 'Your partner'} can see it, and its money counts for the two of you. Only you can change it or add to it.`}</T>
       <Button label="Save business" busy={busy} disabled={!draft.name.trim()} onPress={() => void save()} />
       {business ? (
         <Button label="Delete business" kind="danger" onPress={() => confirm(`Delete ${business.name}?`, `Its to-dos, income, expenses, receipts and photos are deleted too${business.owner_id ? '' : ', for both of you'}. Receipts often have to be kept for years for the tax office.`, 'Delete',
@@ -78,6 +81,7 @@ export function EntrySheet({ initial, note, onClose }: { initial: EntryDraft; no
   const styles = useStyles();
   const { act, busy } = useAction();
   const [entry, setEntry] = useState(initial);
+  const owner = useOwnerOf()(initial.business_id);
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : '');
   const { id, direction, receipt_path } = entry;
   const income = direction === 'in';
@@ -92,6 +96,15 @@ export function EntrySheet({ initial, note, onClose }: { initial: EntryDraft; no
     if (!id && receipt_path) void removePhotos('receipts', [receipt_path]).catch(() => {});
     onClose();
   };
+  if (owner) {
+    return (
+      <LookSheet title={entry.title} owner={owner} onClose={onClose} lines={[
+        [income ? 'Money in' : 'Expense', pounds(entry.amount)], ['Date', dayLabel(entry.happened_on)], [income ? 'Paid' : 'What it was', income ? (entry.paid ? 'Yes' : 'Not yet') : expenseCategories.find((c) => c.value === entry.category)?.label],
+        [income ? 'Put aside for tax' : 'May be claimed', pounds(income ? setAside(entry.amount, entry.tax_rate) : claimable(entry))]]}>
+        {receipt_path ? <Receipt path={receipt_path} style={styles.photo} contain /> : null}
+      </LookSheet>
+    );
+  }
   return (
     <Sheet title={income ? 'Money in' : id ? 'Expense' : 'New expense'} onClose={cancel}>
       {receipt_path ? <Receipt path={receipt_path} style={styles.photo} contain /> : null}
