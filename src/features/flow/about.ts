@@ -1,12 +1,13 @@
 import { addDays, dayLabel, fromDay, today } from '../../lib/dates.ts';
 import { pounds, sum } from '../../lib/money.ts';
-import type { Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Task } from '../../lib/types.ts';
+import type { Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, Meal, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Task } from '../../lib/types.ts';
 import { businessMoney } from '../business/household.ts';
 import { taxPot } from '../business/tax.ts';
 import { eventTime } from '../calendar/entries.ts';
 import { levels } from '../energy/plan.ts';
 import { timed, urgencyNow } from '../home/limits.ts';
 import { ages } from '../kids/ages.ts';
+import { known, mealKinds } from '../meals/plan.ts';
 import { monthRange, paymentDates, paymentsBetween } from '../money/schedule.ts';
 import { numbers } from '../money/think.ts';
 import { daysLabel, kindNames, refsOf, type Step } from './steps.ts';
@@ -31,7 +32,7 @@ export const looksOn = (settings: Uses): Look[] => looksFor(settings).filter((l)
 export interface Seen {
   /** What someone asked Flow to remember. */
   memory?: FlowMemory[];
-  home?: { tasks: Task[]; /** Ticked off lately. */ finished: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[] };
+  home?: { tasks: Task[]; /** Ticked off lately. */ finished: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[]; meals: Meal[] };
   us?: { goals: Goal[]; checkIns: CheckIn[] };
   money?: { items: MoneyItem[]; pots: Pot[]; businesses: Business[] };
   business?: { businesses: Business[]; me: string };
@@ -48,7 +49,7 @@ const words = (...parts: (string | false | null | undefined)[]) => parts.filter(
 export function describe(seen: Seen, who: { me: string; partner: string | null; page: string; clock: string; off: string[] }, nameOf: (id: string) => string, now = today()): string {
   const person = (id: string | null) => (id ? `for ${nameOf(id) === 'You' ? who.me : nameOf(id)}` : '');
   const [before, soon] = [addDays(now, -7), addDays(now, 120)];
-  const names = new Map([...refsOf(seen)].map(([ref, t]) => [t.row.id, `[${ref}] `]));
+  const names = new Map([...refsOf(seen, now)].map(([ref, t]) => [t.row.id, `[${ref}] `]));
   const ref = (id: string) => names.get(id) ?? '';
   /** Something that repeats is there once, with the next time. */
   const planned = (events: HouseEvent[]) => events.flatMap((e) => {
@@ -70,7 +71,9 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
       ...list('Events, from a week ago to four months ahead', planned(home.events), 60),
       ...list('Reminders', home.notes.filter((n) => n.kind === 'reminder' && !n.done_at).map((n) => words(ref(n.id) + short(n.title, 150), n.remind_on)), 20),
       ...home.lists.flatMap((l) => list(`To buy, on ${ref(l.id)}${short(l.name, 60)}`, l.shopping_items.filter((i) => !i.purchased_at).map((i) => words(ref(i.id) + short(i.name, 80), i.quantity)))),
-      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}`), 30));
+      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}`), 30),
+      ...list('Meals, from a week ago on', home.meals.filter((m) => m.day >= before).map((m) => words(`${ref(m.id)}${m.day} ${m.meal}: ${short(m.title, 100)}`, m.easy && 'easy', m.cook_id && `${nameOf(m.cook_id) === 'You' ? who.me : nameOf(m.cook_id)} cooks`, m.day >= now && m.ingredients.length > 0 && `needs ${short(m.ingredients.join('; '), 300)}${m.shopped ? ' (put on the shopping list)' : ''}`)), 60),
+      ...list('Meals they have had before', mealKinds.flatMap((k) => known(home.meals, k.value).slice(0, k.value === 'dinner' ? 25 : 8).map((m) => words(short(m.title, 80), k.value, m.easy && 'easy'))), 50));
   }
   if (us) {
     parts.push('', '== Us ==', us.checkIns[0] ? `Last check-in: ${us.checkIns[0].created_at.slice(0, 10)}.` : 'No check-ins yet.',
@@ -117,7 +120,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
 /** Every page Flow can send someone to. */
 export const pagesOf: Record<FlowPage, { href: string; name: string }> = {
   home: { href: '/home', name: 'Home' }, day: { href: '/day', name: 'Today' }, routine: { href: '/routine', name: 'Every day' }, household: { href: '/household', name: 'Household' },
-  tasks: { href: '/household/tasks', name: 'Tasks' }, shopping: { href: '/household/shopping', name: 'Shopping' }, calendar: { href: '/calendar', name: 'Calendar' }, us: { href: '/us', name: 'Us' },
+  tasks: { href: '/household/tasks', name: 'Tasks' }, shopping: { href: '/household/shopping', name: 'Shopping' }, meals: { href: '/household/meals', name: 'Meals' }, calendar: { href: '/calendar', name: 'Calendar' }, us: { href: '/us', name: 'Us' },
   interpreter: { href: '/us/interpreter', name: 'Interpreter' }, conversations: { href: '/us/conversations', name: 'Conversations' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
   goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Communication profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },
   me: { href: '/me', name: 'Me' }, journal: { href: '/me/journal', name: 'Journal' }, reflections: { href: '/me/reflections', name: 'Reflections' }, insights: { href: '/me/insights', name: 'Insights' },

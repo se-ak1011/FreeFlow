@@ -1,30 +1,32 @@
 import { addDays, dayLabel, daysBetween, today } from '../../lib/dates.ts';
-import type { Business, BusinessTask, EventRepeat, FlowAction, FlowMemory, HouseEvent, HouseholdNote, RoutineItem, ShoppingItem, ShoppingList, Task } from '../../lib/types.ts';
+import type { Business, BusinessTask, EventRepeat, FlowAction, FlowMemory, HouseEvent, HouseholdNote, Meal, RoutineItem, ShoppingItem, ShoppingList, Task } from '../../lib/types.ts';
+import { ingredientsFrom } from '../meals/plan.ts';
 import { higher, urgencyFor, withLimit } from '../home/limits.ts';
 
 export type Kind = FlowAction['kind'];
-export const kindNames: Record<Kind, string> = { task: 'Task', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note', todo: 'Business to-do', routine: 'Routine', memory: 'Only for you' };
-const tables: Record<Kind, string> = { task: 'tasks', event: 'events', shopping: 'shopping_items', reminder: 'household_notes', note: 'quick_notes', todo: 'business_tasks', routine: 'routine_items', memory: 'flow_memory' };
+export const kindNames: Record<Kind, string> = { task: 'Task', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note', todo: 'Business to-do', routine: 'Routine', meal: 'Meal', memory: 'Only for you' };
+const tables: Record<Kind, string> = { task: 'tasks', event: 'events', shopping: 'shopping_items', reminder: 'household_notes', note: 'quick_notes', todo: 'business_tasks', routine: 'routine_items', meal: 'meals', memory: 'flow_memory' };
 
 /** What Flow can point at, and what it can be added to. */
 type Target =
   | { kind: 'task'; row: Task } | { kind: 'event'; row: HouseEvent } | { kind: 'shopping'; row: ShoppingItem } | { kind: 'reminder'; row: HouseholdNote }
-  | { kind: 'todo'; row: BusinessTask } | { kind: 'routine'; row: RoutineItem } | { kind: 'memory'; row: FlowMemory }
+  | { kind: 'todo'; row: BusinessTask } | { kind: 'routine'; row: RoutineItem } | { kind: 'meal'; row: Meal } | { kind: 'memory'; row: FlowMemory }
   | { kind: 'list'; row: ShoppingList } | { kind: 'business'; row: Business };
 export interface Things {
-  home?: { tasks: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[] };
+  home?: { tasks: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[]; meals: Meal[] };
   business?: { businesses: Business[]; me: string };
   memory?: FlowMemory[];
 }
-const letters: Record<Target['kind'], string> = { task: 'K', event: 'E', shopping: 'S', reminder: 'R', todo: 'B', routine: 'U', memory: 'M', list: 'L', business: 'P' };
+const letters: Record<Target['kind'], string> = { task: 'K', event: 'E', shopping: 'S', reminder: 'R', todo: 'B', routine: 'U', meal: 'D', memory: 'M', list: 'L', business: 'P' };
 
 /** Short names for everything that Flow may change, such as K3. They are good for one question. A business of the partner has none. */
-export function refsOf({ home, business, memory = [] }: Things): Map<string, Target> {
+export function refsOf({ home, business, memory = [] }: Things, now = today()): Map<string, Target> {
   const mine = business?.businesses.filter((b) => !b.owner_id || b.owner_id === business.me) ?? [];
   const all: Target[] = [
     ...(home?.tasks ?? []).map((row) => ({ kind: 'task' as const, row })), ...(home?.events ?? []).map((row) => ({ kind: 'event' as const, row })),
     ...(home?.lists ?? []).map((row) => ({ kind: 'list' as const, row })), ...(home?.lists ?? []).flatMap((l) => l.shopping_items.filter((i) => !i.purchased_at)).map((row) => ({ kind: 'shopping' as const, row })),
     ...(home?.notes ?? []).filter((n) => n.kind === 'reminder' && !n.done_at).map((row) => ({ kind: 'reminder' as const, row })), ...(home?.routine ?? []).map((row) => ({ kind: 'routine' as const, row })),
+    ...(home?.meals ?? []).filter((m) => m.day >= now).map((row) => ({ kind: 'meal' as const, row })),
     ...mine.map((row) => ({ kind: 'business' as const, row })), ...mine.flatMap((b) => b.business_tasks.filter((t) => !t.completed_at)).map((row) => ({ kind: 'todo' as const, row })),
     ...memory.map((row) => ({ kind: 'memory' as const, row })),
   ];
@@ -61,7 +63,7 @@ export interface Ids { me: string; partner: { id: string; name: string } | null;
 
 /** What an answer comes down to, in the words of the database. Null when it can't be done: something that isn't there, a day that is gone, nothing that changes. */
 export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner, relationshipId }: Ids, now = today(), at = new Date().toISOString()): Step | null {
-  const title = clean(a.title, a.kind === 'memory' ? 300 : a.kind === 'routine' ? 80 : 200);
+  const title = clean(a.title, a.kind === 'memory' ? 300 : a.kind === 'routine' ? 80 : a.kind === 'meal' ? 120 : 200);
   const details = (a.details ?? '').trim().slice(0, 1000);
   const day = isDay(a.day) && a.day >= now ? a.day : null;
   if (a.day && !day) return null;
@@ -70,6 +72,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   const who = a.who === 'reader' ? me : a.who === 'partner' && partner ? partner.id : null;
   const forWhom = who === me ? 'for you' : who ? `for ${partner!.name}` : '';
   const days = a.days?.length && a.days.every((d) => everyDay.includes(d)) ? [...new Set(a.days)].sort((x, y) => x - y) : null;
+  const items = ingredientsFrom((a.items ?? []).join('\n'));
   const target = a.ref ? refs.get(a.ref) : undefined;
   const step = (kind: Kind, name: string, words: (string | false | null | undefined)[], rest: Pick<Step, 'id' | 'values' | 'before'>): Step => ({
     does: a.does, kind, title: name, detail: [kindNames[kind], ...words].filter(Boolean).join(', '), table: tables[kind], state: 'open',
@@ -101,6 +104,9 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
         const minutes = until && until > time ? Math.min(720, Math.max(5, inMinutes(until) - inMinutes(time))) : 30;
         return add({ relationship_id: relationshipId, title, starts: time, minutes, days: days ?? everyDay, for_kids: false }, time, daysLabel(days ?? everyDay));
       }
+      case 'meal': return day ? add({
+        relationship_id: relationshipId, day, meal: a.meal ?? 'dinner', title, notes: details, ingredients: items, easy: a.easy ?? false, cook_id: who,
+      }, label(day, now), (a.meal ?? 'dinner'), a.easy && 'easy', who && (who === me ? 'you cook' : `${partner!.name} cooks`)) : null;
       case 'memory': return add({ body: title });
     }
   }
@@ -110,7 +116,8 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   const name = 'title' in row ? row.title : 'name' in row ? row.name : row.body;
   if (a.does === 'remove') {
     // Only what is whole in one row can be put back.
-    const before = kind === 'memory' ? { body: row.body } : kind === 'shopping' ? { relationship_id: relationshipId, list_id: row.list_id, name: row.name, quantity: row.quantity } : null;
+    const before = kind === 'memory' ? { body: row.body } : kind === 'shopping' ? { relationship_id: relationshipId, list_id: row.list_id, name: row.name, quantity: row.quantity }
+      : kind === 'meal' ? { relationship_id: relationshipId, day: row.day, meal: row.meal, title: row.title, notes: row.notes, ingredients: row.ingredients, easy: row.easy, shopped: row.shopped, cook_id: row.cook_id } : null;
     return step(kind, name, [kind === 'event' && row.repeats !== 'once' && 'every time', a.sure && before ? 'taken off' : 'delete this?'], { id: row.id, values: {}, before });
   }
   if (a.does === 'done') {
@@ -141,6 +148,16 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   }
   if ((kind === 'task' || kind === 'event') && a.who && (a.who !== 'partner' || partner)) set('assigned_to', who, forWhom || 'for both of you');
   if (kind === 'reminder' && day) set('remind_on', day, `now ${label(day, now)}`);
+  if (kind === 'meal') {
+    if (day) set('day', day, `now ${label(day, now)}`);
+    if (a.meal) set('meal', a.meal, a.meal);
+    if (details) set('notes', details, 'with notes');
+    if (a.easy !== null && a.easy !== undefined) set('easy', a.easy, a.easy ? 'easy' : 'more work');
+    if (a.who && (a.who !== 'partner' || partner)) set('cook_id', who, who === me ? 'you cook' : who ? `${partner!.name} cooks` : 'you both cook');
+    // Something else to eat takes something else to buy.
+    if (items.length || (title && title !== name)) set('ingredients', items, items.length ? 'other ingredients' : 'without ingredients');
+    if (values.ingredients) set('shopped', false);
+  }
   if (kind === 'routine') {
     if (time) set('starts', time, `now ${time}`);
     const starts = time ?? row.starts.slice(0, 5);

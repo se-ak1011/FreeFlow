@@ -6,6 +6,7 @@ import { completedTasks, deleteEvent, deleteNote, deleteTask, eventsBetween, hou
 import { balances, children, jobs, wishes } from '@/features/kids/api';
 import { journalEntries, reflections } from '@/features/me/api';
 import { moneyItems, moneyPots } from '@/features/money/api';
+import { meals } from '@/features/meals/api';
 import { quickNotes } from '@/features/notes/api';
 import { checkIns, goals } from '@/features/us/api';
 import { addDays, today } from '@/lib/dates';
@@ -20,8 +21,8 @@ export async function gather(on: Look[], me: string, usesEnergy: boolean): Promi
   const now = today();
   await Promise.all([
     memories().then((all) => { seen.memory = all; }),
-    on.includes('home') && Promise.all([openTasks(), shoppingLists(), householdNotes(), eventsBetween(addDays(now, -7), addDays(now, 120)), routine(), completedTasks()])
-      .then(([tasks, lists, notes, events, items, all]) => { seen.home = { tasks, finished: all.filter((t) => t.completed_at! >= addDays(now, -14)), lists, notes, events, routine: items }; }),
+    on.includes('home') && Promise.all([openTasks(), shoppingLists(), householdNotes(), eventsBetween(addDays(now, -7), addDays(now, 120)), routine(), completedTasks(), meals()])
+      .then(([tasks, lists, notes, events, items, all, eaten]) => { seen.home = { tasks, finished: all.filter((t) => t.completed_at! >= addDays(now, -14)), lists, notes, events, routine: items, meals: eaten }; }),
     on.includes('us') && Promise.all([goals(), checkIns()]).then(([list, last]) => { seen.us = { goals: list, checkIns: last }; }),
     on.includes('money') && Promise.all([moneyItems(), moneyPots(), businesses()]).then(([items, pots, list]) => { seen.money = { items, pots, businesses: list }; }),
     on.includes('business') && businesses().then((list) => { seen.business = { businesses: list, me }; }),

@@ -60,11 +60,11 @@ const attempt = (run: () => Promise<Step>, step: Step) => run().catch((): Step =
 
 const starters: Record<string, string[]> = {
   Money: ['What’s coming up to pay?', 'How are we doing this month?'], Business: ['What should I do first?', 'Who still has to pay?'], 'Tax pot': ['How much should be put aside?', 'What counts as an expense?'],
-  Calendar: ['What’s on this week?', 'When are we both free?'], Us: ['Help me start a hard talk', 'What did we agree?'], Settings: ['What can this app do?', 'How do reminders work?'], Kids: ['Ideas for jobs at home', 'How does the kids’ space work?'],
+  Calendar: ['What’s on this week?', 'When are we both free?'], Us: ['Help me start a hard talk', 'What did we agree?'], Settings: ['What can this app do?', 'How do reminders work?'], Meals: ['Plan our dinners this week', 'Something easy for tonight'], Kids: ['Ideas for jobs at home', 'How does the kids’ space work?'],
 };
 const usual = ['What matters most today?', 'It’s all too much right now', 'What can you do?'];
 
-function FlowChat({ path, onClose, hat }: { path: string; onClose: () => void; /** Where there is a business to talk about. */ hat?: { name: string; wear: () => void } }) {
+export function FlowChat({ path, onClose, hat, first }: { path: string; onClose: () => void; /** What to begin with, from a page that is about one thing. It comes back to that whatever was said before. */ first?: string[]; /** Where there is a business to talk about. */ hat?: { name: string; wear: () => void } }) {
   const colors = useColors();
   const accent = useAccent();
   const { me, partner, relationshipId, nameOf } = useCouple();
@@ -76,6 +76,8 @@ function FlowChat({ path, onClose, hat }: { path: string; onClose: () => void; /
   const [text, setText] = useState('');
   /** What was just said, while Flow thinks. */
   const [asked, setAsked] = useState('');
+  /** Something was said since this opened. */
+  const [begun, setBegun] = useState(false);
   const asking = useAction();
   const doing = useAction();
   const memory = useMemories().data ?? [];
@@ -88,6 +90,7 @@ function FlowChat({ path, onClose, hat }: { path: string; onClose: () => void; /
   const say = async (words: string) => {
     if (!words.trim()) return;
     setAsked(words.trim());
+    setBegun(true);
     const next: Said[] = [...turns, { from: 'me', text: words.trim() }];
     if (await asking.act(async () => {
       const off = looksFor(settings).filter((l) => !on.includes(l.value)).map((l) => l.named);
@@ -98,10 +101,10 @@ function FlowChat({ path, onClose, hat }: { path: string; onClose: () => void; /
       const answer = await talkToFlow({ about, turns: spoken(next) });
       const refs = refsOf(seen);
       const ids = { me: me.id, partner: partner && { id: partner.id, name: partner.display_name }, relationshipId };
-      const steps = answer.actions.slice(0, 12).flatMap((a) => stepFrom(a, refs, ids) ?? []);
+      const steps = answer.actions.slice(0, 30).flatMap((a) => stepFrom(a, refs, ids) ?? []);
       // One after the other, so that what is asked first is there first.
       for (const [i, step] of steps.entries()) if (step.now) steps[i] = await attempt(() => doStep(step, relationshipId), step);
-      keep([...next, { from: 'flow', answer, steps, lost: Math.min(12, answer.actions.length) - steps.length }]);
+      keep([...next, { from: 'flow', answer, steps, lost: Math.min(30, answer.actions.length) - steps.length }]);
       if (steps.some((s) => s.state === 'done')) success();
     })) setText('');
     setAsked('');
@@ -142,7 +145,7 @@ function FlowChat({ path, onClose, hat }: { path: string; onClose: () => void; /
       )}
       {asking.busy ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          {(flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => void say(s)} />)}
+          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => void say(s)} />)}
         </View>
       )}
       {hat && !asking.busy ? <Button small kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}

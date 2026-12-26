@@ -13,6 +13,7 @@ import { EnergyCard } from '@/features/energy/cards';
 import { useChildren } from '@/features/kids/api';
 import { KidsCard } from '@/features/kids/start';
 import { LockedCard } from '@/features/locked/card';
+import { MealsCard } from '@/features/meals/card';
 import { ChildrenCard, EnoughCard, IdeasCard, OutlookCard, TargetsCard } from '@/features/money/plan-cards';
 
 /** The cards that each space can have, for its own page and for where it unfolds on Home. */
@@ -23,6 +24,7 @@ export function useHouseholdWidgets(): Widgets {
   return {
     tasks: { title: 'Tasks', icon: 'check-square', node: <TasksCard /> },
     shopping: { title: 'Shopping', icon: 'shopping-cart', node: <ShoppingCard /> },
+    meals: { title: 'Meals', icon: 'coffee', node: <MealsCard /> },
     codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard />, href: '/locked' },
     // Set up in Settings. It only takes room for people who use it.
     kids: hasKids && { title: 'Kids', icon: 'smile', node: <KidsCard />, full: true },

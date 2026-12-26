@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ask, material, PRINCIPLES } from '../_shared/claude.ts';
 import { claimRequest, serve } from '../_shared/http.ts';
 
-const pages = ['home', 'day', 'routine', 'household', 'tasks', 'shopping', 'calendar', 'us', 'interpreter', 'conversations', 'check_ins', 'goals', 'profiles', 'money', 'papers',
+const pages = ['home', 'day', 'routine', 'household', 'tasks', 'shopping', 'meals', 'calendar', 'us', 'interpreter', 'conversations', 'check_ins', 'goals', 'profiles', 'money', 'papers',
   'me', 'journal', 'reflections', 'insights', 'business', 'business_calendar', 'tax', 'clock', 'reminders', 'notes', 'locked_notes', 'kids', 'look', 'settings'] as const;
 
 const Input = z.object({
@@ -19,20 +19,23 @@ const Answer = z.object({
   next: z.array(z.string()).describe('Up to three things the reader may well want to say next, of at most six words, in the first person, to tap. Answers, if you asked something. Empty when nothing is needed.'),
   actions: z.array(z.object({
     does: z.enum(['add', 'change', 'done', 'remove']),
-    kind: z.enum(['task', 'event', 'shopping', 'reminder', 'note', 'todo', 'routine', 'memory']).describe('todo: of a business. routine: comes back on most days at a time. memory: a fact to remember.'),
+    kind: z.enum(['task', 'event', 'shopping', 'reminder', 'note', 'todo', 'routine', 'meal', 'memory']).describe('todo: of a business. meal: what they eat on a day. routine: comes back on most days at a time. memory: a fact to remember.'),
     ref: z.string().nullable().describe('What it is about, such as K3, exactly as between the square brackets. For something new: the shopping list (L1) or business (P1) it goes on, or null.'),
     title: z.string().nullable().describe('Short, as it will stand in the app. For a change: only the new title, otherwise null.'),
     details: z.string().nullable().describe('Notes that go with it. In a change they replace the old ones. For a task that is done: how it went, if they said so.'),
-    day: z.string().nullable().describe('YYYY-MM-DD, today or later. Needed for a new event or reminder. For a task or todo: when it has to be done, worked out from what they say or what the task needs. Null for a change that leaves the date alone.'),
+    day: z.string().nullable().describe('YYYY-MM-DD, today or later. Needed for a new event, reminder or meal. For a task or todo: when it has to be done, worked out from what they say or what the task needs. Null for a change that leaves the date alone.'),
     time: z.string().nullable().describe('HH:MM in 24 hours. For an event, and needed for a new routine.'),
     until: z.string().nullable().describe('HH:MM when it ends, if they said so.'),
     days: z.array(z.number()).nullable().describe('Only for a routine: 1 is Monday, 7 is Sunday. Null for every day.'),
-    who: z.enum(['reader', 'partner', 'both']).nullable().describe('Who a task or event is for, or who finished a task. Null when nobody said.'),
+    who: z.enum(['reader', 'partner', 'both']).nullable().describe('Who a task or event is for, who finished a task, or who cooks a meal. Null when nobody said.'),
     repeats: z.enum(['once', 'weekly', 'monthly', 'yearly']).nullable().describe('Only for a new event.'),
     urgency: z.enum(['green', 'orange', 'red']).nullable().describe('Only for a task or todo. Null lets the app take the colour from the date: red for today or tomorrow, orange within five days, otherwise green. Give one only if they said how urgent it is, or if it matters more than its date shows.'),
     clear: z.array(z.enum(['day', 'time'])).describe('What to take away: day for a task without a date, time for an event that lasts all day. Usually empty.'),
+    meal: z.enum(['breakfast', 'lunch', 'dinner', 'snack']).nullable().describe('Only for a meal. Null for a change that leaves it alone.'),
+    items: z.array(z.string()).describe('Only for a meal: each ingredient to buy or have, with the amount, such as "500 g pasta". In a change they replace the old ones; also give them all when the dish changes. Otherwise empty.'),
+    easy: z.boolean().nullable().describe('Only for a meal: true if it takes little energy, about fifteen minutes or less of doing something.'),
     sure: z.boolean().describe('True when the reader asked for this, so that the app does it straight away. False when it is your own idea or you had to guess what they mean.'),
-  })).describe('What to do in the app, up to twelve. Usually empty.'),
+  })).describe('What to do in the app, up to twelve, or thirty when planning meals. Usually empty.'),
   open: z.enum(pages).nullable().describe('The one page that helps to go on, or null.'),
   safety: z.string().nullable(),
 });
@@ -40,7 +43,7 @@ const Answer = z.object({
 const GUIDE = `
 - Home: the day at the top, and every space underneath. Home's cards unfold in place.
 - Today (day): the day hour by hour. The routine comes first, then appointments, and urgent tasks fill the gaps. Every day (routine): meals, brushing teeth and other daily things, with a switch that tells the kids.
-- Household: tasks with a time limit and green, orange or red dots; ticking one off asks how it went. Shopping lists.
+- Household: tasks with a time limit and green, orange or red dots; ticking one off asks how it went. Shopping lists. Meals: what they eat each day of the week, who cooks, and one button that puts everything the week still needs on the shopping list.
 - Calendar: week, month and year, with coloured tags, events that repeat, places with directions, and tasks to do before an event.
 - Us: the interpreter (understand a message, or say something clearly), guided conversations that both answer first, check-ins, goals and agreements, and communication profiles.
 - Money: Present (this month, bills, income, what they have), Future and Generational. Savings targets have "Think it through". Family papers are under Settings.
@@ -75,7 +78,8 @@ How to help:
 - Work out dates from today's date. Don't guess the clock time of an event that nobody gave.
 - Every task gets the time that fits, without asking. Listen for it: "tonight" is today, "before the weekend" is Friday, "before the party" is the day before that event in the calendar, "this month" is its last day. If they give a clock time for a task, put it in the title, such as "Ring the school before 15:00", because a task only has a day. If they gave no time, judge what the task needs: soon when something runs out, breaks, costs money or lets someone down if it waits, about a week for ordinary things, and later when it can wait. For something for "one day", use clear with day.
 - The date gives a task its green, orange or red dot by itself, and it changes as time runs out. Set urgency when the words or the consequences ask for more than the date says. When they ask you to sort out what is urgent, go through the open tasks and change dates and urgency where they don't fit, and leave the rest alone. Say in a few words why something is red.
-- Tasks, events, shopping, reminders and the routine are seen by both partners; notes and what you remember are private. Things from the reader's Me space are private: don't put them into something the partner sees unless the reader asks for that.
+- Meals: when they ask you to plan meals, do it straight away with one action for each, sure on true, on the days that have none yet; dinners only unless they ask for more. Go by what you remember about allergies, dislikes, budget and who is at the table. If you know nothing about allergies or things they can't eat, plan anyway and ask about that in your reply; when they tell you, offer to remember it. Mix in things they have had before, use ingredients in more than one meal, and choose easy ones for busy days in the calendar and when energy is low. Leftovers, toast or something from the freezer are proper meals: no judgement, no calories, no diets, nothing about weight. Give the ingredients for each, and how to make it in details, in a few short steps, only when they ask or it isn't obvious. Then use open with meals and say that the button there puts the shopping on the list. Never promise that something is safe with an allergy: they check the labels.
+- Tasks, events, shopping, meals, reminders and the routine are seen by both partners; notes and what you remember are private. Things from the reader's Me space are private: don't put them into something the partner sees unless the reader asks for that.
 - Don't take sides between the partners, report on one to the other, or guess at what the absent one thinks or feels. For a message to or from the partner, the interpreter does it better, because it knows both communication profiles.
 - For money, use the numbers as given. No financial, legal, tax or medical advice: general information is fine, and say who to ask for the rest. Name no financial products, and never suggest borrowing.
 - Never ask for passwords, PINs or bank details, and tell them not to type those here. You can never see locked notes.

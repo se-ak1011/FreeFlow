@@ -214,13 +214,26 @@ export interface Thought {
   safety: string | null;
 }
 
-export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'calendar' | 'us' | 'interpreter' | 'conversations' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
+export type MealKind = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export interface Meal {
+  id: string; day: string; meal: MealKind; title: string; ingredients: string[]; notes: string;
+  /** For days with little energy. */
+  easy: boolean;
+  /** The ingredients were put on a shopping list. */
+  shopped: boolean;
+  /** Nobody means both of you. */
+  cook_id: string | null;
+}
+
+export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'interpreter' | 'conversations' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
   | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'kids' | 'look' | 'settings';
 /** Something Flow does or offers. `ref` is the thing it changes, or the list or business it adds to. */
 export interface FlowAction {
-  does: 'add' | 'change' | 'done' | 'remove'; kind: 'task' | 'event' | 'shopping' | 'reminder' | 'note' | 'todo' | 'routine' | 'memory';
+  does: 'add' | 'change' | 'done' | 'remove'; kind: 'task' | 'event' | 'shopping' | 'reminder' | 'note' | 'todo' | 'routine' | 'meal' | 'memory';
   ref: string | null; title: string | null; details: string | null; day: string | null; time: string | null; until: string | null; days: number[] | null;
   who: 'reader' | 'partner' | 'both' | null; repeats: EventRepeat | null; urgency: Urgency | null; clear: ('day' | 'time')[];
+  /** Only for a meal: which one, what it takes, and whether it is easy to make. */
+  meal: MealKind | null; items: string[]; easy: boolean | null;
   /** The reader asked for exactly this. */
   sure: boolean;
 }

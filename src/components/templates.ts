@@ -30,9 +30,9 @@ export const pageTemplates: Record<PageKey, PageTemplate[]> = {
     { label: 'Work first', needs: 'business', cards: [...open('energy', 'business', 'tasks', 'events'), ...folded('notes', 'shopping', 'money')] },
   ],
   household: [
-    { label: 'Overview', cards: [...open('tasks', 'shopping'), ...wide('codes', 'kids')] },
-    { label: 'Errands', cards: [...wide('shopping', 'tasks'), ...folded('codes', 'kids')] },
-    { label: 'Calm', cards: [...wide('tasks'), ...folded('kids', 'shopping', 'codes')] },
+    { label: 'Overview', cards: [...open('tasks', 'shopping'), ...wide('meals', 'codes', 'kids')] },
+    { label: 'Errands', cards: [...wide('shopping', 'meals', 'tasks'), ...folded('codes', 'kids')] },
+    { label: 'Calm', cards: [...wide('tasks'), ...folded('meals', 'kids', 'shopping', 'codes')] },
   ],
   us: [
     { label: 'Overview', cards: [...open('interpreter', 'checkin', 'conversations', 'profiles'), ...wide('goals')] },
@@ -87,7 +87,7 @@ export function follows(now: Placed[], template: PageTemplate, seen: (id: string
 
 /** The colour each card has of its own, for drawings of a page. */
 export const cardTones: Record<string, Tone> = {
-  tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac', kids: 'lilac', photos: 'lilac', plan: 'plum',
+  tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac', kids: 'lilac', photos: 'lilac', plan: 'plum', meals: 'plum',
   events: 'periwinkle', income: 'periwinkle', conversations: 'periwinkle', business: 'aubergine', insights: 'aubergine', ideas: 'aubergine',
   household: 'violet', calendar: 'periwinkle', us: 'plum', me: 'lilac', tax: 'indigo',
   notes: 'plum', checkin: 'plum', money: 'indigo', codes: 'indigo', clock: 'lilac', journal: 'indigo', pots: 'indigo',

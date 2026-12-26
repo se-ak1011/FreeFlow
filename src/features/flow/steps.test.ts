@@ -15,16 +15,17 @@ const things: Things = {
     notes: [{ id: 'n1', kind: 'reminder', title: 'Bins', body: '', remind_on: '2026-05-11', done_at: null } as HouseholdNote],
     events: [event({}), event({ id: 'e2', title: 'Swimming', repeats: 'weekly', event_date: '2026-01-05' }), event({ id: 'e3', title: 'Trip', start_time: null, end_time: null, end_date: '2026-05-14' })],
     routine: [{ id: 'r1', title: 'Lunch', picture: null, starts: '12:30:00', minutes: 30, days: [1, 2, 3, 4, 5, 6, 7], for_kids: true, child_id: null }],
+    meals: [{ id: 'd1', day: '2026-05-11', meal: 'dinner', title: 'Curry', ingredients: ['Rice'], notes: '', easy: false, shopped: true, cook_id: null }, { id: 'd0', day: '2026-05-01', meal: 'dinner', title: 'Soup', ingredients: [], notes: '', easy: false, shopped: false, cook_id: null }],
   },
   business: { businesses: [business('x', 'b'), business('y', 'a')], me: 'a' },
   memory: [{ id: 'm1', body: 'Tired after four', created_at: '' }],
 };
-const refs = refsOf(things);
-const action = (more: Partial<FlowAction>): FlowAction => ({ does: 'add', kind: 'task', ref: null, title: null, details: null, day: null, time: null, until: null, days: null, who: null, repeats: null, urgency: null, clear: [], sure: true, ...more });
+const refs = refsOf(things, now);
+const action = (more: Partial<FlowAction>): FlowAction => ({ does: 'add', kind: 'task', ref: null, title: null, details: null, day: null, time: null, until: null, days: null, who: null, repeats: null, urgency: null, clear: [], meal: null, items: [], easy: null, sure: true, ...more });
 const step = (more: Partial<FlowAction>, own = ids, from = refs) => stepFrom(action(more), from, own, now, at);
 
 test('everything Flow may change has a name, and a partner’s business has none', () => {
-  assert.deepEqual([...refs].map(([ref, t]) => `${ref} ${t.row.id}`), ['K1 t1', 'E1 e1', 'E2 e2', 'E3 e3', 'L1 l1', 'L2 l2', 'S1 s1', 'R1 n1', 'U1 r1', 'P1 y', 'B1 todo-y', 'M1 m1']);
+  assert.deepEqual([...refs].map(([ref, t]) => `${ref} ${t.row.id}`), ['K1 t1', 'E1 e1', 'E2 e2', 'E3 e3', 'L1 l1', 'L2 l2', 'S1 s1', 'R1 n1', 'U1 r1', 'D1 d1', 'P1 y', 'B1 todo-y', 'M1 m1']);
 });
 
 test('new things have what they need, or are not made', () => {
@@ -48,9 +49,19 @@ test('a task gets the colour that goes with its time', () => {
   assert.equal(colour({ kind: 'todo', day: '2026-05-11' }), 'red');
   assert.equal(colour({ kind: 'todo' }), 'green');
   // With more time it calms down again, unless they chose the colour.
-  const red = refsOf({ home: { ...things.home!, tasks: [{ ...things.home!.tasks[0], start_urgency: 'red' }] } });
+  const red = refsOf({ home: { ...things.home!, tasks: [{ ...things.home!.tasks[0], start_urgency: 'red' }] } }, now);
   assert.equal(step({ does: 'change', ref: 'K1', title: null, day: '2026-06-10' }, ids, red)?.values.start_urgency, 'green');
   assert.equal(step({ does: 'change', ref: 'K1', title: null, day: '2026-06-10', urgency: 'orange' }, ids, red)?.values.start_urgency, 'orange');
+});
+
+test('meals are planned, changed and put back whole', () => {
+  const stew = step({ kind: 'meal', title: 'Stew', day: '2026-05-12', items: ['Carrots', 'carrots', '2 potatoes'], easy: true, who: 'partner' });
+  assert.deepEqual([stew?.values, stew?.detail], [{ relationship_id: 'rel', day: '2026-05-12', meal: 'dinner', title: 'Stew', notes: '', ingredients: ['Carrots', '2 potatoes'], easy: true, cook_id: 'b' }, 'Meal, Tue 12 May, dinner, easy, Ben cooks']);
+  assert.equal(step({ kind: 'meal', title: 'Stew' }), null);
+  assert.deepEqual(step({ does: 'change', kind: 'meal', ref: 'D1', day: '2026-05-13' })?.values, { day: '2026-05-13' });
+  assert.deepEqual(step({ does: 'change', kind: 'meal', ref: 'D1', title: 'Pizza', items: ['Flour'] })?.values, { title: 'Pizza', ingredients: ['Flour'], shopped: false });
+  const gone = step({ does: 'remove', kind: 'meal', ref: 'D1' });
+  assert.deepEqual([gone?.now, gone?.before?.title, gone?.before?.shopped], [true, 'Curry', true]);
 });
 
 test('things go on the right list or business', () => {

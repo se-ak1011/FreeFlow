@@ -90,7 +90,7 @@ export function keepsFrom(said: Consult, before: ConsultTurn[], business: Busine
 
 /** A to-do that Flow offers, as an action the app knows how to do. It always waits for a tap. */
 export const todoAction = ({ title, details, day, urgency }: Consult['todos'][number], now = today()): FlowAction => ({
-  does: 'add', kind: 'todo', ref: null, title, details, day: day && day >= now ? day : null, time: null, until: null, days: null, who: null, repeats: null, urgency, clear: [], sure: false,
+  does: 'add', kind: 'todo', ref: null, title, details, day: day && day >= now ? day : null, time: null, until: null, days: null, who: null, repeats: null, urgency, clear: [], meal: null, items: [], easy: null, sure: false,
 });
 
 /** The talk so far, as Flow gets it back. What is kept is in the plan already, so only the rest is repeated. */

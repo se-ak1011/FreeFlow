@@ -45,12 +45,14 @@ insert into money_items (relationship_id, direction, title, amount, category, re
   select id, 'in', 'Pay', 1000, 'salary', 'monthly', '2026-01-01' from ids where key = 'ben_rel';
 insert into businesses (relationship_id, name) select id, 'Ben shop' from ids where key = 'ben_rel';
 insert into routine_items (relationship_id, title, starts) select id, 'Breakfast', '08:00' from ids where key = 'ben_rel';
+insert into meals (relationship_id, day, title, cook_id) select id, current_date, 'Curry', '00000000-0000-0000-0000-00000000000b' from ids where key = 'ben_rel';
 select throws_ok($$ select accept_invitation('WRONGCODE') $$, 'invalid_invitation', 'unknown codes are refused');
 select lives_ok($$ select accept_invitation(lower((select code from ids where key = 'rel'))) $$, 'partner can accept');
 select is((select count(*) from relationship_members), 2::bigint, 'both are members');
 select is((select relationship_id from shopping_items), (select id from ids where key = 'rel'), 'solo space moves into the shared one');
 select is((select relationship_id from quick_notes), (select id from ids where key = 'rel'), 'so do shared quick notes');
 select is((select relationship_id from routine_items), (select id from ids where key = 'rel'), 'and the routine');
+select is((select relationship_id from meals), (select id from ids where key = 'rel'), 'and the meals');
 delete from routine_items;
 reset role;
 select is((select relationship_id from locked_notes), (select id from ids where key = 'rel'), 'and locked ones');
@@ -319,6 +321,16 @@ select throws_ok($$ select give_wish(w.id) from kid_wishes w join children c on 
 select pg_temp.become('c');
 select is((select count(*) from kid_jobs) + (select count(*) from kid_wishes) + (select count(*) from kid_points) + (select count(*) from child_devices) + (select count(*) from kid_balances), 0::bigint, 'a stranger sees nothing of it');
 select throws_ok($$ select did_job((select id from ids where key = 'rel'), (select id from ids where key = 'code'), now()) $$, 'not_allowed', 'nor can act on it');
+
+-- Meals
+select is((select count(*) from meals), 0::bigint, 'a stranger sees no meals');
+select throws_ok($$ insert into meals (relationship_id, day, title) select id, current_date, 'x' from ids where key = 'rel' $$, '42501', null, 'nor adds one');
+select pg_temp.become('d');
+select is((select count(*) from meals), 0::bigint, 'nor does the tablet of a child');
+select pg_temp.become('a');
+update meals set easy = true;
+select is((select title from meals where easy), 'Curry', 'both of you change them');
+select throws_ok($$ update meals set cook_id = '00000000-0000-0000-0000-00000000000c' $$, '23503', null, 'only the two of you cook');
 
 -- The routine and what a child would like to do
 select pg_temp.become('a');

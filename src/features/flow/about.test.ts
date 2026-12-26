@@ -17,7 +17,7 @@ test('private things and the kids stay out until someone says otherwise', () => 
 });
 
 test('Flow hears where someone is, what there is and what it may not see', () => {
-  const said = describe({ home: { tasks: [task], finished: [], lists: [], notes: [], events: [], routine: [{ id: 'r', title: 'Lunch', picture: null, starts: '12:30:00', minutes: 30, days: [6, 7], for_kids: true, child_id: null }] } }, who, nameOf, now);
+  const said = describe({ home: { tasks: [task], finished: [], meals: [], lists: [], notes: [], events: [], routine: [{ id: 'r', title: 'Lunch', picture: null, starts: '12:30:00', minutes: 30, days: [6, 7], for_kids: true, child_id: null }] } }, who, nameOf, now);
   assert.match(said, /Sunday 10 May 2026|Sunday, 10 May 2026/);
   assert.match(said, /on the page: Tasks/);
   assert.match(said, /may not look at: the kids/);
@@ -28,7 +28,7 @@ test('Flow hears where someone is, what there is and what it may not see', () =>
 });
 
 test('long lists and texts are cut, so there is always room', () => {
-  const said = describe({ home: { tasks: Array.from({ length: 60 }, () => ({ ...task, title: 'x'.repeat(500) })), finished: [], lists: [], notes: [], events: [], routine: [] }, me: { journal: Array.from({ length: 50 }, () => ({ title: '', body: 'y'.repeat(9000), entry_date: now }) as JournalEntry), reflections: [], notes: [], energy: null } }, who, nameOf, now);
+  const said = describe({ home: { tasks: Array.from({ length: 60 }, () => ({ ...task, title: 'x'.repeat(500) })), finished: [], meals: [], lists: [], notes: [], events: [], routine: [] }, me: { journal: Array.from({ length: 50 }, () => ({ title: '', body: 'y'.repeat(9000), entry_date: now }) as JournalEntry), reflections: [], notes: [], energy: null } }, who, nameOf, now);
   assert.match(said, /and 20 more/);
   assert.ok(said.length < 44_001);
 });
@@ -45,7 +45,7 @@ test('money and kids are told in the app’s own words', () => {
 
 test('an event that repeats is told once, and what was a week ago is still there', () => {
   const event = (more: Partial<HouseEvent>) => ({ id: 'e', title: 'Swimming', event_date: '2026-01-05', end_date: null, start_time: null, end_time: null, repeats: 'once', repeats_until: null, assigned_to: null, place: '', ...more }) as HouseEvent;
-  const said = describe({ memory: [{ id: 'm', body: 'Tired after four', created_at: '' }], home: { tasks: [], finished: [], lists: [], notes: [], routine: [], events: [event({ repeats: 'weekly' }), event({ id: 'f', title: 'Dentist', event_date: '2026-05-05' }), event({ id: 'g', title: 'Old', event_date: '2026-04-05' })] } }, who, nameOf, now);
+  const said = describe({ memory: [{ id: 'm', body: 'Tired after four', created_at: '' }], home: { tasks: [], finished: [], meals: [], lists: [], notes: [], routine: [], events: [event({ repeats: 'weekly' }), event({ id: 'f', title: 'Dentist', event_date: '2026-05-05' }), event({ id: 'g', title: 'Old', event_date: '2026-04-05' })] } }, who, nameOf, now);
   assert.equal(said.match(/Swimming/g)?.length, 1);
   assert.match(said, /\[E1\] 2026-05-11: Swimming, repeats weekly/);
   assert.match(said, /\[E2\] 2026-05-05: Dentist/);

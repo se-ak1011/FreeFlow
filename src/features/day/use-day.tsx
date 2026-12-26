@@ -11,6 +11,8 @@ import { useDays } from '@/features/energy/api';
 import { leftToday } from '@/features/energy/plan';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { today } from '@/lib/dates';
+import { useMeals } from '@/features/meals/api';
+import { withMeal } from '@/features/meals/plan';
 import { useMarks, useRoutine, useWants } from './api';
 import { lengthOf, planDay, type Fixed, type Loose, type Minute } from './plan';
 
@@ -37,6 +39,7 @@ export function useDay(day: string) {
   const work = useBusinessCalendar();
   const [events, tags, tasks, notes] = [useEvents(day.slice(0, 4)), useEventTags(), useOpenTasks(), useHouseholdNotes()];
   const [routine, marks, wants] = [useRoutine(), useMarks(day), useWants()];
+  const meals = useMeals().data ?? [];
   const businesses = useMyBusinesses();
   const ownerOf = useOwnerOf();
   const energy = useDays().data?.find((d) => d.day === day);
@@ -66,7 +69,7 @@ export function useDay(day: string) {
   ].sort(byUrgency);
   const most = isToday && settings.energy && energy?.level ? Math.min(enough, leftToday(energy)) : enough;
   const asked = (wants.data ?? []).filter((w) => w.day === day);
-  const plan = planDay({ day, now: isToday ? minute : null, fixed, routine: routine.data ?? [], marks: marks.data ?? [], wants: asked, loose, most });
+  const plan = planDay({ day, now: isToday ? minute : null, fixed, routine: (routine.data ?? []).map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: marks.data ?? [], wants: asked, loose, most });
   return {
     ...plan, minute: isToday ? minute : null, isToday, allDay, entries, marks: marks.data ?? [], routine: routine.data ?? [],
     tasks: tasks.data ?? [], todos, /** What the kids asked for and nobody answered. */ asked: asked.filter((w) => !w.answer),
