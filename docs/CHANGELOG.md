@@ -2,6 +2,13 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 26 December 2026: a bridge between you
+
+- Bridge, in Us, takes the place of the interpreter and the guided conversations. You each write your own side of something that happened. Neither of you sees the other's words. Then you both read what each of you is really saying, what you share, where you differ, and a gentle way in.
+- Only you see how to say your part so that the other can hear it, based on their communication profile.
+- Safety comes first. If something is more than a disagreement, Flow stops, and support is shown only to the person who needs it.
+- Get help, in Us: helplines you can call with one tap.
+
 ## 26 December 2026: meals, and Flow with a business hat on
 
 - Meals, in Household: what you eat in the next seven days, who cooks, and what is easy enough for a tired day. One button puts what you still need on the shopping list. Flow can plan the week with you.
