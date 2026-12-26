@@ -420,6 +420,44 @@ select pg_temp.become('a');
 select is(jsonb_array_length(open_locked_notes('1234') -> 'notes'), 2, 'both are still there');
 
 -- Leaving ---------------------------------------------------------------------------
+-- Bridges: nobody reads the other's words, or can tell whether there are any ---------------------------
+select pg_temp.become('a');
+insert into bridges (relationship_id, topic) select id, 'Saturday evening' from ids where key = 'rel';
+insert into ids select 'bridge', id from bridges;
+insert into bridge_sides (bridge_id, relationship_id, happened) select b.id, b.relationship_id, 'Alice words' from bridges b;
+select throws_ok($$ select stopped from bridges $$, '42501', null, 'nobody can read whether safety stopped a bridge');
+select throws_ok($$ update bridges set opened_at = now() $$, '42501', null, 'a bridge cannot be opened from the app');
+select throws_ok($$ update bridge_sides set sent_at = now() $$, '42501', null, 'or a side handed in without being read first');
+select throws_ok($$ update bridge_sides set say = '{}' $$, '42501', null, 'or what Flow says forged');
+select pg_temp.become('b');
+select is((select count(*) from bridges), 0::bigint, 'the partner does not see a bridge before the first side is safe');
+select throws_ok($$ insert into bridge_sides (bridge_id, relationship_id, happened) select b.id, r.id, 'x' from ids b, ids r where b.key = 'bridge' and r.key = 'rel' $$, '42501', null, 'or write for it');
+delete from bridges;
+reset role;
+select is((select count(*) from bridges), 1::bigint, 'or delete it');
+update bridges set opened_at = now(); update bridge_sides set sent_at = now();
+select pg_temp.become('b');
+select is((select topic from bridges), 'Saturday evening', 'then only what it is about');
+select is((select count(*) from bridge_sides), 0::bigint, 'and never the words of the other');
+insert into bridge_sides (bridge_id, relationship_id, happened) select id, relationship_id, 'Ben words' from bridges;
+reset role;
+update bridge_sides set sent_at = now(), help = '{control}' where happened = 'Ben words'; update bridges set stopped = true;
+select pg_temp.become('a');
+select results_eq($$ select happened, help from bridge_sides $$, $$ values ('Alice words', null::text[]) $$, 'a note with support shows only to whom it is for');
+select is((select count(*) from submission_status() where activity_id = (select id from ids where key = 'bridge')), 0::bigint, 'nothing tells that the other has written');
+update bridge_sides set happened = 'Changed';
+select is((select happened from bridge_sides), 'Alice words', 'a side that was handed in is locked');
+select hide_bridge_note((select id from ids where key = 'bridge'));
+select pg_temp.become('b');
+select is((select help from bridge_sides), '{control}'::text[], 'nobody can take away the note of the other');
+select hide_bridge_note((select id from ids where key = 'bridge'));
+select is((select help from bridge_sides), null, 'but everyone can their own');
+select pg_temp.become('c');
+select is((select count(*) from bridges) + (select count(*) from bridge_sides), 0::bigint, 'a stranger sees no bridges');
+select pg_temp.become('a');
+delete from bridges;
+select is((select count(*) from bridges), 0::bigint, 'whoever started it can delete it at any time, so that being refused tells nothing');
+
 select pg_temp.become('b');
 select leave_relationship();
 select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes)

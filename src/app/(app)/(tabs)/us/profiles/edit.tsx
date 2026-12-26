@@ -22,7 +22,7 @@ export default function EditProfile() {
     if (await act(() => saveCommunicationProfile(me.id, fields))) goBack();
   };
   return (
-    <Screen title="Your profile" audience={`Visible to ${partnerName} and used by the interpreter`} loads={[profiles]}>
+    <Screen title="Your profile" audience={`Visible to ${partnerName} and used in a bridge`} loads={[profiles]}>
       {profileFields.map((f) => (
         <Field key={f.key} label={f.label} hint={f.hint} multiline value={value(f.key)} maxLength={2000}
           onChangeText={(v) => setEdits((e) => ({ ...e, [f.key]: v }))} />

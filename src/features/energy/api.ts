@@ -24,7 +24,7 @@ export function useWaiting(): Waiting[] {
   const { me } = useCouple();
   const tasks = useOpenTasks().data ?? [];
   const businesses = useMyBusinesses();
-  return collectPiles({ tasks, businesses, notes: [], lists: [], goals: [], checkIns: [], submissions: [], conversations: [], money: [] }, me.id).filter((w) => w.tick);
+  return collectPiles({ tasks, businesses, notes: [], lists: [], goals: [], checkIns: [], submissions: [], bridges: [], money: [] }, me.id).filter((w) => w.tick);
 }
 export const finishTodo = (w: Waiting) => setBusinessTaskDone(w.id, true);
 

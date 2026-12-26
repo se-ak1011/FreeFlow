@@ -48,12 +48,12 @@ async function identify(req: Request): Promise<Caller> {
   return { userId: data.user.id, db, admin: asAdmin() };
 }
 
-/** Counts a request against the caller's daily allowance, or refuses it. */
-export async function claimRequest(caller: Caller, feature: string): Promise<void> {
+/** Counts a request against the caller's daily allowance, or refuses it. `extra` lets something important go on a little longer. */
+export async function claimRequest(caller: Caller, feature: string, extra = 0): Promise<void> {
   const { data, error } = await caller.admin.rpc('claim_ai_request', {
     for_user: caller.userId,
     for_feature: feature,
-    daily_limit: Number(Deno.env.get('AI_DAILY_LIMIT') ?? 40),
+    daily_limit: Number(Deno.env.get('AI_DAILY_LIMIT') ?? 40) + extra,
   });
   if (error) throw error;
   if (!data) throw new AppError('daily_limit', 429);

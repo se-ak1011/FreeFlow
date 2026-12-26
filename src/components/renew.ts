@@ -3,7 +3,8 @@ import type { PageKey } from './templates.ts';
 
 /** Cards that went into another one, or, with null, left for a tab of their own. Pages arranged before still have them. */
 const moved: Partial<Record<PageKey, Record<string, string | null>>> = {
-  home: { write: 'journal', reminders: 'tasks', pot: 'business', info: 'codes' },
+  home: { write: 'journal', reminders: 'tasks', pot: 'business', info: 'codes', interpreter: 'bridge', conversations: 'bridge' },
+  us: { interpreter: 'bridge', conversations: 'bridge' },
   household: { reminders: 'tasks', events: null, money: null, notes: null, info: 'codes' },
   me: { write: 'journal', reflections: 'mood', notes: null },
   money: { wishes: 'targets', subscriptions: 'where', bills: 'where', categories: 'where', next: null },

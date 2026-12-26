@@ -4,12 +4,12 @@ import { Screen, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { AllTodosCard } from '@/features/business/cards';
 import {
-  useBusinesses, useCheckIns, useConversations, useEvents, useGoals, useHouseholdNotes, useJournal, useLists, useMoney, useOpenTasks, useQuickNotes, useReflections, useSubmissions,
+  useBridges, useBusinesses, useCheckIns, useEvents, useGoals, useHouseholdNotes, useJournal, useLists, useMoney, useOpenTasks, useQuickNotes, useReflections, useSubmissions,
 } from '@/features/dashboard/data';
 import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { JournalCard, MoodCard } from '@/features/dashboard/me-cards';
 import { PileCard } from '@/features/dashboard/pile-card';
-import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard } from '@/features/dashboard/us-cards';
+import { BridgeCard, CheckInCard, GoalsCard } from '@/features/dashboard/us-cards';
 import { ClockCard } from '@/features/clock/card';
 import { WeekCard } from '@/features/calendar/week-card';
 import { DayCard } from '@/features/day/card';
@@ -53,7 +53,7 @@ function OwnMix() {
   const day = useToday();
   const quiet = settings.energy && isLow(day) && day?.quiet;
   const loads = [
-    useOpenTasks(), useEvents(), useLists(), useHouseholdNotes(), useGoals(), useCheckIns(), useSubmissions(), useConversations(),
+    useOpenTasks(), useEvents(), useLists(), useHouseholdNotes(), useGoals(), useCheckIns(), useSubmissions(), useBridges(),
     useMoney(), useQuickNotes(), useJournal(), useReflections(), ...(settings.business ? [businesses] : []), ...(settings.energy ? [days] : []),
   ];
   const { arrange, page } = useLayout('home', {
@@ -70,9 +70,8 @@ function OwnMix() {
     journal: { title: 'Journal', icon: 'book-open', node: <JournalCard />, full: true },
     codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard />, href: '/locked' },
     checkin: { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
-    conversations: { title: 'Conversations', icon: 'message-square', node: <ConversationsCard /> },
+    bridge: { title: 'Bridge', icon: 'git-merge', node: <BridgeCard />, full: true },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
-    interpreter: { title: 'Interpreter', icon: 'message-circle', node: <InterpreterCard />, full: true },
   }, quiet ? 'energy' : undefined);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<AccountButton alone /></>} loads={loads}>

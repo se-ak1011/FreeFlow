@@ -14,17 +14,6 @@ export const profileFields: { key: ProfileField; label: string; hint: string }[]
   { key: 'conflict_resolution', label: 'How I like to make up', hint: 'Talk it through at once, take a break, a hug, a plan?' },
 ];
 
-export const topics: { title: string; questions: string[] }[] = [
-  { title: 'Feeling heard', questions: ['When did you last feel really listened to?', 'What makes it hard for you to speak up?', 'What would you like your partner to understand better?', 'What helps you listen when you disagree?'] },
-  { title: 'Sharing the load', questions: ['Which tasks at home weigh on you most?', 'What do you do that you think goes unnoticed?', 'What feels fair to you, and what doesn’t?', 'What one change would help most this month?'] },
-  { title: 'Money', questions: ['What did you learn about money growing up?', 'What worries you about our finances?', 'What do you want us to spend more on, and less on?', 'What decisions about money should we always make together?'] },
-  { title: 'Closeness and intimacy', questions: ['When do you feel closest to your partner?', 'What gets in the way of closeness for you?', 'What would you like more of, or less of?', 'Which boundaries matter to you?'] },
-  { title: 'Repairing after a fight', questions: ['Think of a recent argument. What was it about for you, underneath?', 'What hurt you?', 'What is your own part in it?', 'What do you need in order to move on?'] },
-  { title: 'Family and in-laws', questions: ['Where do you feel supported by your partner with family?', 'Where do you feel caught in the middle?', 'What boundary would you like us to keep together?'] },
-  { title: 'Time together', questions: ['What time together do you value most?', 'How much time alone do you need?', 'What gets in the way of quality time?', 'What would you like to plan next?'] },
-  { title: 'Our future', questions: ['What does a good life look like to you in five years?', 'Which dream haven’t you said out loud lately?', 'What scares you about the future?', 'What could we start now?'] },
-];
-
 export const goalCategories: { value: GoalCategory; label: string }[] = [
   { value: 'communication', label: 'Communication' }, { value: 'household', label: 'Household' },
   { value: 'time_together', label: 'Time together' }, { value: 'conflict', label: 'Handling conflict' }, { value: 'other', label: 'Other' },

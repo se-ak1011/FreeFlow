@@ -77,38 +77,22 @@ export type ProfileField =
   | 'receiving_difficult_info' | 'stress_reactions' | 'expressing_frustration' | 'conflict_resolution';
 export type CommunicationProfile = { user_id: string } & Record<ProfileField, string>;
 
-export interface InterpretationResult {
-  meaning: string;
-  facts: string[];
-  interpretations: string[];
-  assumptions: string[];
-  emotions: { feeling: string; basis: string; certainty: 'stated' | 'likely' | 'possible' }[];
-  reception: string;
-  misunderstandings: { intended: string; perceived: string }[];
-  not_overlooked: string[];
-  clearer: { approach: string; text: string }[];
-  safety: string | null;
+/** What comes out of a bridge, for both. The keys in `underneath` and `views` are the two people. */
+export interface BridgeResult {
+  underneath: Record<string, string>;
+  shared: string[];
+  differences: { about: string; views: Record<string, string> }[];
+  way_in: string;
 }
-export type Direction = 'outgoing' | 'incoming';
-export interface Interpretation {
-  id: string; author_id: string; direction: Direction; message: string; context: string;
-  result: InterpretationResult; shared: boolean; created_at: string;
+/** Kinds of danger that come before any bridge. */
+export type Danger = 'violence' | 'control' | 'sexual' | 'self_harm' | 'child';
+export interface BridgeWords { happened: string; feelings: string; needs: string }
+/** Your own side, with what is meant for you alone. Nobody can load someone else's. */
+export interface BridgeSide extends BridgeWords { sent_at: string | null; say: { words: string; why: string } | null; help: Danger[] | null }
+export interface Bridge {
+  id: string; topic: string; created_by: string; created_at: string; opened_at: string | null; finished_at: string | null;
+  result: BridgeResult | null; bridge_sides: BridgeSide[];
 }
-
-export interface ConversationSummary {
-  agreements: string[];
-  differences: { topic: string; views: { name: string; view: string }[] }[];
-  unspoken: string[];
-  next_step: string;
-  safety: string | null;
-}
-export interface Clarification { meaning: string; clearer: string; watch_for: string | null; safety: string | null }
-export interface Conversation {
-  id: string; title: string; questions: string[]; completed_at: string | null;
-  summary: ConversationSummary | null; created_by: string | null; created_at: string;
-}
-export interface ConversationResponse { user_id: string; answers: string[]; submitted_at: string | null }
-export interface ConversationMessage { id: string; author_id: string | null; body: string; created_at: string }
 
 export interface CheckIn { id: string; created_by: string | null; created_at: string }
 export interface CheckInResponse {
@@ -225,7 +209,7 @@ export interface Meal {
   cook_id: string | null;
 }
 
-export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'interpreter' | 'conversations' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
+export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'bridge' | 'help' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
   | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'kids' | 'look' | 'settings';
 /** Something Flow does or offers. `ref` is the thing it changes, or the list or business it adds to. */
 export interface FlowAction {

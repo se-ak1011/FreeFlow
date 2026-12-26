@@ -23,9 +23,7 @@ content_path = "./supabase/templates/magic_link.html"
 
 # Each function verifies the caller itself (see _shared/http.ts), which works
 # with both legacy and asymmetric JWT signing keys.
-[functions.interpret]
-verify_jwt = false
-[functions.conversation-assist]
+[functions.bridge]
 verify_jwt = false
 [functions.personal-insight]
 verify_jwt = false

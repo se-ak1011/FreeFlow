@@ -17,7 +17,7 @@ import { useAction } from '@/lib/data';
 import { tick } from '@/lib/haptics';
 import type { ChartStyle } from '@/lib/types';
 import { space } from '@/theme';
-import { useCheckIns, useConversations, useGoals, useHouseholdNotes, useLists, useMoney, useOpenTasks, useSubmissions } from './data';
+import { useBridges, useCheckIns, useGoals, useHouseholdNotes, useLists, useMoney, useOpenTasks, useSubmissions } from './data';
 import { collectPiles, type PileArea, type Waiting } from './piles';
 
 const finish: Record<Exclude<NonNullable<Waiting['tick']>, 'task'>, (id: string) => Promise<unknown>> = {
@@ -35,7 +35,7 @@ export function PileCard({ chart }: { chart: ChartStyle }) {
   const [area, setArea] = useState<PileArea | null>(null);
   const waiting = collectPiles({
     tasks: useOpenTasks().data ?? [], notes: useHouseholdNotes().data ?? [], lists: useLists().data ?? [], goals: useGoals().data ?? [],
-    checkIns: useCheckIns().data ?? [], submissions: useSubmissions().data ?? [], conversations: useConversations().data ?? [],
+    checkIns: useCheckIns().data ?? [], submissions: useSubmissions().data ?? [], bridges: useBridges().data ?? [],
     money: useMoney().data ?? [], businesses: useMyBusinesses(),
   }, me.id);
   const late = waiting.filter((w) => w.late).length;

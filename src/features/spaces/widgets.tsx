@@ -8,7 +8,7 @@ import { useBusinessCalendar } from '@/features/business/use-calendar';
 import { Week } from '@/features/calendar/week-card';
 import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { InsightsCard, JournalCard, MoodCard } from '@/features/dashboard/me-cards';
-import { CheckInCard, ConversationsCard, GoalsCard, InterpreterCard, ProfilesCard } from '@/features/dashboard/us-cards';
+import { BridgeCard, CheckInCard, GoalsCard, ProfilesCard } from '@/features/dashboard/us-cards';
 import { EnergyCard } from '@/features/energy/cards';
 import { useChildren } from '@/features/kids/api';
 import { KidsCard } from '@/features/kids/start';
@@ -32,9 +32,8 @@ export function useHouseholdWidgets(): Widgets {
 }
 
 export const usWidgets: Widgets = {
-    interpreter: { title: 'Interpreter', icon: 'message-circle', node: <InterpreterCard />, full: true },
+    bridge: { title: 'Bridge', icon: 'git-merge', node: <BridgeCard />, full: true },
     checkin: { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
-    conversations: { title: 'Conversations', icon: 'message-square', node: <ConversationsCard /> },
     profiles: { title: 'Profiles', icon: 'users', node: <ProfilesCard /> },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
   };

@@ -1,9 +1,10 @@
 import { addDays, daysBetween, today } from '../../lib/dates.ts';
-import type { Business, CheckIn, Conversation, Goal, HouseholdNote, MoneyItem, ShoppingList, Submission, Task } from '../../lib/types.ts';
+import type { Business, Bridge, CheckIn, Goal, HouseholdNote, MoneyItem, ShoppingList, Submission, Task } from '../../lib/types.ts';
 import { todoUrgency } from '../business/limits.ts';
 import { paymentsBetween } from '../money/schedule.ts';
 import type { Urgency } from '../../theme.ts';
 import { timed, urgencyNow } from '../home/limits.ts';
+import { bridgeStage } from '../us/bridge.ts';
 import { stageOf } from '../us/status.ts';
 
 export type PileArea = 'household' | 'us' | 'money' | 'business';
@@ -21,7 +22,7 @@ export interface Waiting {
 }
 export interface PileSource {
   tasks: Task[]; notes: HouseholdNote[]; lists: ShoppingList[]; goals: Goal[]; checkIns: CheckIn[]; submissions: Submission[];
-  conversations: Conversation[]; money: MoneyItem[]; businesses: Business[];
+  bridges: Bridge[]; money: MoneyItem[]; businesses: Business[];
 }
 
 /** What is piling up in each part of life, most urgent first. Things that belong to your partner alone are left out. */
@@ -43,9 +44,7 @@ export function collectPiles(from: PileSource, me: string, now = today()): Waiti
   }
   const checkIn = from.checkIns[0];
   if (checkIn && stageOf(checkIn.id, from.submissions, me) === 'answer') all.push({ id: checkIn.id, area: 'us', title: 'Answer the check-in', due: null, late: false });
-  for (const c of from.conversations) {
-    if (!c.completed_at && stageOf(c.id, from.submissions, me) === 'answer') all.push({ id: c.id, area: 'us', title: c.title, note: 'Add your answers', due: null, late: false });
-  }
+  for (const b of from.bridges) if (bridgeStage(b, me) === 'write') all.push({ id: b.id, area: 'us', title: b.topic, note: 'Write your side of the bridge', due: null, late: false });
   for (const { item, day } of paymentsBetween(from.money.filter((i) => i.direction === 'out' && mine(i.paid_by)), now, addDays(now, 7))) {
     all.push({ id: `${item.id}${day}`, area: 'money', title: `Pay ${item.title}`, due: day, late: false });
   }

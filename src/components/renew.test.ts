@@ -13,6 +13,10 @@ test('good to know made way for locked notes', () => {
   assert.deepEqual(renew('household', [{ id: 'tasks' }, { id: 'info', wide: true, tone: 'plum' }]), [{ id: 'tasks' }, { id: 'codes', wide: true }]);
 });
 
+test('the bridge took the place of the interpreter and guided conversations', () => {
+  assert.deepEqual(renew('us', [{ id: 'checkin' }, { id: 'conversations', folded: true }, { id: 'interpreter' }]), [{ id: 'checkin' }, { id: 'bridge', folded: true }]);
+});
+
 test('pages without old cards are left as they are', () => {
   const cards = [{ id: 'tasks', tone: 'plum' as const }];
   assert.equal(renew('home', cards), cards);

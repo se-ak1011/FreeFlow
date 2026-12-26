@@ -4,7 +4,7 @@ import { completedTasks, eventsBetween, eventTags, householdNotes, openTasks, sh
 import { insights, journalEntries, reflections } from '@/features/me/api';
 import { moneyItems, moneyPots, moneySteps } from '@/features/money/api';
 import { quickNotes } from '@/features/notes/api';
-import { checkIns, communicationProfiles, conversations, goals, submissions } from '@/features/us/api';
+import { bridges, checkIns, communicationProfiles, goals, submissions } from '@/features/us/api';
 import { useLive } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
 
@@ -19,7 +19,7 @@ export const useHouseholdNotes = (pollMs?: number) => useLive(['notes'], househo
 export const useGoals = () => useLive(['goals'], goals);
 export const useCheckIns = () => useLive(['check-ins'], checkIns);
 export const useSubmissions = () => useLive(['submissions'], submissions);
-export const useConversations = () => useLive(['conversations'], conversations);
+export const useBridges = (pollMs?: number) => useLive(['bridges'], bridges, pollMs);
 export const useProfiles = () => useLive(['profiles'], communicationProfiles);
 export const useMoney = () => useLive(['money'], moneyItems);
 export const usePots = () => useLive(['pots'], moneyPots);

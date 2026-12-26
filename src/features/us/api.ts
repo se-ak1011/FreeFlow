@@ -1,7 +1,6 @@
 import { run, supabase } from '@/lib/supabase';
 import type {
-  CheckIn, CheckInResponse, CommunicationProfile, Conversation, ConversationMessage, ConversationResponse,
-  Goal, Interpretation, ProfileField, Rating, Submission,
+  Bridge, BridgeWords, CheckIn, CheckInResponse, CommunicationProfile, Goal, ProfileField, Rating, Submission,
 } from '@/lib/types';
 
 const now = () => new Date().toISOString();
@@ -12,42 +11,22 @@ export const communicationProfiles = () =>
 export const saveCommunicationProfile = (user_id: string, fields: Record<ProfileField, string>) =>
   run(supabase.from('communication_profiles').upsert({ user_id, ...fields }));
 
-// Interpreter
-export const interpretations = () =>
-  run(supabase.from('interpretations').select('*').order('created_at', { ascending: false }).limit(50).returns<Interpretation[]>());
-export const interpretation = async (id: string) =>
-  (await supabase.from('interpretations').select('*').eq('id', id).maybeSingle<Interpretation>().throwOnError()).data;
-export const shareInterpretation = (id: string, shared: boolean) =>
-  run(supabase.from('interpretations').update({ shared }).eq('id', id));
-export const deleteInterpretation = (id: string) => run(supabase.from('interpretations').delete().eq('id', id));
+// Bridges. Only your own side is ever in here.
+export const bridges = () =>
+  run(supabase.from('bridges')
+    .select('id, topic, created_by, created_at, opened_at, finished_at, result, bridge_sides(happened, feelings, needs, sent_at, say, help)')
+    .order('created_at', { ascending: false }).limit(50).returns<Bridge[]>());
+export const startBridge = async (relationship_id: string, topic: string) =>
+  (await run(supabase.from('bridges').insert({ relationship_id, topic }).select('id').single<{ id: string }>())).id;
+export async function saveSide(relationship_id: string, bridge_id: string, me: string, words: BridgeWords) {
+  const changed = await run(supabase.from('bridge_sides').update(words).eq('bridge_id', bridge_id).eq('user_id', me).select('bridge_id'));
+  if (!changed.length) await run(supabase.from('bridge_sides').insert({ bridge_id, relationship_id, ...words }));
+}
+export const hideBridgeNote = (bridge: string) => run(supabase.rpc('hide_bridge_note', { bridge }));
+export const deleteBridge = (id: string) => run(supabase.from('bridges').delete().eq('id', id));
 
 /** Who has submitted answers to what. Never contains the answers themselves. */
 export const submissions = () => run(supabase.rpc('submission_status')) as Promise<Submission[]>;
-
-// Guided conversations
-export const conversations = () =>
-  run(supabase.from('conversations').select('*').order('created_at', { ascending: false }).returns<Conversation[]>());
-export const startConversation = async (relationship_id: string, title: string, questions: string[]) =>
-  (await run(supabase.from('conversations').insert({ relationship_id, title, questions }).select('id').single<{ id: string }>())).id;
-export async function conversation(id: string) {
-  const [row, responses, messages] = await Promise.all([
-    supabase.from('conversations').select('*').eq('id', id).maybeSingle<Conversation>().throwOnError(),
-    run(supabase.from('conversation_responses').select('user_id, answers, submitted_at').eq('conversation_id', id).returns<ConversationResponse[]>()),
-    run(supabase.from('conversation_messages').select('id, author_id, body, created_at').eq('conversation_id', id)
-      .order('created_at').returns<ConversationMessage[]>()),
-  ]);
-  return { row: row.data, responses, messages };
-}
-/** Saves answers. Submitting locks them and reveals both sides once the partner has submitted too. */
-export const saveAnswers = (relationship_id: string, conversation_id: string, user_id: string, answers: string[], submit: boolean) =>
-  run(supabase.from('conversation_responses')
-    .upsert({ relationship_id, conversation_id, user_id, answers, submitted_at: submit ? now() : null })
-    .select('user_id').single());
-export const sendMessage = (relationship_id: string, conversation_id: string, body: string) =>
-  run(supabase.from('conversation_messages').insert({ relationship_id, conversation_id, body }));
-export const setConversationDone = (id: string, done: boolean) =>
-  run(supabase.from('conversations').update({ completed_at: done ? now() : null }).eq('id', id));
-export const deleteConversation = (id: string) => run(supabase.from('conversations').delete().eq('id', id).select('id').single());
 
 // Check-ins
 export const checkIns = () =>

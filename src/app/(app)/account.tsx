@@ -44,7 +44,7 @@ export default function Account() {
   const leave = () => confirm(
     partner ? `Disconnect from ${partner.display_name}?` : 'Leave this space?',
     partner
-      ? `You lose access to Household, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including what you shared in check-ins and conversations. Your Me space is not affected.`
+      ? `You lose access to Household, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including your bridges and what you shared in check-ins. Your Me space is not affected.`
       : 'Everything in Household, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
     partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner, me.id)));
 
@@ -114,8 +114,8 @@ export default function Account() {
           <Row icon="lock" title="What stays private" onPress={() => { tick(); setPrivacy(!privacy); }} right={<Icon name={privacy ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />
           {privacy ? (
             <View style={{ paddingBottom: space.m, gap: space.s }}>
-              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy. A low energy or flare tag shows only when you put one on.</T>
-              <T kind="small">Flow is the helper you can talk to from every page, and the one behind the interpreter, insights, conversations, receipts, thinking savings targets through and planning a business. When you ask it something, the text or photo it needs, and in a talk what you let it look at and what it remembers for you, is sent to a service outside the app, Anthropic, to be answered. For a business it can also search the internet, and is told to leave names and amounts out of that. That happens only when you press the button, and each screen says what is sent.</T>
+              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy, or what you wrote for a bridge. A low energy or flare tag shows only when you put one on.</T>
+              <T kind="small">Flow is the helper you can talk to from every page, and the one behind the bridge, insights, receipts, thinking savings targets through and planning a business. When you ask it something, the text or photo it needs, and in a talk what you let it look at and what it remembers for you, is sent to a service outside the app, Anthropic, to be answered. For a business it can also search the internet, and is told to leave names and amounts out of that. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}
           <Row icon="key" title="Choose a new password" detail="Also if you forgot the old one" onPress={() => setNew('')} />

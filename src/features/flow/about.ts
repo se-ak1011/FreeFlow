@@ -121,7 +121,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
 export const pagesOf: Record<FlowPage, { href: string; name: string }> = {
   home: { href: '/home', name: 'Home' }, day: { href: '/day', name: 'Today' }, routine: { href: '/routine', name: 'Every day' }, household: { href: '/household', name: 'Household' },
   tasks: { href: '/household/tasks', name: 'Tasks' }, shopping: { href: '/household/shopping', name: 'Shopping' }, meals: { href: '/household/meals', name: 'Meals' }, calendar: { href: '/calendar', name: 'Calendar' }, us: { href: '/us', name: 'Us' },
-  interpreter: { href: '/us/interpreter', name: 'Interpreter' }, conversations: { href: '/us/conversations', name: 'Conversations' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
+  bridge: { href: '/us/bridges', name: 'Bridge' }, help: { href: '/us/help', name: 'Get help' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
   goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Communication profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },
   me: { href: '/me', name: 'Me' }, journal: { href: '/me/journal', name: 'Journal' }, reflections: { href: '/me/reflections', name: 'Reflections' }, insights: { href: '/me/insights', name: 'Insights' },
   business: { href: '/business', name: 'Business' }, business_calendar: { href: '/business/calendar', name: 'Business calendar' }, tax: { href: '/tax', name: 'Tax pot' }, clock: { href: '/clock', name: 'Clock' },

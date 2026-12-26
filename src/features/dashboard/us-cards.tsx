@@ -3,22 +3,37 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { BoardCard, Few, Hint, Item, QuickAdd } from '@/components/board';
-import { Button, Progress, Section, T } from '@/components/ui';
+import { Button, Progress, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { addCommitment, setCommitmentDone, startCheckIn } from '@/features/us/api';
+import { bridgeStage } from '@/features/us/bridge';
 import { profileFields } from '@/features/us/content';
 import { GoalSheet } from '@/features/us/goal-sheet';
-import { InterpreterForm } from '@/features/us/interpreter-form';
+import { openBridge, StartBridge } from '@/features/us/start-bridge';
 import { checkInStatus, stageOf } from '@/features/us/status';
 import { useAction } from '@/lib/data';
+import { addDays, toDay, today } from '@/lib/dates';
 import type { Goal } from '@/lib/types';
-import { useCheckIns, useConversations, useGoals, useProfiles, useSubmissions } from './data';
+import { useBridges, useCheckIns, useGoals, useProfiles, useSubmissions } from './data';
 
-export const InterpreterCard = () => (
-  <Section title="Hard to put into words?" action={<Button label="Earlier" kind="plain" onPress={() => router.push('/us/interpreter', { withAnchor: true })} />}>
-    <InterpreterForm short />
-  </Section>
-);
+export function BridgeCard() {
+  const { me, partner, partnerName } = useCouple();
+  const [starting, setStarting] = useState(false);
+  const bridges = useBridges().data ?? [];
+  const words = { write: 'Write your side', waiting: 'Not ready yet', stuck: 'Not finished', done: 'Read it together' };
+  // Finished ones stay for a few days. The rest is on the page of their own.
+  const shown = bridges.filter((b) => (b.finished_at ? toDay(new Date(b.finished_at)) >= addDays(today(), -3) : true));
+  return (
+    <BoardCard title="Bridge" icon="git-merge" tone="periwinkle" href="/us/bridges">
+      <Few items={shown} max={3}>
+        {(b) => <Item key={b.id} title={b.topic} detail={b.created_by !== me.id && bridgeStage(b, me.id) === 'write' ? `${partnerName} would like to talk this through` : words[bridgeStage(b, me.id)]} onPress={() => openBridge(b.id)} />}
+      </Few>
+      {shown.length ? null : <Hint>Something between you? Each write your side, and Flow helps you meet. A bridge, not a judge.</Hint>}
+      {partner ? <Button small kind="soft" label="Start a bridge" onPress={() => setStarting(true)} /> : <Hint>This works once your partner has joined.</Hint>}
+      {starting ? <StartBridge onClose={() => setStarting(false)} /> : null}
+    </BoardCard>
+  );
+}
 
 export function CheckInCard() {
   const { me, partnerName, relationship, relationshipId } = useCouple();
@@ -35,23 +50,6 @@ export function CheckInCard() {
       {running || status.due ? (
         <Button small label={running ? 'Open it' : 'Start one'} busy={busy} onPress={() => (running ? open(running.id) : act(async () => open(await startCheckIn(relationshipId))))} />
       ) : null}
-    </BoardCard>
-  );
-}
-
-export function ConversationsCard() {
-  const { me, partnerName } = useCouple();
-  const answers = useSubmissions().data ?? [];
-  const open = (useConversations().data ?? []).filter((c) => !c.completed_at);
-  const stageText = { answer: 'Add your answers', waiting: `Waiting for ${partnerName}`, together: 'Read together' };
-  return (
-    <BoardCard title="Conversations" icon="message-square" tone="periwinkle" href="/us/conversations">
-      <Few items={open} max={3}>
-        {(c) => <Item key={c.id} title={c.title} detail={stageText[stageOf(c.id, answers, me.id)]}
-          onPress={() => router.push({ pathname: '/us/conversations/[id]', params: { id: c.id } }, { withAnchor: true })} />}
-      </Few>
-      {open.length ? null : <Hint>Guided questions for the two of you.</Hint>}
-      <Button small kind="soft" label="Pick a topic" onPress={() => router.push('/us/conversations', { withAnchor: true })} />
     </BoardCard>
   );
 }

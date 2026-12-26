@@ -6,7 +6,7 @@ A private app for two partners, with connected spaces:
 - **The day** (`src/features/day`): at the top of Home, today in three columns, and hour by hour behind it. The routine, such as meals and brushing teeth, comes first; it moves a little for appointments, and what is urgent goes in the gaps.
 - **Household**: tasks and shopping lists, shared by both. A task gets 3 days, 7 days or a date, and its dot turns from green to orange to red as time runs out (`src/features/home/limits.ts`). Finishing a task asks who did it, how it went and how much that matters: green, orange or red.
 - **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments. An event can hand out what has to be done before it as tasks. An event with an address opens the trip in Google Maps.
-- **Us**: a communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
+- **Us**: a bridge for hard talks (each writes their side, Flow helps them meet), communication profiles, helplines, check-ins, goals and agreements.
 - **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, how much is enough to live on and UK rules of thumb. Generational: savings for children. Each part has savings targets that say when you can afford each thing. Flow can talk a target through: what it is for, whether it can wait and what should come first. It only ever suggests a change to the plan, which someone has to accept. Wills and the like are kept out of the way under Family papers in Settings.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Meals** (`src/features/meals`): what you eat on each day of the week, who cooks and what is easy enough for a tired day. One button puts what the week still needs on a shopping list, each thing once. Flow can plan the week, and the day shows what is for dinner.
@@ -92,7 +92,7 @@ src/features/       Data access and logic per area: account, home, us, me, ai
 src/components/     Shared interface parts
 src/lib/            Supabase client, data loading, dates, types, error texts
 supabase/migrations One file each for accounts, home, us and me
-supabase/functions  interpret, conversation-assist, personal-insight, money-think, flow, business-consult
+supabase/functions  bridge, personal-insight, money-think, flow, business-consult
 supabase/tests      Tests of who can see what
 ```
 
@@ -102,15 +102,16 @@ The database enforces privacy, not the app:
 
 - Shared rows belong to a relationship and are open only to its current members.
 - Everything in Me belongs to one person. No rule lets a partner in.
-- Check-in and conversation answers stay hidden until both partners have submitted, and are then locked.
-- Interpretations are private to their author until shared. When the AI flags a safety concern, the app does not offer sharing.
+- Check-in answers stay hidden until both partners have submitted, and are then locked.
+- What someone writes for a bridge can only ever be read by that person. The other sees what Flow makes of it, and never whether they have written.
+- Both sides of a bridge are read for danger first. If there is any, the bridge stops, only the person at risk sees a note with support, and the other sees the same as when it simply isn't finished. The helpline numbers are fixed in `src/features/us/bridge.ts`: check them now and then.
 - AI results can only be written by the Edge Functions, so nobody can forge one.
 - A recording can be opened only by whoever can see the note it belongs to. What someone has seen of the news is theirs alone.
 - After a change the app tells the couple's other phones, and a connected child's tablet, that something changed, over a private Supabase Realtime channel that only they can join. It never says what: each device loads what it may see itself (`src/lib/live.ts`).
 - The kids' space shows nothing from the other spaces, and no link or back button leads out of it.
 - A child's own tablet can read that child's profile, points and wishes and the photos and videos for the kids. It can't give itself points, set prices, remove files or make other accounts, and a parent can disconnect it at any time.
 - After a partner leaves, a new partner can never join the old shared history.
-- The interpreter never reads anything from Me. Personal insights never read anything shared.
+- The bridge never reads anything from Me. Personal insights never read anything shared.
 
 AI features send the text shown on that screen, or the receipt photo, to Anthropic when the person presses the button. The default model requires Anthropic's 30-day data retention, so mention that in your privacy policy.
 

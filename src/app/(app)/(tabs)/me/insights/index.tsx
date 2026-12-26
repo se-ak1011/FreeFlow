@@ -36,7 +36,7 @@ export default function Insights() {
         <Chips label="What may Flow read?" options={sources} value={source} onChange={setSource} />
         {source !== 'none' ? <Chips label="From when?" options={periods} value={days} onChange={setDays} /> : null}
         <Button label={busy ? 'Reflecting…' : 'Explore'} busy={busy} disabled={!prompt.trim()} onPress={submit} />
-        <FlowNote>{busy ? thinking : `Sends ${source === 'none' ? 'only your question' : 'your question and the entries you chose'} to Flow. Never shared with your partner or used by the interpreter.`}</FlowNote>
+        <FlowNote>{busy ? thinking : `Sends ${source === 'none' ? 'only your question' : 'your question and the entries you chose'} to Flow. Never shared with your partner or used in a bridge.`}</FlowNote>
       </Card>
       <Section title="Earlier insights">
         {all.data?.length ? (

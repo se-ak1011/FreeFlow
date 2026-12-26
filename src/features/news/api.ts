@@ -3,8 +3,9 @@ import { useCallback } from 'react';
 import { todoUrgency } from '@/features/business/limits';
 import { useCouple } from '@/features/account/session';
 import { useMyBusinesses } from '@/features/business/whose';
-import { useCheckIns, useConversations, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions } from '@/features/dashboard/data';
+import { useBridges, useCheckIns, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions } from '@/features/dashboard/data';
 import { timed, urgencyNow } from '@/features/home/limits';
+import { bridgeStage } from '@/features/us/bridge';
 import { stageOf } from '@/features/us/status';
 import { useKidsWaiting } from '@/features/kids/api';
 import { useLive } from '@/lib/data';
@@ -17,10 +18,12 @@ type Seen = { item_id: string; seen_at: string };
 const key = ['seen'];
 const poll = 45_000;
 
+const useSeen = () => useLive(key, () => run(supabase.from('seen').select('item_id, seen_at').gte('seen_at', addDays(today(), -30)).returns<Seen[]>()));
+
 /** What your partner did or added since you last looked. Asked again now and then while the app is open. */
 export function useNews() {
   const { me, partner } = useCouple();
-  const seen = useLive(key, () => run(supabase.from('seen').select('item_id, seen_at').gte('seen_at', addDays(today(), -30)).returns<Seen[]>()));
+  const seen = useSeen();
   const from = { open: useOpenTasks(poll).data ?? [], done: useDoneTasks(poll).data ?? [], quickNotes: useQuickNotes(poll).data ?? [], notes: useHouseholdNotes(poll).data ?? [], events: useEvents(undefined, poll).data ?? [] };
   // Nothing counts as new until we know what has been seen.
   return seen.data ? collectNews({ ...from, seen: seen.data }, partner && { id: partner.id, name: partner.display_name }, me.id, today()) : [];
@@ -48,8 +51,11 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const submissions = useSubmissions().data ?? [];
   const urgent = (useOpenTasks().data ?? []).filter((t) => urgencyNow(timed(t)) === 'red' && (!t.assigned_to || t.assigned_to === me.id));
   const checkIn = (useCheckIns().data ?? [])[0];
-  const talks = (useConversations().data ?? []).filter((c) => !c.completed_at);
-  const toAnswer = [...(checkIn ? [checkIn] : []), ...talks].filter((a) => stageOf(a.id, submissions, me.id) === 'answer');
+  const seen = useSeen().data;
+  const bridges = useBridges(poll).data ?? [];
+  const toRead = seen ? bridges.filter((b) => b.finished_at && b.finished_at.slice(0, 10) >= addDays(today(), -28) && !seen.some((s) => s.item_id === b.id)) : [];
+  const forUs = (checkIn && stageOf(checkIn.id, submissions, me.id) === 'answer' ? 1 : 0) + toRead.length
+    + bridges.filter((b) => b.created_by !== me.id && bridgeStage(b, me.id) === 'write').length;
   const businesses = useMyBusinesses();
   const pressing = businesses.filter((b) => b.stage !== 'paused').flatMap((b) => b.business_tasks).filter((t) => !t.completed_at && todoUrgency(t) === 'red');
   const toCheck = businesses.flatMap((b) => b.business_entries).filter((e) => e.needs_review);
@@ -60,7 +66,7 @@ export function useDots(): Partial<Record<Area, Dot>> {
     home: dot(news.map((n) => n.level)),
     household: dot([...of('household'), ...urgent.map(() => 'red' as const), ...Array.from({ length: kids.count }, () => 'new' as const)]),
     calendar: dot(of('calendar')),
-    us: dot(toAnswer.map(() => 'new')),
+    us: dot(Array.from({ length: forUs }, () => 'new')),
     business: dot([...pressing.map(() => 'red' as const), ...toCheck.map(() => 'new' as const)]),
   };
 }
