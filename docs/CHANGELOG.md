@@ -2,6 +2,12 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 26 December 2026: Flow keeps track for you
+
+- Tell Flow what to add, move, change or tick off, and it does it: tasks, events, shopping, reminders, your routine and business to-dos. Everything it did is listed with an undo. Its own ideas, and deleting, wait for your tap.
+- Flow remembers what you ask it to, and only you can see that. Look it up or delete it under "What Flow remembers".
+- You can talk to Flow out loud with "Say it instead".
+
 ## 26 December 2026: talk to Flow, and a day with a plan
 
 - Flow is an octopus on every page. Ask anything about the app or what's in it, and add what it suggests with a tap. You choose what it can look at, and it never sees your locked notes.
