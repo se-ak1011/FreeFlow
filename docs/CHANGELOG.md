@@ -2,6 +2,15 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 26 December 2026: talk to Flow, and a day with a plan
+
+- Flow is an octopus on every page. Ask anything about the app or what's in it, and add what it suggests with a tap. You choose what it can look at, and it never sees your locked notes.
+- Savings targets can be thought through with Flow: what it's for, whether it can wait, and what could come first.
+- Home starts with your day: morning, afternoon and evening. Your routine comes first, then appointments, and urgent tasks fill the gaps.
+- The kids' space is calmer and quieter, with soft backgrounds. It follows their age, and children who can't read yet choose with pictures.
+- Children can ask for what they would like to do today, and an octopus tells them what comes next.
+- You both see every business, and its money counts for the household. Only the person it belongs to can change it.
+
 ## 25 December 2026: a clock, reminders and signing in with a code
 
 - A clock with timers and alarms that ring on your phone. On iPhone, alarms need iOS 26.
