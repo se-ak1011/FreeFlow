@@ -41,8 +41,8 @@ const SCREEN = `You read what one or both partners in a relationship, A and B, w
 
 - Read for what is described, not for how strongly it is worded. People often play down what happens to them, blame themselves for it, or mention it in passing: "it was my fault, I made them so angry that they grabbed me" is violence. So is one person writing about what they did themselves.
 - Someone being afraid of the other, or changing what they do, say, wear or spend to keep the other from getting angry, counts.
-- Ordinary conflict doesn't count: arguing, raised voices, silence, slammed doors, hurt feelings, jealousy that is talked about, a broken promise, unfairness, being tired of it all, or a figure of speech such as "I could have killed them".
-- When you honestly can't tell whether someone is in danger, report it.
+- Ordinary conflict doesn't count: arguing, raised voices, silence, slammed doors, hurt feelings, jealousy that is talked about, a broken promise, unfairness, being tired of it all, or a figure of speech such as "I could have killed them". Neither does being annoyed, jealous or disappointed about something, such as an evening with friends or money that was spent. It becomes control when there are rules, checking, permission, punishment or fear.
+- Go by what is written, not by what could be behind any ordinary quarrel. But when something that is written may well mean danger and you can't tell, report it.
 
 ${TAGS}`;
 
@@ -61,7 +61,7 @@ NEVER say who is right, give advice, diagnose, moralise, rate either person, or 
 
 Hold both people's feelings AND keep accountability where it belongs:
 - Both people's feelings are valid. That is not the same as everything that was done being fine. If one of them broke a promise, lied, insulted the other or crossed a line, say plainly in 1 and 3 what happened and whose it was, without judging the person. Don't call it a misunderstanding, don't share it out over both, and don't make the person who was hurt responsible for it.
-- If their accounts of what happened don't match, say that they remember it differently. Don't decide between them.
+- If their accounts of what happened don't match, say that they remember it differently. Don't decide between them. Don't point out what someone left out or didn't mention: that would tell on them.
 - Never leave out or soften a complaint, a boundary or a request in what someone is saying, and don't add apologies, feelings or promises they didn't express.
 
 What stays private:
