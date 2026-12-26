@@ -86,7 +86,7 @@ export default function Account() {
           <SwitchRow icon="credit-card" title="Money" detail="Now, the future and the family after you" on={settings.money} onChange={(money) => void change({ money })} />
           <SwitchRow icon="briefcase" title="Business and Tax pot" detail="Ideas, to-dos, income and receipts" on={settings.business} onChange={(business) => void change({ business })} />
           <SwitchRow icon="battery-charging" title="Energy card" detail="For low days: shows what is enough" on={settings.energy} onChange={(on) => void switchEnergy(on)} />
-          {relationship ? <SwitchRow icon="wind" title="Flow button" detail="Talk to Flow from every page" on={!settings.style.flow?.off} onChange={(on) => void change({ style: { ...settings.style, flow: { ...settings.style.flow, off: !on } } })} /> : null}
+          {relationship ? <SwitchRow icon="message-circle" title="Flow button" detail="Talk to Flow from every page" on={!settings.style.flow?.off} onChange={(on) => void change({ style: { ...settings.style, flow: { ...settings.style.flow, off: !on } } })} /> : null}
         </List>
       </Group>
 

@@ -18,6 +18,7 @@ import { success, tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import { describe, kindNames, leadsTo, looksFor, looksOn, offersFrom, pageAt, spoken, type Look, type Offer, type Said } from './about';
 import { addOffer, gather } from './gather';
+import { Octopus } from './octopus';
 
 const size = 44;
 
@@ -35,7 +36,7 @@ export function FlowButton() {
       {typing || path === '/locked' ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: bottom + (hidden ? 0 : noteSize + 10), right: right + (noteSize - size) / 2 }]}>
           <Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen(true); }} style={[styles.button, tones.indigo.solid]}>
-            <Icon name="wind" size={21} color="#FFFFFF" />
+            <Octopus size={29} color="#FFFFFF" eyes="#2A1D63" />
           </Press>
         </Animated.View>
       )}
@@ -52,6 +53,7 @@ const usual = ['What matters most today?', 'It’s all too much right now', 'Wha
 
 function FlowChat({ path, onClose }: { path: string; onClose: () => void }) {
   const colors = useColors();
+  const accent = useAccent();
   const { me, partner, relationshipId, nameOf } = useCouple();
   const { settings, change } = useSettings();
   // Kept until the app closes, and nowhere else.
@@ -108,7 +110,12 @@ function FlowChat({ path, onClose }: { path: string; onClose: () => void }) {
           {flow.offers.map((o, i) => <OfferRow key={i} offer={o} partner={partner?.display_name} added={flow.added.includes(i)} busy={adding.busy} onAdd={() => void add(i)} />)}
           {lead ? <Button small kind="soft" icon="arrow-right" label={`Open ${lead.name}`} onPress={() => { onClose(); router.push(lead.href as Href, { withAnchor: true }); }} /> : null}
         </View>
-      ) : <T color={colors.ink}>{`Hi ${me.display_name}! Ask me anything about the app or what’s in it. You’re on ${page}.`}</T>}
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+          <Octopus size={52} color={accent.strong} eyes={colors.surface} />
+          <View style={{ flex: 1 }}><T color={colors.ink}>{`Hi ${me.display_name}! Ask me anything about the app or what’s in it. You’re on ${page}.`}</T></View>
+        </View>
+      )}
       {asking.busy ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {(flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => void say(s)} />)}
