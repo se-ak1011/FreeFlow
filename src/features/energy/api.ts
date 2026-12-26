@@ -13,8 +13,9 @@ import { run, supabase } from '@/lib/supabase';
 import type { EnergyDay, EnergyTag } from '@/lib/types';
 
 // Someone who doesn't use this loads nothing of it, apart from their partner's tag.
-export const useDays = () => useLive(['energy', 'days'], () =>
-  run(supabase.from('energy_days').select('day, level, budget, symptoms, quiet').gte('day', addDays(today(), -1)).order('day').returns<EnergyDay[]>()), undefined, useCouple().settings.energy);
+export const energyDays = () =>
+  run(supabase.from('energy_days').select('day, level, budget, symptoms, quiet').gte('day', addDays(today(), -1)).order('day').returns<EnergyDay[]>());
+export const useDays = () => useLive(['energy', 'days'], energyDays, undefined, useCouple().settings.energy);
 export const useToday = () => useDays().data?.find((d) => d.day === today());
 export const useTags = () => useLive(['energy', 'tags'], () => run(supabase.from('energy_tags').select('user_id, kind, message, until').returns<EnergyTag[]>()));
 

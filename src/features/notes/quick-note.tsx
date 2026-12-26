@@ -55,21 +55,18 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   );
 }
 
-const size = 52;
+export const noteSize = 52;
+const size = noteSize;
 const empty: NoteValues = { body: '', shared: false, voice: null };
 
-/** The + in the corner of every page but the settings, where it would cover things: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
-export function QuickNoteButton() {
-  const styles = useStyles();
+/** Where the + goes, for it and for what stands above it. `hidden`: this page has none. */
+export function useCorner() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { tones, tabs } = useLook();
+  const { tabs } = useLook();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const path = usePathname();
-  const onNotes = path === '/notes';
   const hidden = path === '/account' || path === '/look' || path === '/kids' || path === '/locked' || path === '/clock' || path === '/reminders';
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState(empty);
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     const listeners = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
@@ -78,10 +75,21 @@ export function QuickNoteButton() {
   // On the bar if it is there, in the corner otherwise.
   const onBar = inTabs && (tabs === 'home' || tabs === 'all' || tabs === 'grouped');
   const right = onBar && tabs === 'home' ? (width / 5 - size) / 2 : onBar ? 10 : inTabs && tabs === 'right' ? (railWidth - size) / 2 : space.l;
+  return { typing, hidden, bottom: insets.bottom + (onBar ? 7 : inTabs && tabs === 'right' ? space.s : space.l), right: insets.right + right };
+}
+
+/** The + in the corner of every page but the settings, where it would cover things: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
+export function QuickNoteButton() {
+  const styles = useStyles();
+  const { tones } = useLook();
+  const onNotes = usePathname() === '/notes';
+  const { bottom, right, typing, hidden } = useCorner();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState(empty);
   return (
     <>
       {typing || hidden ? null : (
-        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: insets.bottom + (onBar ? 7 : inTabs && tabs === 'right' ? space.s : space.l), right: insets.right + right }]}>
+        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom, right }]}>
           <Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={[styles.button, tones.aubergine.solid]}>
             <Icon name="plus" size={28} color="#FFFFFF" />
           </Press>

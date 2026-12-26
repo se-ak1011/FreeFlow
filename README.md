@@ -18,6 +18,8 @@ The **clock** (`src/features/clock`) has timers, shown as a slice that shrinks, 
 
 **Reminders** (`src/features/reminders`, in Settings) are off until someone wants them: before an event (from minutes to a week, as many as they like), one message about the day, or a moment chosen for one task. The phone schedules them itself, up to a month ahead, so nothing goes through a server. It learns about a partner's changes when the app is opened.
 
+**Flow** has a button on every page (`src/features/flow`). It knows the page someone is on and sees only what they allow, which leaves out their private space and the kids until they say otherwise, and never the locked notes. It can offer tasks, events, shopping, reminders and notes, which are added with a tap. Talks are kept until the app closes and stored nowhere.
+
 Notes anywhere can be typed or said out loud: the recording is kept, and the phone writes out the words. A card on Home and dots on the tabs show what a partner did or added and what is waiting.
 
 Each person picks a ready-made layout for every page or arranges its cards themselves, and chooses their own chart styles, colours, lettering and shapes, from ready-made styles or their own palette.
@@ -89,7 +91,7 @@ src/features/       Data access and logic per area: account, home, us, me, ai
 src/components/     Shared interface parts
 src/lib/            Supabase client, data loading, dates, types, error texts
 supabase/migrations One file each for accounts, home, us and me
-supabase/functions  interpret, conversation-assist, personal-insight, money-think
+supabase/functions  interpret, conversation-assist, personal-insight, money-think, flow-chat
 supabase/tests      Tests of who can see what
 ```
 

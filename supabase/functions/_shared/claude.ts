@@ -10,6 +10,8 @@ export async function ask<T extends z.ZodType>(options: {
   system: string;
   input: string | Anthropic.Beta.BetaContentBlockParam[];
   schema: T;
+  /** Low answers sooner, for talking back and forth. */
+  effort?: 'low' | 'medium';
 }): Promise<z.infer<T>> {
   if (!Deno.env.get('ANTHROPIC_API_KEY')) throw new AppError('ai_not_configured', 503);
   // Edge Functions must answer within 150 s, so leave room for one retry.
@@ -22,7 +24,7 @@ export async function ask<T extends z.ZodType>(options: {
       max_tokens: 16_000,
       system: options.system,
       messages: [{ role: 'user', content: options.input }],
-      output_config: { effort: 'medium', format: betaZodOutputFormat(options.schema) },
+      output_config: { effort: options.effort ?? 'medium', format: betaZodOutputFormat(options.schema) },
       // If a safety classifier declines, retry on the fallback Anthropic picks for that category.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',

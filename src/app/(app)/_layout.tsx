@@ -8,6 +8,7 @@ import { AccentProvider, Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
 import { accountGone, useCouple, useCoupleQuery } from '@/features/account/session';
 import { Ringing } from '@/features/clock/ringing';
+import { FlowButton } from '@/features/flow/chat';
 import { FinishTasks } from '@/features/home/finish';
 import { KidModeProvider, useKidMode } from '@/features/kids/mode';
 import { KidSpace } from '@/features/kids/space';
@@ -65,6 +66,7 @@ export default function AppLayout() {
           <Stack.Screen name="look" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Make it yours</T> }} />
         </Stack></FinishTasks>
         <QuickNoteButton />
+        {relationship ? <FlowButton /> : null}
         <Ringing />
         {relationship ? <ReminderKeeper /> : null}
       </AccentProvider>

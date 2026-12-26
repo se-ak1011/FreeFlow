@@ -7,13 +7,15 @@ import type { BusyTime } from './plan';
 /** Someone may change it on another phone while this one shows it. */
 const poll = 45_000;
 
-export const useRoutine = () => useLive(['routine'], () =>
-  run(supabase.from('routine_items').select('id, title, picture, starts, minutes, days, for_kids, child_id').order('starts').order('created_at').returns<RoutineItem[]>()), poll);
+export const routine = () =>
+  run(supabase.from('routine_items').select('id, title, picture, starts, minutes, days, for_kids, child_id').order('starts').order('created_at').returns<RoutineItem[]>());
+export const useRoutine = () => useLive(['routine'], routine, poll);
 export const useMarks = (day: string) => useLive(['day-marks', day], () =>
   run(supabase.from('day_marks').select('day, item_id, at, state').eq('day', day).returns<DayMark[]>()), poll);
 /** What the kids asked to do, from yesterday on. */
-export const useWants = () => useLive(['kid-wants'], () =>
-  run(supabase.from('kid_wants').select('id, child_id, title, picture, day, answer, at, created_at').gte('day', addDays(today(), -1)).order('created_at').returns<KidWant[]>()), poll);
+export const wants = () =>
+  run(supabase.from('kid_wants').select('id, child_id, title, picture, day, answer, at, created_at').gte('day', addDays(today(), -1)).order('created_at').returns<KidWant[]>());
+export const useWants = () => useLive(['kid-wants'], wants, poll);
 export const useBusyTimes = (relationshipId: string) => useLive(['busy-times'], () =>
   run(supabase.rpc('busy_times', { rel: relationshipId }).returns<BusyTime[]>()) as Promise<BusyTime[]>, poll);
 

@@ -158,7 +158,7 @@ export function Screen({ title, audience, locked = audience === 'me', root, fill
             {header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}
           </View>
         ) : null}
-        <View style={[styles.page, { gap: root ? gap + 4 : space.l, paddingHorizontal: root ? page : space.l }, root && (!hero || header === 'straight') && { paddingTop: space.l }, fill && styles.tall, fill && onBar && { paddingBottom: space.xl + 6 }]}>
+        <View style={[styles.page, { gap: root ? gap + 4 : space.l, paddingHorizontal: root ? page : space.l }, root && (!hero || header === 'straight') && { paddingTop: space.l }, fill && styles.tall, fill && onBar && { paddingBottom: 66 }]}>
           {hero ? null : heading}
           {failed ? (
             <Card>
@@ -200,8 +200,8 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
-export function Button({ label, onPress, kind = 'solid', icon, busy, disabled, small }: {
-  label: string;
+export function Button({ label, name = label, onPress, kind = 'solid', icon, busy, disabled, small }: {
+  label: string; /** For screen readers, if the label says too little on its own. */ name?: string;
   onPress: () => void;
   kind?: 'solid' | 'soft' | 'plain' | 'danger';
   icon?: IconName;
@@ -218,7 +218,7 @@ export function Button({ label, onPress, kind = 'solid', icon, busy, disabled, s
   return (
     <Press
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={name}
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={onPress}

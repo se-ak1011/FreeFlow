@@ -6,7 +6,7 @@ import { newPath, removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { Child, KidItem, KidJob, KidPoint, KidProgress, KidTablet, KidWish } from '@/lib/types';
 
-const children = () => run(supabase.from('children').select('id, name, animal, letters, age, backdrop, sounds').order('created_at').returns<Child[]>());
+export const children = () => run(supabase.from('children').select('id, name, animal, letters, age, backdrop, sounds').order('created_at').returns<Child[]>());
 const items = () => run(supabase.from('kid_items').select('id, kind, title, path').order('created_at', { ascending: false }).returns<KidItem[]>());
 const progress = () => run(supabase.from('kid_progress').select('id, child_id, activity, detail, score, total, created_at').gte('created_at', addDays(today(), -28))
   .order('created_at', { ascending: false }).limit(500).returns<KidProgress[]>());
@@ -63,12 +63,15 @@ export async function removeItem({ id, path }: KidItem) {
 
 /** Someone may be waiting for an answer on another screen. */
 const poll = 45_000;
-export const useKidJobs = () => useLive(['kid-jobs'], () => run(supabase.from('kid_jobs').select('id, child_id, title, points, daily, picture').order('created_at').returns<KidJob[]>()), poll);
-export const useKidWishes = () => useLive(['kid-wishes'], () => run(supabase.from('kid_wishes').select('id, child_id, title, cost, asked_at, got_at, created_at, picture').order('created_at').returns<KidWish[]>()), poll);
+export const jobs = () => run(supabase.from('kid_jobs').select('id, child_id, title, points, daily, picture').order('created_at').returns<KidJob[]>());
+export const useKidJobs = () => useLive(['kid-jobs'], jobs, poll);
+export const wishes = () => run(supabase.from('kid_wishes').select('id, child_id, title, cost, asked_at, got_at, created_at, picture').order('created_at').returns<KidWish[]>());
+export const useKidWishes = () => useLive(['kid-wishes'], wishes, poll);
 /** The last four weeks, and everything that still waits for a yes. */
 export const useKidPoints = () => useLive(['kid-points'], () => run(supabase.from('kid_points').select('id, child_id, job_id, title, points, approved_at, created_at')
   .or(`approved_at.is.null,created_at.gte.${addDays(today(), -28)}`).order('created_at', { ascending: false }).limit(500).returns<KidPoint[]>()), poll);
-export const useKidBalances = () => useLive(['kid-balances'], () => run(supabase.from('kid_balances').select('child_id, points').returns<{ child_id: string; points: number }[]>()), poll);
+export const balances = () => run(supabase.from('kid_balances').select('child_id, points').returns<{ child_id: string; points: number }[]>());
+export const useKidBalances = () => useLive(['kid-balances'], balances, poll);
 export const useKidTablets = () => useLive(['kid-tablets'], () => run(supabase.from('child_devices').select('user_id, child_id, created_at').order('created_at').returns<KidTablet[]>()), 10_000);
 
 /** What a child is waiting for: a job to be checked, a price, something they have the points for, or an answer about today. */

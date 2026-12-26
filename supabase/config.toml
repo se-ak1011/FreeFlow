@@ -29,6 +29,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.personal-insight]
 verify_jwt = false
+[functions.flow-chat]
+verify_jwt = false
 [functions.money-think]
 verify_jwt = false
 [functions.read-receipt]

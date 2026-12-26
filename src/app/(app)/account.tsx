@@ -86,6 +86,7 @@ export default function Account() {
           <SwitchRow icon="credit-card" title="Money" detail="Now, the future and the family after you" on={settings.money} onChange={(money) => void change({ money })} />
           <SwitchRow icon="briefcase" title="Business and Tax pot" detail="Ideas, to-dos, income and receipts" on={settings.business} onChange={(business) => void change({ business })} />
           <SwitchRow icon="battery-charging" title="Energy card" detail="For low days: shows what is enough" on={settings.energy} onChange={(on) => void switchEnergy(on)} />
+          {relationship ? <SwitchRow icon="wind" title="Flow button" detail="Talk to Flow from every page" on={!settings.style.flow?.off} onChange={(on) => void change({ style: { ...settings.style, flow: { ...settings.style.flow, off: !on } } })} /> : null}
         </List>
       </Group>
 
@@ -114,7 +115,7 @@ export default function Account() {
           {privacy ? (
             <View style={{ paddingBottom: space.m, gap: space.s }}>
               <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy. A low energy or flare tag shows only when you put one on.</T>
-              <T kind="small">Flow is the helper behind the interpreter, insights, conversations, receipts and thinking savings targets through. When you ask it something, the text or photo it needs is sent to a service outside the app, Anthropic, to be answered. That happens only when you press the button, and each screen says what is sent.</T>
+              <T kind="small">Flow is the helper you can talk to from every page, and the one behind the interpreter, insights, conversations, receipts and thinking savings targets through. When you ask it something, the text or photo it needs, and in a talk what you let it look at, is sent to a service outside the app, Anthropic, to be answered. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}
           <Row icon="key" title="Choose a new password" detail="Also if you forgot the old one" onPress={() => setNew('')} />

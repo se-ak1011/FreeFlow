@@ -203,3 +203,12 @@ export interface Thought {
   suggestion: { why: string; changes: { target: string; page: Horizon | null; monthly: number | null }[] } | null;
   safety: string | null;
 }
+
+export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'calendar' | 'us' | 'interpreter' | 'conversations' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
+  | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'kids' | 'look' | 'settings';
+/** What Flow says when someone talks to it. */
+export interface FlowAnswer {
+  reply: string; next: string[];
+  offers: { kind: 'task' | 'event' | 'shopping' | 'reminder' | 'note'; title: string; day: string | null; time: string | null; who: 'reader' | 'partner' | null }[];
+  open: FlowPage | null; safety: string | null;
+}
