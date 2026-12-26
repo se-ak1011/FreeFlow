@@ -196,3 +196,10 @@ export interface PersonalSettings {
   backgrounds: Partial<Record<Area, string>>;
   layouts: Partial<Record<PageKey, Placed[]>>; money: boolean; business: boolean; energy: boolean;
 }
+
+/** What Flow makes of a savings target. Targets are called T1, T2 and so on, as in what was sent. */
+export interface Thought {
+  reply: string; question: string | null; answers: string[];
+  suggestion: { why: string; changes: { target: string; page: Horizon | null; monthly: number | null }[] } | null;
+  safety: string | null;
+}

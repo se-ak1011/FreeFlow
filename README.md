@@ -7,7 +7,7 @@ A private app for two partners, with connected spaces:
 - **Household**: tasks and shopping lists, shared by both. A task gets 3 days, 7 days or a date, and its dot turns from green to orange to red as time runs out (`src/features/home/limits.ts`). Finishing a task asks who did it, how it went and how much that matters: green, orange or red.
 - **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments. An event can hand out what has to be done before it as tasks. An event with an address opens the trip in Google Maps.
 - **Us**: a communication interpreter, communication profiles, guided conversations, check-ins, goals and agreements.
-- **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, how much is enough to live on and UK rules of thumb. Generational: savings for children. Each part has savings targets that say when you can afford each thing. Wills and the like are kept out of the way under Family papers in Settings.
+- **Money**, shared by both, in three parts. Present: what comes in, where it goes and what you have. Future: projections, how much is enough to live on and UK rules of thumb. Generational: savings for children. Each part has savings targets that say when you can afford each thing. Flow can talk a target through: what it is for, whether it can wait and what should come first. It only ever suggests a change to the plan, which someone has to accept. Wills and the like are kept out of the way under Family papers in Settings.
 - **Me**: a journal, reflections and personal insights that only their owner can open.
 - **Kids** (set up in Settings): the parents' own videos and photos, colouring and a coin game, in a space of its own that only a PIN leads out of. It is calm and silent unless a parent switches reading out loud on, and it follows the child's age: a child who can't read yet chooses from pictures. Children pick what they would like to do today, and an octopus tells them what comes next in the routine, after the video that is playing. Parents choose jobs at home that earn points; children tap what they did, save up for their wishes and ask for them, and nothing counts until a parent says yes. A child can use the space on a parent's phone, or on a tablet of their own that a parent connects with a code. Such a tablet has an account without an email of anyone, which Row Level Security limits to that child's space.
 - **Business** (optional, switched on in Settings): business ideas with a logo, to-dos, a calendar of their own, photos and notes on paper, a tax pot and a receipt vault. Both partners see every business, and its money counts in the household's; one that belongs to one of them can only be changed by that person.
@@ -89,7 +89,7 @@ src/features/       Data access and logic per area: account, home, us, me, ai
 src/components/     Shared interface parts
 src/lib/            Supabase client, data loading, dates, types, error texts
 supabase/migrations One file each for accounts, home, us and me
-supabase/functions  interpret, conversation-assist, personal-insight
+supabase/functions  interpret, conversation-assist, personal-insight, money-think
 supabase/tests      Tests of who can see what
 ```
 

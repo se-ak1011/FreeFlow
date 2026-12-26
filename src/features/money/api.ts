@@ -11,8 +11,15 @@ export const deleteMoneyItem = (id: string) => run(supabase.from('money_items').
 export const moneyPots = () =>
   run(supabase.from('money_pots').select('id, kind, title, balance, monthly, growth, target, target_on, owner_id, horizon').order('created_at').returns<Pot[]>());
 export type PotDraft = Omit<Pot, 'id'> & { id?: string };
-export const savePot = (relationship_id: string, { id, ...values }: PotDraft) =>
-  run(id ? supabase.from('money_pots').update(values).eq('id', id) : supabase.from('money_pots').insert({ ...values, relationship_id }));
+/** Gives the id, also of a new one. */
+export async function savePot(relationship_id: string, { id, ...values }: PotDraft): Promise<string> {
+  if (!id) return (await run(supabase.from('money_pots').insert({ ...values, relationship_id }).select('id').single<{ id: string }>())).id;
+  await run(supabase.from('money_pots').update(values).eq('id', id));
+  return id;
+}
+/** What goes into targets, and which page they are on. */
+export const changePlan = (changes: Pick<Pot, 'id' | 'monthly' | 'horizon'>[]) =>
+  Promise.all(changes.map(({ id, monthly, horizon }) => run(supabase.from('money_pots').update({ monthly, horizon }).eq('id', id))));
 export const deletePot = (id: string) => run(supabase.from('money_pots').delete().eq('id', id));
 
 /** Steps of the family checklist that are done. */

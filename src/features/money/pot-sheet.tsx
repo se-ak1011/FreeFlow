@@ -27,7 +27,7 @@ const text = (n: number | null) => (n ? String(n) : '');
 const amountOf = (typed: string) => (/^[£\s0.,]*$/.test(typed) ? 0 : parseAmount(typed));
 
 /** `target`: opened to set a savings target, so that part comes first. */
-export function PotSheet({ initial, target: aiming, onClose }: { initial: PotDraft; target?: boolean; onClose: () => void }) {
+export function PotSheet({ initial, target: aiming, onClose, onThink }: { initial: PotDraft; target?: boolean; onClose: () => void; /** For who first wants to talk a new one through. */ onThink?: (id: string) => void }) {
   const colors = useColors();
   const { people, relationshipId } = useCouple();
   const { act, busy } = useAction();
@@ -42,13 +42,14 @@ export function PotSheet({ initial, target: aiming, onClose }: { initial: PotDra
   const values = { balance: amountOf(balance), monthly: amountOf(monthly), target: amountOf(target), growth: /^\d{1,2}([.,]\d)?$/.test(growth.trim()) ? Number(growth.replace(',', '.')) : null };
   const valid = Object.values(values).every((v) => v !== null) && (!aiming || values.target! > 0) && values.growth! <= 60;
   const choose = (value: string) => { setPot({ ...pot, kind: value }); setGrowth(String(kindOf({ kind: value }).growth)); };
-  const save = async () => {
-    if (!await act(() => savePot(relationshipId, {
+  const save = async (then: (id: string) => void) => {
+    let id = '';
+    if (!await act(async () => { id = await savePot(relationshipId, {
       ...pot, title: pot.title.trim() || kind.label, balance: values.balance!, monthly: values.monthly!, growth: values.growth!,
       target: !debt && !child && values.target ? values.target : null, target_on: debt ? null : pot.target_on,
-    }))) return;
+    }); })) return;
     success();
-    onClose();
+    then(id);
   };
   const free = leftOver(useMoney().data ?? [], (usePots().data ?? []).filter((p) => p.id !== pot.id), today());
   // Answers "how long until we can afford it?" while you type.
@@ -90,7 +91,8 @@ export function PotSheet({ initial, target: aiming, onClose }: { initial: PotDra
         </More>
       ) : whose}
       {pot.target_on && pot.target_on <= today() ? <T kind="small" color={colors.danger}>That day has passed.</T> : null}
-      <Button label="Save" busy={busy} disabled={!valid} onPress={() => void save()} />
+      <Button label="Save" busy={busy} disabled={!valid} onPress={() => void save(onClose)} />
+      {onThink && !pot.id ? <Button label="Save and think it through" kind="soft" icon="message-circle" disabled={!valid || busy} onPress={() => void save(onThink)} /> : null}
       {pot.id ? <Button label="Delete" kind="danger" onPress={() => confirm('Delete this?', 'It will be removed for both of you.', 'Delete', async () => { if (await act(() => deletePot(pot.id!))) onClose(); })} /> : null}
       <T kind="small">You can both see and change this.</T>
     </Sheet>

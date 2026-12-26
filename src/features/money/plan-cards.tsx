@@ -1,14 +1,15 @@
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 import { Avatar } from '@/components/account-button';
 import { BoardCard, Few, Hint, Item, More, QuickAdd } from '@/components/board';
 import { Chips, Field, Segments, SwitchRow } from '@/components/forms';
 import { useColors } from '@/components/look';
-import { Card, Progress, T } from '@/components/ui';
+import { Card, Icon, Progress, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useMoney, usePots, useSteps } from '@/features/dashboard/data';
 import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
+import { tick } from '@/lib/haptics';
 import { parseAmount, pounds, roughly } from '@/lib/money';
 import type { Horizon, Pot } from '@/lib/types';
 import { space } from '@/theme';
@@ -17,6 +18,8 @@ import { GrowthChart } from './growth-chart';
 import { averageMonth, enoughFor, grown, ideas, kindOf, monthsBetween, outlook, potAfter, rules, spendable, steps, targetPlan, worth, yearsUntil } from './plans';
 import { newPot, PotSheet } from './pot-sheet';
 import { leftOver, targetText } from './targets';
+import { longWait, targetsOf } from './think';
+import { ThinkSheet } from './think-sheet';
 
 const inYears = (years: number) => (years === 0 ? 'already' : years === 1 ? 'in about a year' : `in about ${years} years`);
 const Disclaimer = ({ children }: { children: string }) => <T kind="small" size={12}>{children}</T>;
@@ -86,12 +89,24 @@ const hints: Record<Horizon, string> = {
   generations: 'A house, land. Add what it costs and see when you’d get there.',
 };
 
+function Think({ label, about, onPress }: { label: string; about?: string; onPress: () => void }) {
+  const accent = useAccent();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={about ? `${label}: ${about}` : label} hitSlop={6} onPress={() => { tick(); onPress(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5 }}>
+      <Icon name="message-circle" size={14} color={accent.strong} />
+      <T kind="small" size={13} strong color={accent.strong}>{label}</T>
+    </Pressable>
+  );
+}
+
 /** What you're saving for on this page, and when there is enough. */
 export function TargetsCard({ on }: { on: Horizon }) {
   const colors = useColors();
   const all = usePots().data ?? [];
   const pots = all.filter((p) => p.target && p.horizon === on);
   const [editing, setEditing] = useState<PotDraft | null>(null);
+  /** A target, or all of them. */
+  const [thinking, setThinking] = useState<string | 'all' | null>(null);
   const now = today();
   const free = leftOver(useMoney().data ?? [], all, now);
   const blank = newPot('savings', { horizon: on });
@@ -102,11 +117,14 @@ export function TargetsCard({ on }: { on: Horizon }) {
           <Item title={p.title} onPress={() => setEditing(p)} end={<T kind="small" size={13} strong color={colors.ink}>{pounds(p.balance)} of {pounds(p.target!)}</T>} />
           <Progress done={p.balance} total={p.target!} tone="violet" label={`${p.title}: ${Math.round(targetPlan(p, now).share * 100)}%`} />
           <T kind="small" size={13} color={colors.ink}>{targetText(p, free, now)}</T>
+          {p.balance >= p.target! ? null : <Think label={longWait(p, free, now) ? 'That’s a long wait. Think it through?' : 'Think it through'} about={p.title} onPress={() => setThinking(p.id)} />}
         </View>
       ))}
       {pots.length ? null : <Hint>{hints[on]}</Hint>}
       <QuickAdd label="Save for something" maxLength={100} onAdd={async (title) => { setEditing({ ...blank, title }); return true; }} />
-      {editing ? <PotSheet target initial={editing} onClose={() => setEditing(null)} /> : null}
+      {pots.length && targetsOf(all).length > 1 ? <Think label="Which should come first?" onPress={() => setThinking('all')} /> : null}
+      {editing ? <PotSheet target initial={editing} onClose={() => setEditing(null)} onThink={(id) => { setEditing(null); setThinking(id); }} /> : null}
+      {thinking ? <ThinkSheet id={thinking === 'all' ? null : thinking} onClose={() => setThinking(null)} /> : null}
     </BoardCard>
   );
 }
