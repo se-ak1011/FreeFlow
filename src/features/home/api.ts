@@ -9,7 +9,7 @@ import { tidyRewards } from './rewards';
 export type Draft<T> = Omit<T, 'id' | 'created_by' | 'created_at'> & { id?: string };
 
 /** Creates or updates a shared row. */
-const save = (table: string, relationship_id: string, { id, ...values }: { id?: string } & object) =>
+const save = (table: string, relationship_id: string, { id, relationship_id: _where, ...values }: { id?: string; relationship_id?: string } & object) =>
   id ? run(supabase.from(table).update(values).eq('id', id)) : run(supabase.from(table).insert({ ...values, relationship_id }));
 /** The same, and gives its id. */
 const saveAs = async (table: string, relationship_id: string, { id, ...values }: { id?: string } & object) => {
@@ -20,7 +20,7 @@ const saveAs = async (table: string, relationship_id: string, { id, ...values }:
 const remove = (table: string) => (id: string) => run(supabase.from(table).delete().eq('id', id));
 const now = () => new Date().toISOString();
 
-const taskFields = 'id, title, description, assigned_to, due_on, limit_from, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title), steps:task_steps(id, title, place, done_at)';
+const taskFields = 'id, relationship_id, title, description, assigned_to, due_on, limit_from, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title), steps:task_steps(id, title, place, done_at)';
 /** Open tasks, soonest deadline first. */
 export const openTasks = () =>
   run(supabase.from('tasks').select(taskFields).is('completed_at', null)
@@ -86,14 +86,14 @@ export const clearPurchased = (listId: string) =>
 
 /** Everything that may touch these days, repeating events included. The calendar works out on which days they fall. */
 export const eventsBetween = (from: string, to: string) =>
-  run(supabase.from('events').select('id, title, description, event_date, start_time, end_time, assigned_to, tag_id, end_date, repeats, repeats_until, place, voice_path, created_by, created_at')
+  run(supabase.from('events').select('id, relationship_id, title, description, event_date, start_time, end_time, assigned_to, tag_id, end_date, repeats, repeats_until, place, voice_path, created_by, created_at')
     .lte('event_date', to).or(`repeats.neq.once,event_date.gte.${from},end_date.gte.${from}`)
     .order('event_date').returns<HouseEvent[]>());
 export const saveEvent = (rel: string, event: Draft<HouseEvent>) => saveAs('events', rel, event);
 export const deleteEvent = (id: string) => removeWithVoice('events', id);
-export const eventTags = () => run(supabase.from('event_tags').select('id, name, color').order('created_at').returns<EventTag[]>());
+export const eventTags = () => run(supabase.from('event_tags').select('id, relationship_id, name, color').order('created_at').returns<EventTag[]>());
 export const addTag = (relationship_id: string, name: string, color: string) =>
-  run(supabase.from('event_tags').insert({ relationship_id, name, color }).select('id, name, color').single<EventTag>());
+  run(supabase.from('event_tags').insert({ relationship_id, name, color }).select('id, relationship_id, name, color').single<EventTag>());
 export const updateTag = ({ id, ...values }: EventTag) => run(supabase.from('event_tags').update(values).eq('id', id));
 export const deleteTag = remove('event_tags');
 

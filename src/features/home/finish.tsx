@@ -7,6 +7,7 @@ import { Press } from '@/components/motion';
 import { Button, Icon, T } from '@/components/ui';
 import { NoteField } from '@/components/voice';
 import { useCouple } from '@/features/account/session';
+import { useOpenTasks } from '@/features/dashboard/data';
 import { useMarkSeen } from '@/features/news/api';
 import { show, useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
@@ -36,7 +37,8 @@ export function FinishTasks({ children }: { children: ReactNode }) {
 
 /** Asks, and then finishes the to-do. If the other person hid something in it, that comes out. */
 export function FinishSheet({ task, onClose }: { task: Pick<Task, 'id' | 'title'>; onClose: (done: boolean) => void }) {
-  const { me } = useCouple();
+  const { me, own } = useCouple();
+  const alone = useOpenTasks().data?.find((t) => t.id === task.id)?.relationship_id === own?.id;
   const { act, busy } = useAction();
   const seen = useMarkSeen();
   const [prize, setPrize] = useState<Reward | null>(null);
@@ -50,14 +52,15 @@ export function FinishSheet({ task, onClose }: { task: Pick<Task, 'id' | 'title'
   return (
     <Sheet title={prize ? 'A surprise for you' : task.title} onClose={() => onClose(Boolean(prize))}>
       {prize ? <Surprise reward={prize} onClose={() => onClose(true)} />
-        : <OutcomeFields start={{ completed_by: me.id, outcome: '', urgency: null, outcome_voice_path: null }} button="Done" busy={busy} onSave={save} />}
+        : <OutcomeFields alone={alone && Boolean(own)} start={{ completed_by: me.id, outcome: '', urgency: null, outcome_voice_path: null }} button="Done" busy={busy} onSave={save} />}
     </Sheet>
   );
 }
 
 /** Who did it, how it went and how much that matters. Everything but the first is up to you. */
-export function OutcomeFields({ start, button, busy, onSave }: { start: Outcome; button: string; busy: boolean; onSave: (outcome: Outcome) => Promise<void> }) {
-  const { me, partner } = useCouple();
+export function OutcomeFields({ alone, start, button, busy, onSave }: { /** The other one never saw this to-do. */ alone?: boolean; start: Outcome; button: string; busy: boolean; onSave: (outcome: Outcome) => Promise<void> }) {
+  const { me, partner: other } = useCouple();
+  const partner = alone ? null : other;
   const [now, setNow] = useState(start);
   const people = [{ value: me.id as string | null, label: 'Me' }, ...(partner ? [{ value: partner.id as string | null, label: partner.display_name }, { value: null, label: 'Both of us' }] : [])];
   return (

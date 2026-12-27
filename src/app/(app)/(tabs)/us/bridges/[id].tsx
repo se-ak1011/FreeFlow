@@ -18,7 +18,7 @@ import type { Bridge, BridgeResult, BridgeSide, BridgeWords } from '@/lib/types'
 
 export default function BridgeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { me, partnerName } = useCouple();
+  const { me, partnerName, audience } = useCouple();
   const query = useBridges(10_000);
   const { act, busy } = useAction();
   const markSeen = useMarkSeen();
@@ -34,7 +34,7 @@ export default function BridgeScreen() {
   const cross = async () => { if (await act(() => crossBridge(id))) setNote(true); };
   return (
     <>
-      <Screen title={bridge.topic} locked={stage !== 'done'} audience={stage === 'done' ? 'both' : `${partnerName} never sees what you write here`} loads={[query]}>
+      <Screen title={bridge.topic} locked={stage !== 'done'} audience={stage === 'done' ? audience : `${partnerName} never sees what you write here`} loads={[query]}>
         {stage === 'write' ? <Write bridge={bridge} saved={mine} busy={busy} onCross={cross} /> : null}
         {stage === 'waiting' ? (
           <Card tint>

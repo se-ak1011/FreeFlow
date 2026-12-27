@@ -28,20 +28,21 @@ const pages: Record<PileArea, Href> = { household: '/household', us: '/us', mone
 /** The heart of the dashboard: what is waiting in each part of life. The chart speaks for itself, so it has no title. */
 export function PileCard({ chart }: { chart: ChartStyle }) {
   const colors = useColors();
-  const { me, settings } = useCouple();
+  const { me, partner, settings, couple } = useCouple();
   const { planColors } = useLook();
   const { act } = useAction();
   const finishTask = useFinishTask();
   const [area, setArea] = useState<PileArea | null>(null);
+  const checkIns = useCheckIns().data ?? [];
   const waiting = collectPiles({
     tasks: useOpenTasks().data ?? [], notes: useHouseholdNotes().data ?? [], lists: useLists().data ?? [], goals: useGoals().data ?? [],
-    checkIns: useCheckIns().data ?? [], submissions: useSubmissions().data ?? [], bridges: useBridges().data ?? [],
+    checkIns: partner ? checkIns : [], submissions: useSubmissions().data ?? [], bridges: useBridges().data ?? [],
     money: useMoney().data ?? [], businesses: useMyBusinesses(),
   }, me.id);
   const late = waiting.filter((w) => w.late).length;
   const areas = [
     { key: 'household' as const, label: 'Household', ...planColors.done },
-    { key: 'us' as const, label: 'Us', ...planColors.todo },
+    { key: 'us' as const, label: couple ? 'Us' : 'Goals', ...planColors.todo },
     { key: 'money' as const, label: 'Money', ...planColors.today },
     ...(settings.business ? [{ key: 'business' as const, label: 'Business', ...planColors.overdue }] : []),
   ];

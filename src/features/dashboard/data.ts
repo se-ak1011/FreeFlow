@@ -1,8 +1,9 @@
 import { useCouple } from '@/features/account/session';
 import { businesses } from '@/features/business/api';
+import { ownMoney } from '@/features/business/household';
 import { completedTasks, eventsBetween, eventTags, householdNotes, openTasks, shoppingLists } from '@/features/home/api';
 import { insights, journalEntries, reflections } from '@/features/me/api';
-import { moneyItems, moneyPots, moneySteps } from '@/features/money/api';
+import { moneyItems, moneyPots, moneySteps, splitBills } from '@/features/money/api';
 import { quickNotes } from '@/features/notes/api';
 import { bridges, checkIns, communicationProfiles, goals, submissions, suggestions } from '@/features/us/api';
 import { useLive } from '@/lib/data';
@@ -23,6 +24,8 @@ export const useBridges = (pollMs?: number) => useLive(['bridges'], bridges, pol
 export const useSuggestions = (pollMs?: number) => useLive(['suggestions'], suggestions, pollMs);
 export const useProfiles = () => useLive(['profiles'], communicationProfiles);
 export const useMoney = () => useLive(['money'], moneyItems);
+/** House bills, for housemates. */
+export const useSplits = () => useLive(['money', 'splits'], splitBills, undefined, useCouple().kind === 'housemates');
 export const usePots = () => useLive(['pots'], moneyPots);
 export const useSteps = () => useLive(['money-steps'], moneySteps);
 export const useQuickNotes = (pollMs?: number) => useLive(['quick-notes'], quickNotes, pollMs);
@@ -30,6 +33,9 @@ export const useJournal = () => useLive(['journal'], journalEntries);
 export const useReflections = () => useLive(['reflections'], reflections);
 export const useInsights = () => useLive(['insights'], insights);
 /** For the money of the household, which counts whether or not someone uses the business spaces. */
-export const useBusinessMoney = () => useLive(['businesses', 'money'], businesses, undefined, useCouple().settings.money).data ?? [];
+export function useBusinessMoney() {
+  const { settings, kind, relationshipId } = useCouple();
+  return ownMoney(useLive(['businesses', 'money'], businesses, undefined, settings.money).data ?? [], kind === 'housemates' ? relationshipId : null);
+}
 /** Loads nothing while someone has the business spaces switched off. */
 export const useBusinesses = () => useLive(['businesses'], businesses, undefined, useCouple().settings.business);

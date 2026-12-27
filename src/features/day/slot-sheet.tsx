@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Chips, Sheet, TimeField } from '@/components/forms';
 import { Button, T } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { StartButton } from '@/features/busy/provider';
 import { tickTodo } from '@/features/business/todos';
 import { useFinishTask } from '@/features/home/finish';
@@ -18,7 +18,7 @@ import type { Day } from './use-day';
 
 /** Ticking something off, whatever it is. */
 export function useTickSlot(day: string, all: Day) {
-  const { relationshipId } = useCouple();
+  const { relationshipId } = useMine();
   const { act } = useAction();
   const finish = useFinishTask();
   return (slot: Pick<Slot, 'id' | 'title' | 'kind' | 'done'>) => {
@@ -31,7 +31,7 @@ export function useTickSlot(day: string, all: Day) {
 
 /** Something on a day that isn't an appointment: another time for today, or not today. */
 export function SlotSheet({ slot, day, all, onClose }: { slot: Slot; day: string; all: Day; onClose: () => void }) {
-  const { relationshipId } = useCouple();
+  const { relationshipId } = useMine();
   const { act, busy } = useAction();
   const mark = all.marks.find((m) => m.item_id === slot.id);
   const [at, setAt] = useState<string | null>(toTime(slot.from));

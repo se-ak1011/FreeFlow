@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Chips } from '@/components/forms';
 import { Button, Card, List, Row, T } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { space } from '@/theme';
 import { faceOf } from './animals';
 import { useChildren } from './api';
@@ -12,7 +12,7 @@ import { useStartKids } from './start';
 
 /** What a child sees, as it is right now, and handing the phone over. */
 export function ChildView() {
-  const { relationshipId } = useCouple();
+  const { relationshipId } = useMine();
   const children = useChildren().data ?? [];
   const [chosen, setChosen] = useState<string | null>(null);
   const child = children.find((c) => c.id === chosen) ?? children[0];

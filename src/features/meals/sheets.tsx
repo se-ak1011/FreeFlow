@@ -40,7 +40,7 @@ export function MealSheet({ start, onClose }: { start: MealDraft; onClose: () =>
       <Chips label="Which meal?" options={mealKinds} value={meal.meal} onChange={(v) => setMeal({ ...meal, meal: v })} />
       <DateField label="Which day?" value={meal.day} onChange={(day) => setMeal({ ...meal, day: day ?? meal.day })} />
       <Field label="What do you need?" hint="One on each line. You can put them on the shopping list later." placeholder={'500 g pasta\nTomato sauce'} value={text} onChangeText={setText} multiline maxLength={3000} style={{ minHeight: 96 }} />
-      <Chips label="Who cooks?" options={people} value={meal.cook_id} onChange={(cook_id) => setMeal({ ...meal, cook_id })} />
+      {people.length ? <Chips label="Who cooks?" options={people} value={meal.cook_id} onChange={(cook_id) => setMeal({ ...meal, cook_id })} /> : null}
       <SwitchRow title="Easy" detail="For days with little energy" icon="battery-charging" on={meal.easy} onChange={(easy) => setMeal({ ...meal, easy })} />
       <Field label="How do you make it? (optional)" value={meal.notes} onChangeText={(notes) => setMeal({ ...meal, notes })} multiline maxLength={4000} style={{ minHeight: 76 }} />
       <Button label="Save meal" busy={busy} disabled={!title.trim()} onPress={() => void save()} />
@@ -78,7 +78,7 @@ export function ShopSheet({ from, to, onClose }: { from: string; to: string; onC
         })}
       </View>
       {lists.length > 1 ? <Chips label="Which list?" options={lists.map((l) => ({ value: l.id as string | null, label: l.name }))} value={list} onChange={setList} /> : null}
-      <Button label={buy.length ? `Put ${buy.length} on the shopping list` : 'We have everything'} icon={buy.length ? 'shopping-cart' : 'check'} busy={busy}
+      <Button label={buy.length ? `Put ${buy.length} on the shopping list` : 'Everything is there'} icon={buy.length ? 'shopping-cart' : 'check'} busy={busy}
         onPress={() => void submit(async () => { await shopFor(relationshipId, list, buy, meals.map((m) => m.id)); success(); })} />
     </Sheet>
   );

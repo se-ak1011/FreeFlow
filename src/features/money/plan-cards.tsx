@@ -5,7 +5,7 @@ import { BoardCard, Few, Hint, Item, More, QuickAdd } from '@/components/board';
 import { Chips, Field, Segments, SwitchRow } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Card, Icon, Progress, T, useAccent } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { useMoney, usePots, useSteps } from '@/features/dashboard/data';
 import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
@@ -28,6 +28,7 @@ const Disclaimer = ({ children }: { children: string }) => <T kind="small" size=
 
 /** Everything put away and owed, added up. */
 export function PotsCard() {
+  const { couple } = useMine();
   const pots = usePots().data ?? [];
   const [editing, setEditing] = useState<PotDraft | null>(null);
   const line = (p: Pot) => {
@@ -37,11 +38,11 @@ export function PotsCard() {
   };
   const debts = pots.filter((p) => kindOf(p).group === 'debt');
   return (
-    <BoardCard title="What we have" icon="archive" tone="indigo" addLabel="Add what we have or owe" onAdd={() => setEditing(newPot('savings'))}>
+    <BoardCard title={couple ? 'What we have' : 'What I have'} icon="archive" tone="indigo" addLabel={couple ? 'Add what we have or owe' : 'Add what I have or owe'} onAdd={() => setEditing(newPot('savings'))}>
       {pots.length ? (
         <>
           <T kind="heading" size={28} accessibilityRole="none">{pounds(worth(pots))}</T>
-          {debts.length ? <T kind="small" size={13}>after what we owe</T> : null}
+          {debts.length ? <T kind="small" size={13}>{couple ? 'after what we owe' : 'after what I owe'}</T> : null}
           <Few items={[...pots.filter((p) => !debts.includes(p)), ...debts]} max={5}>{line}</Few>
         </>
       ) : <Hint>Savings, ISAs, pensions, a home, and what you owe. Rough numbers are fine: they make the Future page work.</Hint>}
@@ -55,6 +56,7 @@ const extras = [{ value: 0, label: 'Nothing extra' }, { value: 50, label: '£50 
 
 /** Where the pots are heading, and what investing something extra would do. */
 export function OutlookCard() {
+  const { couple } = useMine();
   const pots = spendable(usePots().data ?? []);
   const [years, setYears] = useState<number>(20);
   const [extra, setExtra] = useState(0);
@@ -68,10 +70,10 @@ export function OutlookCard() {
   const any = pots.length > 0 || more.now > 0 || more.monthly > 0;
   return (
     <Card style={{ padding: space.m }}>
-      <T kind="heading">Where we’re heading</T>
+      <T kind="heading">{couple ? 'Where we’re heading' : 'Where I’m heading'}</T>
       <Segments name="How far ahead" options={spans} value={years as 5} onChange={setYears} />
       {any ? <GrowthChart key={years} points={points} /> : <T kind="small">Pick an amount below to see what it could become, or add what you have under Present.</T>}
-      <Chips label="And if we invest…" options={extras} value={extra} onChange={setExtra} />
+      <Chips label={couple ? 'And if we invest…' : 'And if I invest…'} options={extras} value={extra} onChange={setExtra} />
       {extra === -1 ? (
         <View style={{ flexDirection: 'row', gap: space.m }}>
           <View style={{ flex: 1 }}><Field label="Once, £" placeholder="1,000" keyboardType="decimal-pad" value={once} onChangeText={setOnce} maxLength={13} /></View>
@@ -230,13 +232,14 @@ const Option = ({ title, text, link }: { title: string; text: string; link?: str
 
 /** Everything there would be to pass on, now and later. */
 export function EstateCard() {
+  const { couple } = useMine();
   const colors = useColors();
   const pots = usePots().data ?? [];
   const [years, setYears] = useState<number>(20);
   const later = outlook(pots, years, { now: 0, monthly: 0 }, true)[years].likely;
   return (
     <Card style={{ padding: space.m }}>
-      <T kind="heading">What we’d pass on</T>
+      <T kind="heading">{couple ? 'What we’d pass on' : 'What I’d pass on'}</T>
       {pots.length ? (
         <>
           <View style={styles.pair}>
@@ -260,13 +263,14 @@ export function EstateCard() {
 /** The things to arrange once, to tick off together. */
 export function StepsCard() {
   const colors = useColors();
-  const { relationshipId } = useCouple();
+  const { relationshipId, people } = useMine();
+  const couple = people.length > 0;
   const { act } = useAction();
   const done = new Set((useSteps().data ?? []).map((s) => s.step));
   const [open, setOpen] = useState<string | null>(null);
   const count = steps.filter((s) => done.has(s.id)).length;
   return (
-    <BoardCard title="To arrange together" icon="check-square" tone="periwinkle">
+    <BoardCard title={couple ? 'To arrange together' : 'To arrange'} icon="check-square" tone="periwinkle">
       <T kind="small" size={13}>{count ? `${count} of ${steps.length} done. ` : ''}No rush: one at a time is plenty. Tap one to read about it.</T>
       {steps.map((s) => (
         <View key={s.id}>

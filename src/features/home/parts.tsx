@@ -45,8 +45,8 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
 /** A finished to-do: who did it, and what they said about it. */
 export function PastTask({ task, onOpen, isNew }: { task: Task; onOpen: () => void; isNew?: boolean }) {
   const colors = useColors();
-  const { me, partner } = useCouple();
-  const who = task.completed_by === me.id ? 'You' : !task.completed_by ? (partner && task.outcome_at ? 'Both of you' : 'Done') : partner?.id === task.completed_by ? partner.display_name : 'Former partner';
+  const { me, partner, nameOf, own } = useCouple();
+  const who = task.completed_by === me.id ? 'You' : !task.completed_by ? (partner && task.outcome_at && task.relationship_id !== own?.id ? 'Both of you' : 'Done') : partner?.id === task.completed_by ? partner.display_name : nameOf(task.completed_by);
   return (
     <Row title={task.title} onPress={onOpen} detail={`${who}, ${stampLabel(task.completed_at!)}`} right={task.urgency ? <UrgencyTag value={task.urgency} /> : isNew ? <NewDot /> : undefined}
       below={task.outcome || task.outcome_voice_path ? (
@@ -61,7 +61,7 @@ export function PastTask({ task, onOpen, isNew }: { task: Task; onOpen: () => vo
 /** What came of a to-do, to read or listen to. */
 export function PastTaskSheet({ task, onClose }: { task: Task; onClose: () => void }) {
   const colors = useColors();
-  const { nameOf, partner, me } = useCouple();
+  const { nameOf, partner, me, own } = useCouple();
   const { act, busy } = useAction();
   const rewards = (useRewards().data ?? []).filter((r) => r.task_id === task.id);
   const [hidden, mine] = [rewards.find((r) => r.made_by === me.id), rewards.find((r) => r.won_by === me.id)];
@@ -70,14 +70,14 @@ export function PastTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
   const seen = useMarkSeen();
   const [editing, setEditing] = useState(false);
   if (editing) {
-    return <Sheet title={task.title} onClose={onClose}><OutcomeFields start={task} button="Save" busy={busy} onSave={async ({ completed_by, outcome, urgency, outcome_voice_path }) => {
+    return <Sheet title={task.title} onClose={onClose}><OutcomeFields alone={Boolean(own) && task.relationship_id === own?.id} start={task} button="Save" busy={busy} onSave={async ({ completed_by, outcome, urgency, outcome_voice_path }) => {
       if (await act(async () => { await saveOutcome(task.id, { completed_by, outcome, urgency, outcome_voice_path }); await seen([task.id]); })) onClose();
     }} /></Sheet>;
   }
   if (opening && mine) return <Sheet title="A surprise for you" onClose={onClose}><Surprise reward={mine} onClose={onClose} /></Sheet>;
   return (
     <Sheet title={task.title} onClose={onClose}>
-      <T kind="small">{task.completed_by ? `Done by ${nameOf(task.completed_by).replace('You', 'you')}` : partner && task.outcome_at ? 'Done by both of you' : 'Done'}, {stampLabel(task.completed_at!)}</T>
+      <T kind="small">{task.completed_by ? `Done by ${nameOf(task.completed_by).replace('You', 'you')}` : partner && task.outcome_at && task.relationship_id !== own?.id ? 'Done by both of you' : 'Done'}, {stampLabel(task.completed_at!)}</T>
       {task.urgency ? <View style={{ alignSelf: 'flex-start' }}><UrgencyTag value={task.urgency} /></View> : null}
       {task.outcome ? <T>{task.outcome}</T> : null}
       {task.outcome_voice_path ? <VoicePlayer path={task.outcome_voice_path} /> : null}
@@ -99,6 +99,20 @@ export function PastTaskSheet({ task, onClose }: { task: Task; onClose: () => vo
   );
 }
 
+/** Whether something is for the household or only for you. Only housemates choose that, and only when it is new. `shared`: how it starts. */
+export function useWhere(row: { id?: string; relationship_id?: string }, shared: boolean) {
+  const { kind, own, relationshipId, sharing } = useCouple();
+  const mine = kind === 'housemates' ? own : null;
+  const [chosen, setBoth] = useState(row.relationship_id ? row.relationship_id !== mine?.id : shared);
+  const both = !mine || chosen;
+  return {
+    both, relationshipId: both ? relationshipId : mine.id,
+    field: (onChange?: (both: boolean) => void) => (!mine ? null
+      : row.id ? (both ? null : <T kind="small">Only you can see this.</T>)
+      : <Chips label="Who sees it?" options={sharing} value={both} onChange={(next) => { setBoth(next); onChange?.(next); }} />),
+  };
+}
+
 /** What every sheet of the household does: save and close, or ask before deleting. */
 export function useSheet(onClose: () => void) {
   const { act, busy } = useAction();
@@ -116,7 +130,9 @@ export const newTask = (): TaskDraft => ({ title: '', description: '', assigned_
 const limits: { value: Limit; label: string }[] = [{ value: 3, label: '3 days' }, { value: 7, label: '7 days' }, { value: 'date', label: 'A date' }, { value: null, label: 'No limit' }];
 
 export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: () => void }) {
-  const { people, relationshipId, me, partner, partnerName } = useCouple();
+  const { people, me, partner, partnerName, couple } = useCouple();
+  const where = useWhere(initial, true);
+  const { relationshipId } = where;
   const [task, setTask] = useState(initial);
   const before = inOrder(initial.steps ?? []);
   const [steps, setSteps] = useState<StepDraft[]>(before);
@@ -153,7 +169,8 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
       {id && task === initial && !typed ? <Button kind="soft" icon="calendar" label="Move to another day" onPress={() => setMoving(true)} /> : null}
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTask({ ...task, title: v })} maxLength={200} />
       <StepFields steps={steps} onChange={setSteps} onType={setTyped} />
-      <Chips label="Who is it for?" options={people} value={assigned_to} onChange={(v) => setTask({ ...task, assigned_to: v })} />
+      {where.field((both) => { if (!both) setTask({ ...task, assigned_to: null }); })}
+      {where.both && people.length ? <Chips label="Who is it for?" options={people} value={assigned_to} onChange={(v) => setTask({ ...task, assigned_to: v })} /> : null}
       <NoteField label="Notes (optional)" value={description} onChangeText={(v) => setTask((t) => ({ ...t, description: v }))} maxLength={4000} style={{ minHeight: 76 }}
         voice={voice_path} onVoice={(path) => setTask((t) => ({ ...t, voice_path: path }))} />
       <Chips label="Time limit" options={limits} value={limit} onChange={choose} />
@@ -162,7 +179,7 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
       {limit === 'date' && !due_on ? null : <T kind="small">{forecast(task)}</T>}
       <TaskReminder own={reminder.own} onChange={reminder.change} />
       {draft ? <SurpriseFields value={draft} onChange={setSurprise} />
-        : partner && assigned_to !== me.id ? <Button kind="plain" icon="gift" label={`Hide a surprise for ${partnerName}`} onPress={() => setSurprise({ words: '', path: null, photo: null })} /> : null}
+        : partner && couple && assigned_to !== me.id ? <Button kind="plain" icon="gift" label={`Hide a surprise for ${partnerName}`} onPress={() => setSurprise({ words: '', path: null, photo: null })} /> : null}
       <Button label="Save to-do" busy={busy} disabled={!title.trim() || (limit === 'date' && !due_on)}
         onPress={() => void save()} />
       {id ? <Button label="Delete to-do" kind="danger" onPress={() => askDelete('to-do', () => deleteTask(id))} /> : null}

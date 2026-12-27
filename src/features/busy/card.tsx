@@ -6,7 +6,7 @@ import { Chips, Field, Sheet } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Button, Card, Icon, T, useAccent, type IconName } from '@/components/ui';
-import { useCouple, useSettings } from '@/features/account/session';
+import { useMine, useSettings } from '@/features/account/session';
 import { useAsk } from '@/features/clock/allowed';
 import { startTimer, useClock, useNow } from '@/features/clock/store';
 import { useToday } from '@/features/energy/api';
@@ -28,7 +28,7 @@ export function BusyCard() {
 }
 
 function Theirs({ activity }: { activity: Activity }) {
-  const { partner } = useCouple();
+  const { partner } = useMine();
   const now = useNow(false);
   const accent = useAccent();
   return (
@@ -47,7 +47,7 @@ function Theirs({ activity }: { activity: Activity }) {
 function Mine({ activity }: { activity: Activity }) {
   const styles = useStyles();
   const accent = useAccent();
-  const { partner } = useCouple();
+  const { partner } = useMine();
   const { settings, change } = useSettings();
   const { stop, working } = useBusy();
   const now = useNow(false);
@@ -87,7 +87,7 @@ function Meanwhile() {
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
-  const { me } = useCouple();
+  const { me } = useMine();
   const about = useAbout(me.id);
   const ideas = ideasFor(about, isLow(useToday()));
   const [seed] = useState(() => Math.floor(Math.random() * 1000));
@@ -110,7 +110,7 @@ function Meanwhile() {
 
 /** For what isn't planned anywhere. */
 export function FreeSheet({ onClose }: { onClose: () => void }) {
-  const { partner } = useCouple();
+  const { partner } = useMine();
   const { start } = useBusy();
   const [title, setTitle] = useState('');
   const [minutes, setMinutes] = useState(0);

@@ -1,4 +1,5 @@
 import type { Tab } from '../../components/tabs.ts';
+import type { SpaceKind } from '../../lib/types.ts';
 import type { Area } from '../../theme.ts';
 
 /** What a stop points at. Each of these is somewhere on Home. */
@@ -17,19 +18,19 @@ const inside: Record<Exclude<Area, 'home'>, string> = {
 };
 
 /** The walk through the app, for how this person has it set up. First Home, then a look into each space for who wants to. */
-export function stops({ tabs, place, start, partner, flow }: { tabs: Pick<Tab, 'area' | 'title'>[]; place: string; start: string; partner?: string; flow: boolean }): Stop[] {
+export function stops({ tabs, place, start, partner, flow, kind = 'couple' }: { kind?: SpaceKind; tabs: Pick<Tab, 'area' | 'title'>[]; place: string; start: string; partner?: string; flow: boolean }): Stop[] {
   const home = '/home' as const;
   return [
     { path: home, title: 'Hello, and welcome', text: 'Shall we take a quick look around, so you know where everything is?' },
-    { path: home, spot: 'today', title: 'Your day', text: `What’s on today, in order.${partner ? ` See everybody’s day, only yours, or ${partner}’s.` : ''} Press the play sign when you start something, so ${partner ?? 'your partner'} knows you’re busy. Tap “Today” for the whole day.` },
+    { path: home, spot: 'today', title: 'Your day', text: `What’s on today, in order.${partner && kind === 'couple' ? ` See everybody’s day, only yours, or ${partner}’s.` : ''} Press the play sign when you start something${kind === 'couple' && partner ? `, so ${partner} knows you’re busy` : ', and it counts the time and moves the rest along'}. Tap “Today” for the whole day.` },
     { path: home, spot: 'spaces', title: start === 'cards' ? 'Your own mix' : 'Your spaces', text: `${start === 'cards' ? 'Cards from every space, in the order you like.' : 'Tap one to unfold it right here.'} When something can’t wait, its card glows gold, and so does what it’s about inside. So if you’re half asleep: go for the glow.` },
     { path: home, spot: 'bar', title: 'Getting around', text: place === 'menu' ? 'This button opens the menu with every space.' : place === 'home' || place === 'grouped' ? 'Home is always here. The other buttons hold the spaces that belong together.' : 'Every space has its own button here.' },
     { path: home, spot: 'note', title: 'Something on your mind?', text: 'Press + on almost any page and write it down, or say it. You can sort it out later.' },
-    ...(partner ? [{ path: home, spot: 'sticky' as const, title: 'Sticky notes', text: `Stick a note on ${partner}’s Home: a date night, a walk, or just something nice. Once it’s answered, swipe it away and it’s gone.` }] : []),
+    ...(partner && kind === 'couple' ? [{ path: home, spot: 'sticky' as const, title: 'Sticky notes', text: `Stick a note on ${partner}’s Home: a date night, a walk, or just something nice. Once it’s answered, swipe it away and it’s gone.` }] : []),
     ...(flow ? [{ path: home, spot: 'flow' as const, title: 'This is Flow', text: 'Ask anything, or just say what has to happen. Flow can add to-dos, move dates and plan meals for you.' }] : []),
-    { path: home, spot: 'account', title: 'Make it yours', text: 'Colours, reminders, what you use and your partner are behind this one. You can take this walk again from there.' },
+    { path: home, spot: 'account', title: 'Make it yours', text: `Colours, reminders, what you use and ${kind === 'couple' ? 'your partner' : 'who you share with'} are behind this one. You can take this walk again from there.` },
     { path: home, title: 'That’s the main part', text: 'Would you like a look inside each space too?', fork: true },
-    ...tabs.flatMap(({ area, title }) => (area === 'home' ? [] : [{ path: `/${area}` as const, title, text: inside[area] }])),
+    ...tabs.flatMap(({ area, title }) => (area === 'home' ? [] : [{ path: `/${area}` as const, title, text: area === 'money' && kind === 'housemates' ? 'What’s current, incoming and outgoing, what you save for, and the house bills you split. Your own money stays yours.' : area === 'me' && kind !== 'couple' ? 'How you feel, your journal, your energy and your goals. Only you can see this.' : area === 'us' && !partner ? 'Ideas for the two of you, help with a hard talk, goals, and what you know about your partner. It works for you alone too.' : inside[area] }])),
   ];
 }
 

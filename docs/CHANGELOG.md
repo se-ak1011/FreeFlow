@@ -2,6 +2,17 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 27 December 2026: a wallet, and an app for one, two or friends
+
+- Wallet, under Household: scan a loyalty card once and show it at the till. Health numbers, exemptions, passports and IDs open with your PIN, and you hear in time when one runs out.
+- Use Free-Flow just for you, with your partner, or with a friend or housemate. Housemates split the house bills, and everything else about money, and a business, stays their own unless they choose to share it.
+- Only one of you in the app? Us now works for you alone too: ideas for two, help with a hard talk, and private notes about your partner.
+- Home shows your calendar, clock and money without opening anything. Money is Current, Incoming and Outgoing, with the next bills. Press the clock for a timer.
+- Shopping can look like your fridge, freezer and cupboard. Flow can read a photo of it.
+- Talks with Flow are kept, so you can go on where you were.
+- To-dos can be moved to another day or brought forward. What can't wait glows gold instead of red.
+- The three letterings that are easy to read are free.
+
 ## 27 December 2026: sticky notes, Start and Stop, and profiles
 
 - Sticky notes: stick a suggestion or a few words on each other's Home. Answer with yes, no or a note, swipe it away, and it's gone. A yes with a day goes in the calendar.

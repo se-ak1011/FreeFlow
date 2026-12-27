@@ -39,3 +39,9 @@ test('the kids have a tab with the family, once there are any', () => {
   assert.equal(areas(list), 'home household us kids calendar money me business tax');
   assert.equal(areas(aroundHome(list).before[1].tabs), 'household us kids calendar money');
 });
+
+test('there is no Us for someone alone or with a housemate', () => {
+  assert.equal(areas(myTabs({ ...all, couple: false, kids: true })), 'home household kids calendar money me business tax');
+  assert.equal(aroundHome(myTabs({ ...all, couple: false })).before[1].title, 'Daily life');
+  assert.equal(groupTabs(myTabs({ ...all, couple: false }))[1].title, 'Daily life');
+});

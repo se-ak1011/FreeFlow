@@ -17,17 +17,21 @@ How the app looks:
 | Free | Premium |
 | --- | --- |
 | Dark: the purples on black | Every other palette, and making one's own |
-| Light: the same purples on pearl | Every other lettering |
+| Light: the same purples on pearl | Every other lettering, apart from three |
 
 Whole parts of the app that will be paid: Business, Tax pot, and in Money the pages Future and Generational. Current, incoming and outgoing stay free, and so do savings targets where they show elsewhere.
 
 The clock is free with hands or digits. Sand and cuckoo are premium. Filling the fridge by hand, and the shopping list, are free.
 
+The three letterings that are easy to read (Wide, Distinct and Simple) are free: a need, not a taste.
+
+Using the app alone or with a friend or housemate, and splitting house bills, is free. So is the wallet.
+
 Layouts are still to be divided. `included` in `src/theme.ts` says what is free.
 
 Always free, whatever else changes: the safety check of a bridge, the notes with support, and the helplines.
 
-Still open: whether the three letterings that are easy to read stay free as a need rather than a taste, how many bridges are free each month, prices, and how many free tries there are.
+Still open: how many bridges are free each month, prices, and how many free tries there are.
 
 ## What it costs
 

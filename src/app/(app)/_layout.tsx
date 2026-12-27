@@ -6,7 +6,7 @@ import { Appearance, Platform } from 'react-native';
 import { LookContext } from '@/components/look';
 import { AccentProvider, Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
-import { accountGone, useCouple, useCoupleQuery } from '@/features/account/session';
+import { accountGone, useMine, useCoupleQuery } from '@/features/account/session';
 import { BusyProvider } from '@/features/busy/provider';
 import { BusinessChoice } from '@/features/business/choice';
 import { Ringing } from '@/features/clock/ringing';
@@ -32,7 +32,10 @@ export default function AppLayout() {
   const { mode } = look;
   // The phone's own parts, such as the keyboard and questions, follow along.
   useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(mode); }, [mode]);
-  useOtherPhones(data?.tablet?.relationship_id ?? data?.relationship?.id, () => void refresh());
+  // What only a housemate has, such as a child's tablet, has a line of its own.
+  const apart = Boolean(data?.own && data.own.id !== data.relationship?.id);
+  useOtherPhones(data?.tablet?.relationship_id ?? data?.relationship?.id, () => void refresh(), !apart);
+  useOtherPhones(apart ? data?.own?.id : undefined, () => void refresh());
   if (error?.message === accountGone) return <Gone />;
   if (!data) {
     return error ? (
@@ -62,6 +65,7 @@ export default function AppLayout() {
           <Stack.Screen name="account" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Settings</T> }} />
           <Stack.Screen name="notes" options={plainHeader} />
           <Stack.Screen name="locked" options={plainHeader} />
+          <Stack.Screen name="wallet" options={plainHeader} />
           <Stack.Screen name="clock" options={plainHeader} />
           <Stack.Screen name="day" options={plainHeader} />
           <Stack.Screen name="routine" options={plainHeader} />
@@ -73,7 +77,7 @@ export default function AppLayout() {
         </Stack></MayBeBusy></FinishTasks>
         <QuickNoteButton />
         {relationship ? <FlowButton /> : null}
-        {relationship ? <Stickies /> : null}
+        {relationship?.kind === 'couple' ? <Stickies /> : null}
         <Ringing />
         {relationship ? <ReminderKeeper /> : null}
       </TourProvider></BusinessChoice></AccentProvider>
@@ -85,7 +89,7 @@ export default function AppLayout() {
 /** In a child's hands there are no other pages, so no link or button can lead to them. */
 function ForKids({ children }: { children: ReactNode }) {
   const { child } = useKidMode();
-  const { relationshipId } = useCouple();
+  const { relationshipId } = useMine();
   return child ? <KidSpace childId={child} relationshipId={relationshipId} /> : children;
 }
 

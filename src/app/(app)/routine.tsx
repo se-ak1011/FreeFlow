@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Chips, Field, Group, Picks, Sheet, SwitchRow, TimeField } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Button, Card, List, Row, Screen, T } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { addRoutine, deleteRoutine, saveRoutine, useRoutine, type RoutineDraft } from '@/features/day/api';
 import { toMinute } from '@/features/day/plan';
 import { dailyAtFirst, daysLabel, lengthsWith, rangeAround, weekdays } from '@/features/day/routine';
@@ -19,7 +19,7 @@ const everyDay = [1, 2, 3, 4, 5, 6, 7];
 
 /** What comes back every day. The day is planned around it, and the kids hear about their part. */
 export default function Routine() {
-  const { relationshipId, partner } = useCouple();
+  const { relationshipId, audience } = useMine();
   const routine = useRoutine();
   const children = useChildren().data ?? [];
   const { act, busy } = useAction();
@@ -29,7 +29,7 @@ export default function Routine() {
   const missing = dailyAtFirst.filter((d) => !items.some((i) => i.title === d.title));
   const kids = children.length > 0;
   return (
-    <Screen title="Every day" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} loads={[routine]}>
+    <Screen title="Every day" audience={audience} loads={[routine]}>
       <T>Meals, brushing teeth and whatever else comes back. Your day is planned around them, and they move a little when an appointment is in the way.</T>
       {items.length ? (
         <List>{items.map((i) => (
@@ -55,7 +55,7 @@ export default function Routine() {
 }
 
 function ItemSheet({ start, onClose }: { start: RoutineDraft; onClose: () => void }) {
-  const { relationshipId } = useCouple();
+  const { relationshipId } = useMine();
   const children = useChildren().data ?? [];
   const { act, busy } = useAction();
   const colors = useColors();

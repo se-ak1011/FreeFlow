@@ -20,14 +20,15 @@ import { expenseCategories, shares, stages } from './content';
 import { Logo } from './logo';
 import { LookSheet } from './look-sheet';
 import { claimable, setAside } from './tax';
-import { useOwnerOf } from './whose';
+import { useIsShared, useOwnerOf } from './whose';
 
 export function BusinessSheet({ business, onClose, onSaved }: { business?: Business; onClose: () => void; onSaved: (id: string) => void }) {
-  const { me, partner, relationshipId } = useCouple();
+  const { me, partnerName, relationshipId, sharing, couple, forGood } = useCouple();
+  const isShared = useIsShared();
   const { act, busy } = useAction();
   const [draft, setDraft] = useState<BusinessDraft>(business
-    ? { id: business.id, name: business.name, about: business.about, stage: business.stage, tax_rate: business.tax_rate, logo_dark: business.logo_dark, shared: !business.owner_id }
-    : { name: '', about: '', stage: 'idea', tax_rate: 30, logo_dark: false, shared: Boolean(relationshipId) });
+    ? { id: business.id, name: business.name, about: business.about, stage: business.stage, tax_rate: business.tax_rate, logo_dark: business.logo_dark, shared: isShared(business) }
+    : { name: '', about: '', stage: 'idea', tax_rate: 30, logo_dark: false, shared: couple && Boolean(relationshipId) });
   /** A new one, null to take it off, and undefined as long as nothing changes. */
   const [logo, setNewLogo] = useState<ImagePickerAsset | null>();
   const has = logo === undefined ? Boolean(business?.logo_path) : Boolean(logo);
@@ -57,14 +58,15 @@ export function BusinessSheet({ business, onClose, onSaved }: { business?: Busin
       <Field label="Name" value={draft.name} onChangeText={(name) => setDraft({ ...draft, name })} maxLength={100} />
       <Field label="What is the idea?" multiline value={draft.about} onChangeText={(about) => setDraft({ ...draft, about })} maxLength={10000} />
       <Chips label="Where is it at?" options={stages} value={draft.stage} onChange={(stage) => setDraft({ ...draft, stage })} />
-      {relationshipId && mine ? (
-        <Chips label="Who can change it?" value={draft.shared} onChange={(shared) => setDraft({ ...draft, shared })}
-          options={[{ value: true, label: partner ? `${partner.display_name} and me` : 'My partner and me' }, { value: false, label: 'Only me' }]} />
+      {relationshipId && mine && sharing.length ? (
+        <Chips label={couple ? 'Who can change it?' : 'Who is in it?'} value={draft.shared} onChange={(shared) => setDraft({ ...draft, shared })} options={couple ? [...sharing].reverse() : sharing} />
       ) : null}
-      <T kind="small">{!relationshipId ? 'Once your partner joins, they can see it too. Only you can change it.' : draft.shared ? 'You can both see and change it.' : `${partner?.display_name ?? 'Your partner'} can see it, and its money counts for the two of you. Only you can change it or add to it.`}</T>
+      <T kind="small">{couple
+        ? !relationshipId ? 'Once your partner joins, they can see it too. Only you can change it.' : draft.shared ? 'You can both see and change it.' : `${partnerName === 'your partner' ? 'Your partner' : partnerName} can see it, and its money counts for the two of you. Only you can change it or add to it.`
+        : draft.shared ? `You and ${partnerName} can both see and change everything in it, its money and receipts too. Its money doesn’t count as your own.` : 'Only you can see it.'}</T>
       <Button label="Save business" busy={busy} disabled={!draft.name.trim()} onPress={() => void save()} />
       {business ? (
-        <Button label="Delete business" kind="danger" onPress={() => confirm(`Delete ${business.name}?`, `Its to-dos, income, expenses, receipts and photos are deleted too${business.owner_id ? '' : ', for both of you'}. Receipts often have to be kept for years for the tax office.`, 'Delete',
+        <Button label="Delete business" kind="danger" onPress={() => confirm(`Delete ${business.name}?`, `Its to-dos, income, expenses, receipts and photos are deleted too${isShared(business) && !forGood.startsWith('This') ? ', for both of you' : ''}. Receipts often have to be kept for years for the tax office.`, 'Delete',
           async () => { if (await act(() => deleteBusiness(business))) onClose(); })} />
       ) : null}
     </Sheet>

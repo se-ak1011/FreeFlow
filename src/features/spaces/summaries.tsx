@@ -80,8 +80,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
       mini: <View style={styles.week} aria-hidden>{week.map((d) => <Bar key={d} colors={[...new Set(onDay(entries, d).map(colorOf))].slice(0, 3)} />)}</View>,
     },
     us: {
-      detail: status.title,
-      lines: [{ text: status.title }, ...goals.slice(0, 2).map((g) => ({ text: g.title }))],
+      detail: partner ? status.title : goals[0]?.title ?? 'Ideas, goals and a hard talk',
+      lines: [...(partner ? [{ text: status.title }] : []), ...goals.slice(0, 2).map((g) => ({ text: g.title }))],
       mini: partner ? <View style={{ flexDirection: 'row' }} aria-hidden><Avatar id={me.id} size={24} /><View style={{ marginLeft: -7 }}><Avatar id={partner.id} size={24} /></View></View> : null,
     },
     kids: {

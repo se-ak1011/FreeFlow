@@ -26,7 +26,7 @@ export default function ShoppingLists() {
   const { act, busy } = useAction();
   return (
     <>
-      <Screen title={fridge ? 'Fridge' : 'Shopping lists'} audience="both" loads={[lists]}>
+      <Screen title={fridge ? 'Fridge' : 'Shopping lists'} audience={useCouple().audience} loads={[lists]}>
         {fridge ? <><Fridge /><T kind="heading">Shopping lists</T></> : <FridgeOffer />}
         {lists.data?.length ? (
           <List>
@@ -45,7 +45,7 @@ export default function ShoppingLists() {
               );
             })}
           </List>
-        ) : <Empty text="Make a list for groceries, the hardware store or anything else you buy together." />}
+        ) : <Empty text="Make a list for groceries, the hardware store or anything else you buy." />}
         <Button label="New list" kind={fridge ? 'soft' : 'solid'} icon="plus" onPress={() => setName('')} />
       </Screen>
       {name !== null ? (

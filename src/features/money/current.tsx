@@ -4,7 +4,7 @@ import { Field, Sheet } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Button, Icon, T, useAccent } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { useBusinessMoney, useMoney } from '@/features/dashboard/data';
 import { useAction } from '@/lib/data';
 import { addDays, dayLabel, today } from '@/lib/dates';
@@ -16,7 +16,7 @@ import { moneyNow, parseBalance } from './now';
 import { paymentsBetween } from './schedule';
 
 export function useMoneyNow() {
-  const { relationship } = useCouple();
+  const { relationship } = useMine();
   return moneyNow({ balance: relationship?.balance ?? null, balance_on: relationship?.balance_on ?? null }, useMoney().data ?? [], useBusinessMoney(), today());
 }
 
@@ -87,7 +87,7 @@ function Flow({ label, icon, amount }: { label: string; icon: 'arrow-down-left' 
 }
 
 function BalanceSheet({ onClose }: { onClose: () => void }) {
-  const { relationship, partner } = useCouple();
+  const { relationship, partner } = useMine();
   const { current, moved } = useMoneyNow();
   const { act, busy } = useAction();
   const [text, setText] = useState(current === null ? '' : String(current));

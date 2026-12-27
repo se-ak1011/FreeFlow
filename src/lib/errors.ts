@@ -1,9 +1,12 @@
 const messages: Record<string, string> = {
   // Connecting
-  invalid_invitation: 'That code isn’t valid. It may have expired or already been used, so ask your partner for a new one.',
-  own_invitation: 'That is your own code. Your partner needs to enter it on their phone.',
-  already_connected: 'You are already connected to a partner.',
-  relationship_closed: 'This space belongs to an earlier relationship. Your partner needs to start a new one first.',
+  invalid_invitation: 'That code isn’t valid. It may have expired or already been used, so ask for a new one.',
+  own_invitation: 'That is your own code. The other person needs to enter it on their phone.',
+  already_connected: 'You already share this with someone. Disconnect first, in Settings.',
+  relationship_closed: 'This space was shared with someone before. The person with the code needs to start a new one first.',
+  space_closed: 'You still have the space that the other person left. Leave it first, in Settings. What is only yours stays.',
+  code_for_partners: 'That code is from someone who wants to share this as partners. If that’s right, choose “My partner”.',
+  code_for_friends: 'That code is from a friend or housemate. If that’s right, choose “A friend or housemate”.',
   // The kids
   invalid_code: 'That code isn’t right, or it is more than 15 minutes old. Make a new one on your phone, under Kids.',
   not_enough_points: 'There aren’t enough points for this yet.',

@@ -6,7 +6,7 @@ import { Press } from '@/components/motion';
 import { Thumb, Thumbs } from '@/components/thumbs';
 import { Button, Card, Empty, Icon, IconButton, List, Row, Screen, T, useAccent } from '@/components/ui';
 import { checkProof, ChoosePin } from '@/features/account/proof';
-import { useCouple, useSession } from '@/features/account/session';
+import { useMine, useSession } from '@/features/account/session';
 import { ages, backdropOf, backdrops } from '@/features/kids/ages';
 import { animals, faceOf } from '@/features/kids/animals';
 import { addFile, chooseFiles, deleteChild, removeItem, renameItem, saveChild, useChildren, useKidItems, useKidProgress } from '@/features/kids/api';
@@ -28,7 +28,7 @@ type ChildDraft = Omit<Child, 'id'> & { id?: string };
 
 /** For parents: who the kids are, what they can see, and what they did. */
 export default function Kids() {
-  const { relationshipId, partner } = useCouple();
+  const { relationshipId, partner } = useMine();
   const loads = [useChildren(), useKidItems(), useKidProgress()] as const;
   const [children, items, progress] = [loads[0].data ?? [], loads[1].data ?? [], loads[2].data ?? []];
   const { session } = useSession();
@@ -150,7 +150,7 @@ function ProgressSheet({ child, progress, onClose }: { child: Child; progress: K
 
 /** The videos and photos the kids can open. */
 function Media({ items }: { items: KidItem[] }) {
-  const { me, relationshipId } = useCouple();
+  const { me, relationshipId } = useMine();
   const { act } = useAction();
   const [kind, setKind] = useState<KidItem['kind']>('video');
   const [progress, setProgress] = useState<string | null>(null);

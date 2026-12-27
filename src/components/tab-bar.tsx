@@ -48,8 +48,8 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
   };
 
   if (place === 'menu') {
-    const others: { title: string; icon: IconName; href: '/notes' | '/locked' | '/look' | '/account' }[] = [
-      { title: 'All quick notes', icon: 'edit-3', href: '/notes' }, { title: 'Locked notes', icon: 'lock', href: '/locked' }, { title: 'Make it yours', icon: 'droplet', href: '/look' }, { title: 'Settings and partner', icon: 'settings', href: '/account' },
+    const others: { title: string; icon: IconName; href: '/notes' | '/locked' | '/wallet' | '/look' | '/account' }[] = [
+      { title: 'All quick notes', icon: 'edit-3', href: '/notes' }, { title: 'Locked notes', icon: 'lock', href: '/locked' }, { title: 'Wallet', icon: 'credit-card', href: '/wallet' }, { title: 'Make it yours', icon: 'droplet', href: '/look' }, { title: 'Settings', icon: 'settings', href: '/account' },
     ];
     return (
       <>
@@ -88,7 +88,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
   const panel = open && open !== 'menu' ? (
     <Over onClose={() => setOpen(null)}>
       <Animated.View entering={FadeInDown.duration(180)} style={[styles.group, { borderRadius: corner, bottom: barHeight + insets.bottom + (place === 'home' ? space.xl + 4 : space.s), left: insets.left + space.m, right: insets.right + space.m, maxHeight: height - insets.top - insets.bottom - barHeight - space.xl * 2 }]}>
-        {place === 'home' ? <Spaces group={open} dots={dots} current={current} onOpen={go} onLocked={() => { tick(); setOpen(null); router.push('/locked'); }} />
+        {place === 'home' ? <Spaces group={open} dots={dots} current={current} onOpen={go} onPage={(href) => { tick(); setOpen(null); router.push(href); }} />
           : open.tabs.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} dot={dots[t.area]} on={t.area === current} onPress={() => go(t.area)} />)}
       </Animated.View>
     </Over>
@@ -132,7 +132,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
 }
 
 /** The spaces behind a button, each with what is going on there. */
-function Spaces({ group, dots, current, onOpen, onLocked }: { group: TabGroup; dots: Partial<Record<Area, Dot>>; current: Area; onOpen: (area: Area) => void; onLocked: () => void }) {
+function Spaces({ group, dots, current, onOpen, onPage }: { group: TabGroup; dots: Partial<Record<Area, Dot>>; current: Area; onOpen: (area: Area) => void; onPage: (href: '/locked' | '/wallet') => void }) {
   const summaries = useSummaries();
   const [unfolded, setUnfolded] = useState(false);
   const { calendar } = useLook().accents;
@@ -151,7 +151,12 @@ function Spaces({ group, dots, current, onOpen, onLocked }: { group: TabGroup; d
         }
         return <Line key={t.area} icon={t.icon} title={t.title} area={t.area} detail={detail} end={mini} dot={dots[t.area]} on={t.area === current} onPress={() => onOpen(t.area)} />;
       })}
-      {group.title === 'Family' ? <Line icon="lock" title="Locked notes" area="money" detail="Passwords and codes" onPress={onLocked} /> : null}
+      {group.title === 'Family' || group.title === 'Daily life' ? (
+        <>
+          <Line icon="lock" title="Locked notes" area="money" detail="Passwords and codes" onPress={() => onPage('/locked')} />
+          <Line icon="credit-card" title="Wallet" area="money" detail="Loyalty cards, health numbers, passports" onPress={() => onPage('/wallet')} />
+        </>
+      ) : null}
     </ScrollView>
   );
 }

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccentContext, LookContext, useColors } from '@/components/look';
 import { Burst, Press } from '@/components/motion';
 import { Button, Icon, T } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { useMinute } from '@/features/day/minute';
 import { success, tick } from '@/lib/haptics';
 import { usePhoto } from '@/lib/photos';
@@ -75,7 +75,7 @@ export function KidPages({ child, ready = true, childId, relationshipId, scene, 
   /** Without it, the pages follow the child and can't be turned from here. */
   onScene: ((next: (scene: Scene) => Scene) => void) | null; onLeave?: () => void; over?: ReactNode; preview?: boolean;
 }) {
-  const { settings } = useCouple();
+  const { settings } = useMine();
   const { page, side, open, colours } = scene;
   const set = (values: Partial<Scene>) => onScene?.((now) => ({ ...now, ...values }));
   const insets = useSafeAreaInsets();

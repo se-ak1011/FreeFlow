@@ -5,7 +5,7 @@ import { UrgencyDot } from '@/components/badge';
 import { Group, Segments } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Button, Card, Icon, IconButton, Inline, List, Row, Screen, T, useAccent } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { BusyCard, FreeSheet } from '@/features/busy/card';
 import { useBusy } from '@/features/busy/provider';
 import { Asked } from '@/features/day/asked';
@@ -22,7 +22,7 @@ import { space } from '@/theme';
 
 /** One day, hour by hour. */
 export default function DayPage() {
-  const { relationshipId, partner } = useCouple();
+  const { relationshipId, partner, audience } = useMine();
   const [day, setDay] = useState(today());
   const { whose, person, choose, options } = useWhose();
   const [stretch, setStretch] = useState<Stretch | null>(null);
@@ -54,7 +54,7 @@ export default function DayPage() {
 
   return (
     <>
-      <Screen title={dayLabel(day)} audience={inline ? undefined : partner ? `You and ${partner.display_name} share the routine and appointments` : 'Shared once your partner joins'} loads={all.loads}
+      <Screen title={dayLabel(day)} audience={inline ? undefined : partner ? `You and ${partner.display_name} share the routine and appointments` : audience} loads={all.loads}
         action={<View style={{ flexDirection: 'row', alignItems: 'center' }}><IconButton name="chevron-left" label="The day before" onPress={() => move(-1)} />{inline ? <T kind="label">{dayLabel(day)}</T> : null}<IconButton name="chevron-right" label="The day after" onPress={() => move(1)} /></View>}>
         {inline || !all.isToday ? null : <BusyCard />}
         {options ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}

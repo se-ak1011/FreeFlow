@@ -1,3 +1,4 @@
+import { useMine } from '@/features/account/session';
 import { AccountButton } from '@/components/account-button';
 import { Screen } from '@/components/ui';
 import { useChildren, useKidBalances, useKidItems } from '@/features/kids/api';
@@ -8,7 +9,7 @@ import { Waiting } from '@/features/kids/rewards';
 export default function Kids() {
   const all = useChildren();
   return (
-    <Screen root title="Kids" audience="both" action={<AccountButton />} loads={[all, useKidItems(), useKidBalances()]}>
+    <Screen root title="Kids" audience={useMine().audience} action={<AccountButton />} loads={[all, useKidItems(), useKidBalances()]}>
       <Waiting items={all.data ?? []} />
       <ChildView />
     </Screen>

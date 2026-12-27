@@ -1,46 +1,30 @@
 import * as Clipboard from 'expo-clipboard';
-import { useFocusEffect } from 'expo-router';
-import { use, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { use, useState } from 'react';
+import { View } from 'react-native';
 import { Chips, Field, Sheet } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { PinPad } from '@/components/pin-pad';
-import { Button, Card, Empty, Icon, Inline, List, Row, Screen, Seen, T, useAccent } from '@/components/ui';
+import { Button, Card, Empty, Icon, Inline, List, Row, Screen, T, useAccent } from '@/components/ui';
 import { ChoosePin } from '@/features/account/proof';
 import { useCouple } from '@/features/account/session';
 import { deleteNote, hasPin, openNotes, saveNote, setPin, type LockedNote } from '@/features/locked/api';
 import { linesOf } from '@/features/locked/lines';
+import { useAutoLock } from '@/features/locked/lock';
 import { useLive } from '@/lib/data';
 import { confirm, notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
 import { success, tick } from '@/lib/haptics';
 import { space } from '@/theme';
 
-/** Long enough to fetch a code from another app, short enough for a phone left on the table. */
-const away = 60_000;
 type Draft = Omit<LockedNote, 'id' | 'mine'> & { id?: string; mine: boolean };
 
 /** What is open is only here, so that leaving the page or folding it up on Home locks it. */
 export default function LockedNotes() {
+  const { sharing, partner, couple, relationshipId } = useCouple();
   const pinned = useLive(['locked-pin'], hasPin);
   const [open, setOpen] = useState<{ pin: string; notes: LockedNote[] } | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const [covered, setCovered] = useState(false);
-  const left = useRef(0);
-  if (!use(Seen) && open) setOpen(null);
-  useFocusEffect(useCallback(() => () => setOpen(null), []));
-  useEffect(() => {
-    const listener = AppState.addEventListener('change', (state) => {
-      // Keeps the notes out of the overview of open apps.
-      setCovered(state !== 'active');
-      if (state !== 'active') left.current ||= Date.now();
-      else {
-        if (left.current && Date.now() - left.current > away) setOpen(null);
-        left.current = 0;
-      }
-    });
-    return () => listener.remove();
-  }, []);
+  const covered = useAutoLock(open !== null, () => setOpen(null));
 
   if (covered) return <Screen title="Locked notes"><View /></Screen>;
   if (open) return <Opened {...open} onChange={(notes) => setOpen({ ...open, notes })} onLock={() => { tick(); setOpen(null); }} />;
@@ -51,7 +35,7 @@ export default function LockedNotes() {
         {starting ? (
           <Card>
             <T>A notepad for passwords, codes and numbers. It opens with a PIN of your own, and what you write in it is scrambled before it is stored.</T>
-            <T kind="small">Each note is for you alone, or for both of you. Your partner opens the shared ones with their own PIN.</T>
+            {relationshipId && sharing.length ? <T kind="small">{`Each note is for you alone, or for both of you. ${partner?.display_name ?? (couple ? 'Your partner' : 'Your friend')} opens the shared ones with their own PIN.`}</T> : null}
             <Button label="Choose my PIN" icon="lock" onPress={() => setChoosing(true)} />
           </Card>
         ) : (
@@ -78,7 +62,7 @@ export default function LockedNotes() {
 }
 
 function Opened({ pin, notes, onChange, onLock }: { pin: string; notes: LockedNote[]; onChange: (notes: LockedNote[]) => void; onLock: () => void }) {
-  const { partner, partnerName } = useCouple();
+  const { partnerName } = useCouple();
   const [reading, setReading] = useState<LockedNote | null>(null);
   const [editing, setEditing] = useState<Draft | null>(null);
   return (
@@ -87,7 +71,7 @@ function Opened({ pin, notes, onChange, onLock }: { pin: string; notes: LockedNo
         <Button label="New locked note" icon="plus" onPress={() => setEditing({ title: '', body: '', shared: false, mine: true })} />
         {notes.length ? (
           <List>
-            {notes.map((n) => <Row key={n.id} icon={n.shared ? 'users' : 'lock'} tone={n.shared ? 'violet' : 'indigo'} title={n.title} detail={n.shared ? `You and ${partner ? partnerName : 'your partner'}` : 'Only you'} onPress={() => setReading(n)} />)}
+            {notes.map((n) => <Row key={n.id} icon={n.shared ? 'users' : 'lock'} tone={n.shared ? 'violet' : 'indigo'} title={n.title} detail={n.shared ? `You and ${partnerName}` : 'Only you'} onPress={() => setReading(n)} />)}
           </List>
         ) : <Empty text="The Wi-Fi code, the bank, the alarm: write it down once and stop looking for it." />}
         <T kind="small">{use(Inline) ? 'It locks when you fold it up or leave, or after a minute in another app.' : 'It locks when you leave this page, or after a minute in another app.'}</T>
@@ -120,7 +104,7 @@ function Reading({ note, onClose, onEdit }: { note: LockedNote; onClose: () => v
 }
 
 function Editing({ pin, start, onClose, onSaved }: { pin: string; start: Draft; onClose: () => void; onSaved: (notes: LockedNote[]) => void }) {
-  const { partner, relationshipId } = useCouple();
+  const { sharing, forGood } = useCouple();
   const [note, setNote] = useState(start);
   const [busy, setBusy] = useState(false);
   const { id, title, body, shared, mine } = note;
@@ -133,13 +117,12 @@ function Editing({ pin, start, onClose, onSaved }: { pin: string; start: Draft; 
       <Field label="What is it for?" value={title} onChangeText={(v) => setNote({ ...note, title: v })} maxLength={200} placeholder="Wi-Fi at home" autoComplete="off" />
       <Field label="Passwords, codes, numbers" multiline value={body} onChangeText={(v) => setNote({ ...note, body: v })} maxLength={10000} placeholder={'Name: OurHome\nPassword: …'}
         autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false} style={{ minHeight: 120 }} />
-      {relationshipId && (mine || !shared) ? (
-        <Chips label="Who can open it?" value={shared} onChange={(v) => setNote({ ...note, shared: v })}
-          options={[{ value: false, label: 'Only me' }, { value: true, label: partner ? `${partner.display_name} and me` : 'My partner and me' }]} />
+      {sharing.length && (mine || !shared) ? (
+        <Chips label="Who can open it?" value={shared} onChange={(v) => setNote({ ...note, shared: v })} options={sharing} />
       ) : null}
       <Button label="Save" busy={busy} disabled={!title.trim()} onPress={() => void change(() => saveNote(pin, { id, title: title.trim(), body: body.trim(), shared }))} />
       {id ? (
-        <Button kind="danger" label="Delete" onPress={() => confirm('Delete this note?', shared ? 'It will be removed for both of you.' : 'This can’t be undone.', 'Delete', () => void change(() => deleteNote(pin, id)))} />
+        <Button kind="danger" label="Delete" onPress={() => confirm('Delete this note?', shared ? forGood : 'This can’t be undone.', 'Delete', () => void change(() => deleteNote(pin, id)))} />
       ) : null}
     </Sheet>
   );

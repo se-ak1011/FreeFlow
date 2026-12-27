@@ -1,9 +1,10 @@
 import { addDays, dayLabel, daysBetween, fromDay, toDay } from '../../lib/dates.ts';
-import type { Business, HouseEvent, HouseholdNote, MoneyItem, Task } from '../../lib/types.ts';
+import type { Business, HouseEvent, HouseholdNote, MoneyItem, Task, WalletCard } from '../../lib/types.ts';
 import { activeOnes, businessEntries } from '../business/calendar.ts';
 import { redOn } from '../business/limits.ts';
 import { entriesBetween, onDay, type Entry } from '../calendar/entries.ts';
 import type { Person } from '../profile/about.ts';
+import { warnDays } from '../wallet/cards.ts';
 
 /** What someone chose for one event or task, instead of the usual. */
 export type Own =
@@ -74,7 +75,7 @@ function summary(entries: Entry[], day: string, show: boolean, soon: string[] = 
 }
 
 /** Everything this phone should say in the coming weeks, soonest first. */
-export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; businesses?: Business[]; people?: Person[] }, me: string, settings: ReminderSettings, now: number): Reminder[] {
+export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; businesses?: Business[]; people?: Person[]; cards?: WalletCard[] }, me: string, settings: ReminderSettings, now: number): Reminder[] {
   if (!settings.on) return [];
   const { before, morning, evening, show, own, quiet } = settings;
   const today = toDay(new Date(now));
@@ -117,6 +118,10 @@ export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes
   for (const { id, title, page } of [...data.tasks.map((t) => ({ ...t, page: '/household/tasks' })), ...todos.map((t) => ({ ...t, page: '/business' }))]) {
     const mine = own[id];
     if (mine && 'day' in mine) add(`task:${id}`, moment(mine.day, mine.time), show ? title : 'A reminder you set', 'You asked to be reminded.', page);
+  }
+  // Something that runs out, in time to renew it. The other's is up to them.
+  for (const card of (data.cards ?? []).filter((c) => c.user_id === me && c.expires_on)) {
+    for (const days of warnDays(card.kind)) add(`card:${card.id}:${card.expires_on}:${days}`, moment(addDays(card.expires_on!, -days), dayTime), show ? card.title : 'Something runs out soon', show ? `Runs out in ${days} days, ${dayLabel(card.expires_on!, addDays(card.expires_on!, -days))}. Time to renew it?` : `In ${days} days.`, '/wallet');
   }
   // The day itself is late for something that takes months, so it is also said when it turns red.
   const turning = todos.filter((t) => active.some((b) => b.id === t.business_id)).flatMap((t) => { const day = redOn(t); return day ? [{ day, text: `${t.title}, due ${dayLabel(t.due_on!, day)}` }] : []; });

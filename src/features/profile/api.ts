@@ -3,7 +3,8 @@ import type { ImagePickerAsset } from 'expo-image-picker';
 import { useCouple } from '@/features/account/session';
 import { removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
-import type { AboutMe } from '@/lib/types';
+import type { AboutMe, PartnerNotes } from '@/lib/types';
+import { withNotes } from './about';
 
 /** Yours and your partner's. */
 export const abouts = () => run(supabase.from('about_me').select('user_id, photo_path, birthday, bio, job, hobbies, loves, food, avoid, sizes, wishes, breaks').returns<AboutMe[]>());
@@ -13,10 +14,21 @@ export const useAbout = (id: string | undefined) => useAbouts().data?.find((a) =
 
 /** The two of you with your birthdays, for the calendar. */
 export function useBirthdays() {
-  const { me, partner } = useCouple();
+  const { me } = useCouple();
   const all = useAbouts().data ?? [];
-  return [me, partner].flatMap((p) => { const birthday = all.find((a) => a.user_id === p?.id)?.birthday; return p && birthday ? [{ id: p.id, name: p.id === me.id ? 'Your' : `${p.display_name}’s`, birthday }] : []; });
+  const them = useThem();
+  return [{ id: me.id, name: 'Your', birthday: all.find((a) => a.user_id === me.id)?.birthday ?? '' }, ...(them ? [{ id: them.id, name: `${them.name}’s`, birthday: them.about.birthday }] : [])].filter((p) => p.birthday);
 }
+
+/** Your partner, or whoever you share with. Before a partner is in the app, it is who you wrote about, under the id of the space. */
+export function useThem() {
+  const { partner, partnerName, notes, couple, relationshipId } = useCouple();
+  const id = partner?.id ?? relationshipId;
+  const theirs = useAbout(partner?.id);
+  if (!partner && !(couple && notes)) return null;
+  return { id, name: partnerName, about: withNotes(theirs, couple ? notes : null, id) };
+}
+export const savePartnerNotes = (notes: PartnerNotes) => run(supabase.from('partner_notes').upsert(notes));
 
 /** `photo`: a new one, or null to go without. Left out, it stays as it is. */
 export async function saveAbout(me: { id: string; display_name: string }, name: string, about: AboutMe, photo?: ImagePickerAsset | null) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { tabs } from './tabs.ts';
-import { follows, fromTemplate, pageTemplates, type PageKey } from './templates.ts';
+import { cardsFor, follows, fromTemplate, pageTemplates, type PageKey } from './templates.ts';
 
 test('every page has three or four templates that differ and only use cards the page knows', () => {
   const widgets = readFileSync('src/features/spaces/widgets.tsx', 'utf8');
@@ -39,4 +39,14 @@ test('hidden cards and the width of cards that are always wide make no differenc
   const now = overview.cards.filter((c) => c.id !== 'income').map((c) => (c.id === 'about' ? { ...c, wide: true } : c));
   assert.ok(follows(now, overview, (id) => id !== 'income', (id) => id === 'about'));
   assert.ok(!follows(now, overview, () => true, (id) => id === 'about'));
+});
+
+test('pages that were arranged before get the cards that go with how someone uses the app', () => {
+  const layouts = { me: [{ id: 'feeling' }], money: [{ id: 'month' }] };
+  assert.equal(cardsFor('couple', layouts), layouts);
+  assert.deepEqual(cardsFor('solo', layouts), { me: [{ id: 'feeling' }, { id: 'goals' }], money: layouts.money });
+  const both = cardsFor('housemates', layouts);
+  assert.deepEqual(both.money, [{ id: 'month' }, { id: 'split' }]);
+  assert.equal(cardsFor('housemates', both), both);
+  assert.deepEqual(cardsFor('housemates', {}), {});
 });

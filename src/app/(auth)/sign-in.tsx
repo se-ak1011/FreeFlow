@@ -34,7 +34,7 @@ export default function SignIn() {
         <Button label="Forgot it? Sign in with a code" kind="plain" onPress={() => router.push({ pathname: '/code', params: { email: email.trim() } })} />
       </View>
       <View style={{ gap: space.m }}>
-        <T color={colors.muted} style={{ textAlign: 'center' }}>New here? Each partner makes their own account.</T>
+        <T color={colors.muted} style={{ textAlign: 'center' }}>New here? Everybody makes their own account.</T>
         <Button label="Create an account" kind="soft" onPress={() => router.push('/sign-up')} />
         <Button label="This is a child’s tablet" kind="plain" onPress={() => router.push('/tablet')} />
       </View>

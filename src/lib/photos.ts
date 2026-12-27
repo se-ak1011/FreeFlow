@@ -13,6 +13,14 @@ export async function pickPhoto(from: 'camera' | 'library', square = false): Pro
   return result.canceled ? null : result.assets[0];
 }
 
+/** A photo as text, for what is kept behind the PIN instead of among the files. Good enough to read the small print. */
+export async function photoText(photo: ImagePicker.ImagePickerAsset): Promise<string> {
+  const image = ImageManipulator.manipulate(photo.uri);
+  if (Math.max(photo.width, photo.height) > 1400) image.resize(photo.width > photo.height ? { width: 1400 } : { height: 1400 });
+  const { base64 } = await (await image.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.6, base64: true });
+  return `data:image/jpeg;base64,${base64}`;
+}
+
 /** Lets someone choose several photos at once. Empty when they change their mind. */
 export async function pickPhotos(most = 12): Promise<ImagePicker.ImagePickerAsset[]> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: most });

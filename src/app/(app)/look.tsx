@@ -223,6 +223,9 @@ function Letters() {
   const [where, setWhere] = useState<Where>('text');
   const chosen = where === 'text' ? settings.lettering : where === 'titles' ? settings.style.titles : settings.work_lettering;
   const free = where === 'work' ? included.work : included.lettering;
+  // The ones that are easy to read are a need, not a taste, so they are free too.
+  const isFree = (l: (typeof letterings)[number]) => l.value === free || l.style === 'easy';
+  const [easy, taste] = [groups.filter((g) => g.value === 'easy'), groups.filter((g) => g.value !== 'easy')];
   const choose = (value?: string) => {
     tick();
     if (where === 'titles') void change({ style: { ...settings.style, titles: value } });
@@ -234,17 +237,17 @@ function Letters() {
         value={where} onChange={setWhere} />
       {where === 'titles' && settings.style.titles ? <Button kind="soft" small label="Same as the text" onPress={() => choose(undefined)} /> : null}
       <Segments label="Size" options={styleOptions.text} value={settings.style.text ?? standardStyle.text} onChange={(text) => void change({ style: { ...settings.style, text } })} />
-      {[{ value: 'free', label: '' }, ...groups].map((g) => (
+      {[{ value: 'free', label: '' }, ...easy, ...taste].map((g) => (
         <View key={g.value} style={{ gap: space.s }}>
-          {g.value === groups[0].value ? <Premium /> : null}
+          {g.value === taste[0].value ? <Premium /> : null}
           {g.label ? <T kind="label">{g.label}</T> : null}
           <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={g.label || 'Lettering'}>
             {letterings.filter((l) => (l.value === free ? 'free' : l.style) === g.value).map((l) => {
               const on = chosen === l.value;
               return (
-                <Press key={l.value} accessibilityRole="radio" accessibilityLabel={l.label} accessibilityHint={l.value === free ? undefined : 'Premium'} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => choose(l.value)}
+                <Press key={l.value} accessibilityRole="radio" accessibilityLabel={l.label} accessibilityHint={isFree(l) ? undefined : 'Premium'} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => choose(l.value)}
                   style={[styles.option, on && { borderColor: accent.strong }]}>
-                  {l.value === free ? null : <Lock corner />}
+                  {isFree(l) ? null : <Lock corner />}
                   <T style={{ fontFamily: l.heading, fontSize: 24 * l.headingScale, lineHeight: Math.ceil(24 * l.headingScale * l.headingLine) }}>Hey!</T>
                   <T style={{ fontFamily: l.body, fontSize: 14 * l.bodyScale, lineHeight: Math.ceil(14 * l.bodyScale * l.bodyLine) }}>{l.label}</T>
                 </Press>
@@ -278,7 +281,7 @@ type Place = NonNullable<Style['tabs']>;
 const explain: Record<Place, string> = {
   home: 'Home in the middle, with you and the family on the left and business on the right.',
   all: 'Every tab along the bottom.',
-  grouped: 'Fewer buttons at the bottom. Together holds Household, Us and Money. Work holds Business and Tax pot.',
+  grouped: 'Fewer buttons at the bottom. Together holds Household, Money and what else you share. Work holds Business and Tax pot.',
   left: 'Down the left side. Pages get a little narrower.',
   right: 'Down the right side. Pages get a little narrower.',
   menu: 'Three lines in the corner that open the menu. The page gets all the space.',

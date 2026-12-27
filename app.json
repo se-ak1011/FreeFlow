@@ -32,10 +32,11 @@
       "expo-router",
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": "Free-Flow checks that it is you before you choose a new password." }],
       ["expo-image-picker", {
-        "cameraPermission": "Free-Flow uses the camera when you take a photo of a receipt or a note.",
+        "cameraPermission": "Free-Flow uses the camera when you take a photo or scan a card.",
         "photosPermission": "Free-Flow opens the photos and videos you choose.",
         "microphonePermission": "Free-Flow uses the microphone when you record a voice note."
       }],
+      ["expo-camera", { "cameraPermission": "Free-Flow uses the camera when you take a photo or scan a card.", "microphonePermission": "Free-Flow uses the microphone when you record a voice note.", "recordAudioAndroid": false }],
       ["expo-local-authentication", { "faceIDPermission": "Free-Flow checks that it is you before you choose a new password." }],
       ["expo-audio", { "microphonePermission": "Free-Flow uses the microphone when you record a voice note." }],
       ["expo-speech-recognition", {

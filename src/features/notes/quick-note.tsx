@@ -27,7 +27,7 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   canHide?: boolean;
   seeAll?: () => void;
 }) {
-  const { me, partner, relationshipId } = useCouple();
+  const { me, relationshipId, sharing, forGood } = useCouple();
   // A recording changes the words and the sound shortly after each other.
   const latest = useRef(note);
   useEffect(() => { latest.current = note; }, [note]);
@@ -44,15 +44,14 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   return (
     <Sheet title={id ? 'Edit note' : 'Quick note'} onClose={onClose}>
       <NoteField label="What’s on your mind?" autoFocus={!id && !voice} value={note.body} onChangeText={(v) => set({ body: v })} maxLength={4000} voice={voice} onVoice={(path) => set({ voice: path })} keeps={!id} />
-      {relationshipId && canHide ? (
-        <Chips label="Who can see it?" value={shared} onChange={(v) => onChange({ ...note, shared: v })}
-          options={[{ value: false, label: 'Only me' }, { value: true, label: partner ? `${partner.display_name} and me` : 'My partner and me' }]} />
-      ) : <T kind="small">{shared ? 'You can both see this.' : 'Only you can see this.'}</T>}
+      {relationshipId && sharing.length && canHide ? (
+        <Chips label="Who can see it?" value={shared} onChange={(v) => onChange({ ...note, shared: v })} options={sharing} />
+      ) : <T kind="small">{shared && sharing.length ? 'You can both see this.' : 'Only you can see this.'}</T>}
       <Button label="Save note" busy={busy} disabled={!body} onPress={() => void save()} />
       {offered ? <Button label="Add to my home screen" icon="plus-square" kind="plain" onPress={() => { setOffered(false); void pin().catch(() => {}); }} /> : null}
       {seeAll ? <Button label="See all notes" kind="plain" onPress={seeAll} /> : null}
       {id ? (
-        <Button label="Delete note" kind="danger" onPress={() => confirm('Delete this note?', shared ? 'It will be removed for both of you.' : 'This can’t be undone.', 'Delete',
+        <Button label="Delete note" kind="danger" onPress={() => confirm('Delete this note?', shared ? forGood : 'This can’t be undone.', 'Delete',
           async () => { if (await act(() => deleteQuickNote(id))) onSaved(); })} />
       ) : null}
     </Sheet>
@@ -70,7 +69,7 @@ export function useCorner() {
   const { tabs } = useLook();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const path = usePathname();
-  const hidden = path === '/account' || path === '/look' || path === '/kids-setup' || path === '/locked' || path === '/clock' || path === '/reminders';
+  const hidden = path === '/account' || path === '/look' || path === '/kids-setup' || path === '/locked' || path === '/wallet' || path === '/clock' || path === '/reminders';
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     const listeners = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];

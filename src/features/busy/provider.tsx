@@ -1,7 +1,7 @@
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { Sheet } from '@/components/forms';
 import { Button, IconButton, T } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { tickTodo } from '@/features/business/todos';
 import { saveMark, useMarks } from '@/features/day/api';
 import { FinishSheet } from '@/features/home/finish';
@@ -26,7 +26,7 @@ function useSomeNow() {
 
 /** Knows what someone is busy with on every page, and asks what came of it once they stop. */
 export function BusyProvider({ children }: { children: ReactNode }) {
-  const { me, partner, relationshipId } = useCouple();
+  const { me, partner, relationshipId } = useMine();
   const { act, busy } = useAction();
   const all = useActivities();
   const marks = useMarks(today()).data ?? [];
@@ -65,7 +65,7 @@ export function BusyProvider({ children }: { children: ReactNode }) {
 /** Starts something, or stops it if that is what you're doing. `small`: only the sign, for in a list. */
 export function StartButton({ item, small, onDone }: { item: Startable; small?: boolean; /** After either, such as to close the sheet it is in. */ onDone?: () => void }) {
   const { mine, start, stop, working } = useBusy();
-  const { partner } = useCouple();
+  const { partner } = useMine();
   const on = Boolean(mine && item.item_id && mine.item_id === item.item_id);
   const press = () => { if (working) return; onDone?.(); if (on) stop(); else start(item); };
   if (small) return <IconButton name={on ? 'stop-circle' : 'play-circle'} label={`${on ? 'Stop' : 'Start'} ${item.title}`} onPress={press} />;

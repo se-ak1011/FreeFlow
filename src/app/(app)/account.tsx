@@ -5,8 +5,8 @@ import { Avatar } from '@/components/account-button';
 import { Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Button, Card, FitTitle, Icon, IconButton, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
-import { deleteAccount, leaveRelationship, setCheckInRhythm, setPassword, signOut } from '@/features/account/api';
-import { EnterCode, Invite } from '@/features/account/connect';
+import { deleteAccount, leaveRelationship, openWith, setCheckInRhythm, setPassword, signOut } from '@/features/account/api';
+import { EnterCode, Invite, Kinds, KindSheet, kindTitle } from '@/features/account/connect';
 import { useTour } from '@/features/tour/tour';
 import { useCouple, useSession, useSettings } from '@/features/account/session';
 import { removeTag } from '@/features/energy/api';
@@ -26,7 +26,8 @@ export default function Account() {
   const colors = useColors();
   const styles = useStyles();
   const { session } = useSession();
-  const { me, partner, relationship } = useCouple();
+  const { me, partner, partnerName, relationship, own, kind, couple } = useCouple();
+  const [choosing, setChoosing] = useState(false);
   const [password, setNew] = useState<string | null>(null);
   const [privacy, setPrivacy] = useState(false);
   const { act, busy } = useAction();
@@ -46,10 +47,10 @@ export default function Account() {
 
   const leave = () => confirm(
     partner ? `Disconnect from ${partner.display_name}?` : 'Leave this space?',
-    partner
-      ? `You lose access to Household, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including your bridges and what you shared in check-ins. Surprises you hid in to-dos are deleted. Your Me space is not affected.`
-      : 'Everything in Household, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
-    partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner, me.id)));
+    !partner ? 'Everything you see in Household, Calendar and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.'
+      : couple ? `You lose access to Household, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including your bridges and what you shared in check-ins. Surprises you hid in to-dos are deleted. Your Me space is not affected.`
+      : `You lose access to the shared household, the house bills and any business you share. ${partner.display_name} keeps those. What is only yours stays with you.`,
+    partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner, me.id, relationship!.id)));
 
   // Without the old one, which may be forgotten. So the phone checks that it is you.
   const savePassword = async () => {
@@ -67,7 +68,7 @@ export default function Account() {
         </View>
         <View style={{ flex: 1 }}>
           <FitTitle key={me.display_name} title={me.display_name} size={22} color="#FFFFFF" />
-          <T kind="small" color="#FFFFFF">{partner ? `Connected with ${partner.display_name}` : 'Not connected yet'}</T>
+          <T kind="small" color="#FFFFFF">{partner ? `Connected with ${partner.display_name}` : kind === 'solo' ? 'Just you' : 'Not connected yet'}</T>
           <T kind="small" size={12.5} color="#FFFFFF" numberOfLines={1}>{session?.user.email}</T>
         </View>
         <IconButton name="edit-2" label="Edit your profile" color="#FFFFFF" onPress={() => router.push('/about')} />
@@ -92,40 +93,48 @@ export default function Account() {
       </Group>
 
       {partner && relationship ? null : (
-        <Group title="Your partner">
+        <Group title="Who you share with">
           {relationship?.closed ? (
             <Card>
-              <T>Your partner has disconnected. Only they can rejoin this space. To start fresh with someone else, leave it first.</T>
+              <T>{`${couple ? 'Your partner has' : 'The other person has'} disconnected. Only they can rejoin this space. ${own ? 'Leave it to go on with only your own things, or to start with someone else.' : 'You can go on by yourself with everything that is here. To start fresh with someone else, leave it first.'}`}</T>
+              {own ? null : <Button kind="soft" icon="user" label="Carry on by myself" busy={busy} onPress={() => void act(() => openWith('solo'))} />}
             </Card>
-          ) : null}
+          ) : relationship ? <List><Row icon="users" title={kindTitle(kind)} detail={kind === 'solo' ? 'Share with a partner, a friend or a housemate' : 'Use it by yourself, or share with someone else'} onPress={() => { tick(); setChoosing(true); }} /></List> : <Kinds />}
           <Invite />
-          <EnterCode />
+          {relationship && kind === 'solo' ? null : <EnterCode />}
         </Group>
       )}
-      {relationship ? (
-        <Group title="Check in with each other" note={partner ? `${partner.display_name} sees the same rhythm.` : undefined}>
+      {relationship && couple && partner ? (
+        <Group title="Check in with each other" note={`${partner.display_name} sees the same rhythm.`}>
           <Segments name="How often do you want to check in?" options={rhythms} value={relationship.check_in_every_days} onChange={(days) => void act(() => setCheckInRhythm(relationship.id, days))} />
         </Group>
       ) : null}
+      {choosing ? <KindSheet onClose={() => setChoosing(false)} /> : null}
 
-      {relationship ? <List><Row icon="folder" title="Family papers" detail="To arrange one day, in your own time" href="/papers" /></List> : null}
+      {relationship ? (
+        <List>
+          <Row icon="folder" title="Family papers" detail="To arrange one day, in your own time" href="/papers" />
+          {couple ? null : <Row icon="life-buoy" title="Get help" detail="People to call when things are hard" href="/us/help" />}
+        </List>
+      ) : null}
 
       <Group title="Privacy and account">
         <List>
           <Row icon="lock" title="What stays private" onPress={() => { tick(); setPrivacy(!privacy); }} right={<Icon name={privacy ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />
           {privacy ? (
             <View style={{ paddingBottom: space.m, gap: space.s }}>
-              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy, or what you wrote for a bridge. A low energy or flare tag shows only when you put one on, and a surprise in a to-do only once it’s earned. What you start is visible until you press Stop, and that you don’t enjoy something stays yours.</T>
+              {couple ? <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy, or what you wrote for a bridge. A low energy or flare tag shows only when you put one on, and a surprise in a to-do only once it’s earned. What you start is visible until you press Stop, and that you don’t enjoy something stays yours.</T>
+                : <T kind="small">{kind === 'solo' ? 'Nobody else can open anything of yours here.' : `${partnerName === 'your friend' ? 'Your friend' : partnerName} sees the to-dos and events you share, the shopping, the fridge, meals and house bills. Your own to-dos and events, money, savings, goals, kids, routine, energy, journal and private notes stay with you. So does a business, unless you choose to share it.`}</T>}
               <T kind="small">Flow is the helper you can talk to from every page, and the one behind the bridge, insights, receipts, thinking savings targets through and planning a business. When you ask it something, the text or photo it needs, and in a talk what you let it look at and what it remembers for you, is sent to a service outside the app, Anthropic, to be answered. For a business it can also search the internet, and is told to leave names and amounts out of that. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}
           <Row icon="key" title="Choose a new password" detail="Also if you forgot the old one" onPress={() => setNew('')} />
           <Row icon="log-out" title="Sign out" right={null} onPress={() => void act(signOut)} />
-          {relationship ? <Row danger icon="user-x" title={partner ? 'Disconnect from partner' : 'Leave this space'} onPress={leave} /> : null}
+          {relationship && kind !== 'solo' ? <Row danger icon="user-x" title={partner ? `Disconnect from ${partner.display_name}` : 'Leave this space'} onPress={leave} /> : null}
           <Row danger icon="trash-2" title="Delete my account" onPress={() => confirm(
             'Delete your account?',
-            'Your profile, everything in your Me space, your own businesses and your photos will be permanently deleted. This can’t be undone.',
-            'Delete account', () => act(() => deleteAccount(!partner, me.id, Object.values(settings.backgrounds))))} />
+            'Your profile, everything that is only yours, your own businesses and your photos will be permanently deleted. This can’t be undone.',
+            'Delete account', () => act(() => deleteAccount(!partner, me.id, Object.values(settings.backgrounds), own?.id)))} />
         </List>
       </Group>
 

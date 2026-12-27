@@ -67,10 +67,11 @@ const label = (day: string, now: string) => dayLabel(day, now).replace(/^(To|Ye)
 const tasksInside = (n: number) => `with ${n} ${n === 1 ? 'task' : 'tasks'} inside`;
 const nextPlace = (task: Task) => Math.max(-1, ...task.steps.map((s) => s.place)) + 1;
 
-export interface Ids { me: string; partner: { id: string; name: string } | null; relationshipId: string }
+/** `partner`: the other one, also a housemate. `own`: the space that only a housemate is in. `couple`: false for housemates and someone alone. */
+export interface Ids { me: string; partner: { id: string; name: string } | null; relationshipId: string; own?: string; couple?: boolean }
 
 /** What an answer comes down to, in the words of the database. Null when it can't be done: something that isn't there, a day that is gone, nothing that changes. */
-export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner, relationshipId }: Ids, now = today(), at = new Date().toISOString()): Step | null {
+export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner, relationshipId, own, couple = true }: Ids, now = today(), at = new Date().toISOString()): Step | null {
   const title = clean(a.title, a.kind === 'memory' ? 300 : a.kind === 'routine' ? 80 : a.kind === 'meal' ? 120 : 200);
   const details = (a.details ?? '').trim().slice(0, 1000);
   const day = isDay(a.day) && a.day >= now ? a.day : null;
@@ -78,7 +79,10 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   const time = timeOf(a.time);
   const until = timeOf(a.until);
   const who = a.who === 'reader' ? me : a.who === 'partner' && partner ? partner.id : null;
-  const forWhom = who === me ? 'for you' : who ? `for ${partner!.name}` : '';
+  // A housemate's own to-dos, plans and routine stay theirs, unless they are for the other one or for both.
+  const alone = Boolean(own) && (a.kind === 'routine' || (a.kind === 'task' ? a.who === 'reader' : a.kind === 'event' && a.who !== 'both' && a.who !== 'partner'));
+  const place = alone ? own! : relationshipId;
+  const forWhom = alone ? 'only you see it' : who === me ? 'for you' : who ? `for ${partner!.name}` : own && (a.kind === 'task' || a.kind === 'event') ? `you and ${partner?.name ?? 'your friend'} see it` : '';
   const days = a.days?.length && a.days.every((d) => everyDay.includes(d)) ? [...new Set(a.days)].sort((x, y) => x - y) : null;
   /** Tasks inside a to-do. The same words can be in there twice, so only empty ones go. */
   const inner = a.kind === 'task' ? (a.items ?? []).map((t) => clean(t, 200)).filter(Boolean).slice(0, 30) : [];
@@ -94,11 +98,11 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
     const add = (values: Values, ...words: (string | false | null | undefined)[]) => step(a.kind, title, words, { id: null, values, before: null });
     const limit = day ? { due_on: day, limit_from: now } : a.clear.includes('day') ? { due_on: null, limit_from: null } : withLimit(7, now);
     switch (a.kind) {
-      case 'task': return { ...add({ relationship_id: relationshipId, title, description: details, assigned_to: who, start_urgency: higher(urgencyFor(limit.due_on, now), a.urgency), ...limit }, limit.due_on && `by ${label(limit.due_on, now)}`, forWhom, inner.length > 0 && tasksInside(inner.length)), ...(inner.length && { inside: { titles: inner, from: 0 } }) };
+      case 'task': return { ...add({ relationship_id: place, title, description: details, assigned_to: alone ? null : who, start_urgency: higher(urgencyFor(limit.due_on, now), a.urgency), ...limit }, limit.due_on && `by ${label(limit.due_on, now)}`, forWhom, inner.length > 0 && tasksInside(inner.length)), ...(inner.length && { inside: { titles: inner, from: 0 } }) };
       case 'step': return target?.kind === 'task' ? step('step', title, [`in “${target.row.title}”`], { id: target.row.id, values: {}, before: null, inside: { titles: [title], from: nextPlace(target.row) } }) : null;
-      case 'suggestion': return partner ? add({ relationship_id: relationshipId, title, note: details, day, starts: day ? time : null }, `to ${partner.name}`, whenText(day, day ? time : null, now).replace(/^(To|Any)/, (s) => s.toLowerCase())) : null;
+      case 'suggestion': return partner && couple ? add({ relationship_id: relationshipId, title, note: details, day, starts: day ? time : null }, `to ${partner.name}`, whenText(day, day ? time : null, now).replace(/^(To|Any)/, (s) => s.toLowerCase())) : null;
       case 'event': return day ? add({
-        relationship_id: relationshipId, title, description: details, event_date: day, start_time: time, end_time: time && until && until >= time ? until : null, assigned_to: who, repeats: a.repeats ?? 'once',
+        relationship_id: place, title, description: details, event_date: day, start_time: time, end_time: time && until && until >= time ? until : null, assigned_to: alone ? null : who, repeats: a.repeats ?? 'once',
       }, label(day, now), time && (until && until >= time ? `${time} to ${until}` : time), a.repeats && a.repeats !== 'once' && repeatNames[a.repeats], forWhom) : null;
       case 'shopping': {
         const list = target?.kind === 'list' ? target.row : [...refs.values()].find((t) => t.kind === 'list')?.row as ShoppingList | undefined;
@@ -114,7 +118,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
       case 'routine': {
         if (!time) return null;
         const minutes = until && until > time ? Math.min(720, Math.max(5, inMinutes(until) - inMinutes(time))) : 30;
-        return add({ relationship_id: relationshipId, title, starts: time, minutes, days: days ?? everyDay, for_kids: false }, time, daysLabel(days ?? everyDay));
+        return add({ relationship_id: place, title, starts: time, minutes, days: days ?? everyDay, for_kids: false }, time, daysLabel(days ?? everyDay));
       }
       case 'meal': return day ? add({
         relationship_id: relationshipId, day, meal: a.meal ?? 'dinner', title, notes: details, ingredients: items, easy: a.easy ?? false, cook_id: who,
@@ -134,7 +138,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   }
   if (a.does === 'done') {
     const done = (values: Values, before: Values) => step(kind, name, [], { id: row.id, values, before });
-    if (kind === 'task') return done({ completed_at: at, outcome_at: at, completed_by: a.who === 'both' ? null : who ?? me, outcome: details }, { completed_at: null, outcome_at: null, completed_by: null, outcome: '' });
+    if (kind === 'task') return done({ completed_at: at, outcome_at: at, completed_by: own && row.relationship_id === own ? me : a.who === 'both' ? null : who ?? me, outcome: details }, { completed_at: null, outcome_at: null, completed_by: null, outcome: '' });
     if (kind === 'step') return done({ done_at: at }, { done_at: null });
     if (kind === 'todo') return done({ completed_at: at }, { completed_at: null });
     if (kind === 'shopping') return done({ purchased_at: at }, { purchased_at: null });
@@ -159,7 +163,9 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
     else if (a.clear.includes('day')) { set('due_on', null, 'no date'); set('limit_from', null); }
     if (a.urgency) set('start_urgency', a.urgency, { green: 'not urgent', orange: 'soon', red: 'urgent' }[a.urgency]);
   }
-  if ((kind === 'task' || kind === 'event') && a.who && (a.who !== 'partner' || partner)) set('assigned_to', who, forWhom || 'for both of you');
+  // What only one of them sees can't be for the other.
+  const theirs = Boolean(own) && (kind === 'task' || kind === 'event') && row.relationship_id === own;
+  if ((kind === 'task' || kind === 'event') && !theirs && a.who && (a.who !== 'partner' || partner)) set('assigned_to', who, forWhom || 'for both of you');
   if (kind === 'reminder' && day) set('remind_on', day, `now ${label(day, now)}`);
   if (kind === 'meal') {
     if (day) set('day', day, `now ${label(day, now)}`);

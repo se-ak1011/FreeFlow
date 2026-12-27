@@ -15,9 +15,9 @@ export const tabs: Tab[] = [
 ];
 
 /** The tabs someone uses, in the order they chose. Ones they never placed, such as new ones, come last. */
-export function myTabs({ money, business, kids, order = [] }: { money: boolean; business: boolean; /** Whether there are any. */ kids?: boolean; order?: Area[] }): Tab[] {
+export function myTabs({ money, business, kids, couple = true, order = [] }: { money: boolean; business: boolean; /** Someone alone, or with a housemate, has no Us. */ couple?: boolean; /** Whether there are any. */ kids?: boolean; order?: Area[] }): Tab[] {
   const at = (area: Area) => { const i = order.indexOf(area); return i < 0 ? order.length : i; };
-  const uses: Partial<Record<Area, boolean>> = { money, business, tax: business, kids: Boolean(kids) };
+  const uses: Partial<Record<Area, boolean>> = { money, business, tax: business, kids: Boolean(kids), us: couple };
   return tabs.filter((t) => uses[t.area] ?? true).sort((a, b) => at(a.area) - at(b.area));
 }
 
@@ -27,14 +27,18 @@ const groups: { title: string; icon: IconName; areas: Area[] }[] = [
   { title: 'Work', icon: 'briefcase', areas: ['business', 'tax'] },
 ];
 
+/** What that is called for someone alone or with a housemate. */
+const daily = { title: 'Daily life', icon: 'coffee' as const };
+
 /** Tabs that belong together behind one button, which stands where the first of them would. */
 export function groupTabs(list: Tab[]): TabGroup[] {
   const result: TabGroup[] = [];
+  const alone = !list.some((t) => t.area === 'us');
   for (const tab of list) {
     const group = groups.find((g) => g.areas.includes(tab.area));
     const members = group ? list.filter((t) => group.areas.includes(t.area)) : [tab];
     if (members[0] !== tab) continue;
-    result.push(group && members.length > 1 ? { title: group.title, icon: group.icon, tabs: members } : { title: tab.title, icon: tab.icon, tabs: members });
+    result.push(group && members.length > 1 ? { ...(alone && group.title === 'Together' ? daily : { title: group.title, icon: group.icon }), tabs: members } : { title: tab.title, icon: tab.icon, tabs: members });
   }
   return result;
 }
@@ -47,7 +51,7 @@ export function aroundHome(list: Tab[]): { before: TabGroup[]; home: Tab; after:
   // Without a business there is room for something else.
   const last = work.length ? { title: 'Business', icon: 'briefcase' as const, tabs: work } : alone(pick('money')[0] ?? pick('calendar')[0]);
   const family = pick('household', 'us', 'kids', 'calendar', 'money').filter((t) => !last.tabs.includes(t));
-  return { before: [...pick('me').map(alone), { title: 'Family', icon: 'users', tabs: family }], home: pick('home')[0], after: [last] };
+  return { before: [...pick('me').map(alone), list.some((t) => t.area === 'us') ? { title: 'Family', icon: 'users', tabs: family } : { ...daily, tabs: family }], home: pick('home')[0], after: [last] };
 }
 
 /** Moves a tab one place among the ones in use. */

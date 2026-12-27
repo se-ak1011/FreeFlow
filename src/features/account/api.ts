@@ -4,7 +4,7 @@ import { forgetFace } from '@/features/profile/api';
 import { removePhotos } from '@/lib/photos';
 import { forgetRewards } from '@/features/home/rewards';
 import { run, supabase } from '@/lib/supabase';
-import type { Invitation } from '@/lib/types';
+import type { Invitation, SpaceKind } from '@/lib/types';
 
 const auth = async (result: Promise<{ error: unknown }>) => {
   const { error } = await result;
@@ -48,13 +48,13 @@ export const signInWithCode = (email: string, token: string) =>
 export const setPassword = (password: string) => auth(supabase.auth.updateUser({ password }));
 
 export const signOut = () => auth(supabase.auth.signOut({ scope: 'local' }));
-/** Files aren't removed together with the rows that mention them, so clear them before leaving. What a partner still uses stays. */
-async function removeFiles(which: 'private' | 'shared' | 'all') {
-  const paths = async (table: string, fields = 'voice_path') =>
-    (await run(supabase.from(table).select(fields).or(fields.split(', ').map((f) => `${f}.not.is.null`).join()).returns<Record<string, string | null>[]>())).flatMap((row) => Object.values(row)).filter((path) => path !== null);
-  const notes = await run(supabase.from('quick_notes').select('owner_id, voice_path').not('voice_path', 'is', null).returns<{ owner_id: string | null; voice_path: string }[]>());
-  const voice = notes.filter((n) => which === 'all' || (which === 'private') === Boolean(n.owner_id)).map((n) => n.voice_path);
-  if (which !== 'shared') voice.push(...await paths('journal_entries'));
+/** Files aren't removed together with the rows that mention them, so clear them before leaving. What the other one still uses stays. `space`: only what is in that one. */
+async function removeFiles(which: 'private' | 'shared' | 'all', space?: string) {
+  const paths = async (table: string, fields = 'voice_path', whole = false) =>
+    (await run(supabase.from(table).select(fields).filter(space && !whole ? 'relationship_id' : 'id', space && !whole ? 'eq' : 'not.is', space && !whole ? space : null).or(fields.split(', ').map((f) => `${f}.not.is.null`).join()).returns<Record<string, string | null>[]>())).flatMap((row) => Object.values(row)).filter((path) => path !== null);
+  const notes = await run(supabase.from('quick_notes').select('owner_id, relationship_id, voice_path').not('voice_path', 'is', null).returns<{ owner_id: string | null; relationship_id: string | null; voice_path: string }[]>());
+  const voice = notes.filter((n) => which === 'all' || (which === 'private') === Boolean(n.owner_id)).filter((n) => !space || !n.relationship_id || n.relationship_id === space).map((n) => n.voice_path);
+  if (which !== 'shared') voice.push(...await paths('journal_entries', 'voice_path', true));
   if (which !== 'private') {
     voice.push(...(await Promise.all([paths('tasks', 'voice_path, outcome_voice_path'), paths('events'), paths('household_notes')])).flat());
     await removePhotos('kids', await paths('kid_items', 'path'));
@@ -62,10 +62,11 @@ async function removeFiles(which: 'private' | 'shared' | 'all') {
   await removePhotos('voice', voice);
 }
 
-/** `alone`: nobody stays behind who still uses what was shared. */
-export async function deleteAccount(alone: boolean, me: string, backgrounds: string[]) {
+/** `alone`: nobody stays behind who still uses what was shared. `own`: the space of a housemate that is only theirs, which goes too. */
+export async function deleteAccount(alone: boolean, me: string, backgrounds: string[], own?: string) {
   await removeBusinessFiles(alone ? 'all' : 'private', me);
   await removeFiles(alone ? 'all' : 'private');
+  if (!alone && own) { await removeBusinessFiles('shared', me, own); await removeFiles('shared', own); }
   await removePhotos('backgrounds', backgrounds);
   await forgetRewards();
   await forgetFace(me);
@@ -74,10 +75,13 @@ export async function deleteAccount(alone: boolean, me: string, backgrounds: str
 }
 
 export const createInvitation = () => run(supabase.rpc('create_invitation')) as Promise<Invitation>;
-export const acceptInvitation = (code: string) => run(supabase.rpc('accept_invitation', { invite_code: code }));
-export async function leaveRelationship(alone: boolean, me: string) {
-  if (alone) await removeBusinessFiles('shared', me);
-  if (alone) await removeFiles('shared');
+export const joinSpace = (code: string, kind: SpaceKind) => run(supabase.rpc('join_space', { invite_code: code, as_kind: kind }));
+/** Gets things ready for how someone wants to use the app. Nothing of theirs gets lost. */
+export const openSpace = (kind: SpaceKind) => run(supabase.rpc('open_space', { as_kind: kind }));
+/** The same, with a code for the other one straight away. */
+export const openWith = async (kind: SpaceKind) => { await openSpace(kind); if (kind !== 'solo') await createInvitation(); };
+export async function leaveRelationship(alone: boolean, me: string, space: string) {
+  if (alone) { await removeBusinessFiles('shared', me, space); await removeFiles('shared', space); }
   await forgetRewards();
   await run(supabase.rpc('leave_relationship'));
 }

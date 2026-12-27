@@ -56,7 +56,7 @@ export default function Reminders() {
             {business ? <SwitchRow icon="briefcase" title="Business too" detail="Its to-dos and events. Big to-dos also when they turn red" on={settings.business} onChange={(v) => void changeReminders({ business: v })} /> : null}
             <SwitchRow icon="eye" title="Say what it is about" detail={show ? 'Titles show on a locked screen' : 'It only says that there is something'} on={show} onChange={(v) => void changeReminders({ show: v })} />
           </List>
-          <Group title="Coming up" note={`Open the app now and then: that is when this phone hears what ${partner?.display_name ?? 'your partner'} added.`}>
+          <Group title="Coming up" note={partner ? `Open the app now and then: that is when this phone hears what ${partner.display_name} added.` : undefined}>
             {coming.length ? <List>{coming.slice(0, 5).map((r) => <Row key={r.id} title={r.id.startsWith('morning:') ? 'Morning message' : r.id.startsWith('evening:') ? 'Evening message' : r.title} detail={r.body.replaceAll('\n', ', ')} right={<T kind="small">{dayLabel(today()) === stampLabel(new Date(r.at).toISOString()) ? '' : `${stampLabel(new Date(r.at).toISOString())} `}{clockTime(r.at)}</T>} />)}</List>
               : <Empty text="Nothing planned for the coming month." />}
           </Group>

@@ -11,6 +11,7 @@ import { InsightsCard, JournalCard, MoodCard } from '@/features/dashboard/me-car
 import { BridgeCard, CheckInCard, GoalsCard, ProfilesCard } from '@/features/dashboard/us-cards';
 import { EnergyCard } from '@/features/energy/cards';
 import { LockedCard } from '@/features/locked/card';
+import { WalletBoard } from '@/features/wallet/card';
 import { MealsCard } from '@/features/meals/card';
 import { SuggestionsCard } from '@/features/us/suggestions';
 import { ChildrenCard, EnoughCard, IdeasCard, OutlookCard, TargetsCard } from '@/features/money/plan-cards';
@@ -24,6 +25,7 @@ export function useHouseholdWidgets(): Widgets {
     shopping: { title: 'Shopping', icon: 'shopping-cart', node: <ShoppingCard /> },
     meals: { title: 'Meals', icon: 'coffee', node: <MealsCard /> },
     codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard /> },
+    wallet: { title: 'Wallet', icon: 'credit-card', node: <WalletBoard /> },
   };
 }
 
@@ -36,12 +38,14 @@ export const usWidgets: Widgets = {
   };
 
 export function useMeWidgets(): Widgets {
-  const { settings } = useCouple();
+  const { settings, couple } = useCouple();
   return {
     energy: settings.energy && { title: 'My energy', icon: 'battery-charging', node: <EnergyCard />, full: true },
     mood: { title: 'How do you feel', icon: 'smile', node: <MoodCard />, full: true },
     journal: { title: 'Journal', icon: 'book-open', node: <JournalCard />, full: true },
     insights: { title: 'Insights', icon: 'compass', node: <InsightsCard />, full: true },
+    // Couples have theirs under Us.
+    goals: !couple && { title: 'Goals', icon: 'flag', node: <GoalsCard />, full: true },
   };
 }
 
@@ -69,7 +73,7 @@ export function useTaxWidgets(): Widgets {
 
 /** The first page of Money is in features/money/present.tsx. */
 export const futureWidgets: Widgets = {
-    outlook: { title: 'Where we’re heading', icon: 'trending-up', full: true, node: <OutlookCard /> },
+    outlook: { title: 'Where it’s heading', icon: 'trending-up', full: true, node: <OutlookCard /> },
     targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard on="future" /> },
     enough: { title: 'Enough to live on', icon: 'sun', full: true, node: <EnoughCard /> },
     ideas: { title: 'Worth a look', icon: 'compass', full: true, node: <IdeasCard /> },

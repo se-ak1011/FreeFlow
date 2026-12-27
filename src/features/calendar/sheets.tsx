@@ -16,7 +16,7 @@ import { FlowChat } from '@/features/flow/chat';
 import { ideaStarters, isOccasion } from '@/features/profile/about';
 import { useEventTags } from '@/features/dashboard/data';
 import { addTag, deleteEvent, deleteTag, saveEvent, updateTag, type Draft } from '@/features/home/api';
-import { useSheet } from '@/features/home/parts';
+import { useSheet, useWhere } from '@/features/home/parts';
 import { EventReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
@@ -38,7 +38,10 @@ export const newEvent = (day: string): EventDraft => ({
 /** `businesses`: for an event of one of these, which then stands in `tag_id`. */
 export function EventSheet({ initial, businesses, onClose }: { initial: EventDraft; businesses?: Business[]; onClose: () => void }) {
   const colors = useColors();
-  const { people, relationshipId, me, settings } = useCouple();
+  const { people, me, settings } = useCouple();
+  // What you plan is yours, unless you say it is for both. The other way round for a to-do.
+  const where = useWhere(initial, false);
+  const { relationshipId } = where;
   const [opened] = useState({
     ...initial, start_time: initial.start_time?.slice(0, 5) ?? null, end_time: initial.end_time?.slice(0, 5) ?? null,
   });
@@ -74,7 +77,7 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
     <Sheet title={id ? 'Edit event' : 'New event'} onClose={onClose}>
       {now ? <StartButton item={{ kind: businesses ? 'work' : 'event', item_id: initial.id!, title: initial.title, minutes: left > 0 ? left : undefined }} onDone={onClose} /> : null}
       <Field label="What’s happening?" value={event.title} onChangeText={(v) => setEvent({ ...event, title: v })} maxLength={200} />
-      {!businesses ? <TagPicker value={event.tag_id} onChange={(tag_id) => setEvent((e) => ({ ...e, tag_id }))} />
+      {!businesses ? <TagPicker space={relationshipId} value={event.tag_id} onChange={(tag_id) => setEvent((e) => ({ ...e, tag_id }))} />
         : businesses.length > 1 ? <Chips label="Which business?" options={businesses.map((b) => ({ value: b.id, label: b.name }))} value={event.tag_id ?? ''} onChange={(tag_id) => setEvent({ ...event, tag_id })} /> : null}
       <DateField label="Date" value={event.event_date} onChange={(v) => v && setEvent({ ...event, event_date: v })} />
       <View style={{ flexDirection: 'row', gap: space.m }}>
@@ -83,7 +86,8 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
       </View>
       {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
       <PlaceField value={event.place} onChange={(place) => setEvent({ ...event, place })} />
-      {businesses ? null : <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />}
+      {businesses ? null : where.field(() => setEvent({ ...event, assigned_to: null, tag_id: null }))}
+      {businesses || !where.both || !people.length ? null : <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />}
       {id && !businesses && event === opened && !settings.style.flow?.off && isOccasion(event.title) ? <Button kind="soft" icon="gift" premium={premium} label="Ideas with Flow" onPress={() => setAsking(true)} /> : null}
       {preparing.fields}
       <More label={more ? `More options (${more} used)` : 'More: reminder, notes, several days, repeats'}>
@@ -102,13 +106,13 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
   );
 }
 
-function TagPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+function TagPicker({ space: relationshipId, value, onChange }: { /** Where the event is: a tag has to be there too. */ space: string; value: string | null; onChange: (id: string | null) => void }) {
   const colors = useColors();
   const styles = useStyles();
-  const { relationshipId } = useCouple();
+  const { couple } = useCouple();
   const { mode } = useLook();
   const { act } = useAction();
-  const tags = useEventTags().data ?? [];
+  const tags = (useEventTags().data ?? []).filter((t) => t.relationship_id === relationshipId);
   const [adding, setAdding] = useState(false);
   const add = (name: string, color: string) => act(async () => onChange((await addTag(relationshipId, name, color)).id));
   return (
@@ -117,7 +121,7 @@ function TagPicker({ value, onChange }: { value: string | null; onChange: (id: s
       <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel="Tag">
         {tags.map((t) => <TagChip key={t.id} name={t.name} fill={fillOf(t.color, mode)} on={t.id === value} onPress={() => onChange(t.id === value ? null : t.id)} />)}
         {/* To start with: they become tags of your own once you use them. */}
-        {tags.length < 3 ? starterTags.filter((s) => !tags.some((t) => t.name === s.name)).map((s) => <TagChip key={s.name} name={s.name} fill={fillOf(s.color, mode)} on={false} onPress={() => void add(s.name, s.color)} />) : null}
+        {tags.length < 3 ? starterTags.filter((s) => (couple || s.name !== 'Us') && !tags.some((t) => t.name === s.name)).map((s) => <TagChip key={s.name} name={s.name} fill={fillOf(s.color, mode)} on={false} onPress={() => void add(s.name, s.color)} />) : null}
         <Press accessibilityRole="button" accessibilityLabel="New tag" onPress={() => { tick(); setAdding(!adding); }} style={[styles.chip, styles.plain]}><Icon name={adding ? 'x' : 'plus'} size={16} color={colors.muted} /></Press>
       </View>
       {adding ? <TagForm onSave={async (name, color) => { if (await add(name, color)) setAdding(false); }} /> : null}
@@ -161,7 +165,7 @@ function TagForm({ tag, onSave, onDelete }: { tag?: EventTag; onSave: (name: str
 export function TagsSheet({ onClose }: { onClose: () => void }) {
   const styles = useStyles();
   const accent = useAccent();
-  const { relationshipId } = useCouple();
+  const { relationshipId, partner, couple } = useCouple();
   const { mode } = useLook();
   const { act } = useAction();
   const tags = useEventTags().data ?? [];
@@ -180,7 +184,7 @@ export function TagsSheet({ onClose }: { onClose: () => void }) {
       )))}
       {open === 'new' ? <TagForm onSave={async (name, color) => { if (await act(() => addTag(relationshipId, name, color))) setOpen(null); }} />
         : <Button kind="soft" icon="plus" label="New tag" onPress={() => setOpen('new')} />}
-      <T kind="small">You both see the same tags.</T>
+      {partner ? <T kind="small">{couple ? 'You both see the same tags.' : 'New tags here are for what you share. A tag you make while adding an event of your own stays yours.'}</T> : null}
     </Sheet>
   );
 }

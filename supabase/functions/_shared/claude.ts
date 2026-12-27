@@ -16,23 +16,24 @@ export async function ask<T extends z.ZodType>(options: {
   effort?: 'low' | 'medium';
   /** For talking back and forth: the instructions are kept for a few minutes, so that the next message costs less. */
   talk?: boolean;
+  /** Another Claude than the usual, for small jobs. It gets one short go, because the usual one is there if it fails. */
+  model?: string;
 }): Promise<z.infer<T>> {
   if (!Deno.env.get('ANTHROPIC_API_KEY')) throw new AppError('ai_not_configured', 503);
   // Edge Functions must answer within 150 s, so leave room for one retry.
-  const client = new Anthropic({ timeout: 70_000, maxRetries: 1 });
+  const client = new Anthropic(options.model ? { timeout: 20_000, maxRetries: 0 } : { timeout: 70_000, maxRetries: 1 });
   const format = betaZodOutputFormat(options.schema);
 
   let response;
   try {
     response = await client.beta.messages.create({
-      model: Deno.env.get('ANTHROPIC_MODEL') || DEFAULT_MODEL,
+      model: options.model ?? (Deno.env.get('ANTHROPIC_MODEL') || DEFAULT_MODEL),
       max_tokens: 16_000,
       system: options.talk ? remembered(options.system) : options.system,
       messages: [{ role: 'user', content: options.input }],
       output_config: { effort: options.effort ?? 'medium', format },
       // If a safety classifier declines, retry on the fallback Anthropic picks for that category.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...(!options.model && { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
     });
   } catch (error) {
     throw explained(error);
@@ -144,7 +145,7 @@ export function material(tag: string, text: string): string {
 
 /** Principles every Free-Flow assistant follows. */
 export const PRINCIPLES = `
-You work inside Free-Flow, a private app for two partners in a relationship. Write in plain, warm, adult language, addressed to the reader as "you". Be concrete and brief. Reply in the language the person writes in.
+You work inside Free-Flow, a private app to organise life in, for two partners in a relationship. Some use it on their own or with a housemate instead, and then you are told so. Write in plain, warm, adult language, addressed to the reader as "you". Be concrete and brief. Reply in the language the person writes in.
 
 How to reason:
 - Keep facts, interpretations and assumptions apart. A fact is something the text states. Never present a guess about someone's feelings or motives as knowledge.

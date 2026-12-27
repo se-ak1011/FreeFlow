@@ -7,19 +7,20 @@ import { supabase } from './supabase';
 // Back in the app after using another one: what is on screen may be old. Browsers already tell this themselves.
 if (Platform.OS !== 'web') AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
 
-let line: RealtimeChannel | null = null;
+/** One for each space someone is in. */
+const lines = new Map<RealtimeChannel, { kids: boolean }>();
 /** One after the other: joining the same channel while still leaving it doesn't work. */
 let turn: Promise<unknown> = Promise.resolve();
 
 /** Tells the other phones that something changed, not what. If it gets lost, they find out when they look again. */
 export function announce() {
-  if (line?.state === 'joined') void line.send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {});
+  for (const line of lines.keys()) if (line.state === 'joined') void line.send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {});
 }
 
 const ears = new Set<(payload: unknown) => void>();
 /** Something for the other phones that isn't kept anywhere, such as what a child is looking at. */
 export function tell(payload: object) {
-  if (line?.state === 'joined') void line.send({ type: 'broadcast', event: 'kid', payload }).catch(() => {});
+  for (const [line, { kids }] of lines) if (kids && line.state === 'joined') void line.send({ type: 'broadcast', event: 'kid', payload }).catch(() => {});
 }
 /** Listens to what other phones `tell`. Gives a way to stop. */
 export function hear(ear: (payload: unknown) => void) {
@@ -27,8 +28,8 @@ export function hear(ear: (payload: unknown) => void) {
   return () => { ears.delete(ear); };
 }
 
-/** Calls `onChange` when something changed on another phone of the couple, while the app is open. */
-export function useOtherPhones(relationshipId: string | undefined, onChange: () => void) {
+/** Calls `onChange` when something changed on another phone in this space, while the app is open. `kids`: whether the kids are in it, so that nobody else hears about them. */
+export function useOtherPhones(relationshipId: string | undefined, onChange: () => void, kids = true) {
   const [open, setOpen] = useState(AppState.currentState !== 'background');
   const changed = useEffectEvent(onChange);
   useEffect(() => {
@@ -51,7 +52,7 @@ export function useOtherPhones(relationshipId: string | undefined, onChange: () 
         if (joinedBefore) soon();
         joinedBefore = true;
       });
-      line = joined;
+      lines.set(joined, { kids });
       return joined;
     });
     turn = channel;
@@ -60,9 +61,9 @@ export function useOtherPhones(relationshipId: string | undefined, onChange: () 
       clearTimeout(wait);
       turn = channel.then(async (joined) => {
         if (!joined) return;
-        if (line === joined) line = null;
+        lines.delete(joined);
         await supabase.removeChannel(joined);
       }).catch(() => {});
     };
-  }, [relationshipId, open]);
+  }, [relationshipId, open, kids]);
 }

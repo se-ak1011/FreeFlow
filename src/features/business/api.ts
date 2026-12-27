@@ -94,8 +94,9 @@ export async function deletePhoto({ id, path }: BusinessPhoto) {
 
 const filesOf = (some: Business[]) => some.flatMap((b) => [b.logo_path, ...b.business_photos.map((p) => p.path), ...b.business_entries.map((e) => e.receipt_path)].filter((path) => path !== null));
 /** Photos aren't removed together with the rows that mention them, so clear them before leaving. */
-export async function removeBusinessFiles(which: 'private' | 'shared' | 'all', me: string) {
-  await removePhotos('receipts', filesOf((await businesses()).filter((b) => (b.owner_id ? which !== 'shared' && b.owner_id === me : which !== 'private'))));
+/** `space`: of the shared ones, only those in that space. */
+export async function removeBusinessFiles(which: 'private' | 'shared' | 'all', me: string, space?: string) {
+  await removePhotos('receipts', filesOf((await businesses()).filter((b) => (b.owner_id ? which !== 'shared' && b.owner_id === me : which !== 'private' && (!space || b.relationship_id === space)))));
 }
 /** Another day for a to-do of a business, or none. */
 export const moveBusinessTask = (id: string, due_on: string | null) => moveOn('business_tasks', id, due_on);

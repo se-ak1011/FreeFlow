@@ -40,7 +40,7 @@ export function AccountButton({ alone }: { alone?: boolean }) {
   const colors = useColors();
   const { me, partner } = useCouple();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Settings and partner" onPress={() => router.push('/account')} hitSlop={6}
+    <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/account')} hitSlop={6}
       style={{ flexDirection: 'row' }}>
       <Avatar id={me.id} size={44} ring={colors.surface} />
       {partner && !alone ? <View style={{ marginLeft: -12 }}><Avatar id={partner.id} size={44} ring={colors.surface} /></View> : null}

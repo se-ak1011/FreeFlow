@@ -140,9 +140,9 @@ export function ideas(items: MoneyItem[], pots: Pot[], now: string): Idea[] {
 
 /** What makes life easier for the family after you. */
 export const steps: { id: string; title: string; text: string; link?: string }[] = [
-  { id: 'will', title: 'A will for each of us', text: 'Without one the law decides who inherits, and partners who aren’t married don’t inherit automatically.', link: 'https://www.gov.uk/make-will' },
-  { id: 'guardians', title: 'Who looks after the children', text: 'You can name guardians in your wills.', link: 'https://www.gov.uk/make-will' },
-  { id: 'pension', title: 'Who gets our pensions', text: 'Tell each pension provider. A will usually doesn’t cover pensions.' },
+  { id: 'will', title: 'A will', text: 'Without one the law decides who inherits, and partners who aren’t married don’t inherit automatically.', link: 'https://www.gov.uk/make-will' },
+  { id: 'guardians', title: 'Who looks after the children', text: 'You can name guardians in a will.', link: 'https://www.gov.uk/make-will' },
+  { id: 'pension', title: 'Who gets the pensions', text: 'Tell each pension provider. A will usually doesn’t cover pensions.' },
   { id: 'life', title: 'Life insurance', text: 'Enough to keep the home and the outgoings going. Check what your work already gives you.' },
   { id: 'attorney', title: 'Lasting power of attorney', text: 'So that someone you trust can decide if you can’t.', link: 'https://www.gov.uk/power-of-attorney' },
   { id: 'papers', title: 'Where everything is', text: 'A list of accounts, policies and people to call. Don’t write down passwords.' },

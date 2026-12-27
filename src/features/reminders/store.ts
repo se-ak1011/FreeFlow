@@ -6,6 +6,7 @@ import { useCouple } from '@/features/account/session';
 import { businesses } from '@/features/business/api';
 import { canChange } from '@/features/business/whose';
 import { useBirthdays } from '@/features/profile/api';
+import { walletCards } from '@/features/wallet/api';
 import { eventsBetween, householdNotes, openTasks } from '@/features/home/api';
 import { moneyItems } from '@/features/money/api';
 import { addDays, today } from '@/lib/dates';
@@ -73,15 +74,16 @@ export function ReminderKeeper() {
   const notes = useQuery({ queryKey: ['notes'], queryFn: householdNotes, enabled }).data;
   const people = useBirthdays();
   const told = people.map((p) => p.name + p.birthday).join();
+  const cards = useQuery({ queryKey: ['wallet'], queryFn: walletCards, enabled }).data;
   const money = useQuery({ queryKey: ['money'], queryFn: moneyItems, enabled: enabled && usesMoney }).data;
   const work = useQuery({ queryKey: ['businesses'], queryFn: businesses, enabled: enabled && usesBusiness }).data;
   useEffect(() => { load(me.id).catch(() => {}); }, [me.id]);
   useEffect(() => phone.onOpen((url) => router.navigate(url as Href)), []);
   useEffect(() => {
     if (!ready) return;
-    if (settings.on && !(events && tasks && notes && (money || !usesMoney) && (work || !usesBusiness))) return;
+    if (settings.on && !(events && tasks && notes && cards && (money || !usesMoney) && (work || !usesBusiness))) return;
     const plan = () => {
-      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? (work ?? []).filter((b) => canChange(b, me.id)) : [], people }, me.id, settings, Date.now());
+      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? (work ?? []).filter((b) => canChange(b, me.id)) : [], people, cards }, me.id, settings, Date.now());
       put({ coming });
       keep(coming);
     };
@@ -89,6 +91,6 @@ export function ReminderKeeper() {
     const listener = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
     return () => listener.remove();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `told` is what is in `people`, which is made anew each time
-  }, [told, ready, settings, events, tasks, notes, money, usesMoney, work, usesBusiness, me.id]);
+  }, [told, ready, settings, events, tasks, notes, cards, money, usesMoney, work, usesBusiness, me.id]);
   return null;
 }

@@ -6,8 +6,9 @@ import type { Widget } from '@/components/layout';
 import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Card, Icon, IconButton, Progress, T } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
 import { businessMoney } from '@/features/business/household';
-import { useBusinessMoney, useMoney } from '@/features/dashboard/data';
+import { useBusinessMoney, useMoney, useSplits } from '@/features/dashboard/data';
 import { addMonths, dayLabel, monthLabel, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
 import { pounds, sum } from '@/lib/money';
@@ -18,12 +19,17 @@ import { inCategories, outCategories, repeatOptions, yearlyCost } from './conten
 import { MoneyNow, useMoneyNow } from './current';
 import { MoneySheet, newMoney } from './money-sheet';
 import { PotsCard, TargetsCard } from './plan-cards';
+import { BillSheet, HouseBillsCard } from './split-card';
 import { monthRange, paymentDates, paymentsBetween } from './schedule';
 
 /** The cards about this month, and the sheet they open. */
-export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: ReactNode } {
+export function usePresentMoney(): { widgets: Record<string, Widget | false>; sheet: ReactNode } {
   const [month, setMonth] = useState(today().slice(0, 7));
   const [editing, setEditing] = useState<MoneyDraft | null>(null);
+  const { kind } = useCouple();
+  const bills = useSplits().data ?? [];
+  const [bill, setBill] = useState<string | null>(null);
+  const opened = bills.find((b) => b.id === bill);
   const items = useMoney().data ?? [];
   const now = today();
   const thisMonth = month === now.slice(0, 7);
@@ -47,12 +53,12 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
     .filter((c) => c.items.length).sort((a, b) => b.spent - a.spent);
 
   const line = (item: MoneyItem) => (
-    <Item key={item.id} title={item.title} onPress={() => setEditing(item)}
+    <Item key={item.id} title={item.title} onPress={() => (item.split ? setBill(item.split) : setEditing(item))}
       detail={`${pounds(item.amount)} ${repeatOptions.find((r) => r.value === item.repeats)!.short}${item.repeats === 'once' ? `, ${dayLabel(item.starts_on)}` : item.starts_on > to ? `, from ${dayLabel(item.starts_on)}` : item.ends_on ? `, until ${dayLabel(item.ends_on)}` : ''}`}
       end={item.paid_by ? <Avatar id={item.paid_by} size={22} /> : null} />
   );
 
-  const widgets: Record<string, Widget> = {
+  const widgets: Record<string, Widget | false> = {
     month: { title: 'This month', icon: 'credit-card', full: true, node: (
       <Card style={{ padding: space.m }}>
         <View style={styles.month}>
@@ -74,6 +80,7 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
         ) : null}
       </Card>
     ) },
+    split: kind === 'housemates' && { title: 'House bills', icon: 'home', full: true, node: <HouseBillsCard /> },
     targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard on="present" /> },
     where: { title: 'Outgoing', icon: 'pie-chart', full: true, node: (
       <BoardCard title="Outgoing" icon="pie-chart" tone="violet" addLabel="New bill or cost" onAdd={() => setEditing(newMoney('out', 'subscription'))}>
@@ -88,9 +95,9 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
         {income.length ? null : <Hint>Salaries and anything else you receive.</Hint>}
       </BoardCard>
     ) },
-    pots: { title: 'What we have', icon: 'archive', full: true, node: <PotsCard /> },
+    pots: { title: kind === 'couple' ? 'What we have' : 'What I have', icon: 'archive', full: true, node: <PotsCard /> },
   };
-  return { widgets, sheet: editing ? <MoneySheet initial={editing} onClose={() => setEditing(null)} /> : null };
+  return { widgets, sheet: opened ? <BillSheet initial={opened} onClose={() => setBill(null)} /> : editing ? <MoneySheet initial={editing} onClose={() => setEditing(null)} /> : null };
 }
 
 /** What goes to one thing, with everything in it folded away underneath. */

@@ -5,6 +5,7 @@ import { Chips, Field } from '@/components/forms';
 import { Button, Card, Empty, List, Row, Screen, Section } from '@/components/ui';
 import { personalInsight } from '@/features/ai/api';
 import { insights } from '@/features/me/api';
+import { useCouple } from '@/features/account/session';
 import { insightStarters } from '@/features/me/content';
 import { useAction, useLive } from '@/lib/data';
 import { stampLabel } from '@/lib/dates';
@@ -16,6 +17,7 @@ const sources = [
 const periods = [{ value: 7, label: 'Past week' }, { value: 30, label: 'Past month' }, { value: 90, label: 'Past 3 months' }, { value: 365, label: 'Past year' }];
 
 export default function Insights() {
+  const { couple } = useCouple();
   const all = useLive(['insights'], insights);
   const [prompt, setPrompt] = useState('');
   const [source, setSource] = useState<(typeof sources)[number]['value']>('none');
@@ -36,7 +38,7 @@ export default function Insights() {
         <Chips label="What may Flow read?" options={sources} value={source} onChange={setSource} />
         {source !== 'none' ? <Chips label="From when?" options={periods} value={days} onChange={setDays} /> : null}
         <Button premium label={busy ? 'Reflecting…' : 'Explore'} busy={busy} disabled={!prompt.trim()} onPress={submit} />
-        <FlowNote>{busy ? thinking : `Sends ${source === 'none' ? 'only your question' : 'your question and the entries you chose'} to Flow. Never shared with your partner or used in a bridge.`}</FlowNote>
+        <FlowNote>{busy ? thinking : `Sends ${source === 'none' ? 'only your question' : 'your question and the entries you chose'} to Flow. ${couple ? 'Never shared with your partner or used in a bridge.' : 'Nobody else sees it.'}`}</FlowNote>
       </Card>
       <Section title="Earlier insights">
         {all.data?.length ? (

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Chips, DateField, Field, Sheet } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Button, T } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
@@ -17,7 +17,7 @@ export const newMoney = (direction: MoneyItem['direction'], category: string): M
 
 export function MoneySheet({ initial, onClose }: { initial: MoneyDraft; onClose: () => void }) {
   const colors = useColors();
-  const { people, relationshipId } = useCouple();
+  const { people, relationshipId } = useMine();
   const { act, busy } = useAction();
   const [item, setItem] = useState(initial);
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : '');
@@ -39,7 +39,7 @@ export function MoneySheet({ initial, onClose }: { initial: MoneyDraft; onClose:
       <Chips label="How often?" options={repeatOptions} value={repeats} onChange={(v) => setItem({ ...item, repeats: v })} />
       <DateField label={repeats === 'once' ? 'When' : id ? 'First payment' : 'Next payment'} value={starts_on} onChange={(v) => v && setItem({ ...item, starts_on: v })} />
       <Chips label="Type" options={direction === 'in' ? inCategories : outCategories} value={item.category} onChange={(v) => setItem({ ...item, category: v })} />
-      <Chips label={direction === 'in' ? 'Whose is it?' : 'Who pays?'} options={[...people.slice(1), { value: null, label: 'Both of us' }]} value={item.paid_by} onChange={(v) => setItem({ ...item, paid_by: v })} />
+      {people.length ? <Chips label={direction === 'in' ? 'Whose is it?' : 'Who pays?'} options={[...people.slice(1), { value: null, label: 'Both of us' }]} value={item.paid_by} onChange={(v) => setItem({ ...item, paid_by: v })} /> : null}
       {repeats === 'once' ? null : <DateField label="Stops after (optional)" optional value={ends_on} onChange={(v) => setItem({ ...item, ends_on: v })} />}
       {wrongEnd ? <T kind="small" color={colors.danger}>It stops before the first payment.</T> : null}
       <Button label="Save" busy={busy} disabled={!title.trim() || !value || wrongEnd} onPress={() => void save()} />

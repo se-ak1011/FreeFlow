@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from '../../lib/dates.ts';
-import type { AboutMe } from '../../lib/types.ts';
+import type { AboutMe, PartnerNotes } from '../../lib/types.ts';
 import { paymentDates } from '../money/schedule.ts';
 
 type Words = 'bio' | 'job' | 'hobbies' | 'loves' | 'food' | 'avoid' | 'sizes' | 'wishes';
@@ -15,6 +15,15 @@ export const aboutFields: { key: Words; label: string; hint?: string; flow: stri
   { key: 'avoid', label: 'Not for me', hint: 'Allergies, or things you really don’t enjoy.', flow: 'not for them' },
 ];
 export const noAbout = (user_id: string): AboutMe => ({ user_id, photo_path: null, birthday: '', bio: '', job: '', hobbies: '', loves: '', food: '', avoid: '', sizes: '', wishes: '', breaks: [] });
+/** The same words, seen from the other side. */
+export const theirLabel = (label: string) => ({ 'A bit about me': 'About them', 'What I do': 'What they do', 'Things I love': 'Things they love', 'What I’d love one day': 'Would love one day', 'My sizes': 'Sizes', 'Not for me': 'Not for them' })[label] ?? label;
+export const noNotes: PartnerNotes = { name: '', birthday: '', bio: '', job: '', hobbies: '', loves: '', food: '', avoid: '', sizes: '', wishes: '' };
+/** What they wrote themselves, and where they left something out, what you wrote about them. */
+export function withNotes(theirs: AboutMe | undefined, notes: PartnerNotes | null, id: string): AboutMe {
+  const all = { ...(theirs ?? noAbout(id)) };
+  for (const key of [...aboutFields.map((f) => f.key), 'birthday'] as const) all[key] ||= notes?.[key] ?? '';
+  return all;
+}
 /** How many parts are filled in, and out of how many. */
 export const filledIn = (a: AboutMe | undefined) => ({ done: a ? aboutFields.filter((f) => a[f.key]).length + [a.photo_path, a.birthday, a.breaks.length].filter(Boolean).length : 0, total: aboutFields.length + 3 });
 

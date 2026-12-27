@@ -96,9 +96,9 @@ export const Icon = ({ name, size = 20, color }: { name: IconName; size?: number
 export const useLit = (): ViewStyle => { const { inner, tint } = glow[useLook().mode]; return { backgroundColor: tint, borderColor: inner, borderWidth: 1, borderRadius: 12, marginHorizontal: -7, paddingHorizontal: 6, marginVertical: 2 }; };
 
 /** Who can see what is on this screen. Shown under every title. */
-function Audience({ of, locked, color }: { of: 'both' | 'me' | string; locked: boolean; color: string }) {
+function Audience({ of, locked, color }: { of: 'me' | string; locked: boolean; color: string }) {
   const styles = useStyles();
-  const text = of === 'both' ? 'Shared by you both' : of === 'me' ? 'Only you can see this' : of;
+  const text = of === 'me' ? 'Only you can see this' : of;
   return (
     <View style={styles.audience}>
       <Icon name={locked ? 'lock' : 'users'} size={14} color={color} />

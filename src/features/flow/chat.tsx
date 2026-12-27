@@ -49,7 +49,7 @@ export function FlowButton() {
   if (settings.style.flow?.off) return null;
   return (
     <>
-      {typing || path === '/locked' ? null : (
+      {typing || path === '/locked' || path === '/wallet' ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: bottom + (hidden ? 0 : noteSize + 10), right: right + (noteSize - size) / 2 }]}>
           <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, tones.indigo.solid]}>
             <Octopus size={29} color="#FFFFFF" eyes="#2A1D63" />
@@ -70,12 +70,15 @@ const starters: Record<string, string[]> = {
   Money: ['What’s coming up to pay?', 'How are we doing this month?'], Business: ['What should I do first?', 'Who still has to pay?'], 'Tax pot': ['How much should be put aside?', 'What counts as an expense?'],
   Calendar: ['What’s on this week?', 'When are we both free?'], Us: ['Help me start a hard talk', 'What did we agree?'], Settings: ['What can this app do?', 'How do reminders work?'], Meals: ['Plan our dinners this week', 'Something easy for tonight'], Kids: ['Ideas for jobs at home', 'How does the kids’ space work?'],
 };
+/** Said by someone who has the app to themselves. */
+const alone: Record<string, string[]> = { Us: ['Ideas for the two of us', 'Help me say something hard'], Money: ['What’s coming up to pay?', 'How am I doing this month?'], Calendar: ['What’s on this week?', 'Which evenings are free?'], Meals: ['Plan my dinners this week', 'Something easy for tonight'] };
 const usual = ['What matters most today?', 'It’s all too much right now', 'What can you do?'];
 
 export function FlowChat({ path, onClose, hat, first }: { path: string; onClose: () => void; /** What to begin with, from a page that is about one thing. It comes back to that whatever was said before. */ first?: string[]; /** Where there is a business to talk about. */ hat?: { name: string; wear: () => void } }) {
   const colors = useColors();
   const accent = useAccent();
-  const { me, partner, relationshipId, nameOf } = useCouple();
+  const { me, partner, relationshipId, nameOf, kind, couple, own, notes } = useCouple();
+  const apart = kind === 'housemates' ? own?.id : undefined;
   const { settings, change } = useSettings();
   const [text, setText] = useState('');
   /** Something was said since this opened. */
@@ -88,16 +91,16 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
   const talk = useTalk<Said, FlowAnswer>({
     topic: { kind: 'flow' },
     ask: async (next) => {
-      const off = looksFor(settings).filter((l) => !on.includes(l.value)).map((l) => l.named);
-      const seen = await gather(on, me.id, settings.energy);
+      const off = looksFor(settings, couple).filter((l) => !on.includes(l.value)).map((l) => l.named);
+      const seen = await gather(on, me.id, settings.energy, kind === 'housemates' ? relationshipId : null);
       const about = describe(seen, {
-        me: me.display_name, partner: partner?.display_name ?? null, page, off, clock: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+        me: me.display_name, partner: partner?.display_name ?? null, page, off, kind, own: apart, them: couple && on.includes('us') ? notes : null, clock: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
       }, nameOf);
       return { keep: Object.fromEntries(refsOf(seen)), call: (at) => talkToFlow({ talk: at, about, turns: spoken(next) }) };
     },
     hear: async (answer, _, keep, away) => {
       const refs = new Map(Object.entries(keep as Record<string, Target>));
-      const ids = { me: me.id, partner: partner && { id: partner.id, name: partner.display_name }, relationshipId };
+      const ids = { me: me.id, partner: partner && { id: partner.id, name: partner.display_name }, relationshipId, own: apart, couple };
       const steps = answer.actions.slice(0, 30).flatMap((a) => stepFrom(a, refs, ids) ?? []);
       const waits = away && steps.some((s) => s.now);
       // One after the other, so that what is asked first is there first. After a while away, things may be different, so then they wait for a tap.
@@ -109,7 +112,7 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
   const { turns, asked, busy } = talk;
   const last = turns.at(-1);
   const flow = last?.from === 'flow' ? last : null;
-  const lead = flow ? leadsTo(flow.answer.open, path, settings) : null;
+  const lead = flow ? leadsTo(flow.answer.open, path, settings, couple, Boolean(partner)) : null;
 
   const say = (words: string) => {
     if (!words.trim()) return;
@@ -127,8 +130,8 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
   const look = (values: Look[]) => void change({ style: { ...settings.style, flow: { ...settings.style.flow, looks: values } } });
   const allowed = (
     <View style={{ gap: space.s }}>
-      <Picks options={looksFor(settings)} values={on} onChange={look} />
-      <T kind="small">{`Your private space is your journal, feelings, energy and notes. ${partner?.display_name ?? 'Your partner'} never sees what you say here. Flow can never open your locked notes.`}</T>
+      <Picks options={looksFor(settings, couple)} values={on} onChange={look} />
+      <T kind="small">{`Your private space is your journal, feelings, energy and notes. ${partner?.display_name ?? (couple ? 'Your partner' : 'Nobody else')} ${partner || couple ? 'never sees' : 'sees'} what you say here. Flow can never open your locked notes.`}</T>
     </View>
   );
   const said = asked ? turns : turns.slice(0, -2);
@@ -155,7 +158,7 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
       )}
       {busy || talk.loading ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => say(s)} />)}
+          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...((!partner ? alone[page] : undefined) ?? starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => say(s)} />)}
         </View>
       )}
       {hat && !busy ? <Button small premium kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}

@@ -5,7 +5,7 @@ import { queryClient } from '@/lib/data';
 import { notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
 import { run, supabase } from '@/lib/supabase';
-import type { Invitation, PersonalSettings, Profile, Relationship } from '@/lib/types';
+import type { Invitation, PartnerNotes, PersonalSettings, Profile, Relationship, SpaceKind } from '@/lib/types';
 
 const SessionContext = createContext<{ session: Session | null; ready: boolean }>({ session: null, ready: false });
 export const useSession = () => use(SessionContext);
@@ -31,24 +31,30 @@ const defaultSettings: PersonalSettings = { palette: 'purple', lettering: 'handw
 export const accountGone = 'account_gone';
 
 async function loadCouple(userId: string) {
-  const [people, relationship, invitation, settings, tablet] = await Promise.all([
+  const [people, spaces, invitation, settings, tablet, notes] = await Promise.all([
     run(supabase.from('profiles').select('id, display_name').returns<Profile[]>()),
-    supabase.from('relationships').select('id, check_in_every_days, closed, balance, balance_on').maybeSingle<Relationship>(),
+    run(supabase.from('relationships').select('id, kind, check_in_every_days, closed, balance, balance_on').returns<Relationship[]>()),
     supabase.from('partner_invitations').select('id, code, expires_at, accepted_at').is('accepted_at', null)
       .gt('expires_at', new Date().toISOString()).maybeSingle<Invitation>(),
     supabase.from('personal_settings').select('palette, lettering, work_lettering, style, backgrounds, layouts, money, business, energy').maybeSingle<PersonalSettings>(),
     supabase.from('child_devices').select('child_id, relationship_id').eq('user_id', userId).maybeSingle<{ child_id: string; relationship_id: string }>(),
+    supabase.from('partner_notes').select('name, birthday, bio, job, hobbies, loves, food, avoid, sizes, wishes').maybeSingle<PartnerNotes>(),
   ]);
-  if (relationship.error) throw relationship.error;
   if (invitation.error) throw invitation.error;
   if (settings.error) throw settings.error;
   if (tablet.error) throw tablet.error;
+  if (notes.error) throw notes.error;
   const me = people.find((p) => p.id === userId);
   if (!me) throw new Error(accountGone);
   return {
     me,
     partner: people.find((p) => p.id !== userId) ?? null,
-    relationship: relationship.data,
+    /** The space someone shares, or their own if there is no other. */
+    relationship: spaces.find((s) => s.kind !== 'solo') ?? spaces[0] ?? null,
+    /** The space that is only theirs, which someone alone has, and someone with a housemate too. */
+    own: spaces.find((s) => s.kind === 'solo') ?? null,
+    /** What someone wrote about their partner, for themselves alone. */
+    notes: notes.data,
     invitation: invitation.data,
     settings: settings.data ?? defaultSettings,
     /** Set when this is a child's own tablet, which has no pages but that child's. */
@@ -69,22 +75,43 @@ export function useCoupleQuery() {
   });
 }
 
-/** For screens inside the signed-in area, where the couple is already loaded. */
+const waiting = { couple: 'Shared once your partner joins', housemates: 'Shared once your friend joins', solo: 'me' } as const;
+
+/** For screens inside the signed-in area, where the couple is already loaded. Also for someone alone, and for two friends. */
 export function useCouple() {
   const { data } = useCoupleQuery();
   if (!data) throw new Error('useCouple needs the signed-in layout');
   const { me, partner, relationship } = data;
+  const kind: SpaceKind = relationship?.kind ?? 'couple';
   return {
     ...data,
-    partnerName: partner?.display_name ?? 'your partner',
+    kind,
+    /** Whether what is for partners belongs here: the bridge, suggestions, check-ins, profiles, surprises. */
+    couple: kind === 'couple',
+    partnerName: partner?.display_name || (kind === 'couple' && data.notes?.name) || (kind === 'housemates' ? 'your friend' : 'your partner'),
     nameOf: (id: string | null) =>
-      id === me.id ? 'You' : partner && id === partner.id ? partner.display_name : id ? 'Former partner' : 'Anyone',
-    /** Options for assigning something to one of the partners. */
-    people: [{ value: null as string | null, label: 'Either of us' }, { value: me.id, label: 'Me' },
-      ...(partner ? [{ value: partner.id, label: partner.display_name }] : [])],
+      id === me.id ? 'You' : partner && id === partner.id ? partner.display_name : id ? (kind === 'couple' ? 'Former partner' : 'Someone who left') : 'Anyone',
+    /** Options for assigning something to one of the two. Empty as long as there is nobody else. */
+    people: !partner ? [] : [{ value: null as string | null, label: 'Either of us' }, { value: me.id, label: 'Me' },
+      { value: partner.id, label: partner.display_name }],
+    /** To choose who sees something: only me, or both. Empty for someone alone, and for one of a couple until the other joins. */
+    sharing: kind === 'solo' || (kind === 'couple' && !partner) ? [] : [{ value: false, label: 'Only me' }, { value: true, label: partner ? `${partner.display_name} and me` : 'My friend and me' }],
     /** Present on every shared screen: their layouts require it. */
     relationshipId: relationship?.id ?? '',
+    /** Where someone's own things are in between what they share. */
+    mixed: partner && kind === 'housemates' ? `Shared with ${partner.display_name}, apart from what’s only yours` : null,
+    /** Who sees what is here, in words. */
+    audience: partner ? `Shared with ${partner.display_name}` : waiting[kind],
+    /** What to say before something is deleted. */
+    forGood: partner ? 'It will be removed for both of you.' : 'This can’t be undone.',
   };
+}
+
+/** The same for what housemates keep to themselves, such as money, plans and kids. For anybody else that is what they share. */
+export function useMine(): ReturnType<typeof useCouple> {
+  const all = useCouple();
+  if (all.kind !== 'housemates' || !all.own) return all;
+  return { ...all, partner: null, people: [], sharing: [], couple: false, relationship: all.own, relationshipId: all.own.id, audience: waiting.solo, forGood: 'This can’t be undone.' };
 }
 
 /** Changes how the app looks for this person: at once here, then saved for next time. Goes back if saving fails. */

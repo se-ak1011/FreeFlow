@@ -5,6 +5,7 @@ import { Chips, DateField, Field, Sheet, TimeField } from '@/components/forms';
 import { Button, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useSuggestions } from '@/features/dashboard/data';
+import { AskFlow } from './alone';
 import { useAction } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
@@ -141,10 +142,10 @@ export function SuggestionsCard() {
   const order = { note: 1, answer: 0, waiting: 1, yes: 2, no: 3, over: 4 };
   live.sort((a, b) => order[ideaStage(a, me.id)] - order[ideaStage(b, me.id)] || (a.day ?? '9999').localeCompare(b.day ?? '9999'));
   return (
-    <BoardCard title="Suggestions" icon="send" tone="aubergine" href="/us/suggestions">
+    <BoardCard title={partner ? 'Suggestions' : 'Ideas for two'} icon="send" tone="aubergine" href="/us/suggestions">
       <Few items={live} max={3}>{(s) => <Item key={s.id} title={s.title} detail={ideaStatus(s, me.id, partnerName)} onPress={() => setOpen(s)} />}</Few>
-      {live.length ? null : <Hint>Date night? A walk? Send it over, and get a yes, a no or another time.</Hint>}
-      {partner ? <Button small kind="soft" label="Suggest something" onPress={() => setAdding(true)} /> : <Hint>This works once your partner has joined.</Hint>}
+      {live.length ? null : <Hint>{partner ? 'Date night? A walk? Send it over, and get a yes, a no or another time.' : 'Date night? A walk? What you like goes straight in your calendar.'}</Hint>}
+      {partner ? <Button small kind="soft" label="Suggest something" onPress={() => setAdding(true)} /> : <AskFlow small about="ideas" />}
       {adding ? <SuggestSheet onClose={() => setAdding(false)} /> : null}
       {open ? <SuggestionSheet suggestion={open} onClose={() => setOpen(null)} /> : null}
     </BoardCard>

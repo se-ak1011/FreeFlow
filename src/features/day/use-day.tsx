@@ -26,7 +26,9 @@ const enough = 4;
 export type Whose = 'home' | 'me' | 'partner';
 /** Whose day someone looks at, on Home and on its own page alike. */
 export function useWhose() {
-  const { me, partner } = useCouple();
+  const { me, partner: other, couple } = useCouple();
+  // Housemates have days of their own.
+  const partner = couple ? other : null;
   const { settings, change } = useSettings();
   const whose: Whose = partner ? settings.style.day ?? 'home' : 'home';
   return {

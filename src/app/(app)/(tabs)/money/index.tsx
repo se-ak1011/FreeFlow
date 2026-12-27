@@ -3,7 +3,7 @@ import { AccountButton } from '@/components/account-button';
 import { Segments } from '@/components/forms';
 import { useLayout } from '@/components/layout';
 import { Screen } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useCouple, useMine } from '@/features/account/session';
 import { useMoney, usePots } from '@/features/dashboard/data';
 import { usePresentMoney } from '@/features/money/present';
 import { futureWidgets, generationsWidgets } from '@/features/spaces/widgets';
@@ -15,7 +15,8 @@ export default function Money() {
   const asked = useLocalSearchParams<{ time?: string }>().time;
   const time = times.find((t) => t.value === asked)?.value ?? 'present';
   const setTime = (next: Time) => router.setParams({ time: next });
-  const { partner } = useCouple();
+  const { audience: own } = useMine();
+  const audience = useCouple().kind === 'housemates' ? 'Only you can see this, apart from the house bills' : own;
   const all = useMoney();
   const pots = usePots();
   const { widgets, sheet } = usePresentMoney();
@@ -26,7 +27,7 @@ export default function Money() {
 
   return (
     <>
-      <Screen root title="Money" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<>{arrange}<AccountButton /></>} loads={[all, pots]}>
+      <Screen root title="Money" audience={audience} action={<>{arrange}<AccountButton /></>} loads={[all, pots]}>
         <Segments name="Which money" options={times} value={time} onChange={setTime} />
         {page}
       </Screen>

@@ -7,7 +7,8 @@ import { completedTasks, deleteEvent, deleteNote, deleteTask, eventsBetween, hou
 import { balances, children, jobs, wishes } from '@/features/kids/api';
 import { journalEntries, reflections } from '@/features/me/api';
 import { fridge } from '@/features/fridge/api';
-import { balance, moneyItems, moneyPots } from '@/features/money/api';
+import { ownMoney } from '@/features/business/household';
+import { balance, moneyItems, moneyPots, splitBills } from '@/features/money/api';
 import { meals } from '@/features/meals/api';
 import { quickNotes } from '@/features/notes/api';
 import { abouts } from '@/features/profile/api';
@@ -19,7 +20,7 @@ import type { Look, Seen } from './about';
 import type { Step } from './steps';
 
 /** Loads what Flow may look at, at the moment someone asks. Nothing else is loaded but what they asked Flow to remember. */
-export async function gather(on: Look[], me: string, usesEnergy: boolean): Promise<Seen> {
+export async function gather(on: Look[], me: string, usesEnergy: boolean, /** The space two housemates share. */ flat: string | null): Promise<Seen> {
   const seen: Seen = {};
   const now = today();
   await Promise.all([
@@ -27,7 +28,7 @@ export async function gather(on: Look[], me: string, usesEnergy: boolean): Promi
     on.includes('home') && Promise.all([openTasks(), shoppingLists(), householdNotes(), eventsBetween(addDays(now, -7), addDays(now, 120)), routine(), completedTasks(), meals(), activities(), fridge()])
       .then(([tasks, lists, notes, events, items, all, eaten, busy, food]) => { seen.home = { tasks, finished: all.filter((t) => t.completed_at! >= addDays(now, -14)), lists, notes, events, routine: items, meals: eaten, busy, fridge: food }; }),
     on.includes('us') && Promise.all([goals(), checkIns(), suggestions(), abouts()]).then(([list, last, ideas, who]) => { seen.us = { abouts: who, goals: list, checkIns: last, suggestions: ideas }; }),
-    on.includes('money') && Promise.all([moneyItems(), moneyPots(), businesses(), balance()]).then(([items, pots, list, account]) => { seen.money = { items, pots, businesses: list, account }; }),
+    on.includes('money') && Promise.all([moneyItems(), moneyPots(), businesses(), balance(), splitBills()]).then(([items, pots, list, account, split]) => { seen.money = { items, pots, businesses: ownMoney(list, flat), account, split }; }),
     on.includes('business') && businesses().then((list) => { seen.business = { businesses: list, me }; }),
     on.includes('kids') && Promise.all([children(), jobs(), wishes(), wants(), balances()])
       .then(([kids, work, wished, wanted, points]) => { seen.kids = { children: kids, jobs: work, wishes: wished, wants: wanted, balances: points }; }),

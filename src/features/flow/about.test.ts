@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { HouseEvent, JournalEntry, KidWish, Task } from '../../lib/types.ts';
+import type { HouseEvent, JournalEntry, KidWish, SplitBill, Task } from '../../lib/types.ts';
 import { describe, leadsTo, looksOn, pageAt, spoken } from './about.ts';
 
 const now = '2026-05-10';
@@ -69,4 +69,17 @@ test('Flow hears what really happened', () => {
   assert.match(text, /"Bake": added/);
   assert.match(text, /"Cut": this went wrong/);
   assert.match(text, /1 of what you wanted/);
+});
+
+test('Flow knows who uses the app alone or with a housemate', () => {
+  const solo = describe({ us: { abouts: [], goals: [], checkIns: [], suggestions: [] } }, { ...who, partner: null, kind: 'solo' }, nameOf, now);
+  assert.match(solo, /on their own/);
+  assert.doesNotMatch(solo, /check-in|== Us|between them/);
+  const bill = { id: 'r', title: 'Rent', category: 'home', amount: 900, repeats: 'monthly', starts_on: '2026-05-01', ends_on: null, paid_by: 'a', payer_share: 50, created_at: '2026-04-28T09:00:00Z', dues: [] } as SplitBill;
+  const flat = describe({ home: { tasks: [{ ...task, relationship_id: 'mine' }], finished: [], meals: [], fridge: [], busy: [], lists: [], notes: [], events: [], routine: [] }, money: { items: [], pots: [], businesses: [], split: [bill] } }, { ...who, partner: 'Eli', kind: 'housemates', own: 'mine' }, nameOf, now);
+  assert.match(flat, /housemate, Eli\. The two are not a couple/);
+  assert.match(flat, /Post the parcel, for Alice, only the reader sees it/);
+  assert.match(flat, /2026-05-01: Rent, Eli owes Alice £450/);
+  assert.equal(leadsTo('bridge', '/home', settings(), false), null);
+  assert.equal(leadsTo('goals', '/home', settings(), false)?.name, 'Goals');
 });

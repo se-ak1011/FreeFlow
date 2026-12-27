@@ -23,6 +23,7 @@ import { isLow } from '@/features/energy/plan';
 import { MoneyGlance } from '@/features/money/glance';
 import { NewsCard } from '@/features/news/news-card';
 import { LockedCard } from '@/features/locked/card';
+import { WalletBoard } from '@/features/wallet/card';
 import { NotesCard } from '@/features/notes/notes-card';
 import { SuggestionsCard } from '@/features/us/suggestions';
 import { useStart } from '@/features/spaces/start';
@@ -58,7 +59,7 @@ function Start({ notes }: { notes: boolean }) {
 }
 
 function OwnMix() {
-  const { me, settings } = useCouple();
+  const { me, settings, couple } = useCouple();
   const businesses = useBusinesses();
   const days = useDays();
   const day = useToday();
@@ -80,9 +81,10 @@ function OwnMix() {
     mood: { title: 'How do you feel', icon: 'smile', node: <MoodCard />, full: true },
     journal: { title: 'Journal', icon: 'book-open', node: <JournalCard />, full: true },
     codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard /> },
-    checkin: { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
-    suggestions: { title: 'Suggestions', icon: 'send', node: <SuggestionsCard />, full: true },
-    bridge: { title: 'Bridge', icon: 'git-merge', node: <BridgeCard />, full: true },
+    wallet: { title: 'Wallet', icon: 'credit-card', node: <WalletBoard /> },
+    checkin: couple && { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
+    suggestions: couple && { title: 'Suggestions', icon: 'send', node: <SuggestionsCard />, full: true },
+    bridge: couple && { title: 'Bridge', icon: 'git-merge', node: <BridgeCard />, full: true },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
   }, quiet ? 'energy' : undefined);
   return (

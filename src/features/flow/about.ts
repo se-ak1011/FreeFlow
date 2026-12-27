@@ -1,6 +1,6 @@
 import { addDays, dayLabel, fromDay, today } from '../../lib/dates.ts';
 import { pounds, sum } from '../../lib/money.ts';
-import type { AboutMe, Activity, Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, FridgeItem, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, Meal, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Suggestion, Task } from '../../lib/types.ts';
+import type { PartnerNotes, SpaceKind, SplitBill, AboutMe, Activity, Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, FridgeItem, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, Meal, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Suggestion, Task } from '../../lib/types.ts';
 import { clockOf } from '../busy/busy.ts';
 import { businessMoney } from '../business/household.ts';
 import { taxPot } from '../business/tax.ts';
@@ -14,6 +14,7 @@ import { ages } from '../kids/ages.ts';
 import { known, mealKinds } from '../meals/plan.ts';
 import { levelWords } from '../fridge/fridge.ts';
 import { moneyNow, type Balance } from '../money/now.ts';
+import { openDues, type Due } from '../money/split.ts';
 import { monthRange, paymentDates, paymentsBetween } from '../money/schedule.ts';
 import { numbers } from '../money/think.ts';
 import { daysLabel, kindNames, refsOf, type Step } from './steps.ts';
@@ -31,7 +32,8 @@ export type Look = (typeof looks)[number]['value'];
 
 type Uses = Pick<PersonalSettings, 'money' | 'business' | 'style'>;
 /** What there is to choose from: a space someone switched off has nothing to look at. */
-export const looksFor = ({ money, business }: Uses) => looks.filter((l) => (l.value !== 'money' || money) && (l.value !== 'business' || business));
+export const looksFor = ({ money, business }: Uses, couple = true) => looks.filter((l) => (l.value !== 'money' || money) && (l.value !== 'business' || business))
+  .map((l) => (l.value === 'us' && !couple ? { ...l, label: 'Goals', named: 'goals' } : l));
 export const looksOn = (settings: Uses): Look[] => looksFor(settings).filter((l) => (settings.style.flow?.looks ? settings.style.flow.looks.includes(l.value) : !('quiet' in l))).map((l) => l.value);
 
 /** Everything that was loaded. What someone didn't allow is never loaded, so it isn't here. */
@@ -40,7 +42,7 @@ export interface Seen {
   memory?: FlowMemory[];
   home?: { tasks: Task[]; /** Ticked off lately. */ finished: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[]; meals: Meal[]; fridge: FridgeItem[]; /** Started lately. */ busy: Activity[] };
   us?: { abouts: AboutMe[]; goals: Goal[]; checkIns: CheckIn[]; suggestions: Suggestion[] };
-  money?: { items: MoneyItem[]; pots: Pot[]; businesses: Business[]; /** What was in the account. */ account?: Balance | null };
+  money?: { items: MoneyItem[]; pots: Pot[]; businesses: Business[]; /** What was in the account. */ account?: Balance | null; /** House bills that housemates split. */ split?: SplitBill[]; };
   business?: { businesses: Business[]; me: string };
   kids?: { children: Child[]; jobs: KidJob[]; wishes: KidWish[]; wants: KidWant[]; balances: { child_id: string; points: number }[] };
   me?: { journal: JournalEntry[]; reflections: Reflection[]; notes: QuickNote[]; energy: EnergyDay | null };
@@ -52,20 +54,24 @@ const list = (title: string, lines: string[], most = 40) => (lines.length ? [`${
 const words = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(', ');
 
 /** The app in words, as Flow gets it. `nameOf` gives "You" for the reader. */
-export function describe(seen: Seen, who: { me: string; partner: string | null; page: string; clock: string; off: string[] }, nameOf: (id: string) => string, now = today()): string {
+export function describe(seen: Seen, who: { me: string; partner: string | null; page: string; clock: string; off: string[]; kind?: SpaceKind; /** The space that only a housemate is in. */ own?: string; /** What the reader wrote about their partner. */ them?: PartnerNotes | null }, nameOf: (id: string) => string, now = today()): string {
   const person = (id: string | null) => (id ? `for ${nameOf(id) === 'You' ? who.me : nameOf(id)}` : '');
   const name = (id: string) => (nameOf(id) === 'You' ? who.me : nameOf(id));
   const [before, soon] = [addDays(now, -7), addDays(now, 120)];
+  const couple = !who.kind || who.kind === 'couple';
+  const only = (row: { relationship_id?: string }) => Boolean(who.own) && row.relationship_id === who.own && 'only the reader sees it';
   const names = new Map([...refsOf(seen, now)].map(([ref, t]) => [t.row.id, `[${ref}] `]));
   const ref = (id: string) => names.get(id) ?? '';
   /** Something that repeats is there once, with the next time. */
   const planned = (events: HouseEvent[]) => events.flatMap((e) => {
     const next = e.repeats === 'once' ? (e.event_date <= soon && (e.end_date ?? e.event_date) >= before ? e.event_date : undefined) : paymentDates({ repeats: e.repeats, starts_on: e.event_date, ends_on: e.repeats_until }, now, soon)[0];
-    return next ? [{ next, line: words(`${ref(e.id)}${next}${e.end_date && e.repeats === 'once' ? ` to ${e.end_date}` : ''}: ${short(e.title, 120)}`, e.repeats !== 'once' && `repeats ${e.repeats}`, eventTime(e), person(e.assigned_to), e.place && `at ${short(e.place, 100)}`) }] : [];
+    return next ? [{ next, line: words(`${ref(e.id)}${next}${e.end_date && e.repeats === 'once' ? ` to ${e.end_date}` : ''}: ${short(e.title, 120)}`, e.repeats !== 'once' && `repeats ${e.repeats}`, eventTime(e), person(e.assigned_to), only(e), e.place && `at ${short(e.place, 100)}`) }] : [];
   }).sort((a, b) => a.next.localeCompare(b.next)).map((e) => e.line);
   const parts: string[] = [
     `Today: ${fromDay(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} (${now}), ${who.clock}.`,
-    `The reader is ${who.me}. ${who.partner ? `Their partner is ${who.partner}.` : 'Their partner hasn’t joined yet.'}`,
+    `The reader is ${who.me}. ${who.kind === 'solo' ? 'They use the app on their own, without a partner in it.'
+      : who.kind === 'housemates' ? `They share the household with a friend or housemate${who.partner ? `, ${who.partner}` : ', who hasn’t joined yet'}. The two are not a couple. What is marked “only the reader sees it” is not shared, and neither are money, goals, kids and the routine.`
+      : who.partner ? `Their partner is ${who.partner}.` : `They have a partner${who.them?.name ? `, ${who.them.name}` : ''}, who isn’t in the app. The reader uses it alone, so nobody can answer a suggestion or a bridge.`}`,
     `They are on the page: ${who.page}.`,
     who.off.length ? `Flow may not look at: ${who.off.join('; ')}.` : '',
   ];
@@ -74,7 +80,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
   if (home) {
     parts.push('', '== Household and calendar ==',
       ...home.busy.filter((a) => !a.ended_at).map((a) => `${name(a.person_id)} is busy right now with: ${short(a.title, 120)}, since ${clockOf(a.started_at)}.`),
-      ...list('Open to-dos', home.tasks.map((t) => words(ref(t.id) + short(t.title, 150), person(t.assigned_to), t.due_on && `due ${t.due_on}`, { red: 'urgent', orange: 'soon', green: '' }[urgencyNow(timed(t), now)], t.event?.title && `before ${short(t.event.title, 80)}`)
+      ...list('Open to-dos', home.tasks.map((t) => words(ref(t.id) + short(t.title, 150), person(t.assigned_to), only(t), t.due_on && `due ${t.due_on}`, { red: 'urgent', orange: 'soon', green: '' }[urgencyNow(timed(t), now)], t.event?.title && `before ${short(t.event.title, 80)}`)
         + (t.steps.length ? `. Tasks inside: ${inOrder(t.steps).slice(0, 15).map((s) => `${ref(s.id)}${short(s.title, 80)}${s.done_at ? ' (done)' : ''}`).join('; ')}` : ''))),
       ...list('Ticked off in the last two weeks', home.finished.map((t) => words(short(t.title, 100), t.completed_at?.slice(0, 10), t.outcome && `how it went: ${short(t.outcome, 120)}`)), 20),
       ...list('Events, from a week ago to four months ahead', planned(home.events), 60),
@@ -92,22 +98,32 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
       const lines = [a.birthday && `birthday: ${birthdayText(a.birthday)}`, ...aboutFields.map((f) => a[f.key] && `${f.flow}: ${short(a[f.key], 400)}`), a.breaks.length > 0 && `small things to enjoy: ${short(a.breaks.join(', '), 300)}`].filter((l): l is string => Boolean(l));
       if (lines.length) parts.push('', ...list(`Profile ${name(a.user_id)} wrote`, lines));
     }
-    parts.push('', '== Us ==', us.checkIns[0] ? `Last check-in: ${us.checkIns[0].created_at.slice(0, 10)}.` : 'No check-ins yet.',
-      ...list('Goals and agreements', us.goals.filter((g) => g.status === 'active').map((g) => `${words(`${g.kind}: ${short(g.title, 120)}`, g.target_on && `by ${g.target_on}`)}${g.goal_commitments.some((c) => !c.done_at) ? `. Still to do: ${g.goal_commitments.filter((c) => !c.done_at).map((c) => words(short(c.body, 120), person(c.assigned_to))).join('; ')}` : ''}`), 20),
-      ...list('Suggestions between them', live.map((s) => words(short(s.title, 120), s.day ?? 'any time', s.starts?.slice(0, 5), s.state === 'yes' ? 'both said yes' : `waiting for ${me(s.asked_by) ? who.partner : who.me} to answer`, ...s.suggestion_notes.slice(-2).map((n) => short(saidText(n, me(n.author_id) ? who.me : nameOf(n.author_id), now), 160)))), 15));
+    if (who.them) {
+      const lines = [who.them.birthday && `birthday: ${birthdayText(who.them.birthday)}`, ...aboutFields.map((f) => who.them![f.key] && `${f.flow}: ${short(who.them![f.key], 400)}`)].filter((l): l is string => Boolean(l));
+      if (lines.length) parts.push('', ...list(`${who.me}’s own notes about ${who.partner ?? (who.them.name || 'their partner')}, which the partner never sees`, lines));
+    }
+    parts.push('', couple ? '== Us ==' : '== Goals ==', !couple ? '' : us.checkIns[0] ? `Last check-in: ${us.checkIns[0].created_at.slice(0, 10)}.` : 'No check-ins yet.',
+      ...list(couple ? 'Goals and agreements' : 'Their goals', us.goals.filter((g) => g.status === 'active').map((g) => `${words(`${g.kind}: ${short(g.title, 120)}`, g.target_on && `by ${g.target_on}`)}${g.goal_commitments.some((c) => !c.done_at) ? `. Still to do: ${g.goal_commitments.filter((c) => !c.done_at).map((c) => words(short(c.body, 120), person(c.assigned_to))).join('; ')}` : ''}`), 20),
+      ...(!couple ? [] : list('Suggestions between them', live.map((s) => words(short(s.title, 120), s.day ?? 'any time', s.starts?.slice(0, 5), s.state === 'yes' ? 'both said yes' : `waiting for ${me(s.asked_by) ? who.partner : who.me} to answer`, ...s.suggestion_notes.slice(-2).map((n) => short(saidText(n, me(n.author_id) ? who.me : nameOf(n.author_id), now), 160)))), 15)));
   }
   if (money) {
     const month = businessMoney(money.businesses, ...monthRange(now.slice(0, 7)));
     const { current, incoming, outgoing } = moneyNow(money.account ?? { balance: null, balance_on: null }, money.items, money.businesses, now);
     parts.push('', '== Money ==', `${current === null ? 'What is in the account isn’t filled in' : `In the account now, worked out: ${pounds(current)}`}. Still to come this month: ${pounds(incoming)} in, ${pounds(outgoing)} out.`, numbers({ items: money.items, pots: money.pots, business: month }, (id) => (nameOf(id) === 'You' ? who.me : nameOf(id)), now),
-      ...list('To pay in the next two weeks', paymentsBetween(money.items.filter((i) => i.direction === 'out'), now, addDays(now, 14)).map(({ item, day }) => `${day}: ${short(item.title, 80)}, ${pounds(item.amount)}`), 25));
+      ...list('To pay in the next two weeks', paymentsBetween(money.items.filter((i) => i.direction === 'out'), now, addDays(now, 14)).map(({ item, day }) => `${day}: ${short(item.title, 80)}${item.split ? ' (their part of a house bill)' : ''}, ${pounds(item.amount)}`), 25));
+    if (money.split?.length) {
+      const open = openDues(money.split, now);
+      const mine = (d: Due) => nameOf(d.bill.paid_by ?? '') === 'You';
+      const other = who.partner ?? 'their housemate';
+      parts.push(...list(`House bills not paid back yet between ${who.me} and ${other}`, open.map((d) => `${d.day}: ${short(d.bill.title, 80)}, ${mine(d) ? `${other} owes ${who.me}` : `${who.me} owes ${other}`} ${pounds(d.due)}`), 20));
+    }
   }
   if (business) {
     parts.push('', '== Businesses ==');
     for (const b of business.businesses) {
       const pot = taxPot(b.business_entries, b.tax_rate, now);
       const owed = sum(b.business_entries.filter((e) => e.direction === 'in' && !e.paid).map((e) => e.amount));
-      parts.push(`${ref(b.id)}${b.name}, ${{ idea: 'an idea', building: 'being built', running: 'up and running', paused: 'paused' }[b.stage]}${b.owner_id ? `. Only ${b.owner_id === business.me ? who.me : who.partner ?? 'its owner'} can change it` : ', of both'}. ${short(b.about, 300)}`,
+      parts.push(`${ref(b.id)}${b.name}, ${{ idea: 'an idea', building: 'being built', running: 'up and running', paused: 'paused' }[b.stage]}${b.owner_id ? `. Only ${b.owner_id === business.me ? who.me : who.partner ?? 'its owner'} can change it` : b.relationship_id && b.relationship_id !== who.own && who.kind !== 'solo' ? ', of both' : ''}. ${short(b.about, 300)}`,
         `This tax year: ${pounds(pot.income)} earned, ${pounds(pot.expenses)} of expenses to claim, ${pounds(pot.pot)} to have put aside for tax. ${owed ? `Still to be paid by others: ${pounds(owed)}.` : ''}`,
         b.business_pages.length ? `In its plan: ${b.business_pages.filter((p) => p.part).map((p) => `${p.part} (${short(p.body, 200)})`).join('; ') || 'nothing yet'}. Research kept: ${b.business_pages.filter((p) => !p.part).map((p) => short(p.title, 80)).join('; ') || 'none'}.` : '',
         ...list('To do', b.business_tasks.filter((t) => !t.completed_at).map((t) => words(ref(t.id) + short(t.title, 150), t.due_on && `due ${t.due_on}`)), 25),
@@ -143,14 +159,16 @@ export const pagesOf: Record<FlowPage, { href: string; name: string }> = {
   goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },
   me: { href: '/me', name: 'Me' }, journal: { href: '/me/journal', name: 'Journal' }, reflections: { href: '/me/reflections', name: 'Reflections' }, insights: { href: '/me/insights', name: 'Insights' },
   business: { href: '/business', name: 'Business' }, business_calendar: { href: '/business/calendar', name: 'Business calendar' }, tax: { href: '/tax', name: 'Tax pot' }, clock: { href: '/clock', name: 'Clock' },
-  reminders: { href: '/reminders', name: 'Reminders' }, notes: { href: '/notes', name: 'Quick notes' }, locked_notes: { href: '/locked', name: 'Locked notes' }, kids: { href: '/kids', name: 'Kids' },
+  reminders: { href: '/reminders', name: 'Reminders' }, notes: { href: '/notes', name: 'Quick notes' }, locked_notes: { href: '/locked', name: 'Locked notes' }, wallet: { href: '/wallet', name: 'Wallet' }, kids: { href: '/kids', name: 'Kids' },
   look: { href: '/look', name: 'Make it yours' }, settings: { href: '/account', name: 'Settings' },
 };
 /** What the page at this address is called: the most exact one that fits. */
 export const pageAt = (path: string) => Object.values(pagesOf).filter((p) => path === p.href || path.startsWith(`${p.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.name ?? 'Home';
 /** Where an answer leads, unless they are there already or don't use it. */
-export function leadsTo(open: FlowPage | null, path: string, { money, business }: Uses) {
+export function leadsTo(open: FlowPage | null, path: string, { money, business }: Uses, couple = true, /** Whether a partner is in the app. */ both = true) {
   const page = open ? pagesOf[open] : undefined;
+  if (!couple && ['us', 'suggestions', 'bridge', 'check_ins', 'profiles'].includes(open!)) return null;
+  if (!both && open === 'suggestions') return null;
   if (!page || page.href === path || (open === 'money' && !money) || (!business && ['business', 'business_calendar', 'tax'].includes(open!))) return null;
   return page;
 }

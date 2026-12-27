@@ -34,5 +34,5 @@ export function FridgeOffer() {
 /** In Settings. */
 export function ShopChoice() {
   const [shop, choose] = useShop();
-  return <Group title="Shopping" note="Your own choice. Your partner’s phone stays as it is."><Segments name="Shopping as a list or a fridge" options={ways} value={shop ?? 'list'} onChange={choose} /></Group>;
+  return <Group title="Shopping" note="Your own choice. It only changes your own phone."><Segments name="Shopping as a list or a fridge" options={ways} value={shop ?? 'list'} onChange={choose} /></Group>;
 }

@@ -94,12 +94,12 @@ const kinds = [{ value: 'low' as const, label: 'Low energy' }, { value: 'flare' 
 
 /** The tag for the partner: only there when someone puts it on. */
 function TellPartner({ low }: { low: boolean }) {
-  const { me, partner } = useCouple();
+  const { me, partner, couple } = useCouple();
   const { act, busy } = useAction();
   const tag = activeTag(useTags().data ?? [], me.id, today());
   const [draft, setDraft] = useState<EnergyTag | null>(null);
   const lengths = [{ value: today(), label: 'Today' }, { value: addDays(today(), 2), label: '3 days' }, { value: addDays(today(), 6), label: 'A week' }];
-  if (!partner || !(low || tag)) return null;
+  if (!partner || !couple || !(low || tag)) return null;
   return (
     <>
       <Link icon="tag" label={tag ? `${partner.display_name} knows${tag.until === today() ? '' : `, until ${dayLabel(tag.until)}`}` : `Tell ${partner.display_name}`}
@@ -122,9 +122,9 @@ function TellPartner({ low }: { low: boolean }) {
 export function PartnerTag() {
   const colors = useColors();
   const accent = useAccent();
-  const { partner } = useCouple();
+  const { couple, partner } = useCouple();
   const tag = activeTag(useTags().data ?? [], partner?.id, today());
-  if (!partner || !tag) return null;
+  if (!couple || !partner || !tag) return null;
   return (
     <Card tint style={{ padding: space.m }}>
       <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>

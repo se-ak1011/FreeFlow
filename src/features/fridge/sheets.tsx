@@ -36,7 +36,7 @@ export function FoodSheet({ start, onClose }: { start: FridgeDraft; onClose: () 
       <Field label="What is it?" value={food.name} onChangeText={rename} maxLength={60} placeholder="Bananas" />
       <Chips label="Where?" options={places} value={food.place} onChange={(place) => { setPlaced(true); setFood({ ...food, place }); }} />
       <Button label="Save" busy={busy} disabled={!food.name.trim()} onPress={() => void run(() => saveFood(relationshipId, { id: food.id, name: food.name.trim(), picture: food.picture, place: food.place, level: food.level }))} />
-      {start.id ? <Button kind="danger" label="We don’t need this any more" busy={busy} onPress={() => void run(() => removeFoods([start.id!]))} /> : null}
+      {start.id ? <Button kind="danger" label="Not needed any more" busy={busy} onPress={() => void run(() => removeFoods([start.id!]))} /> : null}
     </Sheet>
   );
 }

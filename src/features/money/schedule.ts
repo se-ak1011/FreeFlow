@@ -4,7 +4,9 @@ import type { MoneyItem } from '../../lib/types.ts';
 const monthsApart = { monthly: 1, quarterly: 3, yearly: 12 };
 
 /** Every date from `from` up to and including `to` on which this is paid. A payment on the 31st moves to the last day of shorter months. */
-export function paymentDates(item: Pick<MoneyItem, 'repeats' | 'starts_on' | 'ends_on'>, from: string, to: string): string[] {
+export function paymentDates(item: Pick<MoneyItem, 'repeats' | 'starts_on' | 'ends_on' | 'skips'>, from: string, to: string): string[] {
+  const { skips, ...every } = item;
+  if (skips?.length) return paymentDates(every, from, to).filter((day) => !skips.includes(day));
   const last = item.ends_on && item.ends_on < to ? item.ends_on : to;
   const inRange = (day: string) => day >= from && day >= item.starts_on && day <= last;
   if (item.repeats === 'once') return [item.starts_on].filter(inRange);

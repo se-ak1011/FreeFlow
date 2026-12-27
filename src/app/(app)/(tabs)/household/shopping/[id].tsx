@@ -16,7 +16,7 @@ export default function ShoppingListScreen() {
 
 export function ShoppingList({ id }: { id: string }) {
   const inline = use(Inline);
-  const { relationshipId } = useCouple();
+  const { relationshipId, audience, forGood } = useCouple();
   const lists = useLive(['shopping'], shoppingLists, 8000);
   const list = lists.data?.find((l) => l.id === id);
   const [name, setName] = useState('');
@@ -39,7 +39,7 @@ export function ShoppingList({ id }: { id: string }) {
 
   return (
     <>
-      <Screen title={list?.name ?? 'Shopping list'} audience={inline ? undefined : 'both'} loads={[lists]}>
+      <Screen title={list?.name ?? 'Shopping list'} audience={inline ? undefined : audience} loads={[lists]}>
         {list ? (
           <>
             <Field label="Add an item" value={name} onChangeText={setName} onSubmitEditing={add} submitBehavior="submit" returnKeyType="done" maxLength={200} />
@@ -53,7 +53,7 @@ export function ShoppingList({ id }: { id: string }) {
               </Section>
             ) : null}
             <Button label="Rename list" kind="plain" onPress={() => setRenaming(list.name)} />
-            <Button label="Delete list" kind="danger" onPress={() => confirm('Delete this list?', 'The list and its items will be removed for both of you.', 'Delete',
+            <Button label="Delete list" kind="danger" onPress={() => confirm('Delete this list?', `Its items go too. ${forGood}`, 'Delete',
               async () => { if (await act(() => deleteList(id)) && !inline) router.back(); })} />
           </>
         ) : <Empty text="This list no longer exists." />}

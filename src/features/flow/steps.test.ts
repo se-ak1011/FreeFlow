@@ -135,3 +135,22 @@ test('a suggestion goes to the other person, if there is one', () => {
   assert.equal(step({ kind: 'suggestion', title: 'Date night' })?.values.day, null);
   assert.equal(step({ kind: 'suggestion', title: 'Date night' }, { ...ids, partner: null as never }), null);
 });
+
+test('what a housemate only sees themselves goes in their own space', () => {
+  const flat = { ...ids, partner: { id: 'b', name: 'Eli' }, own: 'mine', couple: false };
+  const put = (more: Partial<FlowAction>) => { const s = step({ title: 'x', day: '2026-05-12', ...more }, flat); return [s?.values.relationship_id, s?.values.assigned_to]; };
+  assert.deepEqual(put({}), ['rel', null]);
+  assert.deepEqual(put({ who: 'reader' }), ['mine', null]);
+  assert.deepEqual(put({ who: 'partner' }), ['rel', 'b']);
+  assert.deepEqual(put({ kind: 'event' }), ['mine', null]);
+  assert.deepEqual(put({ kind: 'event', who: 'both' }), ['rel', null]);
+  assert.deepEqual(put({ kind: 'event', who: 'partner' }), ['rel', 'b']);
+  assert.equal(put({ kind: 'routine', time: '08:00' })[0], 'mine');
+  assert.equal(put({ kind: 'shopping' })[0], 'rel');
+  assert.match(step({ title: 'x', kind: 'event', day: '2026-05-12' }, flat)!.detail, /only you see it/);
+  assert.equal(step({ kind: 'suggestion', title: 'Date night' }, flat), null);
+  // Their own to-do can't be given to the other.
+  const own = refsOf({ home: { ...things.home!, tasks: [{ ...things.home!.tasks[0], relationship_id: 'mine' }] } }, now);
+  assert.equal(step({ does: 'change', ref: 'K1', who: 'partner' }, flat, own), null);
+  assert.equal(step({ does: 'done', ref: 'K1', who: 'partner' }, flat, own)?.values.completed_by, 'a');
+});

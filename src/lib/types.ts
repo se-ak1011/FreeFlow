@@ -14,17 +14,28 @@ export interface AboutMe {
   /** Small things they enjoy while they wait for something. */
   breaks: string[];
 }
+/** How the code on a card is written, named as the camera does. */
+export type CodeType = 'aztec' | 'ean13' | 'ean8' | 'qr' | 'pdf417' | 'upc_e' | 'datamatrix' | 'code39' | 'code93' | 'itf14' | 'codabar' | 'code128' | 'upc_a';
+/** What the wallet shows of a card. Only a loyalty card has a `code`: the rest is behind the PIN. */
+export interface WalletCard {
+  id: string; user_id: string; /** Set when the other one sees it too. */ relationship_id: string | null;
+  kind: 'loyalty' | 'health' | 'id' | 'other'; title: string; expires_on: string | null; code: string; code_type: CodeType | '';
+}
+/** What someone wrote about their partner. The partner never sees it. */
+export type PartnerNotes = Omit<AboutMe, 'user_id' | 'photo_path' | 'breaks'> & { name: string };
 /** Something someone started. It goes on until `ended_at`. */
 export interface Activity {
   id: string; person_id: string; kind: 'event' | 'work' | 'routine' | 'task' | 'todo' | 'free'; item_id: string | null; title: string;
   day: string; started_at: string; /** When it was meant to be over. */ ends_about: string | null; ended_at: string | null;
 }
-export interface Relationship { id: string; check_in_every_days: number; closed: boolean; /** What was in the account, and on which day someone looked. */ balance: number | null; balance_on: string | null }
+/** A couple, someone alone, or two friends or housemates. Those each have a space of their own next to the shared one. */
+export type SpaceKind = 'couple' | 'solo' | 'housemates';
+export interface Relationship { id: string; kind: SpaceKind; check_in_every_days: number; closed: boolean; /** What was in the account, and on which day someone looked. */ balance: number | null; balance_on: string | null }
 export interface Invitation { id: string; code: string; expires_at: string; accepted_at: string | null }
 
 /** A to-do. The word in the database is from before it had tasks inside. */
 export interface Task {
-  id: string; title: string; description: string; assigned_to: string | null;
+  id: string; /** The space it is in. */ relationship_id?: string; title: string; description: string; assigned_to: string | null;
   due_on: string | null; completed_at: string | null; created_by: string | null; created_at: string;
   /** The day the time limit was set. */
   limit_from: string | null;
@@ -49,9 +60,17 @@ export interface ShoppingItem {
   id: string; list_id: string; name: string; quantity: string; purchased_at: string | null;
 }
 export interface ShoppingList { id: string; name: string; shopping_items: ShoppingItem[] }
+/** A house bill of two housemates. `payer_share` is the part of the one who pays it, in percent. */
+export interface SplitBill {
+  id: string; title: string; category: string; amount: number; repeats: Repeats; starts_on: string; ends_on: string | null;
+  paid_by: string; payer_share: number; created_at: string;
+  dues: SplitDue[];
+}
+/** One time it came: what it was, if that was different, and when the other paid their part back. */
+export interface SplitDue { due_on: string; amount: number | null; settled_at: string | null }
 export type EventRepeat = 'once' | 'weekly' | 'monthly' | 'yearly';
 export interface HouseEvent {
-  id: string; title: string; description: string; event_date: string;
+  id: string; /** The space it is in. */ relationship_id?: string; title: string; description: string; event_date: string;
   start_time: string | null; end_time: string | null; assigned_to: string | null;
   tag_id: string | null;
   /** Last day, if it takes more than one. */
@@ -63,7 +82,7 @@ export interface HouseEvent {
   place: string; voice_path: string | null; created_by: string | null; created_at: string;
 }
 /** `color` is one of the calendar's tag colours. */
-export interface EventTag { id: string; name: string; color: string }
+export interface EventTag { id: string; /** The space it is in. */ relationship_id?: string; name: string; color: string }
 export type NoteKind = 'note' | 'info' | 'reminder';
 export interface HouseholdNote {
   id: string; kind: NoteKind; title: string; body: string; remind_on: string | null; done_at: string | null;
@@ -157,7 +176,9 @@ export interface Insight {
 }
 
 export type Repeats = 'once' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+/** `skips`: days it doesn't count, because that time was different. `split`: the house bill this is someone's part of. */
 export interface MoneyItem {
+  skips?: string[]; split?: string;
   id: string; direction: 'in' | 'out'; title: string; amount: number; category: string; repeats: Repeats;
   starts_on: string; ends_on: string | null; paid_by: string | null;
 }
@@ -239,7 +260,7 @@ export interface Meal {
 }
 
 export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'suggestions' | 'bridge' | 'help' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
-  | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'kids' | 'look' | 'settings';
+  | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'wallet' | 'kids' | 'look' | 'settings';
 /** Something Flow does or offers. `ref` is the thing it changes, or the list or business it adds to. */
 export interface FlowAction {
   does: 'add' | 'change' | 'done' | 'remove'; /** A task is a to-do, and a step one of the tasks inside it. */

@@ -5,7 +5,7 @@ import { More } from '@/components/board';
 import { Field, Sheet } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Button, Icon, T, useAccent } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useMine } from '@/features/account/session';
 import { thinkThrough } from '@/features/ai/api';
 import { businessMoney } from '@/features/business/household';
 import { Bubble } from '@/features/flow/parts';
@@ -25,7 +25,7 @@ import { changesFrom, numbers, refFor, spoken, type Turn } from './think';
 
 /** Talking a target through with Flow. Without an id: which of them comes first. */
 export function ThinkSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { nameOf } = useCouple();
+  const { nameOf } = useMine();
   const money = useMoney().data;
   const targets = usePots().data;
   const items = money ?? [];
@@ -56,7 +56,7 @@ export function ThinkSheet({ id, onClose }: { id: string | null; onClose: () => 
     <Sheet title={pot ? pot.title : 'What comes first?'} onClose={onClose}>
       {talk.loading ? <T kind="small">Opening your chat…</T> : flow ? (
         <>
-          {turns.length > 1 ? <More label="What we said before"><View style={{ gap: space.s }}>{turns.slice(0, -1).map((t, i) => <Said key={i} turn={t} />)}</View></More> : null}
+          {turns.length > 1 ? <More label="What was said before"><View style={{ gap: space.s }}>{turns.slice(0, -1).map((t, i) => <Said key={i} turn={t} />)}</View></More> : null}
           <Safety text={flow.thought.safety} />
           <View style={{ gap: space.s }} accessibilityLiveRegion="polite">
             <T>{flow.thought.reply}</T>
@@ -85,7 +85,7 @@ export function ThinkSheet({ id, onClose }: { id: string | null; onClose: () => 
 
 function Suggestion({ turn, busy, onAccept, onKeep }: { turn: Turn & { from: 'flow' }; busy: boolean; onAccept: () => void; onKeep: () => void }) {
   const accent = useAccent();
-  const { partner } = useCouple();
+  const { partner } = useMine();
   return (
     <View style={{ gap: space.s, padding: space.m, borderRadius: 20, backgroundColor: accent.soft }}>
       <T kind="label">An idea for your plan</T>
@@ -95,7 +95,7 @@ function Suggestion({ turn, busy, onAccept, onKeep }: { turn: Turn & { from: 'fl
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="check" size={17} color={accent.strong} /><T strong color={accent.strong}>Your plan is changed</T></View>
       ) : (
         <>
-          <Button label="Change our plan" busy={busy} onPress={onAccept} />
+          <Button label="Change the plan" busy={busy} onPress={onAccept} />
           <Button label="Keep it as it is" kind="plain" disabled={busy} onPress={onKeep} />
           <T kind="small">{`This changes the plan in the app only${partner ? `, for ${partner.display_name} too` : ''}. If you have a standing order, change it at your bank.`}</T>
         </>
@@ -106,7 +106,7 @@ function Suggestion({ turn, busy, onAccept, onKeep }: { turn: Turn & { from: 'fl
 
 function Said({ turn }: { turn: Turn }) {
   const colors = useColors();
-  const { me } = useCouple();
+  const { me } = useMine();
   return (
     <View>
       <T kind="small" size={12}>{turn.from === 'me' ? me.display_name : 'Flow'}</T>

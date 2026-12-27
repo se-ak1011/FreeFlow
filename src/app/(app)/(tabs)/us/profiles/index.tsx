@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { More } from '@/components/board';
-import { Button, Card, Empty, Screen, T } from '@/components/ui';
+import { Button, Card, Screen, T } from '@/components/ui';
 import { usePremium } from '@/components/premium';
 import { useCouple } from '@/features/account/session';
 import { FlowChat } from '@/features/flow/chat';
-import { aboutFields, birthdayText, filledIn, ideaStarters } from '@/features/profile/about';
+import { aboutFields, birthdayText, filledIn, ideaStarters, theirLabel } from '@/features/profile/about';
 import { useAbouts } from '@/features/profile/api';
-import { theirLabel } from '@/features/profile/birthday';
+import { PartnerNotesCard } from '@/features/profile/partner-notes';
 import { communicationProfiles } from '@/features/us/api';
 import { profileFields } from '@/features/us/content';
 import { useLive } from '@/lib/data';
@@ -56,9 +56,10 @@ export default function Profiles() {
   const profiles = useLive(['profiles'], communicationProfiles);
   const of = (id: string) => ({ id, about: abouts.data?.find((a) => a.user_id === id), profile: profiles.data?.find((p) => p.user_id === id) });
   return (
-    <Screen title="Profiles" audience="You can read each other’s. Only you can edit yours." loads={[abouts, profiles]}>
+    <Screen title="Profiles" audience={partner ? 'You can read each other’s. Only you can edit yours.' : 'Your own opens to your partner once they join'} loads={[abouts, profiles]}>
       <Person {...of(me.id)} name={me.display_name} mine />
-      {partner ? <Person {...of(partner.id)} name={partner.display_name} mine={false} /> : <Empty text="Your partner’s profile appears here once they join." />}
+      {partner ? <Person {...of(partner.id)} name={partner.display_name} mine={false} /> : null}
+      <PartnerNotesCard />
     </Screen>
   );
 }

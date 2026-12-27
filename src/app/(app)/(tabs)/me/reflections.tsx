@@ -4,6 +4,7 @@ import { Chips, Field, Sheet } from '@/components/forms';
 import { Button, Empty, List, Row, Screen, Section, useAccent } from '@/components/ui';
 import { deleteReflection, reflections, saveReflection, type ReflectionDraft } from '@/features/me/api';
 import { Skull } from '@/components/skull';
+import { useCouple } from '@/features/account/session';
 import { moods, reflectionKinds } from '@/features/me/content';
 import { useAction, useLive } from '@/lib/data';
 import { stampLabel } from '@/lib/dates';
@@ -11,12 +12,14 @@ import { confirm } from '@/lib/dialogs';
 import type { ReflectionKind } from '@/lib/types';
 
 export default function Reflections() {
+  const { couple } = useCouple();
   const all = useLive(['reflections'], reflections);
   const [filter, setFilter] = useState<ReflectionKind | null>(null);
   // Arriving from a mood on the dashboard: start writing about it straight away.
-  const { mood } = useLocalSearchParams<{ mood?: string }>();
+  const { mood, kind } = useLocalSearchParams<{ mood?: string; kind?: string }>();
+  const asked = reflectionKinds.find((k) => k.value === kind);
   const accent = useAccent();
-  const [draft, setDraft] = useState<ReflectionDraft | null>(mood ? { kind: 'emotion', body: '', mood: Number(mood) } : null);
+  const [draft, setDraft] = useState<ReflectionDraft | null>(mood ? { kind: 'emotion', body: '', mood: Number(mood) } : asked ? { kind: asked.value, body: '', mood: null } : null);
   const { act, busy } = useAction();
   const shown = (all.data ?? []).filter((r) => !filter || r.kind === filter);
   const finish = async (change: () => Promise<unknown>) => { if (await act(change)) setDraft(null); };
@@ -24,10 +27,10 @@ export default function Reflections() {
     <>
       <Screen title="Reflections" audience="me" loads={[all]}>
         <Section title="What’s on your mind?">
-          <List>{reflectionKinds.map((k) => <Row key={k.value} title={k.label} detail={k.prompt} onPress={() => setDraft({ kind: k.value, body: '', mood: null })} />)}</List>
+          <List>{reflectionKinds.filter((k) => couple || k.value !== 'relationship').map((k) => <Row key={k.value} title={k.label} detail={k.prompt} onPress={() => setDraft({ kind: k.value, body: '', mood: null })} />)}</List>
         </Section>
         <Section title="Looking back">
-          <Chips options={[{ value: null as ReflectionKind | null, label: 'All' }, ...reflectionKinds]} value={filter} onChange={setFilter} />
+          <Chips options={[{ value: null as ReflectionKind | null, label: 'All' }, ...reflectionKinds.filter((k) => couple || k.value !== 'relationship')]} value={filter} onChange={setFilter} />
           {shown.length ? (
             <List>
               {shown.map((r) => (

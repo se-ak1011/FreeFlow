@@ -16,12 +16,13 @@ import Clock from '@/app/(app)/clock';
 import Day from '@/app/(app)/day';
 import Locked from '@/app/(app)/locked';
 import QuickNotes from '@/app/(app)/notes';
+import Wallet from '@/app/(app)/wallet';
 import { unfolded } from './unfolded';
 
 /** What unfolds on Home instead of opening a page of its own, so that nobody needs the tabs. */
 export const wholes: Record<string, ComponentType> = {
   '/day': Day,
-  '/household/tasks': Tasks, '/household/shopping': ShoppingLists, '/household/meals': Meals, '/locked': Locked,
+  '/household/tasks': Tasks, '/household/shopping': ShoppingLists, '/household/meals': Meals, '/locked': Locked, '/wallet': Wallet,
   '/calendar': Calendar, '/clock': Clock, '/notes': QuickNotes,
   '/us/suggestions': Suggestions, '/us/bridges': Bridges, '/us/check-ins': CheckIns, '/us/profiles': Profiles, '/us/goals': Goals,
   '/me/journal': Journal, '/me/insights': Insights, '/me/reflections': Reflections,

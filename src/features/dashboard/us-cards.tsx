@@ -4,12 +4,13 @@ import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { BoardCard, Few, Hint, Item, QuickAdd } from '@/components/board';
 import { Button, Progress, T } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useCouple, useMine } from '@/features/account/session';
 import { addCommitment, setCommitmentDone, startCheckIn } from '@/features/us/api';
 import { bridgeStage } from '@/features/us/bridge';
 import { profileFields } from '@/features/us/content';
 import { GoalSheet } from '@/features/us/goal-sheet';
 import { openBridge, StartBridge } from '@/features/us/start-bridge';
+import { AskFlow, OwnCheckIn } from '@/features/us/alone';
 import { checkInStatus, stageOf } from '@/features/us/status';
 import { useAction } from '@/lib/data';
 import { addDays, toDay, today } from '@/lib/dates';
@@ -26,25 +27,26 @@ export function BridgeCard() {
   // Finished ones stay for a few days. The rest is on the page of their own.
   const shown = bridges.filter((b) => (b.finished_at ? toDay(new Date(b.finished_at)) >= addDays(today(), -3) : true));
   return (
-    <BoardCard title="Bridge" icon="git-merge" tone="periwinkle" href="/us/bridges">
+    <BoardCard title={partner ? 'Bridge' : 'A hard talk'} icon="git-merge" tone="periwinkle" href="/us/bridges">
       <Few items={shown} max={3}>
         {(b) => <Item key={b.id} title={b.topic} detail={b.created_by !== me.id && bridgeStage(b, me.id) === 'write' ? `${partnerName} would like to talk this through` : words[bridgeStage(b, me.id)]} onPress={() => openBridge(b.id)} />}
       </Few>
-      {shown.length ? null : <Hint>Something between you? Each write your side, and Flow helps you meet. A bridge, not a judge.</Hint>}
-      {partner ? <Button small kind="soft" label="Start a bridge" onPress={() => setStarting(true)} /> : <Hint>This works once your partner has joined.</Hint>}
+      {shown.length ? null : <Hint>{partner ? 'Something between you? Each write your side, and Flow helps you meet. A bridge, not a judge.' : 'Something hard to say? Find words that are honest and kind, before you talk.'}</Hint>}
+      {partner ? <Button small kind="soft" label="Start a bridge" onPress={() => setStarting(true)} /> : <AskFlow small about="words" />}
       {starting ? <StartBridge onClose={() => setStarting(false)} /> : null}
     </BoardCard>
   );
 }
 
 export function CheckInCard() {
-  const { me, partnerName, relationship, relationshipId } = useCouple();
+  const { me, partner, partnerName, relationship, relationshipId } = useCouple();
   const checkIns = useCheckIns().data ?? [];
   const answers = useSubmissions().data ?? [];
   const { act, busy } = useAction();
   const status = checkInStatus(checkIns, answers, me.id, partnerName, relationship!.check_in_every_days);
   const running = checkIns[0] && stageOf(checkIns[0].id, answers, me.id) !== 'together' ? checkIns[0] : null;
   const open = (id: string) => router.push({ pathname: '/us/check-ins/[id]', params: { id } }, { withAnchor: true });
+  if (!partner) return <BoardCard title="Check-in" icon="heart" tone="plum" href="/us/check-ins"><OwnCheckIn small /></BoardCard>;
   return (
     <BoardCard title="Check-in" icon="heart" tone="plum" href="/us/check-ins">
       <T kind="label">{status.title}</T>
@@ -57,7 +59,7 @@ export function CheckInCard() {
 }
 
 export function ProfilesCard() {
-  const { me } = useCouple();
+  const { me, partner, notes, partnerName } = useCouple();
   const mine = useProfiles().data?.find((p) => p.user_id === me.id);
   const about = filledIn(useAbout(me.id));
   const filled = about.done + profileFields.filter((f) => mine?.[f.key]).length;
@@ -66,16 +68,18 @@ export function ProfilesCard() {
     <BoardCard title="Profiles" icon="users" tone="lilac" href="/us/profiles">
       <T kind="small">{filled < total ? `Yours: ${filled} of ${total} parts` : 'Yours is complete'}</T>
       <Progress done={filled} total={total} tone="lilac" />
+      {partner ? null : <T kind="small">{notes ? `And your own notes about ${partnerName}` : 'You can write about your partner too, just for you.'}</T>}
     </BoardCard>
   );
 }
 
 export function GoalsCard() {
+  const { couple } = useMine();
   const active = (useGoals().data ?? []).filter((g) => g.status === 'active');
   const [adding, setAdding] = useState(false);
   return (
-    <BoardCard title="Goals" icon="flag" tone="violet" href="/us/goals" addLabel="New goal or agreement" onAdd={() => setAdding(true)}>
-      {active.length ? active.map((g) => <GoalSteps key={g.id} goal={g} />) : <Hint>What you are working towards, and what you have agreed.</Hint>}
+    <BoardCard title="Goals" icon="flag" tone="violet" href="/us/goals" addLabel={couple ? 'New goal or agreement' : 'New goal'} onAdd={() => setAdding(true)}>
+      {active.length ? active.map((g) => <GoalSteps key={g.id} goal={g} />) : <Hint>{couple ? 'What you are working towards, and what you have agreed.' : 'What you are working towards, in steps as small as you like.'}</Hint>}
       {adding ? <GoalSheet initial={{ kind: 'goal', category: 'communication', title: '', description: '', target_on: null }} onClose={() => setAdding(false)} /> : null}
     </BoardCard>
   );
@@ -83,7 +87,7 @@ export function GoalsCard() {
 
 /** A goal with its steps, to tick and add right here. */
 function GoalSteps({ goal }: { goal: Goal }) {
-  const { relationshipId } = useCouple();
+  const { relationshipId } = useMine();
   const { act } = useAction();
   const steps = goal.goal_commitments;
   const left = steps.filter((s) => !s.done_at);

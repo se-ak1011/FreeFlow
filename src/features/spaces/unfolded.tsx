@@ -86,7 +86,7 @@ function Lines({ page, widgets, notes = {} }: { page: PageKey; widgets: Record<s
   const lit = page === 'household' && dots.household?.level === 'red' ? 'tasks' : page === 'business' && dots.business?.level === 'red' ? 'todos' : null;
   return (
     <View>
-      {cardsOf(settings.layouts, page).map(({ id }) => { const widget = widgets[id]; return !widget ? null : <Line key={id} widget={widget} note={notes[id]} urgent={id === lit} whole={id === 'codes' ? '/locked' : undefined} />; })}
+      {cardsOf(settings.layouts, page).map(({ id }) => { const widget = widgets[id]; return !widget ? null : <Line key={id} widget={widget} note={notes[id]} urgent={id === lit} whole={id === 'codes' ? '/locked' : id === 'wallet' ? '/wallet' : undefined} />; })}
     </View>
   );
 }

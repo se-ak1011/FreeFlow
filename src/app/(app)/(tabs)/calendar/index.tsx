@@ -12,7 +12,8 @@ import { tick } from '@/lib/haptics';
 import { radius, space } from '@/theme';
 
 export default function Calendar() {
-  const { partner } = useCouple();
+  const { audience: both, mixed } = useCouple();
+  const audience = mixed ?? both;
   const { settings, change } = useSettings();
   const accent = useAccent();
   const { mode } = useLook();
@@ -23,7 +24,7 @@ export default function Calendar() {
   const view = settings.style.calendar?.view;
   return (
     <>
-      <CalendarPage root title="Calendar" audience={partner ? `Shared with ${partner.display_name}` : 'Shared once your partner joins'} action={<AccountButton />}
+      <CalendarPage root title="Calendar" audience={audience} action={<AccountButton />}
         calendar={calendar} day={day} onDay={setDay} view={view} remember={(values) => void change({ style: { ...settings.style, calendar: { ...settings.style.calendar, ...values } } })}
         legend={[...calendar.tags.map((t) => ({ id: t.id, name: t.name, fill: fillOf(t.color, mode) })), ...kinds]}
         note={view === 'year' ? 'Events in their colours. Tap one to leave it out. Weekly and monthly ones, to-dos and money are in the other views.' : 'What you see. Tap one to leave it out.'}

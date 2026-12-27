@@ -21,3 +21,12 @@ test('only what is on the screen is pointed at', () => {
   assert.equal(inSight({ x: 0, y: -400, width: 390, height: 300 }, screen), null);
   assert.equal(inSight({ x: 0, y: 500, width: 390, height: 900 }, screen)?.height, 302);
 });
+
+test('someone alone or with a housemate hears nothing about a partner', () => {
+  const some = tabs.filter((t) => t.area !== 'us');
+  for (const [kind, partner] of [['solo', undefined], ['housemates', 'Eli'], ['housemates', undefined]] as const) {
+    const all = stops({ tabs: some, place: 'menu', start: 'spaces', flow: true, kind, partner });
+    assert.ok(!all.some((s) => /partner|undefined|bridge/i.test(s.text) || s.spot === 'sticky'), kind);
+    assert.equal(all.some((s) => /house bills/.test(s.text)), kind === 'housemates');
+  }
+});

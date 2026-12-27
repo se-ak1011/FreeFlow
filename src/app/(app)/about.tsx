@@ -20,7 +20,7 @@ import { space } from '@/theme';
 
 /** Your name, your face and who you are. Everything but the name is up to you. */
 export default function About() {
-  const { me, partner } = useCouple();
+  const { me, partner, couple } = useCouple();
   const loaded = useAbouts();
   const saved = loaded.data?.find((a) => a.user_id === me.id) ?? noAbout(me.id);
   const [name, setName] = useState(me.display_name);
@@ -40,7 +40,7 @@ export default function About() {
   };
   const shown = photo ? photo.uri : photo;
   return (
-    <Screen title="About you" audience={partner ? `${partner.display_name} can read this. Fill in what you like.` : 'Your partner can read this once they join. Fill in what you like.'} loads={[loaded]}>
+    <Screen title="About you" audience={!couple ? 'Only you can see this. Fill in what you like.' : partner ? `${partner.display_name} can read this. Fill in what you like.` : 'Your partner can read this once they join. Fill in what you like.'} loads={[loaded]}>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
           <Avatar id={me.id} size={92} fresh={shown} />
@@ -51,7 +51,7 @@ export default function About() {
           </View>
         </View>
         <Field label="Name" value={name} onChangeText={setName} maxLength={60} />
-        <Field label="Birthday" hint="It goes in both your calendars. You can leave out the year." placeholder="14 May 1990" value={typed} onChangeText={setBorn} maxLength={30} />
+        <Field label="Birthday" hint={couple ? 'It goes in both your calendars. You can leave out the year.' : 'It goes in your calendar. You can leave out the year.'} placeholder="14 May 1990" value={typed} onChangeText={setBorn} maxLength={30} />
         {birthday === null ? <T kind="small">Write it as day, month and year, such as 14 May 1990.</T> : null}
       </Card>
       <Card>

@@ -13,7 +13,7 @@ type Page = 'open' | 'done';
 type Tag = Urgency | 'all' | 'notes';
 
 export default function Tasks() {
-  const { people } = useCouple();
+  const { people, audience, mixed } = useCouple();
   const open = useOpenTasks();
   const completed = useDoneTasks();
   const news = useNews().filter((n) => n.open.kind === 'past');
@@ -37,12 +37,12 @@ export default function Tasks() {
 
   return (
     <>
-      <Screen title="To-do list" audience="both" loads={[open, completed]}>
+      <Screen title="To-do list" audience={mixed ?? audience} loads={[open, completed]}>
         <Button label="Add a to-do" icon="plus" onPress={() => setEditing({ ...newTask(), assigned_to: page === 'done' || who === 'all' ? null : who })} />
         <Segments name="Which to-dos" options={[{ value: 'open' as Page, label: 'To do' }, { value: 'done' as Page, label: news.length ? `Done (${news.length} new)` : 'Done' }]} value={page} onChange={setPage} />
         {page === 'open' ? (
           <>
-            <Chips options={[{ value: 'all' as string | null, label: 'Everything' }, ...people.slice(1), people[0]]} value={who} onChange={setWho} />
+            {people.length ? <Chips options={[{ value: 'all' as string | null, label: 'Everything' }, ...people.slice(1), people[0]]} value={who} onChange={setWho} /> : null}
             {openShown.length ? (
               <List>{openShown.map(({ task }) => <TaskRow key={task.id} task={task} onEdit={() => setEditing(task)} />)}</List>
             ) : <Empty text="Nothing open here." />}

@@ -27,7 +27,7 @@ const questions = [
 
 export default function CheckInScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { me, partnerName } = useCouple();
+  const { me, partnerName, audience } = useCouple();
   const all = useLive(['check-ins'], checkIns);
   const responses = useLive(['check-in', id], () => checkInResponses(id), 15_000);
   const submitted = useLive(['submissions'], submissions, 15_000);
@@ -38,7 +38,7 @@ export default function CheckInScreen() {
 
   return (
     <Screen title={checkIn ? `Check-in: ${stampLabel(checkIn.created_at).toLowerCase()}` : 'Check-in'} loads={[all, responses, submitted]} locked={stage !== 'together'}
-      audience={stage === 'together' ? 'both' : `Hidden from ${partnerName} until you have both shared`}>
+      audience={stage === 'together' ? audience : `Hidden from ${partnerName} until you have both shared`}>
       {!checkIn ? <Empty text="This check-in no longer exists." />
         : stage === 'answer' ? <Form id={id} saved={responses.data?.find((r) => r.user_id === me.id)} />
         : (

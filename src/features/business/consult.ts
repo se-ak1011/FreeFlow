@@ -48,7 +48,7 @@ export function describeBusiness(b: Business, may: Use[], on: PlanPart | null, n
   const research = b.business_pages.filter((p) => !p.part);
   return [
     `Today: ${now}.`,
-    `The business: ${b.name}. Stage: ${stages.find((s) => s.value === b.stage)?.label}. ${b.owner_id ? 'It belongs to the reader alone.' : 'It belongs to the reader and their partner together.'}`,
+    `The business: ${b.name}. Stage: ${stages.find((s) => s.value === b.stage)?.label}. ${b.owner_id ? 'It belongs to the reader alone.' : 'The reader runs it together with someone.'}`,
     b.about ? `About it: ${b.about}` : 'Nothing is written about it yet.',
     '', '== The plan so far ==',
     ...planParts.map(({ value, label }) => `${value} (${label}): ${partOf(b, value)?.body ?? 'empty'}`),
