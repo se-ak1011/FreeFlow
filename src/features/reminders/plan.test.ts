@@ -31,7 +31,7 @@ test('what is only for the other stays with them', () => {
 test('a locked screen can keep it to itself', () => {
   const text = JSON.stringify(plan({ events: [event({ place: 'Main Street 4' })], tasks: [task({})], money: [bill({})] }, { show: false, evening: '19:00', own: { t: { day: '2027-01-01', time: '15:00' } } }));
   for (const word of ['Dentist', 'Main', 'Laundry', 'Rent', '900']) assert.ok(!text.includes(word), word);
-  assert.ok(text.includes('1 event, 1 task and 1 payment'));
+  assert.ok(text.includes('1 event, 1 to-do and 1 payment'));
 });
 
 test('one event can differ from the rest', () => {

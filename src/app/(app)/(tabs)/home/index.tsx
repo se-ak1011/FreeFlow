@@ -20,6 +20,7 @@ import { MoneyGlance } from '@/features/money/glance';
 import { NewsCard } from '@/features/news/news-card';
 import { LockedCard } from '@/features/locked/card';
 import { NotesCard } from '@/features/notes/notes-card';
+import { SuggestionsCard } from '@/features/us/suggestions';
 import { useStart } from '@/features/spaces/start';
 
 function greeting() {
@@ -59,7 +60,7 @@ function OwnMix() {
   const { arrange, page } = useLayout('home', {
     piles: { title: 'My chart', icon: 'pie-chart', node: (chart) => <PileCard chart={chart} />, full: true },
     energy: settings.energy && { title: 'My energy', icon: 'battery-charging', node: <EnergyCard home />, full: true },
-    tasks: { title: 'Tasks', icon: 'check-square', node: <TasksCard own /> },
+    tasks: { title: 'To-do list', icon: 'check-square', node: <TasksCard own /> },
     events: { title: 'Calendar', icon: 'calendar', node: <WeekCard />, full: true },
     clock: { title: 'Clock', icon: 'clock', node: <ClockCard />, full: true },
     notes: { title: 'Quick notes', icon: 'edit-3', node: <NotesCard /> },
@@ -70,6 +71,7 @@ function OwnMix() {
     journal: { title: 'Journal', icon: 'book-open', node: <JournalCard />, full: true },
     codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard />, href: '/locked' },
     checkin: { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
+    suggestions: { title: 'Suggestions', icon: 'send', node: <SuggestionsCard />, full: true },
     bridge: { title: 'Bridge', icon: 'git-merge', node: <BridgeCard />, full: true },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
   }, quiet ? 'energy' : undefined);

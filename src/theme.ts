@@ -27,7 +27,7 @@ export type Urgency = (typeof urgencies)[number]['value'];
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 36 };
 export const radius = { s: 12, m: 22, pill: 999 };
 
-export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | 'business' | 'tax';
+export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | 'business' | 'tax' | 'kids';
 
 /** Everything that takes its colour from the palette, in the original purple on a light background. Other palettes turn the hue. */
 const pastel = {
@@ -41,6 +41,7 @@ const pastel = {
     calendar: { area: 'calendar' as Area, strong: '#5044B4', soft: '#D8D5FD', page: '#F7F6FF', wave: '#7F74DB' },
     business: { area: 'business' as Area, strong: '#451A5E', soft: '#D9C7EC', page: '#FAF6FD', wave: '#6F4489' },
     tax: { area: 'tax' as Area, strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
+    kids: { area: 'kids' as Area, strong: '#733FA0', soft: '#EFE1FD', page: '#FCF8FF', wave: '#A070CB' },
   },
   /** For cards and rows. `strong` is readable as text on `soft` and behind white icons. */
   tones: {
@@ -75,6 +76,7 @@ const night: Paints = {
     calendar: { area: 'calendar', strong: '#A9B0FF', soft: '#1A1C48', page: '#000000', wave: '#6A70F0' },
     business: { area: 'business', strong: '#D3A5EE', soft: '#2C163B', page: '#000000', wave: '#9A55C4' },
     tax: { area: 'tax', strong: '#B6A8FF', soft: '#1F1947', page: '#000000', wave: '#7A66EE' },
+    kids: { area: 'kids', strong: '#D0A6FF', soft: '#2A1744', page: '#000000', wave: '#9F5FDC' },
   },
   tones: {
     violet: { strong: '#C3A3FF', soft: '#241640' },
@@ -270,7 +272,7 @@ function eachColor<T>(value: T, change: (hex: string) => string): T {
 
 /** Which of the three colours of a recipe each thing gets. */
 const colourOf: Record<string, 0 | 1 | 2> = {
-  home: 0, household: 0, us: 2, money: 1, me: 2, calendar: 1, business: 0, tax: 1,
+  home: 0, household: 0, us: 2, money: 1, me: 2, calendar: 1, business: 0, tax: 1, kids: 2,
   violet: 0, periwinkle: 1, plum: 2, lilac: 2, indigo: 1, aubergine: 0,
   done: 0, todo: 2, today: 1, overdue: 0,
 };

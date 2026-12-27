@@ -1,6 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { removeBusinessFiles } from '@/features/business/api';
 import { removePhotos } from '@/lib/photos';
+import { forgetRewards } from '@/features/home/rewards';
 import { run, supabase } from '@/lib/supabase';
 import type { Invitation } from '@/lib/types';
 
@@ -65,6 +66,7 @@ export async function deleteAccount(alone: boolean, me: string, backgrounds: str
   await removeBusinessFiles(alone ? 'all' : 'private', me);
   await removeFiles(alone ? 'all' : 'private');
   await removePhotos('backgrounds', backgrounds);
+  await forgetRewards();
   await run(supabase.rpc('delete_my_account'));
   await supabase.auth.signOut({ scope: 'local' });
 }
@@ -77,6 +79,7 @@ export const acceptInvitation = (code: string) => run(supabase.rpc('accept_invit
 export async function leaveRelationship(alone: boolean, me: string) {
   if (alone) await removeBusinessFiles('shared', me);
   if (alone) await removeFiles('shared');
+  await forgetRewards();
   await run(supabase.rpc('leave_relationship'));
 }
 export const setCheckInRhythm = (id: string, days: number) =>

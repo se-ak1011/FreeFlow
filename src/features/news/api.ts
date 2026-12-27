@@ -3,8 +3,10 @@ import { useCallback } from 'react';
 import { todoUrgency } from '@/features/business/limits';
 import { useCouple } from '@/features/account/session';
 import { useMyBusinesses } from '@/features/business/whose';
-import { useBridges, useCheckIns, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions } from '@/features/dashboard/data';
+import { useBridges, useCheckIns, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions, useSuggestions } from '@/features/dashboard/data';
 import { timed, urgencyNow } from '@/features/home/limits';
+import { useRewards } from '@/features/home/rewards';
+import { ideaStage } from '@/features/us/ideas';
 import { bridgeStage } from '@/features/us/bridge';
 import { stageOf } from '@/features/us/status';
 import { useKidsWaiting } from '@/features/kids/api';
@@ -24,7 +26,7 @@ const useSeen = () => useLive(key, () => run(supabase.from('seen').select('item_
 export function useNews() {
   const { me, partner } = useCouple();
   const seen = useSeen();
-  const from = { open: useOpenTasks(poll).data ?? [], done: useDoneTasks(poll).data ?? [], quickNotes: useQuickNotes(poll).data ?? [], notes: useHouseholdNotes(poll).data ?? [], events: useEvents(undefined, poll).data ?? [] };
+  const from = { open: useOpenTasks(poll).data ?? [], done: useDoneTasks(poll).data ?? [], quickNotes: useQuickNotes(poll).data ?? [], notes: useHouseholdNotes(poll).data ?? [], events: useEvents(undefined, poll).data ?? [], suggestions: useSuggestions(poll).data ?? [], rewards: useRewards(poll).data ?? [] };
   // Nothing counts as new until we know what has been seen.
   return seen.data ? collectNews({ ...from, seen: seen.data }, partner && { id: partner.id, name: partner.display_name }, me.id, today()) : [];
 }
@@ -56,6 +58,8 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const toRead = seen ? bridges.filter((b) => b.finished_at && b.finished_at.slice(0, 10) >= addDays(today(), -28) && !seen.some((s) => s.item_id === b.id)) : [];
   const forUs = (checkIn && stageOf(checkIn.id, submissions, me.id) === 'answer' ? 1 : 0) + toRead.length
     + bridges.filter((b) => b.created_by !== me.id && bridgeStage(b, me.id) === 'write').length;
+  const asked = (useSuggestions().data ?? []).filter((s) => ideaStage(s, me.id) === 'answer');
+  const answers = news.filter((n) => n.area === 'us' && !asked.some((s) => s.id === n.id));
   const businesses = useMyBusinesses();
   const pressing = businesses.filter((b) => b.stage !== 'paused').flatMap((b) => b.business_tasks).filter((t) => !t.completed_at && todoUrgency(t) === 'red');
   const toCheck = businesses.flatMap((b) => b.business_entries).filter((e) => e.needs_review);
@@ -64,9 +68,10 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const of = (area: string) => news.filter((n) => n.area === area).map((n) => n.level);
   return {
     home: dot(news.map((n) => n.level)),
-    household: dot([...of('household'), ...urgent.map(() => 'red' as const), ...Array.from({ length: kids.count }, () => 'new' as const)]),
+    household: dot([...of('household'), ...urgent.map(() => 'red' as const)]),
+    kids: dot(Array.from({ length: kids.count }, () => 'new')),
     calendar: dot(of('calendar')),
-    us: dot(Array.from({ length: forUs }, () => 'new')),
+    us: dot(Array.from({ length: forUs + asked.length + answers.length }, () => 'new')),
     business: dot([...pressing.map(() => 'red' as const), ...toCheck.map(() => 'new' as const)]),
   };
 }

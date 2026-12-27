@@ -10,28 +10,25 @@ import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { InsightsCard, JournalCard, MoodCard } from '@/features/dashboard/me-cards';
 import { BridgeCard, CheckInCard, GoalsCard, ProfilesCard } from '@/features/dashboard/us-cards';
 import { EnergyCard } from '@/features/energy/cards';
-import { useChildren } from '@/features/kids/api';
-import { KidsCard } from '@/features/kids/start';
 import { LockedCard } from '@/features/locked/card';
 import { MealsCard } from '@/features/meals/card';
+import { SuggestionsCard } from '@/features/us/suggestions';
 import { ChildrenCard, EnoughCard, IdeasCard, OutlookCard, TargetsCard } from '@/features/money/plan-cards';
 
 /** The cards that each space can have, for its own page and for where it unfolds on Home. */
 type Widgets = Record<string, Widget | false>;
 
 export function useHouseholdWidgets(): Widgets {
-  const hasKids = Boolean(useChildren().data?.length);
   return {
-    tasks: { title: 'Tasks', icon: 'check-square', node: <TasksCard /> },
+    tasks: { title: 'To-do list', icon: 'check-square', node: <TasksCard /> },
     shopping: { title: 'Shopping', icon: 'shopping-cart', node: <ShoppingCard /> },
     meals: { title: 'Meals', icon: 'coffee', node: <MealsCard /> },
     codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard />, href: '/locked' },
-    // Set up in Settings. It only takes room for people who use it.
-    kids: hasKids && { title: 'Kids', icon: 'smile', node: <KidsCard />, full: true },
   };
 }
 
 export const usWidgets: Widgets = {
+    suggestions: { title: 'Suggestions', icon: 'send', node: <SuggestionsCard />, full: true },
     bridge: { title: 'Bridge', icon: 'git-merge', node: <BridgeCard />, full: true },
     checkin: { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
     profiles: { title: 'Profiles', icon: 'users', node: <ProfilesCard /> },

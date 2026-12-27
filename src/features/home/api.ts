@@ -1,7 +1,9 @@
 import { show } from '@/lib/data';
 import { removeWithVoice } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
-import type { EventTag, HouseEvent, HouseholdNote, Outcome, ShoppingList, Task } from '@/lib/types';
+import type { EventTag, HouseEvent, HouseholdNote, Outcome, ShoppingList, Task, TaskStep } from '@/lib/types';
+import { changesTo, type StepDraft } from './inside';
+import { tidyRewards } from './rewards';
 
 export type Draft<T> = Omit<T, 'id' | 'created_by' | 'created_at'> & { id?: string };
 
@@ -17,7 +19,7 @@ const saveAs = async (table: string, relationship_id: string, { id, ...values }:
 const remove = (table: string) => (id: string) => run(supabase.from(table).delete().eq('id', id));
 const now = () => new Date().toISOString();
 
-const taskFields = 'id, title, description, assigned_to, due_on, limit_from, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title)';
+const taskFields = 'id, title, description, assigned_to, due_on, limit_from, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title), steps:task_steps(id, title, place, done_at)';
 /** Open tasks, soonest deadline first. */
 export const openTasks = () =>
   run(supabase.from('tasks').select(taskFields).is('completed_at', null)
@@ -30,12 +32,27 @@ export const eventTasks = (event_id: string) =>
   run(supabase.from('tasks').select(taskFields).eq('event_id', event_id).order('due_on', { nullsFirst: false }).order('created_at').returns<Task[]>());
 export const saveEventTasks = (relationship_id: string, event_id: string, titles: string[], values: Pick<Task, 'due_on' | 'limit_from' | 'assigned_to'>) =>
   run(supabase.from('tasks').insert(titles.map((title) => ({ ...values, title, event_id, relationship_id }))));
-export type TaskDraft = Draft<Omit<Task, 'event_id' | 'event' | 'completed_at' | 'outcome_at' | keyof Outcome>>;
-export const saveTask = (rel: string, task: TaskDraft) => saveAs('tasks', rel, task);
+export type TaskDraft = Draft<Omit<Task, 'event_id' | 'event' | 'completed_at' | 'outcome_at' | 'steps' | keyof Outcome>> & { steps?: TaskStep[] };
+export const saveTask = (rel: string, task: Omit<TaskDraft, 'steps'>) => saveAs('tasks', rel, task);
+/** The tasks inside a to-do, as they were written. */
+export async function saveSteps(relationship_id: string, task_id: string, before: TaskStep[], after: StepDraft[]) {
+  const { removed, renamed, added } = changesTo(before, after);
+  await Promise.all([
+    removed.length && run(supabase.from('task_steps').delete().in('id', removed)),
+    added.length && run(supabase.from('task_steps').insert(added.map((s) => ({ ...s, task_id, relationship_id })))),
+    ...renamed.map(({ id, title }) => run(supabase.from('task_steps').update({ title }).eq('id', id))),
+  ]);
+}
+export const setStepDone = (id: string, done: boolean) => run(supabase.from('task_steps').update({ done_at: done ? now() : null }).eq('id', id));
+/** On every page at once. */
+export const showStep = (id: string, done: boolean) => show<Task[]>(['tasks', 'open'], (tasks) => tasks.map((t) => ({ ...t, steps: t.steps.map((s) => (s.id === id ? { ...s, done_at: done ? now() : null } : s)) })));
 export const finishTask = (id: string, outcome: Outcome) => run(supabase.from('tasks').update({ ...outcome, completed_at: now(), outcome_at: now() }).eq('id', id));
 export const saveOutcome = (id: string, outcome: Outcome) => run(supabase.from('tasks').update({ ...outcome, outcome_at: now() }).eq('id', id));
 export const reopenTask = (id: string) => run(supabase.from('tasks').update({ completed_at: null, outcome_at: null }).eq('id', id));
-export const deleteTask = (id: string) => removeWithVoice('tasks', id, 'voice_path, outcome_voice_path');
+export async function deleteTask(id: string) {
+  await removeWithVoice('tasks', id, 'voice_path, outcome_voice_path');
+  await tidyRewards().catch(() => {});
+}
 
 const listFields = 'id, name, shopping_items(id, list_id, name, quantity, purchased_at)';
 export const shoppingLists = () =>

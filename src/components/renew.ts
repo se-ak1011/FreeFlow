@@ -5,7 +5,7 @@ import type { PageKey } from './templates.ts';
 const moved: Partial<Record<PageKey, Record<string, string | null>>> = {
   home: { write: 'journal', reminders: 'tasks', pot: 'business', info: 'codes', interpreter: 'bridge', conversations: 'bridge' },
   us: { interpreter: 'bridge', conversations: 'bridge' },
-  household: { reminders: 'tasks', events: null, money: null, notes: null, info: 'codes' },
+  household: { reminders: 'tasks', events: null, money: null, notes: null, info: 'codes', kids: null },
   me: { write: 'journal', reflections: 'mood', notes: null },
   money: { wishes: 'targets', subscriptions: 'where', bills: 'where', categories: 'where', next: null },
   future: { wishes: 'targets' },

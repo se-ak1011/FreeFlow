@@ -63,7 +63,7 @@ function summary(entries: Entry[], day: string, show: boolean, soon: string[] = 
   if (!list.length && !soon.length) return null;
   if (!show) {
     const of = (...kinds: Entry['source']['kind'][]) => list.filter((e) => kinds.includes(e.source.kind)).length;
-    return joined([...count(of('event'), 'event'), ...count(of('task', 'reminder', 'todo') + soon.length, 'task'), ...count(of('money'), 'payment')]);
+    return joined([...count(of('event'), 'event'), ...count(of('task', 'reminder', 'todo') + soon.length, 'to-do'), ...count(of('money'), 'payment')]);
   }
   const start = (e: Entry) => (e.from === day && e.time ? e.time.slice(0, 5) : '');
   const lines = [...[...list].sort((a, b) => (start(a) || '99').localeCompare(start(b) || '99')).map((e) => [start(e), nameOf(e)].filter(Boolean).join(' ')), ...soon];

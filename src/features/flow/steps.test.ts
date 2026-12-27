@@ -10,7 +10,7 @@ const event = (more: Partial<HouseEvent>) => ({ id: 'e1', title: 'Dentist', desc
 const business = (id: string, owner_id: string | null) => ({ id, owner_id, name: `Shop ${id}`, business_tasks: [{ id: `todo-${id}`, business_id: id, title: 'Send invoice', description: '', due_on: null, limit_from: null, completed_at: null }] }) as unknown as Business;
 const things: Things = {
   home: {
-    tasks: [{ id: 't1', title: 'Post the parcel', description: '', assigned_to: 'a', due_on: '2026-05-10', limit_from: '2026-05-07', start_urgency: 'green' } as Task],
+    tasks: [{ id: 't1', title: 'Post the parcel', description: '', assigned_to: 'a', due_on: '2026-05-10', limit_from: '2026-05-07', start_urgency: 'green', steps: [{ id: 'i1', title: 'Find a box', place: 0, done_at: null }] } as unknown as Task],
     lists: [{ id: 'l1', name: 'Food', shopping_items: [{ id: 's0', list_id: 'l1', name: 'Eggs', quantity: '', purchased_at: at }, { id: 's1', list_id: 'l1', name: 'Milk', quantity: '2', purchased_at: null }] }, { id: 'l2', name: 'Garden', shopping_items: [] }],
     notes: [{ id: 'n1', kind: 'reminder', title: 'Bins', body: '', remind_on: '2026-05-11', done_at: null } as HouseholdNote],
     events: [event({}), event({ id: 'e2', title: 'Swimming', repeats: 'weekly', event_date: '2026-01-05' }), event({ id: 'e3', title: 'Trip', start_time: null, end_time: null, end_date: '2026-05-14' })],
@@ -25,7 +25,7 @@ const action = (more: Partial<FlowAction>): FlowAction => ({ does: 'add', kind: 
 const step = (more: Partial<FlowAction>, own = ids, from = refs) => stepFrom(action(more), from, own, now, at);
 
 test('everything Flow may change has a name, and a partner’s business has none', () => {
-  assert.deepEqual([...refs].map(([ref, t]) => `${ref} ${t.row.id}`), ['K1 t1', 'E1 e1', 'E2 e2', 'E3 e3', 'L1 l1', 'L2 l2', 'S1 s1', 'R1 n1', 'U1 r1', 'D1 d1', 'P1 y', 'B1 todo-y', 'M1 m1']);
+  assert.deepEqual([...refs].map(([ref, t]) => `${ref} ${t.row.id}`), ['K1 t1', 'I1 i1', 'E1 e1', 'E2 e2', 'E3 e3', 'L1 l1', 'L2 l2', 'S1 s1', 'R1 n1', 'U1 r1', 'D1 d1', 'P1 y', 'B1 todo-y', 'M1 m1']);
 });
 
 test('new things have what they need, or are not made', () => {
@@ -110,4 +110,28 @@ test('only what was asked for and can be undone happens by itself', () => {
   assert.equal(step({ does: 'remove', kind: 'event', ref: 'E1' })?.now, false);
   assert.deepEqual(step({ does: 'remove', kind: 'memory', ref: 'M1' })?.before, { body: 'Tired after four' });
   assert.equal(step({ does: 'remove', kind: 'shopping', ref: 'S1' })?.now, true);
+});
+
+test('a to-do can come with tasks inside, and get more later', () => {
+  const sell = step({ title: 'Sell the car', items: ['Look at the paperwork', ' ', 'Message the buyer'] });
+  assert.deepEqual([sell?.inside, sell?.detail], [{ titles: ['Look at the paperwork', 'Message the buyer'], from: 0 }, 'To-do, by Sun 17 May, with 2 tasks inside']);
+  assert.equal(step({ title: 'Call mum' })?.inside, undefined);
+  const more = step({ does: 'change', ref: 'K1', items: ['Buy tape'] });
+  assert.deepEqual([more?.inside, more?.values, more?.title], [{ titles: ['Buy tape'], from: 1 }, {}, 'Post the parcel']);
+  const one = step({ kind: 'step', ref: 'K1', title: 'Buy tape' });
+  assert.deepEqual([one?.inside, one?.id, one?.detail], [{ titles: ['Buy tape'], from: 1 }, 't1', 'Task, in “Post the parcel”']);
+  assert.equal(step({ kind: 'step', title: 'Buy tape' }), null);
+});
+
+test('tasks inside are ticked, renamed and put back', () => {
+  assert.deepEqual(step({ does: 'done', kind: 'step', ref: 'I1' })?.values, { done_at: at });
+  assert.deepEqual(step({ does: 'change', kind: 'step', ref: 'I1', title: 'Find a big box' })?.values, { title: 'Find a big box' });
+  assert.deepEqual(step({ does: 'remove', kind: 'step', ref: 'I1', sure: true })?.before, { relationship_id: 'rel', task_id: 't1', title: 'Find a box', place: 0, done_at: null });
+});
+
+test('a suggestion goes to the other person, if there is one', () => {
+  const date = step({ kind: 'suggestion', title: 'Date night', day: now, time: '20:00', details: 'My treat' });
+  assert.deepEqual([date?.table, date?.values, date?.detail], ['suggestions', { relationship_id: 'rel', title: 'Date night', note: 'My treat', day: now, starts: '20:00' }, 'Suggestion, to Ben, tonight, 20:00']);
+  assert.equal(step({ kind: 'suggestion', title: 'Date night' })?.values.day, null);
+  assert.equal(step({ kind: 'suggestion', title: 'Date night' }, { ...ids, partner: null as never }), null);
 });

@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { BoardCard, Few, Hint, Item } from '@/components/board';
+import { Chips, DateField, Field, Sheet, TimeField } from '@/components/forms';
+import { Button, T, useAccent } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { useSuggestions } from '@/features/dashboard/data';
+import { useMarkSeen } from '@/features/news/api';
+import { useAction } from '@/lib/data';
+import { addDays, today } from '@/lib/dates';
+import { confirm } from '@/lib/dialogs';
+import { success, tick } from '@/lib/haptics';
+import type { Suggestion } from '@/lib/types';
+import { radius, space } from '@/theme';
+import { answerSuggestion, deleteSuggestion, suggest } from './api';
+import { ideaStage, ideaStatus, isLive, saidText, whenText } from './ideas';
+
+const examples = ['Date night', 'A film on the sofa', 'A walk', 'Takeaway', 'An early night'];
+interface When { day: string | null; starts: string | null }
+
+function WhenFields({ value, onChange, needed }: { value: When; onChange: (value: When) => void; /** It needs a day. */ needed?: boolean }) {
+  const [other, setOther] = useState(false);
+  const [now, tomorrow] = [today(), addDays(today(), 1)];
+  const chosen = other || (value.day && value.day !== now && value.day !== tomorrow) ? 'other' : value.day ?? 'any';
+  return (
+    <View style={{ gap: space.l }}>
+      <Chips label="When?" value={chosen} options={[{ value: now, label: 'Today' }, { value: tomorrow, label: 'Tomorrow' }, { value: 'other', label: 'Another day' }, ...(needed ? [] : [{ value: 'any', label: 'Any time' }])]}
+        onChange={(v) => { setOther(v === 'other'); onChange(v === 'any' || v === 'other' ? { day: null, starts: null } : { ...value, day: v }); }} />
+      {chosen === 'other' ? <DateField label="Which day?" value={value.day} onChange={(day) => onChange({ ...value, day })} /> : null}
+      {value.day ? <TimeField label="What time? (optional)" value={value.starts?.slice(0, 5) ?? null} onChange={(starts) => onChange({ ...value, starts })} /> : null}
+    </View>
+  );
+}
+
+/** Something nice, for the other to say yes or no to. */
+export function SuggestSheet({ onClose }: { onClose: () => void }) {
+  const { partnerName, relationshipId } = useCouple();
+  const { act, busy } = useAction();
+  const [title, setTitle] = useState('');
+  const [note, setNote] = useState('');
+  const [when, setWhen] = useState<When>({ day: today(), starts: null });
+  const send = async () => {
+    if (await act(() => suggest(relationshipId, { title: title.trim(), note: note.trim(), ...when }))) { success(); onClose(); }
+  };
+  return (
+    <Sheet title={`Suggest something to ${partnerName}`} onClose={onClose}>
+      <Field label="What would be nice?" value={title} onChangeText={setTitle} maxLength={200} />
+      {title ? null : <Chips options={examples.map((e) => ({ value: e, label: e }))} value="" onChange={setTitle} />}
+      <WhenFields value={when} onChange={setWhen} />
+      <Field label="A note (optional)" value={note} onChangeText={setNote} maxLength={2000} multiline style={{ minHeight: 64 }} />
+      <Button icon="send" label="Send it" busy={busy} disabled={!title.trim()} onPress={() => void send()} />
+    </Sheet>
+  );
+}
+
+/** One suggestion: what was said about it, and what you can say. */
+export function SuggestionSheet({ suggestion: start, onClose }: { suggestion: Suggestion; onClose: () => void }) {
+  const accent = useAccent();
+  const { me, partnerName, nameOf } = useCouple();
+  const { act, busy } = useAction();
+  const seen = useMarkSeen();
+  // As it is now: the other person may answer while this is open.
+  const s = useSuggestions().data?.find((o) => o.id === start.id) ?? start;
+  const stage = ideaStage(s, me.id);
+  const [note, setNote] = useState('');
+  const [other, setOther] = useState<When | null>(null);
+  const answer = async (what: 'yes' | 'no' | 'time' | 'note') => {
+    if (!await act(async () => { await answerSuggestion(s.id, what, note.trim(), what === 'time' ? other : null); await seen([s.id]); })) return;
+    success();
+    setNote('');
+    setOther(null);
+    if (what !== 'note') onClose();
+  };
+  const remove = () => confirm('Delete this suggestion?', s.event_id ? 'It stays in the calendar.' : 'It will be removed for both of you.', 'Delete', async () => { if (await act(() => deleteSuggestion(s.id))) onClose(); });
+  const lines = [...(s.note ? [{ id: 'first', who: s.created_by, text: `${nameOf(s.created_by)}: ${s.note}` }] : []), ...s.suggestion_notes.map((n) => ({ id: n.id, who: n.author_id, text: saidText(n, nameOf(n.author_id)) }))];
+  const another = <Button kind="soft" icon="clock" label={stage === 'waiting' ? 'Change the time' : 'Another time'} onPress={() => { tick(); setOther({ day: null, starts: null }); }} />;
+  return (
+    <Sheet title={s.title} onClose={onClose}>
+      <View style={{ gap: 2 }}>
+        <T kind="heading" size={20} accessibilityRole="text">{whenText(s.day, s.starts)}</T>
+        <T kind="small">{{
+          answer: `${partnerName} would like to know what you think.`, waiting: `Waiting for ${partnerName}.`, yes: s.event_id ? 'You both said yes. It’s in the calendar.' : 'You both said yes.', no: 'Not this time.', over: 'The day has passed.',
+        }[stage]}</T>
+      </View>
+      {lines.length ? (
+        <View style={{ gap: space.s }}>
+          {lines.map((l) => (
+            <View key={l.id} style={{ alignSelf: l.who === me.id ? 'flex-end' : 'flex-start', maxWidth: '88%', paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.s, backgroundColor: accent.soft }}><T kind="small" size={14.5} color={accent.strong}>{l.text}</T></View>
+          ))}
+        </View>
+      ) : null}
+      {other ? <WhenFields needed value={other} onChange={setOther} /> : null}
+      <Field label="A note (optional)" value={note} onChangeText={setNote} maxLength={2000} multiline style={{ minHeight: 56 }} />
+      {other ? (
+        <>
+          <Button icon="send" label="Suggest this time" busy={busy} disabled={!other.day} onPress={() => void answer('time')} />
+          <Button kind="plain" label="Back" onPress={() => setOther(null)} />
+        </>
+      ) : (
+        <>
+          {stage === 'answer' ? <Button icon="check" label="Yes" busy={busy} onPress={() => void answer('yes')} /> : null}
+          {note.trim() && stage !== 'answer' ? <Button icon="send" label="Send the note" busy={busy} onPress={() => void answer('note')} /> : null}
+          {another}
+          {stage === 'answer' || stage === 'yes' ? <Button kind="soft" icon="x" label={stage === 'yes' ? 'It can’t happen after all' : 'No, not this time'} disabled={busy} onPress={() => void answer('no')} /> : null}
+          {stage === 'answer' && note.trim() ? <Button kind="plain" label="Only send the note" disabled={busy} onPress={() => void answer('note')} /> : null}
+          {stage === 'answer' ? null : <Button kind="danger" label={stage === 'waiting' ? 'Take it back' : 'Delete'} onPress={remove} />}
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+export function SuggestionsCard() {
+  const { me, partner, partnerName } = useCouple();
+  const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState<Suggestion | null>(null);
+  const live = (useSuggestions().data ?? []).filter((s) => isLive(ideaStage(s, me.id)));
+  const order = { answer: 0, waiting: 1, yes: 2, no: 3, over: 4 };
+  live.sort((a, b) => order[ideaStage(a, me.id)] - order[ideaStage(b, me.id)] || (a.day ?? '9999').localeCompare(b.day ?? '9999'));
+  return (
+    <BoardCard title="Suggestions" icon="send" tone="aubergine" href="/us/suggestions">
+      <Few items={live} max={3}>{(s) => <Item key={s.id} title={s.title} detail={ideaStatus(s, me.id, partnerName)} onPress={() => setOpen(s)} />}</Few>
+      {live.length ? null : <Hint>Date night? A walk? Send it over, and get a yes, a no or another time.</Hint>}
+      {partner ? <Button small kind="soft" label="Suggest something" onPress={() => setAdding(true)} /> : <Hint>This works once your partner has joined.</Hint>}
+      {adding ? <SuggestSheet onClose={() => setAdding(false)} /> : null}
+      {open ? <SuggestionSheet suggestion={open} onClose={() => setOpen(null)} /> : null}
+    </BoardCard>
+  );
+}

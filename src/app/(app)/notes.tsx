@@ -20,14 +20,13 @@ export default function QuickNotes() {
   const shown = (notes.data ?? []).filter((n) => filter === 'all' || (filter === 'mine') === Boolean(n.owner_id));
   return (
     <>
-      <Screen title="Quick notes" audience="A lock means only you can see it" locked loads={[notes]}>
-        <List><Row icon="key" tone="plum" title="Locked notes" detail="Passwords and codes, behind your PIN" href="/locked" /></List>
+      <Screen title="Quick notes" audience="You choose for each one who can see it" loads={[notes]}>
         <Chips options={filters} value={filter} onChange={setFilter} />
         {shown.length ? (
           <List>
             {shown.map((n) => (
               <Moving key={n.id}>
-                <Row icon={n.owner_id ? 'lock' : 'users'} tone={n.owner_id ? 'indigo' : 'violet'} title={n.body} lines={4}
+                <Row icon={n.owner_id ? 'user' : 'users'} tone={n.owner_id ? 'indigo' : 'violet'} title={n.body} lines={4}
                   detail={`${n.owner_id ? 'Only you' : `Shared by ${n.created_by === me.id ? 'you' : nameOf(n.created_by)}`}, ${stampLabel(n.created_at)}`}
                   below={n.voice_path ? <View style={{ marginTop: 6 }}><VoicePlayer path={n.voice_path} /></View> : null}
                   onPress={() => setEditing({ id: n.id, body: n.body, voice: n.voice_path, shared: !n.owner_id, mine: n.created_by === me.id })} />

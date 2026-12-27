@@ -47,7 +47,7 @@ export function SlotSheet({ slot, day, all, onClose }: { slot: Slot; day: string
       <TimeField label={`Time ${on}`} value={at} onChange={setAt} />
       <Button label="Save this time" busy={busy} disabled={!at || at === toTime(slot.from)} onPress={() => void (want ? run(() => answerWant(slot.id, 'yes', at)) : save({ at }))} />
       {mark?.at ? <Button kind="soft" label={slot.kind === 'routine' ? 'Back to the usual time' : 'Let the day decide'} busy={busy} onPress={() => void save({ at: null })} /> : null}
-      {task ? <Button kind="soft" icon="edit-2" label="Edit the task" onPress={() => setEditing(true)} /> : null}
+      {task ? <Button kind="soft" icon="edit-2" label="Edit the to-do" onPress={() => setEditing(true)} /> : null}
       {slot.kind === 'routine' ? <Button kind="soft" icon="repeat" label="Edit the routine" onPress={() => { onClose(); router.push('/routine'); }} /> : null}
       <Button kind="plain" label={`Not ${on}`} busy={busy} onPress={() => void (want ? run(() => answerWant(slot.id, 'no', null)) : save({ state: 'skipped' }))} />
     </Sheet>

@@ -10,9 +10,11 @@ import { useCouple } from '@/features/account/session';
 import { useMarkSeen } from '@/features/news/api';
 import { show, useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
-import type { Outcome, Task } from '@/lib/types';
+import type { Outcome, Reward, Task } from '@/lib/types';
 import { radius, space, urgencies, type Urgency } from '@/theme';
 import { finishTask } from './api';
+import { earned } from './rewards';
+import { Surprise } from './surprise';
 
 type Finish = (task: Pick<Task, 'id' | 'title'>) => Promise<boolean>;
 const FinishContext = createContext<Finish>(async () => false);
@@ -32,33 +34,40 @@ export function FinishTasks({ children }: { children: ReactNode }) {
   );
 }
 
-/** Asks, and then finishes the task. */
+/** Asks, and then finishes the to-do. If the other person hid something in it, that comes out. */
 export function FinishSheet({ task, onClose }: { task: Pick<Task, 'id' | 'title'>; onClose: (done: boolean) => void }) {
   const { me } = useCouple();
   const { act, busy } = useAction();
   const seen = useMarkSeen();
+  const [prize, setPrize] = useState<Reward | null>(null);
+  const save = async (outcome: Outcome) => {
+    if (!await act(async () => { await finishTask(task.id, outcome); await seen([task.id]); }, () => show<Task[]>(['tasks', 'open'], (tasks) => tasks.filter((t) => t.id !== task.id)))) return;
+    success();
+    const found = outcome.completed_by === me.id ? await earned(task.id, me.id).catch(() => null) : null;
+    if (found) setPrize(found); else onClose(true);
+  };
+  // One sheet for both: a phone can't open one while it closes another.
   return (
-    <OutcomeSheet title={task.title} start={{ completed_by: me.id, outcome: '', urgency: null, outcome_voice_path: null }} button="Done" busy={busy} onClose={() => onClose(false)}
-      onSave={async (outcome) => { if (await act(async () => { await finishTask(task.id, outcome); await seen([task.id]); }, () => show<Task[]>(['tasks', 'open'], (tasks) => tasks.filter((t) => t.id !== task.id)))) { success(); onClose(true); } }} />
+    <Sheet title={prize ? 'A surprise for you' : task.title} onClose={() => onClose(Boolean(prize))}>
+      {prize ? <Surprise reward={prize} onClose={() => onClose(true)} />
+        : <OutcomeFields start={{ completed_by: me.id, outcome: '', urgency: null, outcome_voice_path: null }} button="Done" busy={busy} onSave={save} />}
+    </Sheet>
   );
 }
 
 /** Who did it, how it went and how much that matters. Everything but the first is up to you. */
-export function OutcomeSheet({ title, start, button, busy, onSave, onClose, children }: {
-  title: string; start: Outcome; button: string; busy: boolean; onSave: (outcome: Outcome) => Promise<void>; onClose: () => void; children?: ReactNode;
-}) {
+export function OutcomeFields({ start, button, busy, onSave }: { start: Outcome; button: string; busy: boolean; onSave: (outcome: Outcome) => Promise<void> }) {
   const { me, partner } = useCouple();
   const [now, setNow] = useState(start);
   const people = [{ value: me.id as string | null, label: 'Me' }, ...(partner ? [{ value: partner.id as string | null, label: partner.display_name }, { value: null, label: 'Both of us' }] : [])];
   return (
-    <Sheet title={title} onClose={onClose}>
+    <>
       {partner ? <Chips label="Who did it?" options={people} value={now.completed_by} onChange={(completed_by) => setNow({ ...now, completed_by })} /> : null}
       <NoteField label="How did it go? (optional)" placeholder={partner ? `What ${partner.display_name} should know, or what to remember` : 'What to remember'} value={now.outcome} maxLength={4000} style={{ minHeight: 76 }}
         onChangeText={(outcome) => setNow((n) => ({ ...n, outcome }))} voice={now.outcome_voice_path} onVoice={(outcome_voice_path) => setNow((n) => ({ ...n, outcome_voice_path }))} />
       <UrgencyPicker label={partner ? `Does ${partner.display_name} need to know? (optional)` : 'Tag (optional)'} value={now.urgency} onChange={(urgency) => setNow({ ...now, urgency })} />
       <Button label={button} icon="check" busy={busy} onPress={() => void onSave({ ...now, outcome: now.outcome.trim() })} />
-      {children}
-    </Sheet>
+    </>
   );
 }
 

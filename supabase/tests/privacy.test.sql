@@ -458,6 +458,63 @@ select pg_temp.become('a');
 delete from bridges;
 select is((select count(*) from bridges), 0::bigint, 'whoever started it can delete it at any time, so that being refused tells nothing');
 
+-- To-dos with tasks inside, and surprises ---------------------------------------------------
+select pg_temp.become('a');
+insert into ids select 'todo', gen_random_uuid();
+insert into tasks (id, relationship_id, title) select (select id from ids where key = 'todo'), id, 'Laundry' from ids where key = 'rel';
+insert into task_steps (task_id, relationship_id, title) select t.id, t.relationship_id, 'Whites first' from tasks t where title = 'Laundry';
+select lives_ok($$ insert into task_rewards (task_id, relationship_id, words, photo_path) select t.id, t.relationship_id, 'A foot rub', '00000000-0000-0000-0000-00000000000a/s.jpg' from tasks t where title = 'Laundry' $$, 'a surprise can be hidden in a to-do');
+reset role;
+insert into storage.objects (bucket_id, name) values ('rewards', '00000000-0000-0000-0000-00000000000a/s.jpg');
+select pg_temp.become('b');
+select is((select count(*) from task_steps), 1::bigint, 'the tasks inside are for both');
+select is((select count(*) from task_rewards), 0::bigint, 'but the other one cannot find out that there is a surprise');
+select is((select count(*) from storage.objects where bucket_id = 'rewards'), 0::bigint, 'nor its photo');
+select lives_ok($$ insert into task_rewards (task_id, relationship_id, words) select t.id, t.relationship_id, 'Breakfast in bed' from tasks t where title = 'Laundry' $$, 'hiding one yourself tells nothing');
+select throws_ok($$ insert into task_rewards (task_id, relationship_id, words, won_by) select t.id, t.relationship_id, 'x', '00000000-0000-0000-0000-00000000000b' from tasks t where title = 'Laundry' $$, '42501', null, 'nobody can say that a surprise was earned');
+select throws_ok($$ update task_rewards set photo_path = '00000000-0000-0000-0000-00000000000a/s.jpg' $$, 'not_your_file', 'or point at the file of the other one');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('rewards', '00000000-0000-0000-0000-00000000000a/t.jpg') $$, '42501', null, 'or add to their folder');
+update tasks set completed_at = now(), completed_by = '00000000-0000-0000-0000-00000000000a' where title = 'Laundry';
+select is((select count(*) from task_rewards), 1::bigint, 'whoever did not do it still finds nothing');
+select is((select won_by from task_rewards), '00000000-0000-0000-0000-00000000000a', 'and theirs went to the other');
+update tasks set completed_by = null where title = 'Laundry';
+select is((select count(*) from task_rewards where won_by is not null) + (select count(*) from task_rewards where words = 'A foot rub'), 0::bigint, 'done by both hands out nothing');
+update tasks set completed_by = '00000000-0000-0000-0000-00000000000b' where title = 'Laundry';
+select results_eq($$ select words from task_rewards where won_by = '00000000-0000-0000-0000-00000000000b' $$, $$ values ('A foot rub') $$, 'whoever did it gets the surprise');
+select is((select count(*) from storage.objects where bucket_id = 'rewards'), 1::bigint, 'with its photo');
+update task_rewards set words = 'Mine' where words = 'A foot rub';
+delete from task_rewards where words = 'A foot rub';
+select is((select count(*) from task_rewards where words = 'A foot rub'), 1::bigint, 'which only its maker can change or take away');
+select throws_ok($$ insert into task_rewards (task_id, relationship_id, words) select t.id, t.relationship_id, 'Late' from tasks t where title = 'Alice task' and completed_at is not null union all select t.id, t.relationship_id, 'Late' from tasks t where title = 'Laundry' $$, '42501', null, 'nothing can be hidden in a to-do that is done');
+update tasks set completed_at = null where title = 'Laundry';
+select is((select count(*) from task_rewards where words = 'A foot rub'), 0::bigint, 'and it hides again when the to-do was not done after all');
+select pg_temp.become('c');
+select is((select count(*) from task_rewards) + (select count(*) from task_steps) + (select count(*) from storage.objects where bucket_id = 'rewards'), 0::bigint, 'a stranger sees none of it');
+select pg_temp.become('a');
+delete from tasks where title = 'Laundry';
+select is((select count(*) from task_steps) + (select count(*) from task_rewards), 0::bigint, 'all of it goes with the to-do');
+
+-- Suggestions -------------------------------------------------------------------------------
+insert into suggestions (relationship_id, title, day, starts) select id, 'Date night', current_date, '20:00' from ids where key = 'rel';
+insert into ids select 'idea', id from suggestions;
+select throws_ok($$ insert into suggestions (relationship_id, title, asked_by) select id, 'x', '00000000-0000-0000-0000-00000000000b' from ids where key = 'rel' $$, '42501', null, 'nobody suggests in the name of the other');
+select throws_ok($$ select answer_suggestion((select id from ids where key = 'idea'), 'yes') $$, 'not_allowed', 'or says yes for them');
+select throws_ok($$ update suggestions set state = 'yes' $$, '42501', null, 'also not directly');
+select pg_temp.become('c');
+select throws_ok($$ select answer_suggestion((select id from ids where key = 'idea'), 'no') $$, 'not_allowed', 'a stranger cannot answer');
+select is((select count(*) from suggestions) + (select count(*) from suggestion_notes), 0::bigint, 'or see any');
+select pg_temp.become('b');
+select answer_suggestion((select id from ids where key = 'idea'), 'time', 'Working late', current_date + 1, '19:30');
+select results_eq($$ select state, day, starts, asked_by from suggestions $$, $$ values ('open', current_date + 1, '19:30'::time, '00000000-0000-0000-0000-00000000000b'::uuid) $$, 'another time is a new question');
+select throws_ok($$ select answer_suggestion((select id from ids where key = 'idea'), 'yes') $$, 'not_allowed', 'for the other to answer');
+select pg_temp.become('a');
+select answer_suggestion((select id from ids where key = 'idea'), 'yes', 'Lovely');
+select results_eq($$ select e.title, e.event_date, e.start_time from suggestions s join events e on e.id = s.event_id $$, $$ values ('Date night', current_date + 1, '19:30'::time) $$, 'a yes puts it in the calendar');
+select answer_suggestion((select id from ids where key = 'idea'), 'no', 'I am ill');
+select is((select count(*) from events where title = 'Date night'), 0::bigint, 'and a no takes it out');
+select is((select count(*) from suggestion_notes), 3::bigint, 'what they said stays');
+delete from suggestions;
+
 select pg_temp.become('b');
 select leave_relationship();
 select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes)

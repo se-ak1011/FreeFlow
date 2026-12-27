@@ -8,7 +8,7 @@ import { journalEntries, reflections } from '@/features/me/api';
 import { moneyItems, moneyPots } from '@/features/money/api';
 import { meals } from '@/features/meals/api';
 import { quickNotes } from '@/features/notes/api';
-import { checkIns, goals } from '@/features/us/api';
+import { checkIns, goals, suggestions } from '@/features/us/api';
 import { addDays, today } from '@/lib/dates';
 import { run, supabase } from '@/lib/supabase';
 import type { FlowMemory } from '@/lib/types';
@@ -23,7 +23,7 @@ export async function gather(on: Look[], me: string, usesEnergy: boolean): Promi
     memories().then((all) => { seen.memory = all; }),
     on.includes('home') && Promise.all([openTasks(), shoppingLists(), householdNotes(), eventsBetween(addDays(now, -7), addDays(now, 120)), routine(), completedTasks(), meals()])
       .then(([tasks, lists, notes, events, items, all, eaten]) => { seen.home = { tasks, finished: all.filter((t) => t.completed_at! >= addDays(now, -14)), lists, notes, events, routine: items, meals: eaten }; }),
-    on.includes('us') && Promise.all([goals(), checkIns()]).then(([list, last]) => { seen.us = { goals: list, checkIns: last }; }),
+    on.includes('us') && Promise.all([goals(), checkIns(), suggestions()]).then(([list, last, ideas]) => { seen.us = { goals: list, checkIns: last, suggestions: ideas }; }),
     on.includes('money') && Promise.all([moneyItems(), moneyPots(), businesses()]).then(([items, pots, list]) => { seen.money = { items, pots, businesses: list }; }),
     on.includes('business') && businesses().then((list) => { seen.business = { businesses: list, me }; }),
     on.includes('kids') && Promise.all([children(), jobs(), wishes(), wants(), balances()])
@@ -43,13 +43,20 @@ const update = (table: string, id: string, values: object) => run(supabase.from(
 
 /** Does one thing, and gives it back as it is then. */
 export async function doStep(step: Step, relationship_id: string): Promise<Step> {
-  const { does, kind, table, id, values } = step;
+  const { does, kind, table, id, values, inside } = step;
+  const fill = async (task_id: string) => inside && { inside: { ...inside, made: (await run(supabase.from('task_steps').insert(inside.titles.map((title, i) => ({ task_id, relationship_id, title, place: inside.from + i }))).select('id').returns<{ id: string }[]>())).map((r) => r.id) } };
+  // One more task in a to-do that is there already.
+  if (does === 'add' && kind === 'step') return { ...step, state: 'done', ...await fill(id!) };
   if (does === 'add') {
     const list = kind === 'shopping' && !values.list_id ? { list_id: (await shoppingLists())[0]?.id ?? await insert('shopping_lists', { relationship_id, name: 'Shopping' }) } : {};
-    return { ...step, state: 'done', made: await insert(table, { ...values, ...list }) };
+    const made = await insert(table, { ...values, ...list });
+    return { ...step, state: 'done', made, ...await fill(made) };
   }
-  if (does !== 'remove') await update(table, id!, values);
-  else if (kind === 'task') await deleteTask(id!);
+  if (does !== 'remove') {
+    if (Object.keys(values).length) await update(table, id!, values);
+    return { ...step, state: 'done', ...await fill(id!) };
+  }
+  if (kind === 'task') await deleteTask(id!);
   else if (kind === 'event') await deleteEvent(id!);
   else if (kind === 'reminder') await deleteNote(id!);
   else await run(supabase.from(table).delete().eq('id', id!));
@@ -57,11 +64,15 @@ export async function doStep(step: Step, relationship_id: string): Promise<Step>
 }
 /** Makes it as it was. What was deleted comes back as a new row. */
 export async function undoStep(step: Step): Promise<Step> {
-  const { does, table, id, before, made } = step;
+  const { does, table, id, before, made, inside } = step;
+  const open: Partial<Step> = { state: 'open', made: undefined, ...(inside && { inside: { ...inside, made: undefined } }) };
+  // What is inside a new to-do goes with it.
+  if (inside?.made && !made) await run(supabase.from('task_steps').delete().in('id', inside.made));
+  if (does === 'add' && !made) return { ...step, ...open };
   if (does === 'add') await run(supabase.from(table).delete().eq('id', made!));
   else if (does === 'remove') return { ...step, id: await insert(table, before!), state: 'open' };
-  else await update(table, id!, before!);
-  return { ...step, state: 'open', made: undefined };
+  else if (Object.keys(before!).length) await update(table, id!, before!);
+  return { ...step, ...open };
 }
 /** Something that was deleted for good, or not done, can't be undone. */
 export const canUndo = (step: Step) => step.state === 'done' && (step.does !== 'remove' || Boolean(step.before));

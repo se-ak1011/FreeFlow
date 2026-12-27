@@ -1,6 +1,6 @@
 import { run, supabase } from '@/lib/supabase';
 import type {
-  Bridge, BridgeWords, CheckIn, CheckInResponse, CommunicationProfile, Goal, ProfileField, Rating, Submission,
+  Bridge, BridgeWords, CheckIn, CheckInResponse, CommunicationProfile, Goal, ProfileField, Rating, Submission, Suggestion, SuggestionNote,
 } from '@/lib/types';
 
 const now = () => new Date().toISOString();
@@ -24,6 +24,16 @@ export async function saveSide(relationship_id: string, bridge_id: string, me: s
 }
 export const hideBridgeNote = (bridge: string) => run(supabase.rpc('hide_bridge_note', { bridge }));
 export const deleteBridge = (id: string) => run(supabase.from('bridges').delete().eq('id', id));
+
+// Suggestions
+export const suggestions = () =>
+  run(supabase.from('suggestions')
+    .select('id, title, note, day, starts, state, created_by, asked_by, changed_by, changed_at, created_at, event_id, suggestion_notes(id, author_id, said, body, day, starts, created_at)')
+    .order('changed_at', { ascending: false }).order('created_at', { referencedTable: 'suggestion_notes' }).limit(50).returns<Suggestion[]>());
+export const suggest = (relationship_id: string, idea: Pick<Suggestion, 'title' | 'note' | 'day' | 'starts'>) => run(supabase.from('suggestions').insert({ ...idea, relationship_id }));
+export const answerSuggestion = (suggestion: string, answer: SuggestionNote['said'], words: string, time: { day: string | null; starts: string | null } | null) =>
+  run(supabase.rpc('answer_suggestion', { suggestion, answer, words, new_day: time?.day ?? null, new_time: time?.starts ?? null }));
+export const deleteSuggestion = (id: string) => run(supabase.from('suggestions').delete().eq('id', id));
 
 /** Who has submitted answers to what. Never contains the answers themselves. */
 export const submissions = () => run(supabase.rpc('submission_status')) as Promise<Submission[]>;

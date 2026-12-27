@@ -8,6 +8,7 @@ export interface Profile { id: string; display_name: string }
 export interface Relationship { id: string; check_in_every_days: number; closed: boolean }
 export interface Invitation { id: string; code: string; expires_at: string; accepted_at: string | null }
 
+/** A to-do. The word in the database is from before it had tasks inside. */
 export interface Task {
   id: string; title: string; description: string; assigned_to: string | null;
   due_on: string | null; completed_at: string | null; created_by: string | null; created_at: string;
@@ -22,7 +23,12 @@ export interface Task {
   /** Nobody means both of you. */
   completed_by: string | null;
   outcome: string; outcome_at: string | null; urgency: Urgency | null; outcome_voice_path: string | null;
+  /** The tasks inside it. */
+  steps: TaskStep[];
 }
+export interface TaskStep { id: string; title: string; place: number; done_at: string | null }
+/** Something hidden in a to-do for the other person. You only ever get your own, and those you earned. */
+export interface Reward { id: string; task_id: string; made_by: string; words: string; photo_path: string | null; won_by: string | null; won_at: string | null; task: { title: string } | null }
 /** How a task ended. */
 export type Outcome = Pick<Task, 'completed_by' | 'outcome' | 'urgency' | 'outcome_voice_path'>;
 export interface ShoppingItem {
@@ -92,6 +98,14 @@ export interface BridgeSide extends BridgeWords { sent_at: string | null; say: {
 export interface Bridge {
   id: string; topic: string; created_by: string; created_at: string; opened_at: string | null; finished_at: string | null;
   result: BridgeResult | null; bridge_sides: BridgeSide[];
+}
+
+/** What someone said about a suggestion. `day` and `starts` only come with another time. */
+export interface SuggestionNote { id: string; author_id: string; said: 'yes' | 'no' | 'time' | 'note'; body: string; day: string | null; starts: string | null; created_at: string }
+/** Something nice that isn't a to-do. `asked_by` came up with the time it is about now, so the other one answers. */
+export interface Suggestion {
+  id: string; title: string; note: string; day: string | null; starts: string | null; state: 'open' | 'yes' | 'no'; created_by: string; asked_by: string;
+  changed_by: string; changed_at: string; created_at: string; event_id: string | null; suggestion_notes: SuggestionNote[];
 }
 
 export interface CheckIn { id: string; created_by: string | null; created_at: string }
@@ -209,14 +223,15 @@ export interface Meal {
   cook_id: string | null;
 }
 
-export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'bridge' | 'help' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
+export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'suggestions' | 'bridge' | 'help' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
   | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'kids' | 'look' | 'settings';
 /** Something Flow does or offers. `ref` is the thing it changes, or the list or business it adds to. */
 export interface FlowAction {
-  does: 'add' | 'change' | 'done' | 'remove'; kind: 'task' | 'event' | 'shopping' | 'reminder' | 'note' | 'todo' | 'routine' | 'meal' | 'memory';
+  does: 'add' | 'change' | 'done' | 'remove'; /** A task is a to-do, and a step one of the tasks inside it. */
+  kind: 'task' | 'step' | 'suggestion' | 'event' | 'shopping' | 'reminder' | 'note' | 'todo' | 'routine' | 'meal' | 'memory';
   ref: string | null; title: string | null; details: string | null; day: string | null; time: string | null; until: string | null; days: number[] | null;
   who: 'reader' | 'partner' | 'both' | null; repeats: EventRepeat | null; urgency: Urgency | null; clear: ('day' | 'time')[];
-  /** Only for a meal: which one, what it takes, and whether it is easy to make. */
+  /** For a meal: which one, what it takes, and whether it is easy to make. For a task, `items` are the tasks inside it. */
   meal: MealKind | null; items: string[]; easy: boolean | null;
   /** The reader asked for exactly this. */
   sure: boolean;

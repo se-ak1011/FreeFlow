@@ -1,9 +1,10 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabBar } from '@/components/tab-bar';
-import { myTabs, tabs } from '@/components/tabs';
+import { tabs } from '@/components/tabs';
 import { useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { useMyTabs } from '@/features/kids/use-tabs';
 import { useDots } from '@/features/news/api';
 
 export const unstable_settings = { initialRouteName: 'home' };
@@ -13,7 +14,7 @@ export default function TabsLayout() {
   const { accents, tabs: place } = useLook();
   const { settings } = useCouple();
   const dots = useDots();
-  const list = myTabs({ ...settings, order: settings.style.tabOrder });
+  const list = useMyTabs(settings.style.tabOrder);
   const atBottom = place === 'home' || place === 'all' || place === 'grouped';
   return (
     <Tabs tabBar={(props) => <TabBar {...props} list={list} dots={dots} />} screenOptions={{ headerShown: false, tabBarPosition: place === 'left' || place === 'right' ? place : 'bottom' }}>

@@ -44,7 +44,7 @@ export default function Account() {
   const leave = () => confirm(
     partner ? `Disconnect from ${partner.display_name}?` : 'Leave this space?',
     partner
-      ? `You lose access to Household, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including your bridges and what you shared in check-ins. Your Me space is not affected.`
+      ? `You lose access to Household, Us, Money and shared businesses. ${partner.display_name} keeps the shared content, including your bridges and what you shared in check-ins. Surprises you hid in to-dos are deleted. Your Me space is not affected.`
       : 'Everything in Household, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
     partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner, me.id)));
 
@@ -78,7 +78,7 @@ export default function Account() {
         <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and shapes" href="/look"
           right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.calendar, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
         {relationship ? <Row icon="bell" title="Reminders" detail={reminders.on ? 'On for this phone' : 'Off'} href="/reminders" /> : null}
-        {relationship ? <Row icon="smile" title="Kids" detail="Their own space, behind a PIN" href="/kids" /> : null}
+        {relationship ? <Row icon="smile" title="Kids" detail="Their own space, behind a PIN" href="/kids-setup" /> : null}
       </List>
 
       <Group title="What you use" note="Switching something off keeps everything in it. Only your own app changes.">
@@ -114,7 +114,7 @@ export default function Account() {
           <Row icon="lock" title="What stays private" onPress={() => { tick(); setPrivacy(!privacy); }} right={<Icon name={privacy ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />
           {privacy ? (
             <View style={{ paddingBottom: space.m, gap: space.s }}>
-              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy, or what you wrote for a bridge. A low energy or flare tag shows only when you put one on.</T>
+              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy, or what you wrote for a bridge. A low energy or flare tag shows only when you put one on, and a surprise in a to-do only once it’s earned.</T>
               <T kind="small">Flow is the helper you can talk to from every page, and the one behind the bridge, insights, receipts, thinking savings targets through and planning a business. When you ask it something, the text or photo it needs, and in a talk what you let it look at and what it remembers for you, is sent to a service outside the app, Anthropic, to be answered. For a business it can also search the internet, and is told to leave names and amounts out of that. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}

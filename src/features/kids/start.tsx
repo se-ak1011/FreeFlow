@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { BoardCard, Hint } from '@/components/board';
 import { Press } from '@/components/motion';
 import { Button, Icon, T, useAccent } from '@/components/ui';
 import { checkProof, ChoosePin } from '@/features/account/proof';
@@ -36,14 +35,15 @@ export const week = (child: Child, progress: Parameters<typeof summarize>[0]) =>
   return did.length ? `This week: ${did.join(', ')}` : 'Nothing yet this week';
 };
 
-export function KidsCard() {
+/** The kids among the other spaces: what waits, and handing the phone over. */
+export function KidsLines() {
   const accent = useAccent();
   const children = useChildren().data ?? [];
   const progress = useKidProgress().data ?? [];
   const { count } = useKidsWaiting();
   const { start, sheet } = useStartKids();
   return (
-    <BoardCard title="Kids" icon="smile" tone="lilac" href="/kids">
+    <View style={{ gap: 4 }}>
       {count ? <Button small kind="soft" icon="bell" label={count === 1 ? 'Someone is waiting for your answer' : `${count} things wait for your answer`} onPress={() => router.push('/kids')} /> : null}
       {children.map((c) => (
         <Press key={c.id} accessibilityRole="button" accessibilityLabel={`Start the kids’ space for ${c.name}`} onPress={() => start(c.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
@@ -52,8 +52,7 @@ export function KidsCard() {
           <Icon name="play-circle" size={24} color={accent.strong} />
         </Press>
       ))}
-      {children.length ? null : <Hint>Videos, photos, colouring and coins for the kids, behind a PIN.</Hint>}
       {sheet}
-    </BoardCard>
+    </View>
   );
 }

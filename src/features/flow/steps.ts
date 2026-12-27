@@ -1,15 +1,17 @@
 import { addDays, dayLabel, daysBetween, today } from '../../lib/dates.ts';
-import type { Business, BusinessTask, EventRepeat, FlowAction, FlowMemory, HouseEvent, HouseholdNote, Meal, RoutineItem, ShoppingItem, ShoppingList, Task } from '../../lib/types.ts';
+import type { Business, BusinessTask, EventRepeat, FlowAction, FlowMemory, HouseEvent, HouseholdNote, Meal, RoutineItem, ShoppingItem, ShoppingList, Task, TaskStep } from '../../lib/types.ts';
+import { inOrder } from '../home/inside.ts';
+import { whenText } from '../us/ideas.ts';
 import { ingredientsFrom } from '../meals/plan.ts';
 import { higher, urgencyFor, withLimit } from '../home/limits.ts';
 
 export type Kind = FlowAction['kind'];
-export const kindNames: Record<Kind, string> = { task: 'Task', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note', todo: 'Business to-do', routine: 'Routine', meal: 'Meal', memory: 'Only for you' };
-const tables: Record<Kind, string> = { task: 'tasks', event: 'events', shopping: 'shopping_items', reminder: 'household_notes', note: 'quick_notes', todo: 'business_tasks', routine: 'routine_items', meal: 'meals', memory: 'flow_memory' };
+export const kindNames: Record<Kind, string> = { task: 'To-do', step: 'Task', suggestion: 'Suggestion', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note', todo: 'Business to-do', routine: 'Routine', meal: 'Meal', memory: 'Only for you' };
+const tables: Record<Kind, string> = { task: 'tasks', step: 'task_steps', suggestion: 'suggestions', event: 'events', shopping: 'shopping_items', reminder: 'household_notes', note: 'quick_notes', todo: 'business_tasks', routine: 'routine_items', meal: 'meals', memory: 'flow_memory' };
 
 /** What Flow can point at, and what it can be added to. */
 type Target =
-  | { kind: 'task'; row: Task } | { kind: 'event'; row: HouseEvent } | { kind: 'shopping'; row: ShoppingItem } | { kind: 'reminder'; row: HouseholdNote }
+  | { kind: 'task'; row: Task } | { kind: 'step'; row: TaskStep & { task_id: string } } | { kind: 'event'; row: HouseEvent } | { kind: 'shopping'; row: ShoppingItem } | { kind: 'reminder'; row: HouseholdNote }
   | { kind: 'todo'; row: BusinessTask } | { kind: 'routine'; row: RoutineItem } | { kind: 'meal'; row: Meal } | { kind: 'memory'; row: FlowMemory }
   | { kind: 'list'; row: ShoppingList } | { kind: 'business'; row: Business };
 export interface Things {
@@ -17,13 +19,14 @@ export interface Things {
   business?: { businesses: Business[]; me: string };
   memory?: FlowMemory[];
 }
-const letters: Record<Target['kind'], string> = { task: 'K', event: 'E', shopping: 'S', reminder: 'R', todo: 'B', routine: 'U', meal: 'D', memory: 'M', list: 'L', business: 'P' };
+const letters: Record<Target['kind'], string> = { task: 'K', step: 'I', event: 'E', shopping: 'S', reminder: 'R', todo: 'B', routine: 'U', meal: 'D', memory: 'M', list: 'L', business: 'P' };
 
 /** Short names for everything that Flow may change, such as K3. They are good for one question. A business of the partner has none. */
 export function refsOf({ home, business, memory = [] }: Things, now = today()): Map<string, Target> {
   const mine = business?.businesses.filter((b) => !b.owner_id || b.owner_id === business.me) ?? [];
   const all: Target[] = [
-    ...(home?.tasks ?? []).map((row) => ({ kind: 'task' as const, row })), ...(home?.events ?? []).map((row) => ({ kind: 'event' as const, row })),
+    ...(home?.tasks ?? []).map((row) => ({ kind: 'task' as const, row })),
+    ...(home?.tasks ?? []).flatMap((t) => inOrder(t.steps).map((s) => ({ kind: 'step' as const, row: { ...s, task_id: t.id } }))), ...(home?.events ?? []).map((row) => ({ kind: 'event' as const, row })),
     ...(home?.lists ?? []).map((row) => ({ kind: 'list' as const, row })), ...(home?.lists ?? []).flatMap((l) => l.shopping_items.filter((i) => !i.purchased_at)).map((row) => ({ kind: 'shopping' as const, row })),
     ...(home?.notes ?? []).filter((n) => n.kind === 'reminder' && !n.done_at).map((row) => ({ kind: 'reminder' as const, row })), ...(home?.routine ?? []).map((row) => ({ kind: 'routine' as const, row })),
     ...(home?.meals ?? []).filter((m) => m.day >= now).map((row) => ({ kind: 'meal' as const, row })),
@@ -47,6 +50,8 @@ export interface Step {
   state: 'open' | 'done' | 'failed';
   /** The row that was made. */
   made?: string;
+  /** Tasks that go inside a to-do, from this place in its list on. `made` once they are there. */
+  inside?: { titles: string[]; from: number; made?: string[] };
 }
 
 const isDay = (day: string | null): day is string => /^\d{4}-\d{2}-\d{2}$/.test(day ?? '') && !Number.isNaN(Date.parse(day!)) && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day!);
@@ -58,6 +63,9 @@ const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const daysLabel = (days: number[]) => (days.length === 7 ? 'every day' : `on ${days.map((d) => dayNames[d - 1]).join(', ')}`);
 const repeatNames: Record<EventRepeat, string> = { once: 'once', weekly: 'every week', monthly: 'every month', yearly: 'every year' };
 const label = (day: string, now: string) => dayLabel(day, now).replace(/^(To|Ye)/, (s) => s.toLowerCase());
+
+const tasksInside = (n: number) => `with ${n} ${n === 1 ? 'task' : 'tasks'} inside`;
+const nextPlace = (task: Task) => Math.max(-1, ...task.steps.map((s) => s.place)) + 1;
 
 export interface Ids { me: string; partner: { id: string; name: string } | null; relationshipId: string }
 
@@ -72,9 +80,11 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   const who = a.who === 'reader' ? me : a.who === 'partner' && partner ? partner.id : null;
   const forWhom = who === me ? 'for you' : who ? `for ${partner!.name}` : '';
   const days = a.days?.length && a.days.every((d) => everyDay.includes(d)) ? [...new Set(a.days)].sort((x, y) => x - y) : null;
+  /** Tasks inside a to-do. The same words can be in there twice, so only empty ones go. */
+  const inner = a.kind === 'task' ? (a.items ?? []).map((t) => clean(t, 200)).filter(Boolean).slice(0, 30) : [];
   const items = ingredientsFrom((a.items ?? []).join('\n'));
   const target = a.ref ? refs.get(a.ref) : undefined;
-  const step = (kind: Kind, name: string, words: (string | false | null | undefined)[], rest: Pick<Step, 'id' | 'values' | 'before'>): Step => ({
+  const step = (kind: Kind, name: string, words: (string | false | null | undefined)[], rest: Pick<Step, 'id' | 'values' | 'before' | 'inside'>): Step => ({
     does: a.does, kind, title: name, detail: [kindNames[kind], ...words].filter(Boolean).join(', '), table: tables[kind], state: 'open',
     now: a.sure && (a.does !== 'remove' || Boolean(rest.before)), ...rest,
   });
@@ -84,7 +94,9 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
     const add = (values: Values, ...words: (string | false | null | undefined)[]) => step(a.kind, title, words, { id: null, values, before: null });
     const limit = day ? { due_on: day, limit_from: now } : a.clear.includes('day') ? { due_on: null, limit_from: null } : withLimit(7, now);
     switch (a.kind) {
-      case 'task': return add({ relationship_id: relationshipId, title, description: details, assigned_to: who, start_urgency: higher(urgencyFor(limit.due_on, now), a.urgency), ...limit }, limit.due_on && `by ${label(limit.due_on, now)}`, forWhom);
+      case 'task': return { ...add({ relationship_id: relationshipId, title, description: details, assigned_to: who, start_urgency: higher(urgencyFor(limit.due_on, now), a.urgency), ...limit }, limit.due_on && `by ${label(limit.due_on, now)}`, forWhom, inner.length > 0 && tasksInside(inner.length)), ...(inner.length && { inside: { titles: inner, from: 0 } }) };
+      case 'step': return target?.kind === 'task' ? step('step', title, [`in “${target.row.title}”`], { id: target.row.id, values: {}, before: null, inside: { titles: [title], from: nextPlace(target.row) } }) : null;
+      case 'suggestion': return partner ? add({ relationship_id: relationshipId, title, note: details, day, starts: day ? time : null }, `to ${partner.name}`, whenText(day, day ? time : null, now).replace(/^(To|Any)/, (s) => s.toLowerCase())) : null;
       case 'event': return day ? add({
         relationship_id: relationshipId, title, description: details, event_date: day, start_time: time, end_time: time && until && until >= time ? until : null, assigned_to: who, repeats: a.repeats ?? 'once',
       }, label(day, now), time && (until && until >= time ? `${time} to ${until}` : time), a.repeats && a.repeats !== 'once' && repeatNames[a.repeats], forWhom) : null;
@@ -117,12 +129,13 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   if (a.does === 'remove') {
     // Only what is whole in one row can be put back.
     const before = kind === 'memory' ? { body: row.body } : kind === 'shopping' ? { relationship_id: relationshipId, list_id: row.list_id, name: row.name, quantity: row.quantity }
-      : kind === 'meal' ? { relationship_id: relationshipId, day: row.day, meal: row.meal, title: row.title, notes: row.notes, ingredients: row.ingredients, easy: row.easy, shopped: row.shopped, cook_id: row.cook_id } : null;
+      : kind === 'meal' ? { relationship_id: relationshipId, day: row.day, meal: row.meal, title: row.title, notes: row.notes, ingredients: row.ingredients, easy: row.easy, shopped: row.shopped, cook_id: row.cook_id } : kind === 'step' ? { relationship_id: relationshipId, task_id: row.task_id, title: row.title, place: row.place, done_at: row.done_at } : null;
     return step(kind, name, [kind === 'event' && row.repeats !== 'once' && 'every time', a.sure && before ? 'taken off' : 'delete this?'], { id: row.id, values: {}, before });
   }
   if (a.does === 'done') {
     const done = (values: Values, before: Values) => step(kind, name, [], { id: row.id, values, before });
     if (kind === 'task') return done({ completed_at: at, outcome_at: at, completed_by: a.who === 'both' ? null : who ?? me, outcome: details }, { completed_at: null, outcome_at: null, completed_by: null, outcome: '' });
+    if (kind === 'step') return done({ done_at: at }, { done_at: null });
     if (kind === 'todo') return done({ completed_at: at }, { completed_at: null });
     if (kind === 'shopping') return done({ purchased_at: at }, { purchased_at: null });
     if (kind === 'reminder') return done({ done_at: at }, { done_at: null });
@@ -182,6 +195,8 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
     if (day && row.repeats !== 'once' && !Object.keys(values).length) return null;
   }
   const fields = Object.keys(values);
-  if (!fields.length) return null;
-  return step(kind, title || name, words, { id: row.id, values, before: Object.fromEntries(fields.map((f) => [f, (row as unknown as Values)[f] ?? null])) });
+  const more = kind === 'task' && inner.length > 0;
+  if (!fields.length && !more) return null;
+  if (more) words.push(tasksInside(inner.length));
+  return step(kind, title || name, words, { ...(more && { inside: { titles: inner, from: nextPlace(row) } }), id: row.id, values, before: Object.fromEntries(fields.map((f) => [f, (row as unknown as Values)[f] ?? null])) });
 }

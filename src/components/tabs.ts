@@ -6,6 +6,7 @@ export const tabs: Tab[] = [
   { area: 'home', title: 'Home', icon: 'grid' },
   { area: 'household', title: 'Household', icon: 'home' },
   { area: 'us', title: 'Us', icon: 'message-circle' },
+  { area: 'kids', title: 'Kids', icon: 'smile' },
   { area: 'calendar', title: 'Calendar', icon: 'calendar' },
   { area: 'money', title: 'Money', icon: 'credit-card' },
   { area: 'me', title: 'Me', icon: 'user' },
@@ -14,15 +15,15 @@ export const tabs: Tab[] = [
 ];
 
 /** The tabs someone uses, in the order they chose. Ones they never placed, such as new ones, come last. */
-export function myTabs({ money, business, order = [] }: { money: boolean; business: boolean; order?: Area[] }): Tab[] {
+export function myTabs({ money, business, kids, order = [] }: { money: boolean; business: boolean; /** Whether there are any. */ kids?: boolean; order?: Area[] }): Tab[] {
   const at = (area: Area) => { const i = order.indexOf(area); return i < 0 ? order.length : i; };
-  const uses: Partial<Record<Area, boolean>> = { money, business, tax: business };
+  const uses: Partial<Record<Area, boolean>> = { money, business, tax: business, kids: Boolean(kids) };
   return tabs.filter((t) => uses[t.area] ?? true).sort((a, b) => at(a.area) - at(b.area));
 }
 
 export interface TabGroup { title: string; icon: IconName; tabs: Tab[] }
 const groups: { title: string; icon: IconName; areas: Area[] }[] = [
-  { title: 'Together', icon: 'heart', areas: ['household', 'us', 'money'] },
+  { title: 'Together', icon: 'heart', areas: ['household', 'us', 'kids', 'money'] },
   { title: 'Work', icon: 'briefcase', areas: ['business', 'tax'] },
 ];
 
@@ -45,7 +46,7 @@ export function aroundHome(list: Tab[]): { before: TabGroup[]; home: Tab; after:
   const work = pick('business', 'tax');
   // Without a business there is room for something else.
   const last = work.length ? { title: 'Business', icon: 'briefcase' as const, tabs: work } : alone(pick('money')[0] ?? pick('calendar')[0]);
-  const family = pick('household', 'us', 'calendar', 'money').filter((t) => !last.tabs.includes(t));
+  const family = pick('household', 'us', 'kids', 'calendar', 'money').filter((t) => !last.tabs.includes(t));
   return { before: [...pick('me').map(alone), { title: 'Family', icon: 'users', tabs: family }], home: pick('home')[0], after: [last] };
 }
 

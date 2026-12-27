@@ -5,7 +5,8 @@ import { BoardCard, Item } from '@/components/board';
 import { Chips, Field, Group, Segments, SwitchRow } from '@/components/forms';
 import { LookContext, themed, useColors } from '@/components/look';
 import { Moving, Press, Waves } from '@/components/motion';
-import { moveTab, myTabs } from '@/components/tabs';
+import { moveTab } from '@/components/tabs';
+import { useMyTabs } from '@/features/kids/use-tabs';
 import { Button, Card, Icon, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
@@ -53,7 +54,7 @@ function Preview() {
       <View style={{ padding: space.m, gap }}>
         <View style={{ flexDirection: 'row', gap: 3 }}>{Object.values(planColors).map((c, i) => <View key={i} style={{ flex: 4 - i, height: 10, borderRadius: 4, backgroundColor: c.fill }} />)}</View>
         <View style={{ flexDirection: 'row', gap }}>
-          <View style={{ flex: 1 }}><BoardCard title="Tasks" icon="check-square" tone="violet"><Item title="Buy flowers" check="" onCheck={() => {}} /></BoardCard></View>
+          <View style={{ flex: 1 }}><BoardCard title="To-do list" icon="check-square" tone="violet"><Item title="Buy flowers" check="" onCheck={() => {}} /></BoardCard></View>
           <View style={{ flex: 1 }}><BoardCard title="Coming up" icon="calendar" tone="periwinkle"><Item title="Coffee, 10:00" /></BoardCard></View>
         </View>
       </View>
@@ -263,7 +264,7 @@ function TabPlaces() {
   const { style } = settings;
   const [ordering, setOrdering] = useState(false);
   const place = placeOf(style);
-  const list = myTabs({ ...settings, order: style.tabOrder });
+  const list = useMyTabs(style.tabOrder);
   const set = (values: Style) => { tick(); void change({ style: { ...style, ...values } }); };
   return (
     <Group title="Where your tabs are" note={explain[place]}>

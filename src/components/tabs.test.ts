@@ -33,3 +33,9 @@ test('Home stays in the middle: two buttons before it, one after', () => {
   assert.deepEqual(show(true, false), ['Me(me) Family(household us calendar)', 'Home(home)', 'Money(money)']);
   assert.deepEqual(show(false, false), ['Me(me) Family(household us)', 'Home(home)', 'Calendar(calendar)']);
 });
+
+test('the kids have a tab with the family, once there are any', () => {
+  const list = myTabs({ ...all, kids: true });
+  assert.equal(areas(list), 'home household us kids calendar money me business tax');
+  assert.equal(areas(aroundHome(list).before[1].tabs), 'household us kids calendar money');
+});

@@ -70,7 +70,7 @@ export function usePreparing(event: Plan, work: boolean) {
         {fresh.length || typed.trim() ? (
           <>
             {lead === null ? null : <Chips label="Done by" options={leadsFor(day)} value={lead} onChange={setChosen} />}
-            <T kind="small">{`${work ? 'They become to-dos of the business' : 'They go in your Tasks'} when you save.`}</T>
+            <T kind="small">{`${work ? 'They become to-dos of the business' : 'They go on your To-do list'} when you save.`}</T>
           </>
         ) : null}
       </View>

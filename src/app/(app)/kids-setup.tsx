@@ -12,7 +12,7 @@ import { animals, faceOf } from '@/features/kids/animals';
 import { addFile, chooseFiles, deleteChild, removeItem, renameItem, saveChild, useChildren, useKidItems, useKidProgress } from '@/features/kids/api';
 import { LettersPicker } from '@/features/kids/letters';
 import { useKidMode } from '@/features/kids/mode';
-import { ChildPoints, Jobs, Waiting } from '@/features/kids/rewards';
+import { ChildPoints, Jobs } from '@/features/kids/rewards';
 import { TabletSheet } from '@/features/kids/tablet';
 import { kidsPin, useStartKids, week } from '@/features/kids/start';
 import { summarize } from '@/features/kids/summary';
@@ -41,7 +41,6 @@ export default function Kids() {
   if (!relationshipId) return <Redirect href="/account" />;
   return (
     <Screen title="Kids" audience={partner ? `You and ${partner.display_name} set this up together` : 'You set this up'} loads={[...loads]}>
-      <Waiting items={children} />
       {children.map((c) => (
         <Card key={c.id} style={{ gap: space.m }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>

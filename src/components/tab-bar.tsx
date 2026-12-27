@@ -6,7 +6,6 @@ import Animated, { FadeInDown, SlideInLeft, useAnimatedStyle, useSharedValue, wi
 import { tick } from '@/lib/haptics';
 import { worst } from '@/features/news/news';
 import type { Dot } from '@/features/news/api';
-import { useChildren } from '@/features/kids/api';
 import { WeekCard } from '@/features/calendar/week-card';
 import { useSummaries } from '@/features/spaces/summaries';
 import { radius, space, type Area } from '@/theme';
@@ -46,8 +45,8 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
   };
 
   if (place === 'menu') {
-    const others: { title: string; icon: IconName; href: '/notes' | '/look' | '/account' }[] = [
-      { title: 'All quick notes', icon: 'edit-3', href: '/notes' }, { title: 'Make it yours', icon: 'droplet', href: '/look' }, { title: 'Settings and partner', icon: 'settings', href: '/account' },
+    const others: { title: string; icon: IconName; href: '/notes' | '/locked' | '/look' | '/account' }[] = [
+      { title: 'All quick notes', icon: 'edit-3', href: '/notes' }, { title: 'Locked notes', icon: 'lock', href: '/locked' }, { title: 'Make it yours', icon: 'droplet', href: '/look' }, { title: 'Settings and partner', icon: 'settings', href: '/account' },
     ];
     return (
       <>
@@ -86,7 +85,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
   const panel = open && open !== 'menu' ? (
     <Over onClose={() => setOpen(null)}>
       <Animated.View entering={FadeInDown.duration(180)} style={[styles.group, { borderRadius: corner, bottom: barHeight + insets.bottom + (place === 'home' ? space.xl + 4 : space.s), left: insets.left + space.m, right: insets.right + space.m, maxHeight: height - insets.top - insets.bottom - barHeight - space.xl * 2 }]}>
-        {place === 'home' ? <Spaces group={open} dots={dots} current={current} onOpen={go} onKids={() => { setOpen(null); router.push('/kids'); }} />
+        {place === 'home' ? <Spaces group={open} dots={dots} current={current} onOpen={go} onLocked={() => { tick(); setOpen(null); router.push('/locked'); }} />
           : open.tabs.map((t) => <Line key={t.area} icon={t.icon} title={t.title} area={t.area} dot={dots[t.area]} on={t.area === current} onPress={() => go(t.area)} />)}
       </Animated.View>
     </Over>
@@ -130,11 +129,10 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
 }
 
 /** The spaces behind a button, each with what is going on there. */
-function Spaces({ group, dots, current, onOpen, onKids }: { group: TabGroup; dots: Partial<Record<Area, Dot>>; current: Area; onOpen: (area: Area) => void; onKids: () => void }) {
+function Spaces({ group, dots, current, onOpen, onLocked }: { group: TabGroup; dots: Partial<Record<Area, Dot>>; current: Area; onOpen: (area: Area) => void; onLocked: () => void }) {
   const summaries = useSummaries();
   const [unfolded, setUnfolded] = useState(false);
   const { calendar } = useLook().accents;
-  const kids = (useChildren().data ?? []).map((c) => c.name).join(' and ');
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 4 }}>
       <T kind="heading" size={22} style={{ paddingHorizontal: space.m, paddingTop: space.s }}>{group.title}</T>
@@ -150,7 +148,7 @@ function Spaces({ group, dots, current, onOpen, onKids }: { group: TabGroup; dot
         }
         return <Line key={t.area} icon={t.icon} title={t.title} area={t.area} detail={detail} end={mini} dot={dots[t.area]} on={t.area === current} onPress={() => onOpen(t.area)} />;
       })}
-      {kids && group.title === 'Family' ? <Line icon="smile" title="Kids" area="us" detail={kids} onPress={onKids} /> : null}
+      {group.title === 'Family' ? <Line icon="lock" title="Locked notes" area="money" detail="Passwords and codes" onPress={onLocked} /> : null}
     </ScrollView>
   );
 }

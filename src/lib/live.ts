@@ -16,6 +16,17 @@ export function announce() {
   if (line?.state === 'joined') void line.send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {});
 }
 
+const ears = new Set<(payload: unknown) => void>();
+/** Something for the other phones that isn't kept anywhere, such as what a child is looking at. */
+export function tell(payload: object) {
+  if (line?.state === 'joined') void line.send({ type: 'broadcast', event: 'kid', payload }).catch(() => {});
+}
+/** Listens to what other phones `tell`. Gives a way to stop. */
+export function hear(ear: (payload: unknown) => void) {
+  ears.add(ear);
+  return () => { ears.delete(ear); };
+}
+
 /** Calls `onChange` when something changed on another phone of the couple, while the app is open. */
 export function useOtherPhones(relationshipId: string | undefined, onChange: () => void) {
   const [open, setOpen] = useState(AppState.currentState !== 'background');
@@ -34,7 +45,7 @@ export function useOtherPhones(relationshipId: string | undefined, onChange: () 
     const channel = turn.then(() => {
       if (stopped) return null;
       const joined = supabase.channel(`couple:${relationshipId}`, { config: { private: true } });
-      joined.on('broadcast', { event: 'changed' }, soon).subscribe((status) => {
+      joined.on('broadcast', { event: 'changed' }, soon).on('broadcast', { event: 'kid' }, ({ payload }) => ears.forEach((ear) => ear(payload))).subscribe((status) => {
         if (status !== 'SUBSCRIBED') return;
         // The connection was gone for a while, so something may have been missed.
         if (joinedBefore) soon();

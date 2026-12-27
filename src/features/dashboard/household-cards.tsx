@@ -9,11 +9,12 @@ import { useCouple } from '@/features/account/session';
 import { saveItem, saveListWithItem, setPurchased, setReminderDone, showPurchased } from '@/features/home/api';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { dueText, newTask, NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
+import { howFar } from '@/features/home/inside';
 import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
 import { useHouseholdNotes, useLists, useOpenTasks } from './data';
 
-/** Tasks and open reminders in one list, most urgent first. `own`: leaves out what your partner does. */
+/** To-dos and open reminders in one list, most urgent first. `own`: leaves out what your partner does. */
 export function TasksCard({ own }: { own?: boolean }) {
   const colors = useColors();
   const { me } = useCouple();
@@ -25,7 +26,7 @@ export function TasksCard({ own }: { own?: boolean }) {
   const [note, setNote] = useState<NoteDraft | null>(null);
   const lines = [
     ...all.filter((t) => !own || !t.assigned_to || t.assigned_to === me.id).map((t) => ({ due: t.due_on, urgency: urgencyNow(timed(t)), line: (
-      <Item key={t.id} title={t.title} detail={t.due_on ? dueText(t.due_on) : undefined} onPress={() => setTask(t)}
+      <Item key={t.id} title={t.title} detail={[howFar(t.steps), t.due_on && dueText(t.due_on)].filter(Boolean).join(', ') || undefined} onPress={() => setTask(t)}
         check={`Complete ${t.title}`} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={urgencyNow(timed(t))} /></View>{t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
     ) })),
     ...reminders.map((n) => ({ due: n.remind_on, urgency: urgencyNow({ due_on: n.remind_on, limit_from: null, start_urgency: 'green' }), line: (
@@ -34,10 +35,10 @@ export function TasksCard({ own }: { own?: boolean }) {
     ) })),
   ].sort(byUrgency);
   return (
-    <BoardCard title="Tasks" icon="check-square" tone="violet" href="/household/tasks" addsInside addLabel="New task" onAdd={() => setTask(newTask())}>
+    <BoardCard title="To-do list" icon="check-square" tone="violet" href="/household/tasks" addsInside addLabel="New to-do" onAdd={() => setTask(newTask())}>
       <Few items={lines}>{(l) => l.line}</Few>
       {/* The sheet asks who it is for, and has room for notes. */}
-      <QuickAdd label="Add a task" onAdd={async (title) => { setTask({ ...newTask(), title }); return true; }} />
+      <QuickAdd label="Add a to-do" onAdd={async (title) => { setTask({ ...newTask(), title }); return true; }} />
       {task ? <TaskSheet initial={task} onClose={() => setTask(null)} /> : null}
       {note ? <NoteSheet initial={note} onClose={() => setNote(null)} /> : null}
     </BoardCard>

@@ -12,7 +12,7 @@ import { useBusinessChoice } from '@/features/business/choice';
 import { useBusinessCalendar } from '@/features/business/use-calendar';
 import { WeekCard } from '@/features/calendar/week-card';
 import { useLists, useOpenTasks } from '@/features/dashboard/data';
-import { useKidsWaiting } from '@/features/kids/api';
+import { KidsLines } from '@/features/kids/start';
 import { usePresentMoney } from '@/features/money/present';
 import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
@@ -24,6 +24,7 @@ import { useBusinessWidgets, useHouseholdWidgets, useMeWidgets, usWidgets, useTa
 export const unfolded: Record<SpaceId, () => ReactNode> = {
   household: Household,
   calendar: Week,
+  kids: KidsLines,
   us: Us,
   money: Money,
   me: Me,
@@ -44,8 +45,7 @@ function Tax() { return <Work page="tax" widgets={useTaxWidgets()} />; }
 function Household() {
   const tasks = useOpenTasks().data?.length;
   const toBuy = (useLists().data ?? []).flatMap((l) => l.shopping_items).filter((i) => !i.purchased_at).length;
-  const waiting = useKidsWaiting().count;
-  return <Lines page="household" widgets={useHouseholdWidgets()} notes={{ tasks: tasks ? `${tasks} to do` : '', shopping: toBuy ? `${toBuy} to buy` : '', kids: waiting ? `${waiting} waiting` : '' }} />;
+  return <Lines page="household" widgets={useHouseholdWidgets()} notes={{ tasks: tasks ? `${tasks} to do` : '', shopping: toBuy ? `${toBuy} to buy` : '' }} />;
 }
 
 function Money() {

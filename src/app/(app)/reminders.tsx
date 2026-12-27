@@ -43,7 +43,7 @@ export default function Reminders() {
           <Group title="Before an event" note={`As many as you like. Days before, they come at ${evening ?? dayTime}. You can choose something else for one event, under its More options.`}>
             <Picks options={moments} values={before} onChange={(v) => void changeReminders({ before: v })} />
           </Group>
-          <Group title="The day in one message" note="Only when there is something. Tasks that are late are never in it.">
+          <Group title="The day in one message" note="Only when there is something. To-dos that are late are never in it.">
             <List>
               <SwitchRow icon="sun" title="In the morning" detail="What is on today" on={morning !== null} onChange={(v) => void changeReminders({ morning: v ? '08:30' : null })} />
               {morning ? <View style={{ paddingBottom: space.m }}><TimeField label="Morning message" value={morning} onChange={(v) => void changeReminders({ morning: v })} /></View> : null}
@@ -62,7 +62,7 @@ export default function Reminders() {
           </Group>
           <Button kind="soft" icon="bell" label="Try one now" onPress={() => void phone.test().then(() => notify('It comes in 5 seconds. Lock your phone to see it there.')).catch((e) => notify(errorMessage(e)))} />
         </>
-      ) : <T kind="small">Events, tasks and payments, at moments you choose. For something that has to wake you or ring, use an alarm on the Clock page.</T>}
+      ) : <T kind="small">Events, to-dos and payments, at moments you choose. For something that has to wake you or ring, use an alarm on the Clock page.</T>}
     </Screen>
   );
 }

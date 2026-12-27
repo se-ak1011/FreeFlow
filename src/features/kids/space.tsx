@@ -12,7 +12,7 @@ import { useCouple } from '@/features/account/session';
 import { useMinute } from '@/features/day/use-day';
 import { success, tick } from '@/lib/haptics';
 import { usePhoto } from '@/lib/photos';
-import type { KidItem, PersonalSettings } from '@/lib/types';
+import type { Child, KidItem, PersonalSettings } from '@/lib/types';
 import { makeLook, type Look } from '@/theme';
 import { backdropOf, type Age } from './ages';
 import { faceOf } from './animals';
@@ -24,10 +24,11 @@ import { CoinPicture, Drawing, Film, paper as drawingPaper, Tile } from './parts
 import { crayons, pictures } from './pictures';
 import { LeaveSheet } from './pin';
 import { Points, PointsTile } from './points';
+import { start, type Fills, type KidPage as Page, type Scene } from './scene';
 import { hush, SoundContext, speak, useSay } from './sound';
 import { Wants } from './wants';
+import { useTelling } from './watching';
 
-type Page = 'home' | 'wants' | 'points' | 'coins' | 'colouring' | 'video' | 'photo';
 /** Soft colours: nothing in here shouts. */
 const tints = { video: '#B7C9DF', photo: '#BAD2BD', colouring: '#E2C8B0', coins: '#E0D3A4', wants: '#DEC3CB' };
 const yesColor = '#BFDCC4';
@@ -49,73 +50,96 @@ function calmLook(settings: PersonalSettings, backdrop: string | undefined): Loo
 
 /** All there is on the phone while it is in a child's hands. Nothing in here leads to the parents' pages. */
 export function KidSpace({ childId, relationshipId, own }: { childId: string; relationshipId: string; /** The child's own tablet, which has nothing else to go back to. */ own?: boolean }) {
-  const { settings } = useCouple();
   const children = useChildren();
   const child = children.data?.find((c) => c.id === childId);
-  const ready = Boolean(child) || !children.isPending;
-  const [page, setPage] = useState<Page>('home');
+  const [scene, setScene] = useState(start);
   const [leaving, setLeaving] = useState(false);
-  const [colours, setColours] = useState<Record<string, Record<number, string>>>({});
+  useTelling(childId, scene);
+  useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme('light'); }, []);
+  const back = useEffectEvent(() => { if (scene.page !== 'home') { hush(); tick(); setScene({ ...scene, page: 'home', open: null }); } return true; });
+  // The phone's own back button goes to the tiles, never out.
+  useEffect(() => { const listener = BackHandler.addEventListener('hardwareBackPress', () => back()); return () => listener.remove(); }, []);
+  return (
+    <>
+      <StatusBar style="dark" />
+      <NavigationBar style="dark" />
+      <KidPages child={child} ready={!children.isPending} childId={childId} relationshipId={relationshipId} scene={scene} onScene={setScene} onLeave={own ? undefined : () => setLeaving(true)}
+        over={leaving ? <LeaveSheet onClose={() => setLeaving(false)} /> : null} />
+    </>
+  );
+}
+
+/** What a child sees. As a `preview` for the parents it only shows: nothing plays, sounds or can be chosen. */
+export function KidPages({ child, ready = true, childId, relationshipId, scene, onScene, onLeave, over, preview }: {
+  child: Child | undefined; ready?: boolean; childId: string; relationshipId: string; scene: Scene;
+  /** Without it, the pages follow the child and can't be turned from here. */
+  onScene: ((next: (scene: Scene) => Scene) => void) | null; onLeave?: () => void; over?: ReactNode; preview?: boolean;
+}) {
+  const { settings } = useCouple();
+  const { page, side, open, colours } = scene;
+  const set = (values: Partial<Scene>) => onScene?.((now) => ({ ...now, ...values }));
   const insets = useSafeAreaInsets();
+  const edge = preview ? { top: 0, bottom: 0, left: 0, right: 0 } : insets;
   const backdrop = child?.backdrop;
   // Always light and friendly, whatever the parents chose for themselves.
   const look = calmLook(settings, backdrop);
   const { page: pageColor, paper } = backdropOf(backdrop);
   const age = child?.age ?? 'little';
+  const sounds = Boolean(child?.sounds) && !preview;
   const minute = useMinute();
   const slots = useMyDay(childId, relationshipId);
   /** When the video that is on will be over. */
   const [ends, setEnds] = useState<number | null>(null);
-  const { next: up, seen } = useHeadsUp(slots, minute, ends === null ? null : { ends });
-  const [side, setSide] = useState<'today' | 'wishes'>('today');
-  useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme('light'); }, []);
+  const { next, seen } = useHeadsUp(slots, minute, ends === null ? null : { ends });
+  // Their own device says it. Here it would only cover what they are looking at.
+  const up = preview ? null : next;
 
   const title = page === 'home' ? `Hello${child ? `, ${child.name}` : ''}!` : titles[page];
   // The coloured letters are about two thirds as wide as they are tall, and the title shares its line with a button.
   const room = (useWindowDimensions().width - 140) / 0.7;
 
-  const say = child?.sounds ? speak : () => {};
+  const say = sounds ? speak : () => {};
   const upWords = up ? words(up) : null;
   const announce = useEffectEvent((text: string) => say(text));
   useEffect(() => { if (upWords) announce(upWords); }, [upWords]);
 
-  const home = () => { hush(); tick(); setPage('home'); };
-  const back = useEffectEvent(() => { if (page !== 'home') home(); return true; });
-  // The phone's own back button goes to the tiles, never out.
-  useEffect(() => { const listener = BackHandler.addEventListener('hardwareBackPress', () => back()); return () => listener.remove(); }, []);
+  const home = () => { hush(); tick(); set({ page: 'home', open: null }); };
   // Games go on without a connection, and a child can't do anything about a message.
   const log: Log = (activity, detail, score, total) => { void saveProgress(relationshipId, { child_id: childId, activity, detail, score, total }).catch(() => {}); };
+  const inside = (
+    <>
+      {page === 'home' ? <Tiles day={<MyDay slots={slots} now={minute} age={age} />} childId={childId} face={child ? faceOf(child.animal) : '🦊'} onOpen={(p) => { tick(); say(titles[p]); set({ page: p, open: null }); }} /> : null}
+      {page === 'wants' ? <Wants childId={childId} relationshipId={relationshipId} age={age} side={side} onSide={(s) => set({ side: s })} /> : null}
+      {page === 'points' ? <Points childId={childId} onWish={() => { tick(); set({ side: 'wishes', page: 'wants' }); }} /> : null}
+      {page === 'coins' ? <Coins log={log} age={age} /> : null}
+      {page === 'colouring' ? <Colouring open={open} onOpen={(o) => set({ open: o })} colours={colours} onFills={(id, fills) => onScene?.((now) => ({ ...now, colours: { ...now.colours, [id]: fills } }))} log={log} /> : null}
+      {page === 'video' || page === 'photo' ? <Gallery key={page} still={preview} kind={page} open={open} onOpen={(o) => set({ open: o })} log={log} onLeft={(left) => setEnds(left === null ? null : endsAt(left))} /> : null}
+    </>
+  );
+  const padded = { padding: 16, paddingBottom: edge.bottom + 24, flexGrow: 1 };
 
   return (
     <LookContext value={look}>
-      <AccentContext value={look.accents.home}><LettersContext value={child?.letters ?? 'chalk'}><SoundContext value={Boolean(child?.sounds)}>
-        <StatusBar style="dark" />
-        <NavigationBar style="dark" />
-        <View style={{ flex: 1, backgroundColor: pageColor, paddingTop: insets.top + 8, paddingLeft: insets.left, paddingRight: insets.right }}>
+      <AccentContext value={look.accents.home}><LettersContext value={child?.letters ?? 'chalk'}><SoundContext value={sounds}>
+        <View style={{ flex: preview ? undefined : 1, flexGrow: 1, backgroundColor: pageColor, paddingTop: edge.top + 8, paddingLeft: edge.left, paddingRight: edge.right }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 60 }}>
             {page === 'home' ? null : (
-              <Press accessibilityRole="button" accessibilityLabel="Back to the start" onPress={home} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: paper, alignItems: 'center', justifyContent: 'center' }}>
+              <Press accessibilityRole="button" accessibilityLabel="Back to the start" disabled={!onScene} onPress={home} style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: paper, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="home" size={28} color={dark} />
               </Press>
             )}
-            <View style={{ flex: 1, alignItems: 'flex-start' }}>{ready ? <Letters size={Math.min(27, room / title.length)} fit header>{title}</Letters> : null}</View>
-            {page === 'home' && !own ? (
-              <Press accessibilityRole="button" accessibilityLabel="For parents" onPress={() => setLeaving(true)} style={{ minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ flex: 1, alignItems: 'flex-start' }}>{child || ready ? <Letters size={Math.min(27, room / title.length)} fit header>{title}</Letters> : null}</View>
+            {page === 'home' && onLeave ? (
+              <Press accessibilityRole="button" accessibilityLabel="For parents" onPress={onLeave} style={{ minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="lock" size={20} color="#6A6186" />
               </Press>
             ) : null}
           </View>
-          <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, flexGrow: 1 }}>
-            {page === 'home' ? <Tiles day={<MyDay slots={slots} now={minute} age={age} />} childId={childId} face={child ? faceOf(child.animal) : '🦊'} onOpen={(p) => { tick(); say(titles[p]); setPage(p); }} /> : null}
-            {page === 'wants' ? <Wants childId={childId} relationshipId={relationshipId} age={age} side={side} onSide={setSide} /> : null}
-            {page === 'points' ? <Points childId={childId} onWish={() => { tick(); setSide('wishes'); setPage('wants'); }} /> : null}
-            {page === 'coins' ? <Coins log={log} age={age} /> : null}
-            {page === 'colouring' ? <Colouring colours={colours} onColours={setColours} log={log} /> : null}
-            {page === 'video' || page === 'photo' ? <Gallery key={page} kind={page} log={log} onLeft={(left) => setEnds(left === null ? null : endsAt(left))} /> : null}
-          </ScrollView>
+          {/* A preview grows with its page: the parents' own page scrolls already. Only the tiles, videos and photos can be opened, and only while the child isn't there. */}
+          {preview ? <View style={padded} pointerEvents={onScene && ['home', 'video', 'photo'].includes(page) ? 'auto' : 'none'}>{inside}</View> : <ScrollView contentContainerStyle={padded}>{inside}</ScrollView>}
           {up ? <Octopus up={up} onSeen={() => { tick(); hush(); seen(); }} /> : null}
         </View>
-        {leaving ? <LeaveSheet onClose={() => setLeaving(false)} /> : null}
+        {over}
       </SoundContext></LettersContext></AccentContext>
     </LookContext>
   );
@@ -320,10 +344,9 @@ function Shop({ onDone, onAgain, onStop, age }: GameProps & { age: Age }) {
   );
 }
 
-function Colouring({ colours, onColours, log }: { colours: Record<string, Record<number, string>>; onColours: (next: Record<string, Record<number, string>>) => void; log: Log }) {
+function Colouring({ open, onOpen, colours, onFills, log }: { open: string | null; onOpen: (id: string | null) => void; colours: Record<string, Fills>; onFills: (id: string, fills: Fills) => void; log: Log }) {
   const { width, height } = useWindowDimensions();
   const { say } = useSay();
-  const [open, setOpen] = useState<string | null>(null);
   const [crayon, setCrayon] = useState(crayons[0].fill);
   const [done, setDone] = useState(false);
   const picture = pictures.find((p) => p.id === open);
@@ -331,7 +354,7 @@ function Colouring({ colours, onColours, log }: { colours: Record<string, Record
     return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between' }}>
         {pictures.map((p) => (
-          <Tile key={p.id} label={p.name} color={drawingPaper} width="46.5%" onPress={() => { tick(); setDone(false); setOpen(p.id); }}>
+          <Tile key={p.id} label={p.name} color={drawingPaper} width="46.5%" onPress={() => { tick(); setDone(false); onOpen(p.id); }}>
             <Drawing picture={p} fills={colours[p.id] ?? {}} size={Math.min(170, width / 2 - 60)} />
           </Tile>
         ))}
@@ -343,7 +366,7 @@ function Colouring({ colours, onColours, log }: { colours: Record<string, Record
   return (
     <View style={{ alignItems: 'center', gap: 16 }}>
       <View style={{ backgroundColor: drawingPaper, borderRadius: 24, overflow: 'hidden' }}>
-        <Drawing picture={picture} fills={fills} size={size} onFill={(area) => { tick(); setDone(false); onColours({ ...colours, [picture.id]: { ...fills, [area]: crayon } }); }} />
+        <Drawing picture={picture} fills={fills} size={size} onFill={(area) => { tick(); setDone(false); onFills(picture.id, { ...fills, [area]: crayon }); }} />
         {done ? <View pointerEvents="none" style={{ position: 'absolute', left: size / 2, top: size / 2 }}><Burst count={1} colors={party} /></View> : null}
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel="Crayons" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
@@ -354,30 +377,30 @@ function Colouring({ colours, onColours, log }: { colours: Record<string, Record
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
         <Button icon="check" label="Finished" disabled={!Object.keys(fills).length || done} onPress={() => { success(); say('Beautiful!'); setDone(true); log('colouring', picture.name); }} />
-        <Button kind="soft" icon="grid" label="Other pictures" onPress={() => setOpen(null)} />
-        {Object.keys(fills).length ? <Button kind="soft" icon="rotate-ccw" label="Start over" onPress={() => { setDone(false); onColours({ ...colours, [picture.id]: {} }); }} /> : null}
+        <Button kind="soft" icon="grid" label="Other pictures" onPress={() => onOpen(null)} />
+        {Object.keys(fills).length ? <Button kind="soft" icon="rotate-ccw" label="Start over" onPress={() => { setDone(false); onFills(picture.id, {}); }} /> : null}
       </View>
     </View>
   );
 }
 
 /** Videos and photos the parents chose, and nothing else. */
-function Gallery({ kind, log, onLeft }: { kind: KidItem['kind']; log: Log; onLeft: (seconds: number | null) => void }) {
+function Gallery({ kind, open, onOpen, log, onLeft, still }: { kind: KidItem['kind']; open: string | null; onOpen: (id: string | null) => void; /** Shows which video it is, without playing it. */ still?: boolean; log: Log; onLeft: (seconds: number | null) => void }) {
   const { height } = useWindowDimensions();
   const items = useKidItems();
   const list = (items.data ?? []).filter((i) => i.kind === kind);
-  const [open, setOpen] = useState<number | null>(null);
-  const item = open === null ? undefined : list[open];
+  const at = list.findIndex((i) => i.id === open);
+  const item = list[at];
   if (item) {
     const size = Math.max(220, height - 330);
-    const move = (by: number) => { tick(); setOpen((open! + by + list.length) % list.length); };
+    const move = (by: number) => { tick(); onOpen(list[(at + by + list.length) % list.length].id); };
     return (
       <View style={{ gap: 16, alignItems: 'center' }}>
-        <View style={{ alignSelf: 'stretch' }}>{kind === 'video' ? <Film key={item.id} path={item.path} height={size} onLeft={onLeft} onEnd={() => log('video', item.title || 'A video')} /> : <Photo path={item.path} height={size} fit="contain" />}</View>
+        <View style={{ alignSelf: 'stretch' }}>{kind === 'video' ? still ? <View style={{ height: size, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: tints.video }}><Icon name="play-circle" size={90} color="#2F62B5" /></View> : <Film key={item.id} path={item.path} height={size} onLeft={onLeft} onEnd={() => log('video', item.title || 'A video')} /> : <Photo path={item.path} height={size} fit="contain" />}</View>
         {item.title ? <Letters lines={2}>{item.title}</Letters> : null}
         <View style={{ flexDirection: 'row', gap: 16 }}>
           {list.length > 1 ? <Round icon="arrow-left" label="Previous" onPress={() => move(-1)} /> : null}
-          <Round icon="grid" label="All" onPress={() => setOpen(null)} />
+          <Round icon="grid" label="All" onPress={() => onOpen(null)} />
           {list.length > 1 ? <Round icon="arrow-right" label="Next" onPress={() => move(1)} /> : null}
         </View>
       </View>
@@ -386,8 +409,8 @@ function Gallery({ kind, log, onLeft }: { kind: KidItem['kind']; log: Log; onLef
   if (!list.length) return <Middle><Icon name={kind === 'video' ? 'film' : 'image'} size={64} color="#9A8FBC" /><Letters>{items.isPending ? 'One moment…' : 'Nothing here yet'}</Letters></Middle>;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between' }}>
-      {list.map((i, at) => (
-        <Tile key={i.id} label={i.title || (kind === 'video' ? `Video ${at + 1}` : `Photo ${at + 1}`)} color={tints[kind]} width="46.5%" height={170} onPress={() => { tick(); setOpen(at); }}>
+      {list.map((i, n) => (
+        <Tile key={i.id} label={i.title || (kind === 'video' ? `Video ${n + 1}` : `Photo ${n + 1}`)} color={tints[kind]} width="46.5%" height={170} onPress={() => { tick(); onOpen(i.id); }}>
           {kind === 'video' ? <><Icon name="play-circle" size={56} color="#2F62B5" />{i.title ? <T strong numberOfLines={2} style={{ textAlign: 'center' }}>{i.title}</T> : null}</> : <View style={{ position: 'absolute', inset: 0 }}><Photo path={i.path} height={170} fit="cover" /></View>}
         </Tile>
       ))}

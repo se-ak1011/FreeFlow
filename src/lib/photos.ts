@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { run, supabase } from './supabase';
 
-export type Bucket = 'receipts' | 'backgrounds' | 'voice' | 'kids';
+export type Bucket = 'receipts' | 'backgrounds' | 'voice' | 'kids' | 'rewards';
 
 /** Lets someone take or choose a photo. Null when they change their mind. */
 export async function pickPhoto(from: 'camera' | 'library'): Promise<ImagePicker.ImagePickerAsset | null> {
@@ -50,6 +50,16 @@ export async function tidyFiles(bucket: 'voice' | 'kids', paths: string[]) {
     const { data, error } = await supabase.rpc('can_open_file', { bucket, file });
     if (!error && data === false) await supabase.storage.from(bucket).remove([file]);
   }
+}
+
+/** A photo that stays between two people: the link is short-lived, and nothing of it is kept on the phone. */
+export function useSecretPhoto(path: string | null) {
+  const { data } = useQuery({
+    queryKey: ['photo', 'secret', path],
+    queryFn: async () => (await run(supabase.storage.from('rewards').createSignedUrl(path!, 60))).signedUrl,
+    enabled: Boolean(path), staleTime: 0, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false,
+  });
+  return data ? { uri: data } : null;
 }
 
 const hour = 3_600_000;

@@ -6,7 +6,7 @@ import { describe, leadsTo, looksOn, pageAt, spoken } from './about.ts';
 const now = '2026-05-10';
 const who = { me: 'Alice', partner: 'Ben', page: 'Tasks', clock: '16:20', off: ['the kids'] };
 const nameOf = (id: string) => (id === 'a' ? 'You' : 'Ben');
-const task = { id: 't', title: 'Post the parcel', assigned_to: 'a', due_on: '2026-05-10', limit_from: '2026-05-07', start_urgency: 'green', created_at: '2026-05-07T09:00:00Z', event: null } as Task;
+const task = { id: 't', title: 'Post the parcel', assigned_to: 'a', due_on: '2026-05-10', limit_from: '2026-05-07', start_urgency: 'green', created_at: '2026-05-07T09:00:00Z', event: null, steps: [{ id: 'i2', title: 'Buy tape', place: 1, done_at: null }, { id: 'i1', title: 'Find a box', place: 0, done_at: 'x' }] } as unknown as Task;
 const settings = (looks?: string[], more = {}) => ({ money: true, business: false, style: looks ? { flow: { looks } } : {}, ...more });
 
 test('private things and the kids stay out until someone says otherwise', () => {
@@ -21,7 +21,7 @@ test('Flow hears where someone is, what there is and what it may not see', () =>
   assert.match(said, /Sunday 10 May 2026|Sunday, 10 May 2026/);
   assert.match(said, /on the page: Tasks/);
   assert.match(said, /may not look at: the kids/);
-  assert.match(said, /- \[K1\] Post the parcel, for Alice, due 2026-05-10, urgent/);
+  assert.match(said, /- \[K1\] Post the parcel, for Alice, due 2026-05-10, urgent\. Tasks inside: \[I1\] Find a box \(done\); \[I2\] Buy tape/);
   assert.match(said, /- \[U1\] 12:30 Lunch, on Sat, Sun/);
   assert.match(said, /four months ahead: none/);
   assert.doesNotMatch(said, /== (Kids|Money|Private)/);
@@ -54,7 +54,7 @@ test('an event that repeats is told once, and what was a week ago is still there
 });
 
 test('pages have names, and Flow leads only where someone can go', () => {
-  assert.equal(pageAt('/household/tasks'), 'Tasks');
+  assert.equal(pageAt('/household/tasks'), 'To-do list');
   assert.equal(pageAt('/us/goals/123'), 'Goals');
   assert.equal(pageAt('/'), 'Home');
   assert.equal(leadsTo('tax', '/home', settings()), null);

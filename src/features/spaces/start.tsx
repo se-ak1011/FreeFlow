@@ -6,12 +6,11 @@ import { Marker, UrgencyDot } from '@/components/badge';
 import { useLayout, type Widget } from '@/components/layout';
 import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
-import { myTabs } from '@/components/tabs';
 import { cardTones } from '@/components/templates';
 import { AccentProvider, Bare, Icon, T, useLook } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
 import { ClockCard, useClockSummary } from '@/features/clock/card';
 import { PileCard } from '@/features/dashboard/pile-card';
+import { useMyTabs } from '@/features/kids/use-tabs';
 import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
 import { tick } from '@/lib/haptics';
@@ -22,13 +21,12 @@ import { OpenPage, unfolded } from './unfolded';
 
 /** Home as a menu: every space on one line or note that unfolds where it is. Together they fill the screen. */
 export function useStart(notes: boolean) {
-  const { settings } = useCouple();
   const widgets: Record<string, Widget> = {
     piles: { title: 'My chart', icon: 'pie-chart', full: true, node: (chart) => <PileCard chart={chart} /> },
     clock: { title: 'Clock', icon: 'clock', full: true, colour: true, node: <Bare value><ClockCard /></Bare> },
     notes: { title: 'Quick notes', icon: 'edit-3', full: true, colour: true, node: <Bare value><NotesCard /></Bare> },
   };
-  for (const { area, title, icon } of myTabs({ ...settings, order: undefined })) {
+  for (const { area, title, icon } of useMyTabs()) {
     if (area === 'home') continue;
     const Inside = unfolded[area];
     widgets[area] = { title, icon, full: true, colour: true, node: <><Inside />{area === 'calendar' ? null : <OpenPage area={area} title={title} />}</> };
