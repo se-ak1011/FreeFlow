@@ -28,6 +28,7 @@
     },
     "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
     "plugins": [
+      "./plugins/local-expo-modules",
       "expo-router",
       ["expo-secure-store", { "configureAndroidBackup": false, "faceIDPermission": "Free-Flow checks that it is you before you choose a new password." }],
       ["expo-image-picker", {
