@@ -2,8 +2,8 @@
 
 A private app for two partners, with connected spaces:
 
-- **Home**: the menu. Every space is a folded card, or a sticky note, that together fill the screen and unfold in place (`src/features/spaces`). Whoever prefers it makes their own mix of cards instead, with a chart of what is piling up. The bar has Home in the middle, with Me and Family on one side and Business on the other. People with little energy can add a card that says how much is enough for today; a partner only sees a low energy or flare tag, when one is put on.
-- **The day** (`src/features/day`): at the top of Home, today in three columns, and hour by hour behind it. The routine, such as meals and brushing teeth, comes first; it moves a little for appointments, and what is urgent goes in the gaps.
+- **Home**: the menu. Every space is a folded card, or a sticky note, that together fill the screen and unfold in place (`src/features/spaces`). What is behind a card unfolds there too, up to the whole page (`whole.tsx`), so nobody needs the tabs, and while scrolling the title of what is open stays at the top to fold it up again (`src/components/pinned.tsx`). A card with something urgent in it glows. Whoever prefers it makes their own mix of cards instead, with a chart of what is piling up. The bar has Home in the middle, with Me and Family on one side and Business on the other. People with little energy can add a card that says how much is enough for today; a partner only sees a low energy or flare tag, when one is put on.
+- **The day** (`src/features/day`): at the top of Home, today in three columns, and hour by hour behind it. The routine, such as meals and brushing teeth, comes first; it moves a little for appointments, within the times someone allows for it, and what is urgent goes in the gaps. Everyone chooses whose day they look at. Pulling the lower edge of an appointment makes it longer, and the rest makes room; appointments never move by themselves.
 - **Household**: a to-do list and shopping lists, shared by both. A to-do can have smaller tasks inside (the tables are `tasks` and `task_steps`), and gets 3 days, 7 days or a date, and its dot turns from green to orange to red as time runs out (`src/features/home/limits.ts`). Finishing a task asks who did it, how it went and how much that matters: green, orange or red. Whoever writes a to-do can hide a surprise in it, words or a photo (`src/features/home/surprise.tsx`). The database hands it out only when the other person does the to-do, and until then tells them nothing.
 - **Calendar**: a shared week, month and year with events in the colours of your own tags, next to tasks, reminders and payments. An event can hand out what has to be done before it as tasks. An event with an address opens the trip in Google Maps.
 - **Us**: a bridge for hard talks (each writes their side, Flow helps them meet), communication profiles, helplines, check-ins, goals and agreements. Suggestions, such as a date night, get a yes, a no or another time, with notes; a yes with a day goes in the calendar.
@@ -21,9 +21,13 @@ The **clock** (`src/features/clock`) has timers, shown as a slice that shrinks, 
 
 **Flow** has a button on every page (`src/features/flow`). It knows the page someone is on and sees only what they allow, which leaves out their private space and the kids until they say otherwise, and never the locked notes. It adds, moves, changes and ticks off tasks, events, shopping, meals, reminders, routine, business to-dos and notes: right away with an undo when someone asks for it, after a tap when it is Flow's own idea or a deletion. The Edge Function only answers; the app turns that into changes (`steps.ts`) which it makes as the person themselves, so Row Level Security applies. Talks are kept until the app closes and stored nowhere, apart from what someone asks Flow to remember (`flow_memory`), which only they can see and delete.
 
+A quick note is also a shortcut outside the app: an icon of its own on Android's home screen, and under the app's icon on iPhones. The native part is a local module, `modules/shortcut`.
+
+The first time someone opens the app, a short tour shows the way (`src/features/tour`). Settings has it again.
+
 Notes anywhere can be typed or said out loud: the recording is kept, and the phone writes out the words. A card on Home and dots on the tabs show what a partner did or added and what is waiting.
 
-Each person picks a ready-made layout for every page or arranges its cards themselves, and chooses their own chart styles, colours, lettering and shapes, from ready-made styles or their own palette.
+Each person picks a ready-made layout for every page or arranges its cards themselves, and chooses their own chart styles, colours, lettering and shapes, from ready-made styles or their own palette. What is free and what will be paid is in `docs/PLANS.md`.
 
 One codebase for iOS and Android, built with Expo, TypeScript and Expo Router. The backend is Supabase (accounts, Postgres with Row Level Security, Edge Functions). Its AI features are called Flow in the app. They run on Claude, called only from the Edge Functions.
 

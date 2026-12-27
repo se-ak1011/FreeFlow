@@ -8,6 +8,7 @@ import { worst } from '@/features/news/news';
 import type { Dot } from '@/features/news/api';
 import { WeekCard } from '@/features/calendar/week-card';
 import { useSummaries } from '@/features/spaces/summaries';
+import { useSpot } from '@/features/tour/spots';
 import { radius, space, type Area } from '@/theme';
 import { Marker } from './badge';
 import { themed, useColors } from './look';
@@ -22,6 +23,7 @@ const noteSpace = 68;
 
 /** The tabs, in the place this person chose for them. */
 export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: BottomTabBarProps & { list: Tab[]; dots: Partial<Record<Area, Dot>> }) {
+  const spot = useSpot('bar');
   const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const { accents, tabs: place, tabNames, corner } = useLook();
@@ -50,7 +52,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
     ];
     return (
       <>
-        <Press accessibilityRole="button" accessibilityLabel="Open the menu" onPress={() => { tick(); setOpen('menu'); }}
+        <Press ref={spot} accessibilityRole="button" accessibilityLabel="Open the menu" onPress={() => { tick(); setOpen('menu'); }}
           style={[styles.menuButton, { bottom: insets.bottom + space.l, left: insets.left + space.l, }, accents[current].solid]}>
           <Icon name="menu" size={26} color="#FFFFFF" />
           <Marker dot={together(list.map((t) => t.area))} style={{ top: -3, right: -3 }} />
@@ -74,7 +76,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
     const room = height - insets.top - insets.bottom - noteSpace - space.m;
     const each = Math.min(64, Math.max(44, room / list.length));
     return (
-      <View style={[styles.rail, { paddingTop: insets.top + space.s, paddingBottom: insets.bottom + (place === 'right' ? noteSpace : space.s) }]}>
+      <View ref={spot} style={[styles.rail, { paddingTop: insets.top + space.s, paddingBottom: insets.bottom + (place === 'right' ? noteSpace : space.s) }]}>
         <ScrollView showsVerticalScrollIndicator={false}>
           {list.map((t) => <Item key={t.area} {...t} dot={dots[t.area]} areas={[t.area]} current={current} width={railWidth} height={each} named={tabNames && each >= 52} onPress={() => go(t.area)} />)}
         </ScrollView>
@@ -99,7 +101,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
         onPress={() => { if (g.tabs.length === 1) go(g.tabs[0].area); else { tick(); setOpen(g); } }} />
     );
     return (
-      <View style={[styles.bar, { height: barHeight + insets.bottom }]}>
+      <View ref={spot} style={[styles.bar, { height: barHeight + insets.bottom }]}>
         {before.map(item)}
         <View style={{ width: each, alignItems: 'center' }}>
           <Press accessibilityRole="tab" accessibilityLabel={said(home.title, dots.home)} accessibilityState={{ selected: current === 'home' }} aria-selected={current === 'home'} onPress={() => go('home')} style={[styles.middle, accents.home.solid]}>
@@ -117,7 +119,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
   const items: TabGroup[] = place === 'grouped' ? groupTabs(list) : list.map((t) => ({ ...t, tabs: [t] }));
   const each = (width - noteSpace - insets.left - insets.right) / items.length;
   return (
-    <View style={[styles.bar, { height: barHeight + insets.bottom, paddingLeft: insets.left, paddingRight: noteSpace + insets.right }]}>
+    <View ref={spot} style={[styles.bar, { height: barHeight + insets.bottom, paddingLeft: insets.left, paddingRight: noteSpace + insets.right }]}>
       {items.map((g) => (
         <Item key={g.title} title={g.title} icon={g.icon} dot={together(g.tabs.map((t) => t.area))} areas={g.tabs.map((t) => t.area)} current={current} width={each} height={barHeight - 6}
           // With every tab on a small phone there is only room for the icons.

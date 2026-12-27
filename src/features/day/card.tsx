@@ -1,12 +1,17 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { UrgencyDot } from '@/components/badge';
+import { Few, Item, useWayIn } from '@/components/board';
+import { Segments } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
+import { usePin } from '@/components/pinned';
 import { Button, Card, Icon, T, useAccent, useLook } from '@/components/ui';
 import { today } from '@/lib/dates';
 import { space } from '@/theme';
-import { partOf, parts, toTime, type Slot } from './plan';
-import { useDay } from './use-day';
+import { onlyFor, partOf, parts, toTime, type Slot } from './plan';
+import { useTickSlot } from './slot-sheet';
+import { useDay, useWhose } from './use-day';
 
 /** So many lines in each part of the day. The rest is on the page. */
 const most = 3;
@@ -23,22 +28,30 @@ export function DayCard() {
   const styles = useStyles();
   const accent = useAccent();
   const colorOf = useSlotColor();
-  const day = useDay(today());
+  const { whose, person, choose, options } = useWhose();
+  const all = useDay(today());
+  const day = { ...all, slots: onlyFor(all.slots, person), allDay: onlyFor(all.allDay, person) };
+  const tickSlot = useTickSlot(today(), all);
+  // Everything someone has to do themselves, also what didn't fit in the day.
+  const own = person ? all.loose.filter((l) => l.person === person && !all.marks.some((m) => m.item_id === l.id && m.state === 'skipped')) : [];
   const now = day.minute ?? 0;
   const next = day.slots.find((s) => !s.done && s.to > now);
   const loading = day.loads.some((l) => l.isPending);
   const empty = !loading && !day.routine.length;
-  const open = () => router.push('/day');
+  const { open: whole, go: open, all: page } = useWayIn('/day');
+  const box = usePin(whole, { title: 'Today', icon: 'sun', color: accent.strong, glaze: accent.glaze, fold: open });
   return (
-    <Card style={{ gap: space.s }}>
-      <Press accessibilityRole="button" accessibilityLabel="Open your day" onPress={open} style={styles.head}>
+    <View ref={box} collapsable={false}><Card style={{ gap: space.s }}>
+      <Press accessibilityRole="button" accessibilityLabel={whole ? 'Fold up your day' : 'Unfold your day'} accessibilityState={{ expanded: whole }} aria-expanded={whole} onPress={open} style={styles.head}>
         <View style={{ flex: 1 }}>
           <T kind="heading" size={19} accessibilityRole="none">Today</T>
           <T kind="small" size={13.5} numberOfLines={1}>{next ? `${next.from <= now ? 'Now' : `Next, ${toTime(next.from)}`}: ${next.title}` : loading ? 'One moment…' : 'Nothing else planned'}</T>
         </View>
         {day.asked.length ? <View style={[styles.asked, { backgroundColor: accent.soft }]}><Icon name="smile" size={14} color={accent.strong} /><T kind="small" size={13} color={accent.strong}>{`${day.asked.length} asked`}</T></View> : null}
-        <Icon name="chevron-right" size={19} color={accent.strong} />
+        <Icon name={whole ? 'chevron-up' : 'chevron-down'} size={19} color={accent.strong} />
       </Press>
+      {whole ? page : <>
+      {options ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
       {day.allDay.length ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
       <Pressable accessibilityRole="none" accessible={false} onPress={open} style={styles.columns}>
         {parts.map((part) => {
@@ -63,8 +76,18 @@ export function DayCard() {
           );
         })}
       </Pressable>
+      {person ? (
+        <View style={{ gap: 2 }}>
+          <T kind="small" size={12.5} strong color={accent.strong}>{whose === 'me' ? 'For you to do' : `For ${options!.at(-1)!.label} to do`}</T>
+          <Few items={own}>{(l) => (
+            <Item key={l.id} title={l.title} check={`Complete ${l.title}`} asks={l.kind === 'task'} onCheck={() => tickSlot({ ...l, done: false })} end={<View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={l.urgency} /></View>} />
+          )}</Few>
+          {own.length || loading ? null : <T kind="small" size={13}>Nothing. Enjoy it!</T>}
+        </View>
+      ) : null}
       {empty ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
-    </Card>
+      </>}
+    </Card></View>
   );
 }
 

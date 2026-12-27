@@ -15,6 +15,7 @@ import { KidModeProvider, useKidMode } from '@/features/kids/mode';
 import { KidSpace } from '@/features/kids/space';
 import { QuickNoteButton } from '@/features/notes/quick-note';
 import { ReminderKeeper } from '@/features/reminders/store';
+import { TourProvider } from '@/features/tour/tour';
 import { refresh } from '@/lib/data';
 import { errorMessage } from '@/lib/errors';
 import { useOtherPhones } from '@/lib/live';
@@ -50,7 +51,7 @@ export default function AppLayout() {
   };
   const pages = (
     <LookContext value={look}>
-      <AccentProvider value={home}><BusinessChoice>
+      <AccentProvider value={home}><BusinessChoice><TourProvider>
         <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <NavigationBar style={mode === 'dark' ? 'light' : 'dark'} />
         <FinishTasks><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: home.page } }}>
@@ -70,7 +71,7 @@ export default function AppLayout() {
         {relationship ? <FlowButton /> : null}
         <Ringing />
         {relationship ? <ReminderKeeper /> : null}
-      </BusinessChoice></AccentProvider>
+      </TourProvider></BusinessChoice></AccentProvider>
     </LookContext>
   );
   return <KidModeProvider>{relationship ? <ForKids>{pages}</ForKids> : pages}</KidModeProvider>;

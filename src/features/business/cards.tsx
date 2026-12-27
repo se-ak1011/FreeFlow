@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
+import { todoUrgency } from './limits';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FlowNote } from '@/components/ai';
 import { UrgencyDot } from '@/components/badge';
-import { BoardCard, Few, Hint, Item, QuickAdd } from '@/components/board';
+import { BoardCard, Few, Hint, Item, QuickAdd, useWayIn } from '@/components/board';
 import { Chips } from '@/components/forms';
 import { Moving } from '@/components/motion';
 import { Button, Card, IconButton, Row, Section, T } from '@/components/ui';
@@ -73,7 +73,7 @@ export function TodosCard({ business }: { business: Business }) {
   const open = openTodos([{ ...business, stage: 'running' }]);
   const done = business.business_tasks.filter((t) => t.completed_at);
   return (
-    <BoardCard title="To do" icon="check-square" tone="violet" addsInside addLabel="New to-do" onAdd={owner ? undefined : () => setTodo(newTodo(business.id))}>
+    <BoardCard title="To do" icon="check-square" tone="violet" addsInside urgent={!owner && open.some((t) => todoUrgency(t) === 'red')} addLabel="New to-do" onAdd={owner ? undefined : () => setTodo(newTodo(business.id))}>
       <Few items={open} max={6}>{(t) => <TodoLine key={t.id} todo={t} onPress={() => setTodo(t)} />}</Few>
       {/* The sheet asks how long it may take. */}
       {owner ? open.length ? null : <Hint>Nothing left to do.</Hint> : <QuickAdd label="Add a to-do" onAdd={async (title) => { setTodo(newTodo(business.id, title)); return true; }} />}
@@ -215,14 +215,16 @@ export function AllTodosCard() {
   const [todo, setTodo] = useState<TodoDraft | null>(null);
   const pots = list.map((b) => taxPot(b.business_entries, b.tax_rate));
   const pot = sum(pots.map((p) => p.pot));
+  const tax = useWayIn('/tax');
   const toReview = sum(pots.map((p) => p.toReview));
   const open = openTodos(list);
   return (
-    <BoardCard title="Business" icon="briefcase" tone="aubergine" href="/business">
+    <BoardCard title="Business" icon="briefcase" tone="aubergine" href="/business" urgent={open.some((t) => t.urgency === 'red' && !ownerOf(t.business_id))}>
       <Few items={open}>{(t) => <TodoLine key={t.id} todo={t} business={list.length > 1 ? t.business : undefined} onPress={() => setTodo(t)} />}</Few>
       {list.length === 1 && !ownerOf(list[0].id) ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={async (title) => { setTodo(newTodo(list[0].id, title)); return true; }} />
         : open.length ? null : <Hint>{list.length ? 'Nothing left to do.' : 'Add your first business idea.'}</Hint>}
-      {pot || toReview ? <Item title={`${pounds(pot)} in the tax pot`} detail={toReview ? (toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`) : undefined} onPress={() => router.push('/tax')} /> : null}
+      {pot || toReview ? <Item title={`${pounds(pot)} in the tax pot`} detail={toReview ? (toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`) : undefined} onPress={tax.go} /> : null}
+      {tax.all}
       {todo ? <TodoSheet initial={todo} onClose={() => setTodo(null)} /> : null}
     </BoardCard>
   );

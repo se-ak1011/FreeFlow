@@ -1,5 +1,6 @@
 import { Text, View, type ViewStyle } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
 import type { Dot } from '@/features/news/api';
 import { urgencies, type Urgency } from '@/theme';
 import { Icon, T, useAccent, useLook } from './ui';
@@ -24,6 +25,19 @@ export const urgencyWords: Record<Urgency, string> = { green: 'Can wait', orange
 export function UrgencyDot({ value, size = 11 }: { value: Urgency; size?: number }) {
   const { fill } = useUrgency()(value);
   return <View accessible accessibilityLabel={urgencyWords[value]} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: fill }} />;
+}
+
+/** The light around a card with something urgent on it, for the card itself. `Halo` goes inside it, last. */
+export const haloGlow = '0 0 18px rgba(255, 84, 80, 0.55)';
+/** An outline that slowly breathes, so that even half asleep you see where to go. It stands still for who has motion switched off. */
+export function Halo({ radius }: { radius: number }) {
+  const light = useSharedValue(1);
+  useEffect(() => {
+    light.set(withRepeat(withTiming(0.4, { duration: 1700 }), -1, true));
+    return () => cancelAnimation(light);
+  }, [light]);
+  const style = useAnimatedStyle(() => ({ opacity: light.value }));
+  return <Animated.View testID="halo" aria-hidden style={[{ position: 'absolute', inset: 0, borderRadius: radius, borderWidth: 2.5, borderColor: '#FF5450', pointerEvents: 'none' }, style]} />;
 }
 
 /** Something you haven't seen yet. */

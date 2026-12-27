@@ -1,3 +1,4 @@
+import { useSpot } from '@/features/tour/spots';
 import { useQuery } from '@tanstack/react-query';
 import { router, usePathname, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { NoteField } from '@/components/voice';
 import { Picks, Sheet } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
+import { usePremium } from '@/components/premium';
 import { Button, IconButton, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { talkToFlow } from '@/features/ai/api';
@@ -29,6 +31,7 @@ const size = 44;
 
 /** Flow, on every page: right above the +, or in its place where there is none. Not on the locked notes, so nobody wonders whether it reads along. */
 export function FlowButton() {
+  const spot = useSpot('flow');
   const styles = useStyles();
   const { tones } = useLook();
   const { me, settings } = useCouple();
@@ -44,9 +47,9 @@ export function FlowButton() {
     <>
       {typing || path === '/locked' ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: bottom + (hidden ? 0 : noteSize + 10), right: right + (noteSize - size) / 2 }]}>
-          <Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, tones.indigo.solid]}>
+          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, tones.indigo.solid]}>
             <Octopus size={29} color="#FFFFFF" eyes="#2A1D63" />
-          </Press>
+          </Press></View>
         </Animated.View>
       )}
       {open === 'talk' ? <FlowChat path={path} onClose={close} hat={consults ? { name: consults.name, wear: () => setOpen('consult') } : undefined} /> : null}
@@ -82,6 +85,7 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
   const doing = useAction();
   const memory = useMemories().data ?? [];
   const page = pageAt(path);
+  const { flowPlans } = usePremium();
   const on = looksOn(settings);
   const last = turns.at(-1);
   const flow = last?.from === 'flow' ? last : null;
@@ -145,10 +149,10 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
       )}
       {asking.busy ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => void say(s)} />)}
+          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small premium={flowPlans && /^Plan our dinners/.test(s)} kind="soft" label={s} onPress={() => void say(s)} />)}
         </View>
       )}
-      {hat && !asking.busy ? <Button small kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}
+      {hat && !asking.busy ? <Button small premium kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}
       <NoteField label={flow ? 'Say something back' : 'What’s on your mind?'} value={asking.busy ? '' : text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!asking.busy} />
       <Button label={asking.busy ? 'Thinking…' : 'Send'} busy={asking.busy} disabled={!text.trim()} onPress={() => void say(text)} />
       {turns.length ? <More label="What Flow can look at">{allowed}</More> : <View style={{ gap: space.s }}><T kind="label">What Flow can look at</T>{allowed}</View>}

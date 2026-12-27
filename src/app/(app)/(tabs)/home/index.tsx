@@ -1,4 +1,6 @@
+import { View } from 'react-native';
 import { AccountButton } from '@/components/account-button';
+import { Wholes } from '@/components/board';
 import { useLayout } from '@/components/layout';
 import { Screen, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
@@ -22,6 +24,8 @@ import { LockedCard } from '@/features/locked/card';
 import { NotesCard } from '@/features/notes/notes-card';
 import { SuggestionsCard } from '@/features/us/suggestions';
 import { useStart } from '@/features/spaces/start';
+import { wholes } from '@/features/spaces/whole';
+import { useSpot } from '@/features/tour/spots';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -31,18 +35,18 @@ function greeting() {
 /** Every space on a line or a note, or your own mix of cards from all of them. */
 export default function HomeDashboard() {
   const { start } = useLook();
-  return start === 'cards' ? <OwnMix /> : <Start notes={start === 'notes'} />;
+  return <Wholes value={wholes}>{start === 'cards' ? <OwnMix /> : <Start notes={start === 'notes'} />}</Wholes>;
 }
 
 function Start({ notes }: { notes: boolean }) {
   const { me } = useCouple();
   const { arrange, page } = useStart(notes);
   return (
-    <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<AccountButton alone /></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
-      <DayCard />
+    <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+      <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
       <PartnerTag />
       <NewsCard />
-      {page}
+      <View ref={useSpot('spaces')} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
     </Screen>
   );
 }
@@ -69,18 +73,18 @@ function OwnMix() {
     business: settings.business && { title: 'Business', icon: 'briefcase', node: <AllTodosCard /> },
     mood: { title: 'How do you feel', icon: 'smile', node: <MoodCard />, full: true },
     journal: { title: 'Journal', icon: 'book-open', node: <JournalCard />, full: true },
-    codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard />, href: '/locked' },
+    codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard /> },
     checkin: { title: 'Check-in', icon: 'heart', node: <CheckInCard /> },
     suggestions: { title: 'Suggestions', icon: 'send', node: <SuggestionsCard />, full: true },
     bridge: { title: 'Bridge', icon: 'git-merge', node: <BridgeCard />, full: true },
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
   }, quiet ? 'energy' : undefined);
   return (
-    <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<AccountButton alone /></>} loads={loads}>
-      <DayCard />
+    <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={loads}>
+      <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
       <PartnerTag />
       <NewsCard />
-      {page}
+      <View ref={useSpot('spaces')} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
     </Screen>
   );
 }

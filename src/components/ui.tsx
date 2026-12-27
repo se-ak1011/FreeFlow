@@ -3,16 +3,17 @@ import { router, useIsFocused, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { createContext, use, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl,
   Text, View, type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/lib/errors';
 import { success, tick } from '@/lib/haptics';
-import { radius, space, type Tone } from '@/theme';
+import { lift, radius, space, type Tone } from '@/theme';
 import { fitWords } from './fit';
 import { AccentContext, useAccent, useLook, themed, useColors } from './look';
+import { PinScroll } from './pinned';
 import { Burst, Press, Waves } from './motion';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
@@ -108,6 +109,11 @@ interface LoadState { isPending: boolean; error: unknown; refetch: () => unknown
 /** White clock and battery, for as long as this screen's coloured header is behind them. */
 const LightStatusBar = () => (useIsFocused() ? <StatusBar style="light" /> : null);
 
+/** Where a whole page unfolds on Home, it is only what is on it: no title, and it scrolls with Home. */
+export const Inline = createContext(false);
+/** Whether what someone unfolded can still be seen. What is folded up again stays alive, to keep half a sentence. */
+export const Seen = createContext(true);
+
 /** Page scaffold: scrolling, keyboard, pull to refresh, loading and error states. */
 export function Screen({ title, audience, locked = audience === 'me', root, fill, action, loads = [], children }: {
   title?: string;
@@ -140,10 +146,26 @@ export function Screen({ title, audience, locked = audience === 'me', root, fill
     </View>
   ) : null;
   const reload = () => loads.forEach((q) => void q.refetch());
+  const content = failed ? (
+    <Card>
+      <T>{errorMessage(failed.error)}</T>
+      <Button label="Try again" kind="soft" onPress={reload} />
+    </Card>
+  ) : pending ? (
+    <ActivityIndicator color={accent.strong} style={{ marginTop: space.xxl }} accessibilityLabel="Loading" />
+  ) : children;
+  if (use(Inline)) {
+    return (
+      <View style={{ gap: space.m }}>
+        {audience || (action && !root) ? <View style={styles.titleRow}><View style={styles.fill}>{audience ? <Audience of={audience} locked={locked} color={accent.strong} /> : null}</View>{root ? null : action}</View> : null}
+        {content}
+      </View>
+    );
+  }
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={root ? 0 : 90}>
       {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: accent.deep }} /></> : root ? <View style={{ height: insets.top }} /> : null}
-      <ScrollView
+      <PinScroll
         style={styles.fill}
         contentContainerStyle={fill && styles.tall}
         keyboardShouldPersistTaps="handled"
@@ -160,16 +182,9 @@ export function Screen({ title, audience, locked = audience === 'me', root, fill
         ) : null}
         <View style={[styles.page, { gap: root ? gap + 4 : space.l, paddingHorizontal: root ? page : space.l }, root && (!hero || header === 'straight') && { paddingTop: space.l }, fill && styles.tall, fill && onBar && { paddingBottom: 66 }]}>
           {hero ? null : heading}
-          {failed ? (
-            <Card>
-              <T>{errorMessage(failed.error)}</T>
-              <Button label="Try again" kind="soft" onPress={reload} />
-            </Card>
-          ) : pending ? (
-            <ActivityIndicator color={accent.strong} style={{ marginTop: space.xxl }} accessibilityLabel="Loading" />
-          ) : children}
+          {content}
         </View>
-      </ScrollView>
+      </PinScroll>
     </KeyboardAvoidingView>
   );
 }
@@ -183,7 +198,7 @@ export function Card({ children, style, tint }: { children: ReactNode; style?: S
   const { corner, cards, mode, colors } = useLook();
   if (use(Bare)) return <Bare value={false}><View style={{ gap: space.m }}>{children}</View></Bare>;
   return (
-    <View style={[styles.card, { borderRadius: corner }, mode === 'dark' && { borderWidth: 1, borderColor: colors.line }, cards === 'outline' && { borderWidth: 1.5, borderColor: accent.soft }, tint && accent.glaze, style]}>{children}</View>
+    <View style={[styles.card, { borderRadius: corner }, { borderWidth: 1, borderColor: colors.line }, mode === 'light' && { boxShadow: lift }, cards === 'outline' && { borderWidth: 1.5, borderColor: accent.soft }, tint && accent.glaze, style]}>{children}</View>
   );
 }
 
@@ -200,7 +215,7 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
-export function Button({ label, name = label, onPress, kind = 'solid', icon, busy, disabled, small }: {
+export function Button({ label, name = label, onPress, kind = 'solid', icon, busy, disabled, small, premium }: {
   label: string; /** For screen readers, if the label says too little on its own. */ name?: string;
   onPress: () => void;
   kind?: 'solid' | 'soft' | 'plain' | 'danger';
@@ -208,6 +223,8 @@ export function Button({ label, name = label, onPress, kind = 'solid', icon, bus
   busy?: boolean;
   disabled?: boolean;
   small?: boolean;
+  /** Shows a tiny lock: this will belong to the paid plan. */
+  premium?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -219,6 +236,7 @@ export function Button({ label, name = label, onPress, kind = 'solid', icon, bus
     <Press
       accessibilityRole="button"
       accessibilityLabel={name}
+      accessibilityHint={premium ? 'Premium' : undefined}
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={onPress}
@@ -227,6 +245,7 @@ export function Button({ label, name = label, onPress, kind = 'solid', icon, bus
     >
       {busy ? <ActivityIndicator color={color} size="small" /> : icon ? <Icon name={icon} size={18} color={color} /> : null}
       <T strong size={small ? 14 : 16} color={color} style={{ textAlign: 'center' }}>{label}</T>
+      {premium ? <Icon name="lock" size={small ? 11 : 13} color={color} /> : null}
     </Press>
   );
 }
@@ -291,8 +310,9 @@ export function List({ children }: { children: ReactNode }) {
 }
 
 /** Ticks at once, while `onPress` is still saving. Falls back to `checked` if saving fails. */
-export function Checkbox({ checked, label, onPress, small, asks }: {
+export function Checkbox({ checked, label, onPress, small, asks, ring }: {
   checked: boolean; label: string; onPress: () => unknown; small?: boolean;
+  /** Shown instead of an empty circle: how far it is. */ ring?: ReactNode;
   /** Asks something first, so it isn't ticked yet. */
   asks?: boolean;
 }) {
@@ -320,11 +340,11 @@ export function Checkbox({ checked, label, onPress, small, asks }: {
   };
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => void press()}
-      hitSlop={small ? 6 : 0} style={[styles.checkHit, small && styles.checkHitSmall]}>
+      hitSlop={small ? 6 : 0} style={[styles.checkHit, small && styles.checkHitSmall, Boolean(ring) && { marginLeft: 0 }]}>
       <Burst count={ticks} colors={Object.values(planColors).map((c) => c.fill)} />
-      <Animated.View style={[styles.check, small && styles.checkSmall, { borderColor: accent.strong }, on && accent.solid, on && { borderColor: accent.fill }, bounce]}>
+      {ring && !on ? ring : <Animated.View style={[styles.check, small && styles.checkSmall, { borderColor: accent.strong }, on && accent.solid, on && { borderColor: accent.fill }, bounce]}>
         {on ? <Icon name="check" size={small ? 14 : 16} color="#FFFFFF" /> : null}
-      </Animated.View>
+      </Animated.View>}
     </Pressable>
   );
 }

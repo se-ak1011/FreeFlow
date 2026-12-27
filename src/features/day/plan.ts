@@ -18,6 +18,8 @@ export interface Slot extends Block {
   id: string; kind: Fixed['kind'] | Loose['kind'] | 'routine' | 'want';
   title: string; color?: string; urgency?: Urgency; person?: string | null; picture?: string | null; child?: string | null; forKids?: boolean;
   done: boolean;
+  /** Outside the times someone gave it, because nothing was free. */ outside?: boolean;
+  /** Runs into another appointment of the same person. */ clash?: string;
   /** Not at its usual time today: moved out of the way, or by someone. */
   moved?: boolean;
 }
@@ -28,33 +30,61 @@ const taskLength = 30;
 /** Room to breathe between two of them. */
 const rest = 30;
 const [firstTask, lastTask] = [9 * 60, 20 * 60];
-/** How far a meal may move for an appointment. Beyond that it stays, and people work it out. */
+/** How far something may move for an appointment, or past the times it was given. Beyond that it stays, and people work it out. */
 const reach = 120;
 
 const overlaps = (a: Block, b: Block) => a.from < b.to && b.from < a.to;
 const weekday = (day: string) => fromDay(day).getDay() || 7;
 export const isOn = (item: Pick<RoutineItem, 'days'>, day: string) => item.days.includes(weekday(day));
 
-/** When something of the routine happens, given what it has to make room for: as close to its own time as possible. */
-export function placed(item: Pick<RoutineItem, 'starts' | 'minutes'>, busy: Block[]): Block {
+/** Between which times something of the routine may start. */
+function rangeOf(item: Pick<RoutineItem, 'starts' | 'minutes' | 'earliest' | 'latest'>): Block {
   const own = toMinute(item.starts);
+  if (!item.earliest || !item.latest) return { from: Math.max(0, own - reach), to: Math.min(24 * 60 - item.minutes, own + reach) };
+  const from = toMinute(item.earliest);
+  return { from, to: Math.max(from, toMinute(item.latest) - item.minutes) };
+}
+
+/**
+ * When something of the routine happens, given the appointments it has to make room for: as close to its own time as possible, within its range.
+ * `others`: the rest of the routine, which it rather doesn't land on.
+ */
+export function placed(item: Pick<RoutineItem, 'starts' | 'minutes' | 'earliest' | 'latest'>, busy: Block[], others: Block[] = []): Block {
+  const own = toMinute(item.starts);
+  const range = rangeOf(item);
   const at = (from: Minute) => ({ from, to: from + item.minutes });
-  if (!busy.some((b) => overlaps(b, at(own)))) return at(own);
-  const options = busy.flatMap((b) => [b.to, b.from - item.minutes]).filter((from) => from >= 0 && from + item.minutes <= 24 * 60 && Math.abs(from - own) <= reach && !busy.some((b) => overlaps(b, at(from))));
-  // As close by afterwards as before: then rather later.
-  options.sort((a, b) => Math.abs(a - own) - Math.abs(b - own) || b - a);
-  return at(options[0] ?? own);
+  const free = (from: Minute, of: Block[]) => !of.some((b) => overlaps(b, at(from)));
+  if (free(own, busy)) return at(own);
+  const all = [...busy, ...others];
+  const options = [...all.flatMap((b) => [b.to, b.from - item.minutes]), range.from, range.to].filter((from) => from >= 0 && from + item.minutes <= 24 * 60 && free(from, busy));
+  const within = (from: Minute) => from >= range.from && from <= range.to;
+  // Past the times someone gave it only if there is nothing left in between.
+  const past = (from: Minute) => (item.earliest ? Math.max(range.from - from, from - range.to) : Infinity);
+  const rank = (from: Minute) => (within(from) ? (free(from, all) ? 0 : 1) : 2);
+  const [best] = options.filter((from) => within(from) || past(from) <= reach)
+    // As close by afterwards as before: then rather later.
+    .sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? past(a) - past(b) : 0) || Math.abs(a - own) - Math.abs(b - own) || b - a);
+  return at(best ?? own);
 }
 
 const markOf = (marks: DayMark[], id: string) => marks.find((m) => m.item_id === id);
 
 /** The routine of a day, each with its time for today. The kids' part only makes room for what everybody goes to, so that it is the same on every phone. */
 export function routineSlots(day: string, routine: RoutineItem[], marks: DayMark[], busy: Block[], shared: Block[]): Slot[] {
-  return routine.filter((r) => isOn(r, day)).flatMap((r): Slot[] => {
+  const today = routine.filter((r) => isOn(r, day) && markOf(marks, r.id)?.state !== 'skipped').map((r) => {
     const mark = markOf(marks, r.id);
-    if (mark?.state === 'skipped') return [];
-    const time = mark?.at ? { from: toMinute(mark.at), to: toMinute(mark.at) + r.minutes } : placed(r, r.for_kids ? shared : busy);
-    return [{ ...time, id: r.id, kind: 'routine', title: r.title, picture: r.picture, child: r.child_id, forKids: r.for_kids, done: mark?.state === 'done', moved: time.from !== toMinute(r.starts) }];
+    const item = { ...r, minutes: mark?.minutes ?? r.minutes };
+    const from = toMinute(mark?.at ?? r.starts);
+    const own = { from, to: from + item.minutes };
+    return { item, state: mark?.state, time: mark?.at || !(r.for_kids ? shared : busy).some((b) => overlaps(b, own)) ? own : null };
+  }).sort((a, b) => a.item.starts.localeCompare(b.item.starts) || a.item.id.localeCompare(b.item.id));
+  // A child's own tablet doesn't know the rest of the routine, so what they see can't depend on it.
+  const counts = (of: RoutineItem, other: RoutineItem) => !of.for_kids || (other.for_kids && (!other.child_id || other.child_id === of.child_id));
+  // What keeps its time stands first. The rest finds a place around it, one after the other.
+  for (const t of today) t.time ??= placed(t.item, t.item.for_kids ? shared : busy, today.flatMap((o) => (o.time && counts(t.item, o.item) ? [o.time] : [])));
+  return today.map(({ item: r, state, time }): Slot => {
+    const outside = Boolean(r.earliest && r.latest && (time!.from < toMinute(r.earliest) || time!.to > toMinute(r.latest)));
+    return { ...time!, id: r.id, kind: 'routine', title: r.title, picture: r.picture, child: r.child_id, forKids: r.for_kids, done: state === 'done', moved: time!.from !== toMinute(r.starts), ...(outside && { outside }) };
   });
 }
 
@@ -62,37 +92,81 @@ export const wantSlots = (wants: KidWant[]): Slot[] => wants.filter((w) => w.ans
 
 const inOrder = (a: Slot, b: Slot) => a.from - b.from || a.to - b.to || a.title.localeCompare(b.title);
 
-/** Builds a day: appointments stay where they are, the routine makes room for them, and tasks go where there is space. */
-export function planDay({ day, now, fixed, routine, marks, wants, loose, most = 5 }: {
+/** Whether two things can get in each other's way: they are for the same person, or one is for everybody. */
+const meets = (a: { person?: string | null }, b: { person?: string | null }) => !a.person || !b.person || a.person === b.person;
+
+/** Builds a day: appointments stay where they are, the routine makes room for them, and to-dos go where there is space for who does them. */
+export function planDay({ day, now, fixed, routine, marks, wants, loose, partner, most = 5, mostTheirs = most }: {
   day: string; /** Null on another day than today. */ now: Minute | null;
   fixed: Fixed[]; routine: RoutineItem[]; marks: DayMark[]; wants: KidWant[];
-  /** The most important first. */ loose: Loose[]; /** How many of them are enough for a day. */ most?: number;
+  /** The most important first. */ loose: Loose[]; partner?: string; /** How many of them are enough for a day. */ most?: number; mostTheirs?: number;
 }): DayPlan {
-  const slots: Slot[] = [
-    ...fixed.map(({ shared: _, ...f }): Slot => ({ ...f, done: false })),
-    ...routineSlots(day, routine, marks, fixed, fixed.filter((f) => f.shared)),
-    ...wantSlots(wants),
-  ];
+  const appointments = fixed.map(({ shared: _, ...f }): Slot => {
+    const clash = fixed.find((o) => o.id !== f.id && meets(o, f) && overlaps(o, f));
+    return { ...f, done: false, ...(clash && { clash: clash.title }) };
+  });
+  const slots: Slot[] = [...appointments, ...routineSlots(day, routine, marks, fixed, fixed.filter((f) => f.shared)), ...wantSlots(wants)];
   const open: Loose[] = [];
-  const wanted = loose.filter((l) => markOf(marks, l.id)?.state !== 'skipped');
-  for (const l of wanted) {
-    const at = markOf(marks, l.id)?.at;
-    if (at) slots.push({ ...l, from: toMinute(at), to: toMinute(at) + taskLength, done: false, moved: true });
+  for (const l of loose) {
+    const mark = markOf(marks, l.id);
+    if (mark?.state === 'skipped') continue;
+    if (mark?.at) slots.push({ ...l, from: toMinute(mark.at), to: toMinute(mark.at) + (mark.minutes ?? taskLength), done: false, moved: true });
     else open.push(l);
   }
   const later: Loose[] = [];
-  let from = Math.max(firstTask, now === null ? 0 : Math.ceil(now / 15) * 15);
-  let left = most;
+  const start = Math.max(firstTask, now === null ? 0 : Math.ceil(now / 15) * 15);
+  const left = { mine: most, theirs: mostTheirs };
+  const chosen: Slot[] = [];
   for (const l of open) {
+    const whose = l.person && l.person === partner ? 'theirs' : 'mine';
+    const length = markOf(marks, l.id)?.minutes ?? taskLength;
+    const inTheWay = [...slots.filter((s) => meets(s, l)), ...chosen.filter((s) => meets(s, l)).map((s) => ({ from: s.from - rest, to: s.to + rest }))];
     // Past whatever is in the way.
-    for (let hit; (hit = slots.find((s) => overlaps(s, { from, to: from + taskLength })));) from = hit.to;
-    from = Math.ceil(from / 15) * 15;
-    if (left <= 0 || from + taskLength > lastTask || slots.some((s) => overlaps(s, { from, to: from + taskLength }))) { later.push(l); continue; }
-    slots.push({ ...l, from, to: from + taskLength, done: false });
-    left--;
-    from += taskLength + rest;
+    let from = start;
+    for (let hit; (hit = inTheWay.find((s) => overlaps(s, { from, to: from + length })));) from = Math.ceil(hit.to / 15) * 15;
+    if (left[whose] <= 0 || from + length > lastTask) { later.push(l); continue; }
+    chosen.push({ ...l, from, to: from + length, done: false });
+    left[whose]--;
   }
-  return { slots: slots.sort(inOrder), later };
+  return { slots: [...slots, ...chosen].sort(inOrder), later };
+}
+
+/** Only what one of the two has to do or be at, or everything. What is for everybody belongs to each of them; a to-do for either is on nobody's own list. */
+export function onlyFor<S extends { kind: Slot['kind']; person?: string | null }>(list: S[], person: string | null): S[] {
+  return person ? list.filter((s) => s.person === person || (!s.person && s.kind !== 'task' && s.kind !== 'todo')) : list;
+}
+
+/** How tall a minute is when there is nothing small in it. */
+export const perMinute = 0.95;
+export interface Placement { top: number; height: number; /** Side by side with what happens at the same time. */ column: number; columns: number }
+/** Where everything goes on a day from `first` until `last`: as tall as it takes, and never too small to read. */
+export function layoutDay(slots: Block[], first: Minute, last: Minute, smallest = 40): { places: Placement[]; y: (minute: Minute) => number; height: number } {
+  const marks = [...new Set([first, last, ...slots.flatMap((s) => [s.from, s.to]), ...Array.from({ length: Math.floor((last - first) / 60) + 1 }, (_, i) => first + i * 60)])].filter((m) => m >= first && m <= last).sort((a, b) => a - b);
+  const pieces = marks.slice(1).map((to, i) => ({ from: marks[i], to, height: (to - marks[i]) * perMinute }));
+  // The short ones first: what makes room for them may already be enough for a longer one around them.
+  for (const s of [...slots].sort((a, b) => a.to - a.from - (b.to - b.from))) {
+    const mine = pieces.filter((p) => p.from >= s.from && p.to <= s.to);
+    const height = mine.reduce((n, p) => n + p.height, 0);
+    if (height > 0 && height < smallest) for (const p of mine) p.height *= smallest / height;
+  }
+  const y = (minute: Minute) => pieces.reduce((n, p) => n + (minute >= p.to ? p.height : minute > p.from ? (p.height * (minute - p.from)) / (p.to - p.from) : 0), 0);
+  const columns = slots.map(() => 0);
+  const places = slots.map((s) => ({ top: y(s.from), height: y(s.to) - y(s.from), column: 0, columns: 1 }));
+  // Things that overlap, directly or through another, share the width.
+  const order = slots.map((_, i) => i).sort((a, b) => slots[a].from - slots[b].from || slots[b].to - slots[a].to);
+  let group: number[] = [];
+  let until = -1;
+  const close = () => { const wide = Math.max(...group.map((i) => columns[i])) + 1; for (const i of group) places[i].columns = wide; };
+  for (const i of order) {
+    if (group.length && slots[i].from >= until) { close(); group = []; until = -1; }
+    const taken = group.filter((o) => overlaps(slots[o], slots[i])).map((o) => columns[o]);
+    while (taken.includes(columns[i])) columns[i]++;
+    places[i].column = columns[i];
+    group.push(i);
+    until = Math.max(until, slots[i].to);
+  }
+  if (group.length) close();
+  return { places, y, height: y(last) };
 }
 
 export const parts = [{ id: 'morning', label: 'Morning', until: 12 * 60 }, { id: 'afternoon', label: 'Afternoon', until: 17 * 60 }, { id: 'evening', label: 'Evening', until: Infinity }] as const;

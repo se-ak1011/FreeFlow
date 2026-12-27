@@ -1,11 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { Chips, Field, Sheet } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { PinPad } from '@/components/pin-pad';
-import { Button, Card, Empty, Icon, List, Row, Screen, T, useAccent } from '@/components/ui';
+import { Button, Card, Empty, Icon, Inline, List, Row, Screen, Seen, T, useAccent } from '@/components/ui';
 import { ChoosePin } from '@/features/account/proof';
 import { useCouple } from '@/features/account/session';
 import { deleteNote, hasPin, openNotes, saveNote, setPin, type LockedNote } from '@/features/locked/api';
@@ -20,13 +20,14 @@ import { space } from '@/theme';
 const away = 60_000;
 type Draft = Omit<LockedNote, 'id' | 'mine'> & { id?: string; mine: boolean };
 
-/** What is open is only here, so that leaving the page locks it. */
+/** What is open is only here, so that leaving the page or folding it up on Home locks it. */
 export default function LockedNotes() {
   const pinned = useLive(['locked-pin'], hasPin);
   const [open, setOpen] = useState<{ pin: string; notes: LockedNote[] } | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [covered, setCovered] = useState(false);
   const left = useRef(0);
+  if (!use(Seen) && open) setOpen(null);
   useFocusEffect(useCallback(() => () => setOpen(null), []));
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => {
@@ -89,7 +90,7 @@ function Opened({ pin, notes, onChange, onLock }: { pin: string; notes: LockedNo
             {notes.map((n) => <Row key={n.id} icon={n.shared ? 'users' : 'lock'} tone={n.shared ? 'violet' : 'indigo'} title={n.title} detail={n.shared ? `You and ${partner ? partnerName : 'your partner'}` : 'Only you'} onPress={() => setReading(n)} />)}
           </List>
         ) : <Empty text="The Wi-Fi code, the bank, the alarm: write it down once and stop looking for it." />}
-        <T kind="small">It locks when you leave this page, or after a minute in another app.</T>
+        <T kind="small">{use(Inline) ? 'It locks when you fold it up or leave, or after a minute in another app.' : 'It locks when you leave this page, or after a minute in another app.'}</T>
       </Screen>
       {reading ? <Reading note={reading} onClose={() => setReading(null)} onEdit={() => { setEditing(reading); setReading(null); }} /> : null}
       {editing ? <Editing pin={pin} start={editing} onClose={() => setEditing(null)} onSaved={(next) => { onChange(next); setEditing(null); }} /> : null}

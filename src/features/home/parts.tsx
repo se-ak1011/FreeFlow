@@ -11,11 +11,12 @@ import { useAction } from '@/lib/data';
 import { dayLabel, stampLabel, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { NewDot, UrgencyDot, UrgencyTag, urgencyWords } from '@/components/badge';
+import { Ring } from '@/components/ring';
 import { NoteField, VoicePlayer } from '@/components/voice';
 import type { HouseholdNote, Task } from '@/lib/types';
 import { deleteNote, deleteTask, reopenTask, saveNote, saveOutcome, saveSteps, saveTask, type Draft, type TaskDraft } from './api';
 import { OutcomeFields, UrgencyPicker, useFinishTask } from './finish';
-import { howFar, inOrder, type StepDraft } from './inside';
+import { howFar, inOrder, partOf, type StepDraft } from './inside';
 import { forecast, limitOf, timed, urgencyNow, withLimit, type Limit } from './limits';
 import { saveReward, useRewards, type RewardDraft } from './rewards';
 import { StepFields, Steps, StepsRead } from './steps';
@@ -37,7 +38,7 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const row = (
     <Row title={task.title} onPress={onEdit}
       detail={[nameOf(task.assigned_to), howFar(task.steps), task.event && `for ${task.event.title}`, task.due_on ? dueText(task.due_on).replace(/^./, (c) => c.toLowerCase()) : null].filter(Boolean).join(', ')}
-      right={<Assigned to={task.assigned_to}><UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
+      right={<Assigned to={task.assigned_to}><UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} ring={task.steps.length ? <Ring {...partOf(task.steps)} /> : undefined} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
   );
   return task.steps.length ? <View>{row}<Steps task={task} /></View> : row;
 }

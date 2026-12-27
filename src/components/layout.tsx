@@ -1,4 +1,3 @@
-import type { Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSettings } from '@/features/account/session';
@@ -7,7 +6,7 @@ import type { ChartStyle, PersonalSettings, Placed } from '@/lib/types';
 import { space, type Tone } from '@/theme';
 import { rows } from './arrange';
 import { Arranger } from './arranger';
-import { CardTone } from './board';
+import { CardTone, Grown } from './board';
 import { Press } from './motion';
 import { railWidth } from './tab-bar';
 import { renew } from './renew';
@@ -24,8 +23,6 @@ export interface Widget {
   full?: boolean;
   /** Can have another colour, although it is as wide as the page. */
   colour?: boolean;
-  /** All of it is on this page, so a line in a list goes straight there. */
-  href?: Href;
 }
 
 /** The cards on a page, in the order this person gave them. */
@@ -41,6 +38,7 @@ export function useLayout(area: PageKey, widgets: Record<string, Widget | false>
   const { settings, change } = useSettings();
   const { width, fontScale } = useWindowDimensions();
   const [arranging, setArranging] = useState(false);
+  const [grown, setGrown] = useState<string[]>([]);
   const { gap, tabs } = useLook();
   const cards = cardsOf(settings.layouts, area);
   const shown = cards.filter((c) => widgets[c.id]);
@@ -53,14 +51,18 @@ export function useLayout(area: PageKey, widgets: Record<string, Widget | false>
   };
   const place = (card: Placed) => {
     const widget = widgets[card.id] as Widget;
-    const node = <CardTone value={card.tone}>{typeof widget.node === 'function' ? widget.node(card.chart ?? 'ring') : widget.node}</CardTone>;
+    const node = (
+      <Grown value={{ whole: grown.includes(card.id), toggle: () => setGrown((now) => (now.includes(card.id) ? now.filter((g) => g !== card.id) : [...now, card.id])) }}>
+        <CardTone value={card.tone}>{typeof widget.node === 'function' ? widget.node(card.chart ?? 'ring') : widget.node}</CardTone>
+      </Grown>
+    );
     return <View key={card.id}>{card.folded || (quiet && card.id !== quiet) ? <Folded widget={widget} tone={card.tone ?? cardTones[card.id]}>{node}</Folded> : node}</View>;
   };
   return {
     arrange: <ArrangeButton onPress={() => { tick(); setArranging(true); }} />,
     page: (
       <>
-        {draw ? draw(shown) : rows(shown, (c) => narrow || Boolean(c.wide) || Boolean((widgets[c.id] as Widget).full)).map((row) => ('wide' in row ? place(row.wide) : (
+        {draw ? draw(shown) : rows(shown, (c) => narrow || grown.includes(c.id) || Boolean(c.wide) || Boolean((widgets[c.id] as Widget).full)).map((row) => ('wide' in row ? place(row.wide) : (
           <View key={row.left[0].id} style={{ flexDirection: 'row', gap }}>
             <View style={{ flex: 1, gap }}>{row.left.map(place)}</View>
             <View style={{ flex: 1, gap }}>{row.right.map(place)}</View>

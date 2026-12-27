@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayMark, KidWant, RoutineItem } from '../../lib/types.ts';
 import { headsUp } from '../kids/heads-up.ts';
-import { busyOn, freeTime, partOf, placed, planDay, toMinute, toTime, type Fixed, type Loose, type Slot } from './plan.ts';
+import { busyOn, freeTime, layoutDay, onlyFor, partOf, placed, planDay, toMinute, toTime, type Fixed, type Loose, type Slot } from './plan.ts';
 
 const item = (id: string, starts: string, more: Partial<RoutineItem> = {}): RoutineItem => ({ id, title: id, picture: null, starts, minutes: 30, days: [1, 2, 3, 4, 5, 6, 7], for_kids: false, child_id: null, ...more });
 const event = (id: string, from: string, to: string, shared = true): Fixed => ({ id, title: id, from: toMinute(from), to: toMinute(to), color: '', person: shared ? null : 'me', kind: 'event', shared });
@@ -45,6 +45,56 @@ test('tasks go where there is room, with a break in between, and not in the past
   assert.deepEqual(times(plan({ now: toMinute('16:07'), loose: [task('a')] }).slots), ['16:15 a']);
   assert.equal(plan({ now: toMinute('21:00'), loose: [task('a')] }).later.length, 1);
   assert.deepEqual(times(plan({ loose: [task('a'), task('b')], marks: [mark('a', { at: '18:00' }), mark('b', { state: 'skipped' })] }).slots), ['18:00 a']);
+});
+
+test('lunch moves between its own times, and rather not past them', () => {
+  const lunch = item('lunch', '12:30', { earliest: '11:00', latest: '14:00' });
+  const at = (...busy: Fixed[]) => { const s = plan({ routine: [lunch], fixed: busy }).slots.find((o) => o.id === 'lunch')!; return `${toTime(s.from)}${s.outside ? ' outside' : ''}`; };
+  assert.equal(at(), '12:30');
+  assert.equal(at(event('dentist', '10:00', '12:00')), '12:30');
+  // The dentist takes longer and longer.
+  assert.equal(at(event('dentist', '10:00', '13:00')), '13:00');
+  assert.equal(at(event('dentist', '10:00', '13:30')), '13:30');
+  assert.equal(at(event('dentist', '11:30', '13:45')), '11:00');
+  assert.equal(at(event('dentist', '10:00', '14:15')), '14:15 outside');
+  // Too far away: it stays, and people work it out.
+  assert.equal(at(event('trip', '08:00', '19:00')), '12:30');
+});
+
+test('what makes room does not land on the rest of the routine', () => {
+  const routine = [item('lunch', '12:00', { earliest: '11:00', latest: '15:00' }), item('nap', '13:00', { minutes: 60 }), item('teeth', '12:40', { minutes: 10 })];
+  assert.deepEqual(times(plan({ routine, fixed: [event('dentist', '10:00', '13:00')] }).slots), ['10:00 dentist', '13:00 nap', '14:00 lunch', '14:30 teeth'].sort());
+  // The kids' part never depends on what their tablet can't see.
+  const kids = [item('snack', '12:00', { for_kids: true }), item('call', '13:00')];
+  assert.equal(plan({ routine: kids, fixed: [event('dentist', '11:00', '13:00')] }).slots.find((s) => s.id === 'snack')?.from, toMinute('13:00'));
+});
+
+test('one day can take longer, and appointments that meet say so', () => {
+  const { slots } = plan({ routine: [item('bath', '19:00')], marks: [mark('bath', { minutes: 90 })], fixed: [event('a', '10:00', '12:00'), event('b', '11:30', '12:30')] });
+  assert.equal(slots.find((s) => s.id === 'bath')?.to, toMinute('20:30'));
+  assert.deepEqual(slots.filter((s) => s.kind === 'event').map((s) => s.clash), ['b', 'a']);
+  const apart = plan({ fixed: [{ ...event('a', '10:00', '12:00'), person: 'me' }, { ...event('b', '11:00', '12:00'), person: 'you' }] }).slots;
+  assert.ok(apart.every((s) => !s.clash));
+});
+
+test('two people can each do something at the same time, and see only their own', () => {
+  const loose = [{ ...task('mine'), person: 'me' }, { ...task('theirs'), person: 'you' }, task('either')];
+  const { slots } = plan({ loose, partner: 'you', fixed: [event('dentist', '09:00', '10:00', false)] });
+  assert.deepEqual(times(slots), ['09:00 theirs', '09:00 dentist', '10:00 mine', '11:00 either']);
+  assert.deepEqual(onlyFor(slots, 'you').map((s) => s.id), ['theirs']);
+  assert.deepEqual(onlyFor([...slots, { kind: 'routine' as const, id: 'lunch', person: null }], 'me').map((s) => s.id), ['dentist', 'mine', 'lunch']);
+  assert.equal(onlyFor(slots, null).length, 4);
+});
+
+test('a longer appointment is taller, small things stay readable, and what overlaps stands side by side', () => {
+  const block = (from: string, to: string) => ({ from: toMinute(from), to: toMinute(to) });
+  const { places, y, height } = layoutDay([block('10:00', '12:00'), block('08:30', '08:35'), block('08:35', '08:40'), block('11:00', '11:30'), block('12:00', '13:00')], 7 * 60, 20 * 60);
+  assert.ok(places[0].height > places[4].height * 1.5);
+  assert.ok(places.every((p) => p.height >= 39.9));
+  assert.ok(places[2].top >= places[1].top + places[1].height - 0.1);
+  assert.deepEqual(places.map((p) => [p.column, p.columns]), [[0, 2], [0, 1], [0, 1], [1, 2], [0, 1]]);
+  assert.equal(y(20 * 60), height);
+  assert.ok(y(9 * 60) > y(8 * 60));
 });
 
 test('what a child asked for is on the day once there is a yes', () => {

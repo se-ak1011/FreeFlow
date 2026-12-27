@@ -52,6 +52,9 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const news = useNews();
   const submissions = useSubmissions().data ?? [];
   const urgent = (useOpenTasks().data ?? []).filter((t) => urgencyNow(timed(t)) === 'red' && (!t.assigned_to || t.assigned_to === me.id));
+  const now = today();
+  // Reminders without a day of their own, or for later, aren't.
+  const due = (useHouseholdNotes().data ?? []).filter((n) => n.kind === 'reminder' && !n.done_at && n.remind_on && n.remind_on <= now && !news.some((o) => o.id === n.id));
   const checkIn = (useCheckIns().data ?? [])[0];
   const seen = useSeen().data;
   const bridges = useBridges(poll).data ?? [];
@@ -68,7 +71,7 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const of = (area: string) => news.filter((n) => n.area === area).map((n) => n.level);
   return {
     home: dot(news.map((n) => n.level)),
-    household: dot([...of('household'), ...urgent.map(() => 'red' as const)]),
+    household: dot([...of('household'), ...[...urgent, ...due].map(() => 'red' as const)]),
     kids: dot(Array.from({ length: kids.count }, () => 'new')),
     calendar: dot(of('calendar')),
     us: dot(Array.from({ length: forUs + asked.length + answers.length }, () => 'new')),

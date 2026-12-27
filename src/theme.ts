@@ -1,7 +1,7 @@
 /** The same in every palette, on a light and on a black background. */
 export const plain = {
   light: {
-    surface: '#FFFFFF', ink: '#231A3A', muted: '#544E6A', line: 'rgba(35, 26, 58, 0.15)', danger: '#A31F18', dangerSoft: '#FCE4E1',
+    surface: '#FFFFFF', ink: '#1C1330', muted: '#544E6A', line: 'rgba(52, 28, 100, 0.13)', danger: '#A31F18', dangerSoft: '#FCE4E1',
     /** A box to type in, on a coloured card. */
     well: 'rgba(255, 255, 255, 0.75)',
     /** A switch that is off. */
@@ -94,8 +94,10 @@ const night: Paints = {
     overdue: { fill: '#F0C2FF', faded: '#46304F' },
   },
 };
-export type Shine = { backgroundColor: string; backgroundImage?: string; borderWidth?: number; borderColor?: string };
-/** `strong` is for words and icons, `fill` goes behind white text. On black, `solid` and `glaze` are `fill` and `soft` with a bit of shine. */
+export type Shine = { backgroundColor: string; backgroundImage?: string; borderWidth?: number; borderColor?: string; boxShadow?: string };
+/** On a light page cards lie a little above it. On black their own light does that. */
+export const lift = '0 6px 18px rgba(52, 28, 100, 0.09)';
+/** `strong` is for words and icons, `fill` goes behind white text. `solid` and `glaze` are `fill` and `soft` with a bit of shine. */
 export interface Paint { strong: string; soft: string; fill: string; solid: Shine; glaze: Shine }
 /** `sheet` is for what lies over a page, `deep` for the top of a header. */
 export type Accent = Accents[Area] & Paint & { sheet: string; deep: string };
@@ -178,6 +180,10 @@ type Options = typeof styleOptions;
 export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** Lettering for titles, if it differs from the text. */
   titles?: string;
+  /** Whose day they look at. Everybody's, unless they chose. */
+  day?: 'me' | 'partner';
+  /** Whether they had the walk through the app. */
+  toured?: boolean;
   /** The order of the tabs, if someone changed it. */
   tabOrder?: Area[];
   /** How this person looks at the calendar, also on its `card` and in the `menu`, and what they leave out of it. */
@@ -199,9 +205,14 @@ const cornerSizes = { round: 22, extra: 32, soft: 12, square: 3 };
 const spacings = { normal: { gap: 12, pad: 12, page: 16 }, roomy: { gap: 18, pad: 18, page: 22 }, compact: { gap: 7, pad: 9, page: 10 } };
 const textSizes = { normal: 1, small: 0.92, big: 1.1, huge: 1.22 };
 
-/** A whole style in one tap. */
+/** Part of the free plan: Dark and Light. Everything else in colours and lettering belongs to Premium, see docs/PLANS.md. Nothing is locked yet. */
+export const included = { palette: 'purple', lettering: 'handwritten', work: 'clean' };
+const free = { palette: included.palette, lettering: included.lettering };
+
+/** A whole style in one tap. The first two are free. */
 export const readyMade: { label: string; about: string; palette: string; lettering: string; style: Style }[] = [
-  { label: 'Midnight', about: 'Purples on black', palette: 'purple', lettering: 'rounded', style: {} },
+  { label: 'Dark', about: 'Purples on black', ...free, style: {} },
+  { label: 'Light', about: 'Purples on pearl', ...free, style: { mode: 'light' } },
   { label: 'Jewels', about: 'Violet, teal and blue on black', palette: 'jewels', lettering: 'modern', style: { header: 'still', corners: 'extra' } },
   { label: 'Cosy', about: 'Warm and roomy', palette: 'cocoa', lettering: 'soft', style: { mode: 'light', header: 'still', corners: 'extra', spacing: 'roomy' } },
   { label: 'Calm', about: 'Quiet, nothing moves', palette: 'storm', lettering: 'lexend', style: { mode: 'light', header: 'light', cards: 'white', corners: 'soft', spacing: 'roomy' } },
@@ -310,17 +321,20 @@ export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudg
 export const shineOf = (fill: string) => `linear-gradient(155deg, ${nudge(at(fill, Math.min(0.62, toOklch(fill).L + 0.07)), -0.01, (c) => contrast(c, white) >= 4.5)} 0%, ${fill} 45%, ${at(fill, toOklch(fill).L - 0.08)} 100%)`;
 const glazeOf = (soft: string) => `linear-gradient(160deg, ${at(soft, toOklch(soft).L + 0.055, 1.15)} 0%, ${soft} 42%, ${at(soft, toOklch(soft).L - 0.045)} 100%)`;
 
+/** Mother-of-pearl: almost white where the light falls, and the colour itself at the other end. */
+const pearlOf = (soft: string) => `linear-gradient(160deg, ${at(soft, 0.985, 0.35)} 0%, ${at(soft, toOklch(soft).L + 0.035, 0.85)} 50%, ${soft} 100%)`;
+
 /** What follows from the colours of a palette. */
 function finish({ accents, tones, people, planColors }: Paints, mode: Mode) {
   const dark = mode === 'dark';
   const fillOf = ({ strong, wave }: { strong: string; wave?: string }) => (dark ? nudge(wave ?? at(strong, 0.6, 1.5), -0.01, (c) => contrast(c, white) >= 5.2) : strong);
-  /** A bit of light over buttons, headers and cards on black. Nothing on light pages. */
-  const solid = (fill: string) => (dark ? { backgroundColor: fill, backgroundImage: shineOf(fill) } : { backgroundColor: fill });
-  const glaze = (soft: string) => (dark ? { backgroundColor: soft, backgroundImage: glazeOf(soft), borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.1)' } : { backgroundColor: soft });
+  /** A bit of light over buttons, headers and cards. */
+  const solid = (fill: string) => ({ backgroundColor: fill, backgroundImage: shineOf(fill) });
+  const glaze = (soft: string) => (dark ? { backgroundColor: soft, backgroundImage: glazeOf(soft), borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.1)' } : { backgroundColor: soft, backgroundImage: pearlOf(soft), borderWidth: 1, borderColor: at(soft, toOklch(soft).L - 0.05), boxShadow: lift });
   const each = <V extends { strong: string; soft: string }, R>(values: Record<string, V>, extra: (v: V) => R) =>
     Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { ...v, ...(dark && { strong: nudge(v.strong, 0.01, (c) => contrast(c, at(v.soft, toOklch(v.soft).L + 0.055, 1.15)) >= 5) }), fill: fillOf(v), solid: solid(fillOf(v)), glaze: glaze(v.soft), ...extra(v) }]));
   return {
-    accents: each(accents, (a) => ({ page: dark ? black : a.page, sheet: dark ? at(a.soft, 0.17, 0.35) : a.page, deep: dark ? at(fillOf(a), 0.24, 0.6) : a.strong })) as Record<Area, Accent>,
+    accents: each(accents, (a) => ({ page: dark ? black : at(a.page, 0.972, 0.8), sheet: dark ? at(a.soft, 0.17, 0.35) : a.page, deep: dark ? at(fillOf(a), 0.24, 0.6) : a.strong })) as Record<Area, Accent>,
     tones: each(tones, () => ({})) as Record<Tone, Paint>,
     people, planColors, mode,
     colors: plain[mode],

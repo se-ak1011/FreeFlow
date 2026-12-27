@@ -1,37 +1,63 @@
 import { router, type Href } from 'expo-router';
-import { createContext, use, useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ComponentType, type ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { tick } from '@/lib/haptics';
 import { radius, space, type Tone } from '@/theme';
+import { Halo, haloGlow } from './badge';
 import { themed, useColors } from './look';
 import { Moving } from './motion';
-import { Bare, Button, Checkbox, FitTitle, Icon, type IconName, T, useAccent, useLook } from './ui';
+import { usePin } from './pinned';
+import { Bare, Button, Checkbox, FitTitle, Icon, Inline, type IconName, T, useAccent, useLook } from './ui';
 
 /** The colour someone gave a card, instead of its own. */
 export const CardTone = createContext<Tone | undefined>(undefined);
 
+/** On Home: the pages that unfold inside their card instead of opening, by address. */
+export const Wholes = createContext<Record<string, ComponentType>>({});
+/** For a card that needs the full width of the page once all of it is there. */
+export const Grown = createContext<{ whole: boolean; toggle: () => void } | null>(null);
+
+/** All of a page, where it unfolds. */
+export const Whole = ({ page: Page }: { page: ComponentType }) => <Bare value={false}><Grown value={null}><Inline value><Page /></Inline></Grown></Bare>;
+
+/** The way to a page: on Home it unfolds as `all`, anywhere else it opens. */
+export function useWayIn(href: Extract<Href, string>) {
+  const Page = use(Wholes)[href];
+  const [open, setOpen] = useState(false);
+  return { open: Boolean(Page) && open, go: () => { if (Page) { tick(); setOpen(!open); } else router.push(href, { withAnchor: true }); }, all: Page && open ? <Whole page={Page} /> : null };
+}
+
 /** One subject on a dashboard, where you can see and do the most common things. The title opens its full page, if it has one. */
-export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside, onOpen, children }: {
+export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside, onOpen, urgent, children }: {
   title: string; icon: IconName; tone: Tone; href?: Href; /** Instead of just going to `href`. */ onOpen?: () => void; onAdd?: () => void; addLabel?: string;
   /** There is a field on the card to add things, so the + is only there for the corner. */
   addsInside?: boolean;
+  /** Something on it can't wait: the card lights up. */
+  urgent?: boolean;
   children: ReactNode;
 }) {
   const colors = useColors();
   const styles = useStyles();
   const { tones, cards, corner, pad } = useLook();
-  const go = onOpen ?? (() => router.push(href!, { withAnchor: true }));
+  const Page = use(Wholes)[typeof href === 'string' ? href : ''];
+  const here = useState(false);
+  const { whole, toggle } = use(Grown) ?? { whole: here[0], toggle: () => here[1](!here[0]) };
+  const all = Page && whole;
+  const go = Page ? () => { tick(); toggle(); } : onOpen ?? (() => router.push(href!, { withAnchor: true }));
+  const goLabel = Page ? `${all ? 'Show less of' : 'Unfold all of'} ${title.toLowerCase()}` : `Open ${title.toLowerCase()}`;
   const chosen = use(CardTone);
   const { strong, soft, solid, glaze } = tones[chosen ?? tone] ?? tones[tone];
-  if (use(Bare)) {
+  const bare = use(Bare);
+  const box = usePin(Boolean(all) && !bare, { title, icon, color: strong, glaze, fold: toggle });
+  if (bare) {
     return (
       <Bare value={false}>
         <View style={styles.card}>
-          {children}
+          {all ? <Whole page={Page} /> : children}
           {href || (onAdd && !addsInside) ? (
             <View style={styles.foot}>
-              {onAdd && !addsInside ? <Button small kind="soft" icon="plus" label={addLabel!} onPress={() => { tick(); onAdd(); }} /> : null}
-              {href ? <Button small kind="plain" label={`Open ${title.toLowerCase()}`} onPress={go} /> : null}
+              {onAdd && !addsInside && !all ? <Button small kind="soft" icon="plus" label={addLabel!} onPress={() => { tick(); onAdd(); }} /> : null}
+              {href ? <Button small kind="plain" icon={Page ? (all ? 'chevron-up' : 'chevron-down') : undefined} label={Page ? (all ? 'Show less' : 'Show it all') : goLabel} name={goLabel} onPress={go} /> : null}
             </View>
           ) : null}
         </View>
@@ -41,35 +67,38 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
   const head = (
     <>
       <Icon name={icon} size={17} color={strong} />
-      <FitTitle key={title} size={15.5} title={title} color={strong} end={href ? <Icon name="chevron-right" size={15} color={strong} /> : null} />
+      <FitTitle key={title} size={15.5} title={title} color={strong} end={href ? <Icon name={Page ? (all ? 'chevron-up' : 'chevron-down') : 'chevron-right'} size={15} color={strong} /> : null} />
     </>
   );
   return (
-    <View style={[styles.card, { borderRadius: corner, padding: pad }, cards === 'colour' ? glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: soft }]}>
+    <View ref={box} collapsable={false} style={[styles.card, { borderRadius: corner, padding: pad }, cards === 'colour' ? glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: soft }, urgent && { boxShadow: haloGlow }]}>
       <View style={styles.head}>
         {href
-          ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${title.toLowerCase()}`} hitSlop={6} onPress={go} style={styles.title}>{head}</Pressable>
+          ? <Pressable accessibilityRole="button" accessibilityLabel={goLabel} accessibilityState={Page && { expanded: whole }} aria-expanded={Page && whole} hitSlop={6} onPress={go} style={styles.title}>{head}</Pressable>
           : <View style={styles.title}>{head}</View>}
-        {onAdd ? (
+        {onAdd && !all ? (
           <Pressable accessibilityRole="button" accessibilityLabel={addLabel} hitSlop={8} onPress={() => { tick(); onAdd(); }}
             style={({ pressed }) => [styles.add, solid, pressed && { opacity: 0.6 }]}>
             <Icon name="plus" size={18} color="#FFFFFF" />
           </Pressable>
         ) : null}
       </View>
-      {children}
+      {all ? <Whole page={Page} /> : children}
+      {urgent ? <Halo radius={corner} /> : null}
     </View>
   );
 }
 
 /** A line on a card: a tick in front if it can be ticked, and an amount or initial at the end. */
-export function Item({ title, detail, done, check, onCheck, asks, onPress, start, end }: {
+export function Item({ title, detail, done, check, onCheck, asks, ring, onPress, start, end }: {
   title: string; detail?: string; done?: boolean;
   /** What ticking it does, in words. */
   check?: string;
   onCheck?: () => unknown;
   /** Ticking it asks something first. */
   asks?: boolean;
+  /** How far it is, instead of an empty circle. */
+  ring?: ReactNode;
   onPress?: () => void;
   /** A small picture in front. */
   start?: ReactNode;
@@ -90,7 +119,7 @@ export function Item({ title, detail, done, check, onCheck, asks, onPress, start
   return (
     <Moving>
       <View style={styles.item}>
-        {onCheck ? <Checkbox small asks={asks} checked={Boolean(done)} label={check!} onPress={onCheck} /> : null}
+        {onCheck ? <Checkbox small asks={asks} ring={ring} checked={Boolean(done)} label={check!} onPress={onCheck} /> : null}
         {onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.6 }]}>{text}</Pressable> : text}
       </View>
     </Moving>

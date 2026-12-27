@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLook } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useCouple, useSettings } from '@/features/account/session';
 import { useBusinessCalendar } from '@/features/business/use-calendar';
 import { useMyBusinesses, useOwnerOf } from '@/features/business/whose';
 import { openTodos } from '@/features/business/todos';
@@ -30,8 +30,24 @@ export function useMinute(): Minute {
 /** So many tasks are enough for a day. Less when you said your energy is low. */
 const enough = 4;
 
+export type Whose = 'home' | 'me' | 'partner';
+/** Whose day someone looks at, on Home and on its own page alike. */
+export function useWhose() {
+  const { me, partner } = useCouple();
+  const { settings, change } = useSettings();
+  const whose: Whose = partner ? settings.style.day ?? 'home' : 'home';
+  return {
+    whose, person: whose === 'me' ? me.id : whose === 'partner' ? partner!.id : null,
+    choose: (next: Whose) => void change({ style: { ...settings.style, day: next === 'home' ? undefined : next } }),
+    options: partner ? [{ value: 'home' as Whose, label: 'Household' }, { value: 'me' as Whose, label: 'Me' }, { value: 'partner' as Whose, label: partner.display_name }] : null,
+  };
+}
+
+/** Something being made longer or shorter right now, so that everything else already moves along. */
+export interface Stretch { id: string; to: Minute }
+
 /** One day of the two of you, with everything on it. */
-export function useDay(day: string) {
+export function useDay(day: string, stretch: Stretch | null = null) {
   const { me, partner, settings } = useCouple();
   const { accents, mode } = useLook();
   const minute = useMinute();
@@ -47,31 +63,39 @@ export function useDay(day: string) {
 
   const home = onDay(entriesBetween({ events: events.data ?? [], tags: tags.data ?? [], tasks: [], notes: notes.data ?? [], money: [] }, day, day, accents.calendar.strong, [], mode), day);
   const atWork = settings.business ? onDay(work.between(day, day), day).filter((e) => e.source.kind === 'event') : [];
-  const entries = new Map<string, { entry: Entry; open: () => void }>();
+  const known = marks.data ?? [];
+  const entries = new Map<string, { entry: Entry; open: () => void; /** To make it longer: nothing for what isn't yours. */ ends?: { kind: Fixed['kind']; id: string; repeats: boolean } }>();
   const fixed: Fixed[] = [];
-  const allDay: { key: string; title: string; color: string; open: () => void }[] = [];
+  const allDay: { key: string; title: string; color: string; person: string | null; kind: Fixed['kind']; open: () => void }[] = [];
   const add = (kind: Fixed['kind'], open: (entry: Entry) => void) => (entry: Entry) => {
     const event = entry.source.kind === 'event' ? entry.source.event : null;
+    const theirs = kind === 'work' && ownerOf(event?.tag_id);
+    // Someone's business is theirs, not everybody's.
+    const person = theirs ? partner?.id ?? null : kind === 'work' ? me.id : entry.person;
     // Something over several days has its time on the first.
-    if (!event?.start_time || entry.from !== day) return allDay.push({ key: entry.key, title: entry.title, color: entry.color, open: () => open(entry) });
-    entries.set(entry.key, { entry, open: () => open(entry) });
+    if (!event?.start_time || entry.from !== day) return allDay.push({ key: entry.key, title: entry.title, color: entry.color, person, kind, open: () => open(entry) });
+    const goesOn = entry.to > day;
+    entries.set(entry.key, { entry, open: () => open(entry), ends: theirs || goesOn ? undefined : { kind, id: event.id, repeats: event.repeats !== 'once' } });
     const block = lengthOf(event.start_time, event.end_time);
-    return fixed.push({ id: entry.key, title: entry.title, color: entry.color, person: kind === 'work' && ownerOf(event.tag_id) ? partner?.id ?? null : entry.person, kind, shared: kind === 'event' && !entry.person, ...block, to: entry.to > day ? 24 * 60 : block.to });
+    // One time of something that repeats can take longer than the others.
+    const minutes = known.find((m) => m.item_id === event.id)?.minutes;
+    const to = stretch?.id === entry.key ? stretch.to : goesOn ? 24 * 60 : minutes ? block.from + minutes : block.to;
+    return fixed.push({ id: entry.key, title: entry.title, color: entry.color, person, kind, shared: kind === 'event' && !entry.person, from: block.from, to });
   };
   home.forEach(add('event', calendar.open));
   atWork.forEach(add('work', work.open));
 
-  const mine = (tasks.data ?? []).filter((t) => (!t.assigned_to || t.assigned_to === me.id) && (isToday || t.due_on === day));
+  const open = (tasks.data ?? []).filter((t) => isToday || t.due_on === day);
   const todos = settings.business ? openTodos(businesses).filter((t) => (isToday ? t.urgency !== 'green' : t.due_on === day)) : [];
   const loose: Loose[] = [
-    ...mine.map((t) => ({ id: t.id, title: t.title, urgency: urgencyNow(timed(t)), due: t.due_on, person: t.assigned_to, kind: 'task' as const })),
-    ...todos.map((t) => ({ id: t.id, title: t.title, urgency: t.urgency, due: t.due_on, person: null, kind: 'todo' as const })),
+    ...open.map((t) => ({ id: t.id, title: t.title, urgency: urgencyNow(timed(t)), due: t.due_on, person: t.assigned_to, kind: 'task' as const })),
+    ...todos.map((t) => ({ id: t.id, title: t.title, urgency: t.urgency, due: t.due_on, person: me.id, kind: 'todo' as const })),
   ].sort(byUrgency);
   const most = isToday && settings.energy && energy?.level ? Math.min(enough, leftToday(energy)) : enough;
   const asked = (wants.data ?? []).filter((w) => w.day === day);
-  const plan = planDay({ day, now: isToday ? minute : null, fixed, routine: (routine.data ?? []).map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: marks.data ?? [], wants: asked, loose, most });
+  const plan = planDay({ day, now: isToday ? minute : null, fixed, routine: (routine.data ?? []).map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: known, wants: asked, loose, partner: partner?.id, most, mostTheirs: enough });
   return {
-    ...plan, minute: isToday ? minute : null, isToday, allDay, entries, marks: marks.data ?? [], routine: routine.data ?? [],
+    ...plan, minute: isToday ? minute : null, isToday, allDay, entries, loose, marks: known, routine: routine.data ?? [],
     tasks: tasks.data ?? [], todos, /** What the kids asked for and nobody answered. */ asked: asked.filter((w) => !w.answer),
     /** Fewer tasks because of low energy. */ gentle: most < enough,
     loads: [events, tags, tasks, notes, routine, marks, wants], calendar,

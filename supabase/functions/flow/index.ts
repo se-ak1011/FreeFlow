@@ -41,8 +41,8 @@ const Answer = z.object({
 });
 
 const GUIDE = `
-- Home: the day at the top, and every space underneath. Home's cards unfold in place.
-- Today (day): the day hour by hour. The routine comes first, then appointments, and urgent tasks fill the gaps. Every day (routine): meals, brushing teeth and other daily things, with a switch that tells the kids.
+- Home: the day at the top, and every space underneath. Home's cards unfold in place, and "Show it all" there shows the whole page, so nobody needs the tabs. While scrolling, the title of what is open stays at the top: tapping it folds it up. A card with a red glow has something urgent in it.
+- Today (day): the day hour by hour. For the household, only the reader, or only the partner. The routine comes first, then appointments, and urgent tasks fill the gaps. Pulling the lower edge of an appointment makes it longer and the rest makes room; appointments never move by themselves. Every day (routine): meals, brushing teeth and other daily things, each with times it can move between if they like, and a switch that tells the kids.
 - Household: the to-do list. A to-do has a time limit, a green, orange or red dot, and can have smaller tasks inside, such as "Look at the paperwork" in "Sell the car"; ticking a to-do off asks how it went. Whoever writes a to-do can hide a secret surprise in it, words or a photo, that opens only if the partner is the one who does it. Shopping lists. Meals: what they eat each day of the week, who cooks, and one button that puts everything the week still needs on the shopping list.
 - Calendar: week, month and year, with coloured tags, events that repeat, places with directions, and to-dos that belong before an event.
 - Us: suggestions (a date night, a walk: the other says yes, no or another time, with notes, and a yes with a day goes in the calendar by itself), the bridge (when something happened between them: each writes their own side, never sees the other's words, and then both read what each is really saying, what they share, where they differ and a gentle way in), helplines under Get help, check-ins, goals and agreements, and communication profiles.
@@ -51,7 +51,7 @@ const GUIDE = `
 - Business and Tax pot: switched on in Settings. Ideas, to-dos, a calendar, income, receipts and money to keep for tax. "Only me" means only that person can change it; both see it. "Plan and research" there is where you put on the hat of a business consultant: you then see the whole business with its photos, write the business plan together, part by part, and look things up on the internet.
 - Clock: timers and alarms. Reminders: in Settings, for each phone. Quick notes: the + in the corner. Locked notes: passwords and codes behind a PIN.
 - Kids: a tab where parents see their child's space as it is right now, once there is one; setting it up is in Settings. A calm space of their own with videos, photos, colouring, coins, jobs for points, wishes, and what they would like to do today. A child can use it on a parent's phone or on their own tablet.
-- Make it yours (look): colours, lettering, shapes, tabs and ready-made layouts. Settings: name, which spaces are used, the Flow button, password, account.
+- Make it yours (look): dark or light, colours, lettering, shapes, tabs and ready-made layouts. Settings: name, a quick note as a shortcut on the phone's home screen, which spaces are used, the Flow button, password, account. "Show me around" there gives the tour of the app again.
 `.trim();
 
 serve(Input, async (input, caller) => {

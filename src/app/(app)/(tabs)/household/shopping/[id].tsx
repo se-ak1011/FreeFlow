@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { Field, Sheet } from '@/components/forms';
-import { Button, Checkbox, Empty, List, Row, Screen, Section } from '@/components/ui';
+import { Button, Card, Checkbox, Empty, Inline, List, Row, Screen, Section } from '@/components/ui';
+import { Far } from '@/features/dashboard/household-cards';
+import { shopFar } from '@/features/home/shop';
 import { useCouple } from '@/features/account/session';
 import { clearPurchased, deleteItem, deleteList, saveItem, saveList, setPurchased, shoppingLists, showPurchased } from '@/features/home/api';
 import { useAction, useLive } from '@/lib/data';
@@ -9,7 +11,11 @@ import { confirm } from '@/lib/dialogs';
 import type { ShoppingItem } from '@/lib/types';
 
 export default function ShoppingListScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  return <ShoppingList id={useLocalSearchParams<{ id: string }>().id} />;
+}
+
+export function ShoppingList({ id }: { id: string }) {
+  const inline = use(Inline);
   const { relationshipId } = useCouple();
   const lists = useLive(['shopping'], shoppingLists, 8000);
   const list = lists.data?.find((l) => l.id === id);
@@ -29,14 +35,16 @@ export default function ShoppingListScreen() {
   const items = list?.shopping_items ?? [];
   const open = items.filter((i) => !i.purchased_at);
   const bought = items.filter((i) => i.purchased_at);
+  const far = shopFar(items);
 
   return (
     <>
-      <Screen title={list?.name ?? 'Shopping list'} audience="both" loads={[lists]}>
+      <Screen title={list?.name ?? 'Shopping list'} audience={inline ? undefined : 'both'} loads={[lists]}>
         {list ? (
           <>
             <Field label="Add an item" value={name} onChangeText={setName} onSubmitEditing={add} submitBehavior="submit" returnKeyType="done" maxLength={200} />
             <Button label="Add" icon="plus" kind="soft" busy={busy} disabled={!name.trim()} onPress={add} />
+            {far ? <Card><Far {...far} size={64} /></Card> : null}
             {open.length ? <List>{open.map(row)}</List> : <Empty text="Nothing left to buy." />}
             {bought.length ? (
               <Section title="In the basket">
@@ -46,7 +54,7 @@ export default function ShoppingListScreen() {
             ) : null}
             <Button label="Rename list" kind="plain" onPress={() => setRenaming(list.name)} />
             <Button label="Delete list" kind="danger" onPress={() => confirm('Delete this list?', 'The list and its items will be removed for both of you.', 'Delete',
-              async () => { if (await act(() => deleteList(id))) router.back(); })} />
+              async () => { if (await act(() => deleteList(id)) && !inline) router.back(); })} />
           </>
         ) : <Empty text="This list no longer exists." />}
       </Screen>

@@ -2,12 +2,13 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { rows } from '@/components/arrange';
-import { Marker, UrgencyDot } from '@/components/badge';
+import { Halo, haloGlow, Marker, UrgencyDot } from '@/components/badge';
+import { Depth, usePin } from '@/components/pinned';
 import { useLayout, type Widget } from '@/components/layout';
 import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { cardTones } from '@/components/templates';
-import { AccentProvider, Bare, Icon, T, useLook } from '@/components/ui';
+import { AccentProvider, Bare, Icon, Seen, T, useLook } from '@/components/ui';
 import { ClockCard, useClockSummary } from '@/features/clock/card';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { useMyTabs } from '@/features/kids/use-tabs';
@@ -79,9 +80,10 @@ function Line(props: Props) {
   const { accents, cards, corner, pad } = useLook();
   const tone = useTone(card);
   const [used, setUsed] = useState(open);
+  const box = usePin(open, { title: widget.title, icon: widget.icon, color: tone.strong, glaze: tone.glaze, fold: onPress });
   const content = typeof widget.node === 'function' ? <Bare value>{widget.node(card.chart ?? 'ring')}</Bare> : widget.node;
   return (
-    <Animated.View layout={slide} style={[styles.line, !open && styles.grow, { borderRadius: corner }, cards === 'colour' ? tone.glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: tone.soft }]}>
+    <Animated.View ref={box} layout={slide} style={[styles.line, !open && styles.grow, { borderRadius: corner }, cards === 'colour' ? tone.glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: tone.soft }, dot?.level === 'red' && { boxShadow: haloGlow }]}>
       <Press accessibilityRole="button" accessibilityLabel={said(props)} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => { setUsed(true); onPress(); }}
         style={[styles.head, !open && styles.grow, { paddingHorizontal: pad + 4 }]}>
         <Icon name={widget.icon} size={22} color={tone.strong} />
@@ -95,9 +97,10 @@ function Line(props: Props) {
       </Press>
       {used ? (
         <View style={[{ paddingHorizontal: pad + 4, paddingBottom: pad }, !open && { display: 'none' }]}>
-          <AccentProvider value={{ ...(card.id in accents ? accents[card.id as SpaceId] : accents.home), ...tone }}>{content}</AccentProvider>
+          <AccentProvider value={{ ...(card.id in accents ? accents[card.id as SpaceId] : accents.home), ...tone }}><Seen value={open}><Depth value={1}>{content}</Depth></Seen></AccentProvider>
         </View>
       ) : null}
+      {dot?.level === 'red' ? <Halo radius={corner} /> : null}
     </Animated.View>
   );
 }
@@ -112,7 +115,7 @@ function Note(props: Props) {
   const tilt = tilts[[...card.id].reduce((n, l) => n + l.charCodeAt(0), 0) % tilts.length];
   return (
     <Animated.View layout={slide} entering={FadeIn.duration(200)} style={[styles.grow, { transform: [{ rotate: `${tilt}deg` }] }]}>
-      <Press accessibilityRole="button" accessibilityLabel={said({ ...props, open: false })} accessibilityState={{ expanded: false }} aria-expanded={false} onPress={onPress} style={[styles.note, { backgroundColor: paper }]}>
+      <Press accessibilityRole="button" accessibilityLabel={said({ ...props, open: false })} accessibilityState={{ expanded: false }} aria-expanded={false} onPress={onPress} style={[styles.note, { backgroundColor: paper }, dot?.level === 'red' && { boxShadow: haloGlow }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T kind="heading" size={20} color={ink} accessibilityRole="none" numberOfLines={1} style={{ flex: 1 }}>{widget.title}</T>
           <Marker dot={dot} style={{ position: 'relative' }} />
@@ -123,6 +126,7 @@ function Note(props: Props) {
             <T kind="small" size={13.5} color={ink} numberOfLines={2} style={{ flex: 1 }}>{l.text}</T>
           </View>
         ))}
+        {dot?.level === 'red' ? <Halo radius={5} /> : null}
       </Press>
     </Animated.View>
   );

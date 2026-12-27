@@ -70,9 +70,9 @@ export interface KidWish { id: string; child_id: string; title: string; /** Null
 /** Something a child would like to do on a day. */
 export interface KidWant { id: string; child_id: string; title: string; picture: string | null; day: string; answer: 'yes' | 'no' | null; at: string | null; created_at: string }
 /** What comes back on most days. Monday is 1. */
-export interface RoutineItem { id: string; title: string; picture: string | null; starts: string; minutes: number; days: number[]; for_kids: boolean; /** Null: all the kids. */ child_id: string | null }
+export interface RoutineItem { id: string; title: string; picture: string | null; starts: string; minutes: number; /** Between which times it may move, if someone said so. */ earliest?: string | null; latest?: string | null; days: number[]; for_kids: boolean; /** Null: all the kids. */ child_id: string | null }
 /** What is different on one day, for something of the routine or a task. */
-export interface DayMark { day: string; item_id: string; at: string | null; state: 'done' | 'skipped' | null }
+export interface DayMark { day: string; item_id: string; at: string | null; /** How long it takes that day. */ minutes?: number | null; state: 'done' | 'skipped' | null }
 export interface KidPoint { id: string; child_id: string; job_id: string | null; title: string; points: number; approved_at: string | null; created_at: string }
 export interface KidTablet { user_id: string; child_id: string; created_at: string }
 export interface KidProgress { id: string; child_id: string; activity: 'coins' | 'colouring' | 'video'; detail: string; score: number | null; total: number | null; created_at: string }

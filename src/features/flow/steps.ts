@@ -176,6 +176,9 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
     const starts = time ?? row.starts.slice(0, 5);
     if (until && until > starts) set('minutes', Math.min(720, Math.max(5, inMinutes(until) - inMinutes(starts))), `until ${until}`);
     if (days) set('days', days, daysLabel(days));
+    // A new time outside the hours it can move between leaves those behind.
+    const from = values.starts as string | undefined;
+    if (from && row.earliest && row.latest && (from < row.earliest.slice(0, 5) || inMinutes(from) + Number(values.minutes ?? row.minutes) > inMinutes(row.latest))) { set('earliest', null); set('latest', null); }
   }
   if (kind === 'event') {
     // Moving one time of something that repeats would move them all, and lose the ones before.

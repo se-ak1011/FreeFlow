@@ -1,30 +1,35 @@
-import { router, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { router } from 'expo-router';
+import { use, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { UrgencyDot } from '@/components/badge';
+import { Whole, Wholes } from '@/components/board';
 import { cardsOf, type Widget } from '@/components/layout';
 import { useColors } from '@/components/look';
+import { Depth, usePin } from '@/components/pinned';
 import { Press } from '@/components/motion';
 import type { PageKey } from '@/components/templates';
-import { Bare, Button, Icon, T, useAccent, type IconName } from '@/components/ui';
+import { Bare, Button, Icon, Seen, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { Picker } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
 import { useBusinessCalendar } from '@/features/business/use-calendar';
 import { WeekCard } from '@/features/calendar/week-card';
 import { useLists, useOpenTasks } from '@/features/dashboard/data';
+import { ChildView } from '@/features/kids/child-view';
 import { KidsLines } from '@/features/kids/start';
+import { useDots } from '@/features/news/api';
 import { usePresentMoney } from '@/features/money/present';
 import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import type { SpaceId } from './summaries';
-import { useBusinessWidgets, useHouseholdWidgets, useMeWidgets, usWidgets, useTaxWidgets } from './widgets';
+import { futureWidgets, generationsWidgets, useBusinessWidgets, useHouseholdWidgets, useMeWidgets, usWidgets, useTaxWidgets } from './widgets';
 
 /** What is in a space, as lines that unfold in turn. The same cards as on its own page, in the same order. */
 export const unfolded: Record<SpaceId, () => ReactNode> = {
   household: Household,
   calendar: Week,
-  kids: KidsLines,
+  kids: Kids,
   us: Us,
   money: Money,
   me: Me,
@@ -33,6 +38,9 @@ export const unfolded: Record<SpaceId, () => ReactNode> = {
 };
 
 function Week() { return <Bare value><WeekCard /></Bare>; }
+function Kids() {
+  return <View><KidsLines /><Line widget={{ title: 'What they see', icon: 'eye', node: <Bare value={false}><ChildView /></Bare> }} /></View>;
+}
 function Us() { return <Lines page="us" widgets={usWidgets} />; }
 function Me() { return <Lines page="me" widgets={useMeWidgets()} />; }
 function Business() {
@@ -53,8 +61,8 @@ function Money() {
   return (
     <View>
       <Lines page="money" widgets={widgets} />
-      <Way icon="trending-up" title="Future" href={{ pathname: '/money', params: { time: 'future' } }} />
-      <Way icon="home" title="Generational" href={{ pathname: '/money', params: { time: 'generations' } }} />
+      <Line widget={{ title: 'Future', icon: 'trending-up', node: <Lines page="future" widgets={futureWidgets} /> }} />
+      <Line widget={{ title: 'Generational', icon: 'home', node: <Lines page="generations" widgets={generationsWidgets} /> }} />
       {sheet}
     </View>
   );
@@ -72,44 +80,42 @@ function Work({ page, widgets, notes }: { page: 'business' | 'tax'; widgets: Rec
 
 function Lines({ page, widgets, notes = {} }: { page: PageKey; widgets: Record<string, Widget | false>; notes?: Record<string, string> }) {
   const { settings } = useCouple();
+  const dots = useDots();
+  // The light leads on to the line it is about.
+  const lit = page === 'household' && dots.household?.level === 'red' ? 'tasks' : page === 'business' && dots.business?.level === 'red' ? 'todos' : null;
   return (
     <View>
-      {cardsOf(settings.layouts, page).map(({ id }) => { const widget = widgets[id]; return !widget ? null : widget.href ? <Way key={id} icon={widget.icon} title={widget.title} href={widget.href} /> : <Line key={id} widget={widget} note={notes[id]} />; })}
+      {cardsOf(settings.layouts, page).map(({ id }) => { const widget = widgets[id]; return !widget ? null : <Line key={id} widget={widget} note={notes[id]} urgent={id === lit} whole={id === 'codes' ? '/locked' : undefined} />; })}
     </View>
   );
 }
 
-function Line({ widget, note }: { widget: Widget; note?: string }) {
+function Line({ widget, note, urgent, whole }: { widget: Widget; note?: string; urgent?: boolean; /** Its page, for a card that is only the way there. */ whole?: string }) {
   const colors = useColors();
   const accent = useAccent();
   const [open, setOpen] = useState(false);
   // Stays there once it has been open, so that closing it doesn't lose half a sentence.
   const [used, setUsed] = useState(false);
+  const seen = use(Seen) && open;
+  const Page = use(Wholes)[whole ?? ''];
+  const depth = use(Depth);
+  const box = usePin(seen, { title: widget.title, icon: widget.icon, color: accent.strong, glaze: accent.glaze, fold: () => setOpen(false) });
   return (
-    <View style={[styles.line, { borderColor: colors.line }]}>
+    <View ref={box} collapsable={false} style={[styles.line, { borderColor: colors.line }]}>
       <Press accessibilityRole="button" accessibilityLabel={`${open ? 'Fold up' : 'Unfold'} ${widget.title}`} accessibilityState={{ expanded: open }} aria-expanded={open}
         onPress={() => { tick(); setUsed(true); setOpen(!open); }} style={styles.head}>
         <Icon name={widget.icon} size={18} color={accent.strong} />
         <T style={{ flex: 1 }}>{widget.title}</T>
+        {urgent ? <UrgencyDot value="red" size={13} /> : null}
         {note ? <T kind="small" size={13}>{note}</T> : null}
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.muted} />
       </Press>
       {used ? (
         <View style={[styles.inside, { borderColor: colors.line }, !open && { display: 'none' }]}>
-          <Bare value>{typeof widget.node === 'function' ? widget.node('ring') : widget.node}</Bare>
+          <Seen value={seen}><Depth value={depth + 1}>{Page ? <Whole page={Page} /> : <Bare value>{typeof widget.node === 'function' ? widget.node('ring') : widget.node}</Bare>}</Depth></Seen>
         </View>
       ) : null}
     </View>
-  );
-}
-
-function Way({ icon, title, href }: { icon: IconName; title: string; href: Href }) {
-  const colors = useColors();
-  const accent = useAccent();
-  return (
-    <Press accessibilityRole="button" accessibilityLabel={`Open ${title}`} onPress={() => { tick(); router.push(href); }} style={[styles.line, styles.head, { borderColor: colors.line }]}>
-      <Icon name={icon} size={18} color={accent.strong} /><T style={{ flex: 1 }}>{title}</T><Icon name="chevron-right" size={17} color={colors.muted} />
-    </Press>
   );
 }
 

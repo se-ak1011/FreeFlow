@@ -31,8 +31,8 @@ export function PlanCard({ business }: { business: Business }) {
     <BoardCard title="Plan and research" icon="map" tone="plum">
       {owner ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          <Button small icon="briefcase" label="Plan with Flow" onPress={() => setTalk({})} />
-          <Button small kind="soft" icon="search" label="Look something up" onPress={() => setTalk({ research: true })} />
+          <Button small premium icon="briefcase" label="Plan with Flow" onPress={() => setTalk({})} />
+          <Button small premium kind="soft" icon="search" label="Look something up" onPress={() => setTalk({ research: true })} />
         </View>
       )}
       {owner && !written.length ? <Hint>No plan yet.</Hint> : (
@@ -60,7 +60,7 @@ function PageSheet({ business, open: { part, page }, owner, onClose, onTalk }: {
   if (owner) return <LookSheet title={name} owner={owner} onClose={onClose} lines={[[part ? 'In the plan' : `Found out ${stampLabel(page!.created_at)}`, body]]}><Sources list={sources} /></LookSheet>;
   return (
     <Sheet title={part ? name : 'Research'} onClose={onClose}>
-      {part ? <Button small kind="soft" icon="briefcase" label="Work on it with Flow" onPress={onTalk} /> : <Field label="What is it about?" value={title} onChangeText={setTitle} maxLength={200} />}
+      {part ? <Button small kind="soft" icon="briefcase" premium label="Work on it with Flow" onPress={onTalk} /> : <Field label="What is it about?" value={title} onChangeText={setTitle} maxLength={200} />}
       <Field label={part ? planParts.find((p) => p.value === part)!.asks : 'What you found out'} value={body} onChangeText={setBody} maxLength={10_000} multiline style={{ minHeight: 160 }} />
       <Sources list={sources} />
       <Button label="Save" busy={busy} disabled={!body.trim() || (!part && !title.trim())} onPress={() => void run(() => savePage({ id: page?.id, business_id: business.id, part, title: part ? '' : title.trim(), body: body.trim(), sources }))} />

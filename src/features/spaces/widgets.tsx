@@ -23,7 +23,7 @@ export function useHouseholdWidgets(): Widgets {
     tasks: { title: 'To-do list', icon: 'check-square', node: <TasksCard /> },
     shopping: { title: 'Shopping', icon: 'shopping-cart', node: <ShoppingCard /> },
     meals: { title: 'Meals', icon: 'coffee', node: <MealsCard /> },
-    codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard />, href: '/locked' },
+    codes: { title: 'Locked notes', icon: 'lock', node: <LockedCard /> },
   };
 }
 

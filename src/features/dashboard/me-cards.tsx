@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { BoardCard, Few, Hint, Item, More } from '@/components/board';
+import { BoardCard, Few, Hint, Item, More, useWayIn } from '@/components/board';
 import { Field } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { Button, Card, T, useAccent } from '@/components/ui';
@@ -22,6 +22,7 @@ export function MoodCard() {
   const [mood, setMood] = useState<number | null>(null);
   const [body, setBody] = useState('');
   const chosen = moods.find((m) => m.value === mood);
+  const { open, go, all } = useWayIn('/me/reflections');
   const save = async () => {
     if (!await act(() => saveReflection({ kind: 'emotion', mood, body: body.trim() || chosen!.label }))) return;
     success();
@@ -48,9 +49,10 @@ export function MoodCard() {
       <More label="Earlier feelings and thoughts">
         <Few items={thoughts.slice(0, 10)} max={3}>
           {(r) => <Item key={r.id} title={r.body} start={r.mood ? <Skull mood={r.mood} size={24} /> : undefined}
-            detail={`${reflectionKinds.find((k) => k.value === r.kind)?.label}, ${stampLabel(r.created_at)}`} onPress={() => router.push('/me/reflections', { withAnchor: true })} />}
+            detail={`${reflectionKinds.find((k) => k.value === r.kind)?.label}, ${stampLabel(r.created_at)}`} onPress={go} />}
         </Few>
-        <Button small kind="soft" label="Write a reflection" onPress={() => router.push('/me/reflections', { withAnchor: true })} />
+        <Button small kind="soft" label={open ? 'Show less' : 'Write a reflection'} onPress={go} />
+        {all}
       </More>
     </Card>
   );
@@ -63,6 +65,7 @@ export function JournalCard() {
   const { act, busy } = useAction();
   const [body, setBody] = useState('');
   const [voice, setVoice] = useState<string | null>(null);
+  const { open, go, all } = useWayIn('/me/journal');
   const save = async () => {
     if (!await act(() => saveJournalEntry({ entry_date: today(), title: '', body: body.trim() || 'Voice note', category: null, voice_path: voice }))) return;
     success();
@@ -78,7 +81,8 @@ export function JournalCard() {
           <Few items={entries.slice(0, 10)} max={3}>
             {(e) => <Item key={e.id} title={e.title || e.body} detail={dayLabel(e.entry_date)} onPress={() => router.push({ pathname: '/me/journal/[id]', params: { id: e.id } }, { withAnchor: true })} />}
           </Few>
-          <Button small kind="soft" label="Open my journal" onPress={() => router.push('/me/journal', { withAnchor: true })} />
+          <Button small kind="soft" label={open ? 'Show less' : 'My whole journal'} onPress={go} />
+          {all}
         </More>
       ) : null}
     </Card>

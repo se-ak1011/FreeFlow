@@ -4,14 +4,17 @@ import { Avatar } from '@/components/account-button';
 import { UrgencyDot } from '@/components/badge';
 import { BoardCard, Few, Item, QuickAdd } from '@/components/board';
 import { useColors } from '@/components/look';
-import { Icon } from '@/components/ui';
+import { Ring } from '@/components/ring';
+import { Icon, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { saveItem, saveListWithItem, setPurchased, setReminderDone, showPurchased } from '@/features/home/api';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { dueText, newTask, NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
-import { howFar } from '@/features/home/inside';
+import { howFar, partOf } from '@/features/home/inside';
+import { shopFar } from '@/features/home/shop';
 import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
+import { today } from '@/lib/dates';
 import { useHouseholdNotes, useLists, useOpenTasks } from './data';
 
 /** To-dos and open reminders in one list, most urgent first. `own`: leaves out what your partner does. */
@@ -24,10 +27,13 @@ export function TasksCard({ own }: { own?: boolean }) {
   const { act } = useAction();
   const [task, setTask] = useState<TaskDraft | null>(null);
   const [note, setNote] = useState<NoteDraft | null>(null);
+  const now = today();
+  // What your partner took on lights up on their phone.
+  const urgent = all.some((t) => (!t.assigned_to || t.assigned_to === me.id) && urgencyNow(timed(t)) === 'red') || reminders.some((n) => n.remind_on && n.remind_on <= now);
   const lines = [
     ...all.filter((t) => !own || !t.assigned_to || t.assigned_to === me.id).map((t) => ({ due: t.due_on, urgency: urgencyNow(timed(t)), line: (
       <Item key={t.id} title={t.title} detail={[howFar(t.steps), t.due_on && dueText(t.due_on)].filter(Boolean).join(', ').replace(', Due', ', due').replace(', Over', ', over') || undefined} onPress={() => setTask(t)}
-        check={`Complete ${t.title}`} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={urgencyNow(timed(t))} /></View>{t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
+        check={`Complete ${t.title}`} ring={t.steps.length ? <Ring {...partOf(t.steps)} size={26} /> : undefined} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={urgencyNow(timed(t))} /></View>{t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
     ) })),
     ...reminders.map((n) => ({ due: n.remind_on, urgency: urgencyNow({ due_on: n.remind_on, limit_from: null, start_urgency: 'green' }), line: (
       <Item key={n.id} title={n.title} detail={dueText(n.remind_on!)} onPress={() => setNote(n)}
@@ -35,7 +41,7 @@ export function TasksCard({ own }: { own?: boolean }) {
     ) })),
   ].sort(byUrgency);
   return (
-    <BoardCard title="To-do list" icon="check-square" tone="violet" href="/household/tasks" addsInside addLabel="New to-do" onAdd={() => setTask(newTask())}>
+    <BoardCard title="To-do list" icon="check-square" tone="violet" href="/household/tasks" addsInside urgent={urgent} addLabel="New to-do" onAdd={() => setTask(newTask())}>
       <Few items={lines}>{(l) => l.line}</Few>
       {/* The sheet asks who it is for, and has room for notes. */}
       <QuickAdd label="Add a to-do" onAdd={async (title) => { setTask({ ...newTask(), title }); return true; }} />
@@ -50,8 +56,10 @@ export function ShoppingCard() {
   const lists = useLists().data ?? [];
   const toBuy = lists.flatMap((list) => list.shopping_items.map((item) => ({ ...item, list: list.name }))).filter((i) => !i.purchased_at);
   const { act } = useAction();
+  const far = shopFar(lists.flatMap((l) => l.shopping_items));
   return (
     <BoardCard title="Shopping" icon="shopping-cart" tone="lilac" href="/household/shopping">
+      {far ? <Far {...far} /> : null}
       <Few items={toBuy} max={5}>
         {(i) => (
           <Item key={i.id} title={i.quantity ? `${i.name}, ${i.quantity}` : i.name} detail={lists.length > 1 ? i.list : undefined}
@@ -64,3 +72,11 @@ export function ShoppingCard() {
     </BoardCard>
   );
 }
+
+/** How far the shopping is. */
+export const Far = ({ done, total, size }: { done: number; total: number; size?: number }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <Ring done={done} total={total} size={size} label={`Shopping: ${done} of ${total} bought`} />
+    <T kind="small" style={{ flex: 1 }}>{done === total ? 'All bought!' : `${done} of ${total} bought`}</T>
+  </View>
+);

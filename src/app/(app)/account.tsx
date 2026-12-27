@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Button, Card, FitTitle, Icon, IconButton, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, setPassword, signOut } from '@/features/account/api';
 import { EnterCode, Invite } from '@/features/account/connect';
+import { useTour } from '@/features/tour/tour';
 import { useCouple, useSession, useSettings } from '@/features/account/session';
 import { removeTag } from '@/features/energy/api';
+import { canPin, pin } from '@/features/notes/shortcut';
 import { useReminders } from '@/features/reminders/store';
 import { useAction } from '@/lib/data';
 import { confirm, notify } from '@/lib/dialogs';
+import { errorMessage } from '@/lib/errors';
 import { tick } from '@/lib/haptics';
 import { isOwner } from '@/lib/owner';
 import { space } from '@/theme';
@@ -18,6 +21,7 @@ import { space } from '@/theme';
 const rhythms = [{ value: 7, label: 'Weekly' }, { value: 14, label: 'Every 2 weeks' }, { value: 30, label: 'Monthly' }];
 
 export default function Account() {
+  const startTour = useTour();
   const colors = useColors();
   const styles = useStyles();
   const { session } = useSession();
@@ -77,6 +81,8 @@ export default function Account() {
       <List>
         <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and shapes" href="/look"
           right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.calendar, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
+        {relationship ? <Row icon="map" title="Show me around" detail="A short walk through the app" onPress={startTour} /> : null}
+        {Platform.OS === 'web' ? null : <Row icon="plus-square" title="Quick note on your home screen" detail={Platform.OS === 'ios' ? 'Hold the Free-Flow icon' : 'An icon of its own'} onPress={() => { tick(); if (canPin()) void pin().catch((error) => notify(errorMessage(error))); else notify('Hold the Free-Flow icon on your home screen, and choose Quick note.'); }} />}
         {relationship ? <Row icon="bell" title="Reminders" detail={reminders.on ? 'On for this phone' : 'Off'} href="/reminders" /> : null}
         {relationship ? <Row icon="smile" title="Kids" detail="Their own space, behind a PIN" href="/kids-setup" /> : null}
       </List>

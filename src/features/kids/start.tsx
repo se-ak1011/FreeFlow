@@ -1,15 +1,15 @@
-import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Press } from '@/components/motion';
-import { Button, Icon, T, useAccent } from '@/components/ui';
+import { Bare, Icon, T, useAccent } from '@/components/ui';
 import { checkProof, ChoosePin } from '@/features/account/proof';
 import { useSession } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
 import { today } from '@/lib/dates';
 import type { Child } from '@/lib/types';
 import { faceOf } from './animals';
-import { useChildren, useKidProgress, useKidsWaiting } from './api';
+import { useChildren, useKidProgress } from './api';
+import { Waiting } from './rewards';
 import { useKidMode } from './mode';
 import { summarize } from './summary';
 
@@ -35,16 +35,15 @@ export const week = (child: Child, progress: Parameters<typeof summarize>[0]) =>
   return did.length ? `This week: ${did.join(', ')}` : 'Nothing yet this week';
 };
 
-/** The kids among the other spaces: what waits, and handing the phone over. */
+/** The kids among the other spaces: what waits for an answer, and handing the phone over. */
 export function KidsLines() {
   const accent = useAccent();
   const children = useChildren().data ?? [];
   const progress = useKidProgress().data ?? [];
-  const { count } = useKidsWaiting();
   const { start, sheet } = useStartKids();
   return (
     <View style={{ gap: 4 }}>
-      {count ? <Button small kind="soft" icon="bell" label={count === 1 ? 'Someone is waiting for your answer' : `${count} things wait for your answer`} onPress={() => router.push('/kids')} /> : null}
+      <Bare value><Waiting items={children} /></Bare>
       {children.map((c) => (
         <Press key={c.id} accessibilityRole="button" accessibilityLabel={`Start the kids’ space for ${c.name}`} onPress={() => start(c.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
           <T size={26} aria-hidden style={{ lineHeight: 34 }}>{faceOf(c.animal)}</T>

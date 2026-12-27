@@ -1,17 +1,18 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BoardCard, Item } from '@/components/board';
 import { Chips, Field, Group, Segments, SwitchRow } from '@/components/forms';
 import { LookContext, themed, useColors } from '@/components/look';
 import { Moving, Press, Waves } from '@/components/motion';
+import { Lock } from '@/components/premium';
 import { moveTab } from '@/components/tabs';
 import { useMyTabs } from '@/features/kids/use-tabs';
 import { Button, Card, Icon, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
 import type { PersonalSettings } from '@/lib/types';
-import { hueOf, letterings, makeLook, ownPalette, paint, palettes, placeOf, radius, readOwn, readyMade, recipeOf, space, standardStyle, strengths, styleOptions, type Recipe, type Style } from '@/theme';
+import { hueOf, included, letterings, makeLook, ownPalette, paint, palettes, placeOf, radius, readOwn, readyMade, recipeOf, space, standardStyle, strengths, styleOptions, type Recipe, type Style } from '@/theme';
 
 type Page = 'ready' | 'colours' | 'lettering' | 'layout';
 const pages: { value: Page; label: string }[] = [
@@ -72,9 +73,9 @@ function ReadyMade() {
   const wear = (next: Picked) => {
     tick();
     setBefore(before ?? { palette: settings.palette, lettering: settings.lettering, style: settings.style });
-    // Where your tabs are is a habit, and text size a need: those stay.
-    const { text, tabs, start, tabOrder, tabNames, calendar } = settings.style;
-    void change({ ...next, style: { ...next.style, text, tabs, start, tabOrder, tabNames, calendar } });
+    // Only how things look changes. Where your tabs are is a habit, and text size a need: those stay, like everything else.
+    const { mode: _mode, header: _header, cards: _cards, corners: _corners, spacing: _spacing, titles: _titles, ...stays } = settings.style;
+    void change({ ...next, style: { ...next.style, ...stays } });
   };
   const surprise = () => wear({
     palette: pickOne(palettes.map((p) => p.value), settings.palette),
@@ -86,25 +87,42 @@ function ReadyMade() {
   });
   return (
     <Group title="A whole style in one tap">
-      <View style={styles.options}>
-        {readyMade.map((r) => (
-          <LookContext key={r.label} value={makeLook(r)}>
-            <ReadyTile label={r.label} about={r.about} onPress={() => wear({ palette: r.palette, lettering: r.lettering, style: r.style })} />
-          </LookContext>
-        ))}
-      </View>
-      <Button kind="soft" icon="shuffle" label="Surprise me" onPress={surprise} />
+      {[readyMade.slice(0, 2), readyMade.slice(2)].map((some, i) => (
+        <View key={i} style={{ gap: space.s }}>
+          {i ? <Premium /> : null}
+          <View style={styles.options}>
+            {some.map((r) => (
+              <LookContext key={r.label} value={makeLook(r)}>
+                <ReadyTile label={r.label} about={r.about} premium={i > 0} onPress={() => wear({ palette: r.palette, lettering: r.lettering, style: r.style })} />
+              </LookContext>
+            ))}
+          </View>
+        </View>
+      ))}
+      <Button premium kind="soft" icon="shuffle" label="Surprise me" onPress={surprise} />
       {before ? <Button kind="plain" icon="rotate-ccw" label="Go back to what I had" onPress={() => { void change(before); setBefore(null); }} /> : null}
       <T kind="small">You can change every part afterwards. Your cards and tabs stay where you put them.</T>
     </Group>
   );
 }
 
-function ReadyTile({ label, about, onPress }: { label: string; about: string; onPress: () => void }) {
+/** Above what will belong to the paid plan. Nothing is locked yet. */
+function Premium() {
+  const accent = useAccent();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.s }}>
+      <Icon name="lock" size={14} color={accent.strong} />
+      <T kind="label" color={accent.strong}>Premium</T>
+    </View>
+  );
+}
+
+function ReadyTile({ label, about, premium, onPress }: { label: string; about: string; premium: boolean; onPress: () => void }) {
   const styles = useStyles();
   const { accents, corner } = useLook();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={`${label}: ${about}`} onPress={onPress} style={[styles.option, { flexBasis: '42%', borderRadius: corner }, accents.home.glaze, { borderColor: accents.home.soft }]}>
+    <Press accessibilityRole="button" accessibilityLabel={`${label}: ${about}`} accessibilityHint={premium ? 'Premium' : undefined} onPress={onPress} style={[styles.option, { flexBasis: '42%', borderRadius: corner }, accents.home.glaze, { borderColor: accents.home.soft }]}>
+      {premium ? <Lock corner color={accents.home.strong} /> : null}
       <Dots of={[accents.home.strong, accents.calendar.strong, accents.us.strong]} />
       <T kind="heading" size={19} color={accents.home.strong} accessibilityRole="none">{label}</T>
       <T kind="small" size={12.5} style={{ textAlign: 'center' }}>{about}</T>
@@ -134,15 +152,19 @@ function Colours() {
           {samples.map(({ value, label, look }) => {
             const on = settings.palette === value;
             return (
-              <Press key={value} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on}
+              <Fragment key={value}>
+              <Press accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={value === included.palette ? undefined : 'Premium'} accessibilityState={{ checked: on }} aria-checked={on}
                 onPress={() => { tick(); void change({ palette: value }); }} style={tile(on)}>
+                {value === included.palette ? null : <Lock corner small />}
                 <Dots of={[look.accents.home.strong, look.accents.calendar.strong, look.accents.us.strong]} />
                 <T kind="label" size={13.5} style={{ textAlign: 'center' }}>{label}</T>
               </Press>
+              {value === included.palette ? <View style={{ flexBasis: '100%' }}><Premium /></View> : null}
+              </Fragment>
             );
           })}
         </View>
-        {own ? null : <Button kind="soft" icon="droplet" label="Make my own palette" onPress={() => { tick(); void change({ palette: ownPalette(recipeOf(settings.palette)) }); }} />}
+        {own ? null : <Button premium kind="soft" icon="droplet" label="Make my own palette" onPress={() => { tick(); void change({ palette: ownPalette(recipeOf(settings.palette)) }); }} />}
       </Group>
       {own ? <OwnPalette recipe={own} onChange={(recipe) => void change({ palette: ownPalette(recipe) })} /> : null}
     </>
@@ -167,6 +189,7 @@ function OwnPalette({ recipe, onChange }: { recipe: Recipe; onChange: (recipe: R
   return (
     <Group title="My own palette">
       <Card>
+        <Lock corner />
         <Dots of={recipe.hues.map((h) => paint(mode === 'dark' ? '#C3A3FF' : '#6C39BD', h, recipe.strength))} />
         <Segments label="Which colour?" options={slots} value={slot} onChange={(s) => { setSlot(s); setCode(''); }} />
         <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Colour">
@@ -197,6 +220,7 @@ function Letters() {
   const accent = useAccent();
   const [where, setWhere] = useState<Where>('text');
   const chosen = where === 'text' ? settings.lettering : where === 'titles' ? settings.style.titles : settings.work_lettering;
+  const free = where === 'work' ? included.work : included.lettering;
   const choose = (value?: string) => {
     tick();
     if (where === 'titles') void change({ style: { ...settings.style, titles: value } });
@@ -208,15 +232,17 @@ function Letters() {
         value={where} onChange={setWhere} />
       {where === 'titles' && settings.style.titles ? <Button kind="soft" small label="Same as the text" onPress={() => choose(undefined)} /> : null}
       <Segments label="Size" options={styleOptions.text} value={settings.style.text ?? standardStyle.text} onChange={(text) => void change({ style: { ...settings.style, text } })} />
-      {groups.map((g) => (
+      {[{ value: 'free', label: '' }, ...groups].map((g) => (
         <View key={g.value} style={{ gap: space.s }}>
-          <T kind="label">{g.label}</T>
-          <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={g.label}>
-            {letterings.filter((l) => l.style === g.value).map((l) => {
+          {g.value === groups[0].value ? <Premium /> : null}
+          {g.label ? <T kind="label">{g.label}</T> : null}
+          <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={g.label || 'Lettering'}>
+            {letterings.filter((l) => (l.value === free ? 'free' : l.style) === g.value).map((l) => {
               const on = chosen === l.value;
               return (
-                <Press key={l.value} accessibilityRole="radio" accessibilityLabel={l.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => choose(l.value)}
+                <Press key={l.value} accessibilityRole="radio" accessibilityLabel={l.label} accessibilityHint={l.value === free ? undefined : 'Premium'} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => choose(l.value)}
                   style={[styles.option, on && { borderColor: accent.strong }]}>
+                  {l.value === free ? null : <Lock corner />}
                   <T style={{ fontFamily: l.heading, fontSize: 24 * l.headingScale, lineHeight: Math.ceil(24 * l.headingScale * l.headingLine) }}>Hey!</T>
                   <T style={{ fontFamily: l.body, fontSize: 14 * l.bodyScale, lineHeight: Math.ceil(14 * l.bodyScale * l.bodyLine) }}>{l.label}</T>
                 </Press>

@@ -8,10 +8,10 @@ import type { BusyTime } from './plan';
 const poll = 45_000;
 
 export const routine = () =>
-  run(supabase.from('routine_items').select('id, title, picture, starts, minutes, days, for_kids, child_id').order('starts').order('created_at').returns<RoutineItem[]>());
+  run(supabase.from('routine_items').select('id, title, picture, starts, minutes, earliest, latest, days, for_kids, child_id').order('starts').order('created_at').returns<RoutineItem[]>());
 export const useRoutine = () => useLive(['routine'], routine, poll);
 export const useMarks = (day: string) => useLive(['day-marks', day], () =>
-  run(supabase.from('day_marks').select('day, item_id, at, state').eq('day', day).returns<DayMark[]>()), poll);
+  run(supabase.from('day_marks').select('day, item_id, at, minutes, state').eq('day', day).returns<DayMark[]>()), poll);
 /** What the kids asked to do, from yesterday on. */
 export const wants = () =>
   run(supabase.from('kid_wants').select('id, child_id, title, picture, day, answer, at, created_at').gte('day', addDays(today(), -1)).order('created_at').returns<KidWant[]>());
@@ -25,10 +25,13 @@ export const saveRoutine = (relationship_id: string, { id, ...values }: RoutineD
 export const addRoutine = (relationship_id: string, items: RoutineDraft[]) => run(supabase.from('routine_items').insert(items.map((i) => ({ ...i, relationship_id }))));
 export const deleteRoutine = (id: string) => run(supabase.from('routine_items').delete().eq('id', id));
 
-/** Another time or state for one day. Without either, it is as usual again. */
-export const saveMark = (relationship_id: string, mark: DayMark) => run(mark.at || mark.state
+/** Another time, length or state for one day. Without either, it is as usual again. */
+export const saveMark = (relationship_id: string, mark: DayMark) => run(mark.at || mark.state || mark.minutes
   ? supabase.from('day_marks').upsert({ ...mark, relationship_id })
   : supabase.from('day_marks').delete().eq('relationship_id', relationship_id).eq('day', mark.day).eq('item_id', mark.item_id));
+
+/** An appointment that takes longer, or less long. */
+export const saveEnd = (kind: 'event' | 'work', id: string, end_time: string) => run(supabase.from(kind === 'work' ? 'business_events' : 'events').update({ end_time }).eq('id', id));
 
 export const askToDo = (relationship_id: string, want: Pick<KidWant, 'child_id' | 'title' | 'picture' | 'day'>) => run(supabase.from('kid_wants').insert({ ...want, relationship_id }));
 export const neverMind = (id: string) => run(supabase.from('kid_wants').delete().eq('id', id));

@@ -1,6 +1,6 @@
-import { router, usePathname, useSegments } from 'expo-router';
+import { router, useGlobalSearchParams, usePathname, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, useWindowDimensions } from 'react-native';
+import { Keyboard, useWindowDimensions, View } from 'react-native';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips, Sheet } from '@/components/forms';
@@ -10,11 +10,13 @@ import { railWidth } from '@/components/tab-bar';
 import { Button, Icon, T, useLook } from '@/components/ui';
 import { NoteField } from '@/components/voice';
 import { useCouple } from '@/features/account/session';
+import { useSpot } from '@/features/tour/spots';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
 import { success, tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import { deleteQuickNote, saveQuickNote, type NoteValues } from './api';
+import { canPin, isPinned, offerNote, pin } from './shortcut';
 
 export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = true, seeAll }: {
   note: NoteValues;
@@ -32,6 +34,7 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   const set = (values: Partial<NoteValues>) => { latest.current = { ...latest.current, ...values }; onChange(latest.current); };
   const { act, busy } = useAction();
   const { id, shared, voice } = note;
+  const [offered, setOffered] = useState(() => !id && canPin() && !isPinned());
   const body = note.body.trim() || (voice ? 'Voice note' : '');
   const save = async () => {
     if (!await act(() => saveQuickNote({ id, body, shared, voice }, me.id, relationshipId))) return;
@@ -46,6 +49,7 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
           options={[{ value: false, label: 'Only me' }, { value: true, label: partner ? `${partner.display_name} and me` : 'My partner and me' }]} />
       ) : <T kind="small">{shared ? 'You can both see this.' : 'Only you can see this.'}</T>}
       <Button label="Save note" busy={busy} disabled={!body} onPress={() => void save()} />
+      {offered ? <Button label="Add to my home screen" icon="plus-square" kind="plain" onPress={() => { setOffered(false); void pin().catch(() => {}); }} /> : null}
       {seeAll ? <Button label="See all notes" kind="plain" onPress={seeAll} /> : null}
       {id ? (
         <Button label="Delete note" kind="danger" onPress={() => confirm('Delete this note?', shared ? 'It will be removed for both of you.' : 'This can’t be undone.', 'Delete',
@@ -82,17 +86,23 @@ export function useCorner() {
 export function QuickNoteButton() {
   const styles = useStyles();
   const { tones } = useLook();
+  const spot = useSpot('note');
   const onNotes = usePathname() === '/notes';
   const { bottom, right, typing, hidden } = useCorner();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(empty);
+  useEffect(() => offerNote(() => setOpen(true)), []);
+  // From the shortcut on the phone's home screen.
+  const asked = useGlobalSearchParams<{ note?: string }>().note;
+  const [answered, setAnswered] = useState<string>();
+  if (asked && asked !== answered) { setAnswered(asked); setOpen(true); }
   return (
     <>
       {typing || hidden ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom, right }]}>
-          <Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={[styles.button, tones.aubergine.solid]}>
+          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={[styles.button, tones.aubergine.solid]}>
             <Icon name="plus" size={28} color="#FFFFFF" />
-          </Press>
+          </Press></View>
         </Animated.View>
       )}
       {open ? (

@@ -1,5 +1,5 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   cancelAnimation, Easing, FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming,
@@ -13,7 +13,7 @@ import type { Accent } from '@/theme';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** A pressable that gives way under the finger. */
-export function Press({ style, onPressIn, onPressOut, ...rest }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> }) {
+export function Press({ style, onPressIn, onPressOut, ...rest }: Omit<PressableProps, 'style'> & { ref?: ComponentProps<typeof AnimatedPressable>['ref']; style?: StyleProp<ViewStyle> }) {
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (

@@ -36,9 +36,10 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const { accents } = useLook();
   const now = today();
 
-  const tasks = (useOpenTasks().data ?? []).map((t) => ({ title: t.title, due: t.due_on, urgency: urgencyNow(timed(t)) })).sort(byUrgency);
+  const tasks = (useOpenTasks().data ?? []).map((t) => ({ title: t.title, due: t.due_on, urgency: urgencyNow(timed(t)), theirs: Boolean(t.assigned_to) && t.assigned_to !== me.id })).sort(byUrgency);
   const toBuy = (useLists().data ?? []).flatMap((l) => l.shopping_items).filter((i) => !i.purchased_at).length;
-  const first = tasks[0];
+  // If something of yours can't wait, that comes before what your partner does.
+  const first = tasks.find((t) => t.urgency === 'red' && !t.theirs) ?? tasks[0];
   const when = (due: string | null) => (!due ? '' : due < now ? ' is overdue' : due === now ? ' is due today' : due === addDays(now, 1) ? ' is due tomorrow' : '');
 
   const { between } = useCalendar();

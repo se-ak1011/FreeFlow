@@ -7,6 +7,9 @@ export const inOrder = (steps: TaskStep[]) => [...steps].sort((a, b) => a.place 
 /** How far a to-do is, in words. */
 export const howFar = (steps: Pick<TaskStep, 'done_at'>[]) => (steps.length ? `${steps.filter((s) => s.done_at).length} of ${steps.length} done` : null);
 
+/** The same for a circle. */
+export const partOf = (steps: Pick<TaskStep, 'done_at'>[]) => ({ done: steps.filter((s) => s.done_at).length, total: steps.length });
+
 /** What to save after the tasks of a to-do were written, changed or taken off. Ones the other person added meanwhile stay. */
 export function changesTo(before: TaskStep[], after: StepDraft[]) {
   const written = after.map((s) => ({ ...s, title: s.title.trim() }));

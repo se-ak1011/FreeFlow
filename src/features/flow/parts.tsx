@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { UrgencyDot } from '@/components/badge';
 import { useColors } from '@/components/look';
+import { Lock, usePremium } from '@/components/premium';
 import { Button, Icon, T, useAccent } from '@/components/ui';
 import { space, type Urgency } from '@/theme';
 import { canUndo } from './gather';
@@ -18,11 +19,13 @@ export function StepRow({ step, busy, onDo, onUndo }: { step: Step; busy: boolea
   const verb = does === 'add' && kind === 'memory' ? 'Remember' : verbs[does];
   const colour = values.start_urgency as Urgency | undefined;
   const done = state === 'done';
+  const { flowPlans, flowTasks } = usePremium();
+  const paid = kind === 'meal' ? flowPlans : (kind === 'task' || kind === 'step') && flowTasks;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m, borderRadius: 18, backgroundColor: accent.soft }}>
       <View style={{ flex: 1, gap: 2 }}>
         {done ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name="check" size={14} color={accent.strong} /><T kind="small" size={12.5} strong color={accent.strong}>{does === 'add' && kind === 'memory' ? 'Remembered' : past[does]}</T></View> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>{colour ? <UrgencyDot value={colour} /> : null}<T kind="label" style={{ flexShrink: 1 }}>{title}</T></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>{colour ? <UrgencyDot value={colour} /> : null}<T kind="label" style={{ flexShrink: 1 }}>{title}</T>{paid ? <Lock /> : null}</View>
         <T kind="small">{detail}</T>
         {state === 'failed' ? <T kind="small" color={colors.danger}>That didn’t work.</T> : null}
       </View>
