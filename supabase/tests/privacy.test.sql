@@ -45,6 +45,7 @@ insert into money_items (relationship_id, direction, title, amount, category, re
   select id, 'in', 'Pay', 1000, 'salary', 'monthly', '2026-01-01' from ids where key = 'ben_rel';
 insert into businesses (relationship_id, name) select id, 'Ben shop' from ids where key = 'ben_rel';
 insert into routine_items (relationship_id, title, starts) select id, 'Breakfast', '08:00' from ids where key = 'ben_rel';
+insert into fridge_items (relationship_id, name, picture, level) select id, 'Milk', 'milk', 25 from ids where key = 'ben_rel';
 insert into meals (relationship_id, day, title, cook_id) select id, current_date, 'Curry', '00000000-0000-0000-0000-00000000000b' from ids where key = 'ben_rel';
 select throws_ok($$ select accept_invitation('WRONGCODE') $$, 'invalid_invitation', 'unknown codes are refused');
 select lives_ok($$ select accept_invitation(lower((select code from ids where key = 'rel'))) $$, 'partner can accept');
@@ -53,6 +54,7 @@ select is((select relationship_id from shopping_items), (select id from ids wher
 select is((select relationship_id from quick_notes), (select id from ids where key = 'rel'), 'so do shared quick notes');
 select is((select relationship_id from routine_items), (select id from ids where key = 'rel'), 'and the routine');
 select is((select relationship_id from meals), (select id from ids where key = 'rel'), 'and the meals');
+select is((select relationship_id from fridge_items), (select id from ids where key = 'rel'), 'and the fridge');
 delete from routine_items;
 reset role;
 select is((select relationship_id from locked_notes), (select id from ids where key = 'rel'), 'and locked ones');
@@ -335,6 +337,24 @@ select pg_temp.become('a');
 update meals set easy = true;
 select is((select title from meals where easy), 'Curry', 'both of you change them');
 select throws_ok($$ update meals set cook_id = '00000000-0000-0000-0000-00000000000c' $$, '23503', null, 'only the two of you cook');
+
+-- The fridge, and what is in the account
+select pg_temp.become('a');
+select lives_ok($$ update relationships set balance = -12.5, balance_on = current_date $$, 'either of you fills in what is in the account');
+select throws_ok($$ update relationships set balance_on = null $$, '23514', null, 'an amount always has its day');
+update shopping_items set purchased_at = now() where name = 'Milk';
+select results_eq($$ select level::int, level_before::int from fridge_items $$, $$ values (100, 25) $$, 'what is bought is full again');
+update shopping_items set purchased_at = null where name = 'Milk';
+select results_eq($$ select level::int, level_before::int from fridge_items $$, $$ values (25, null::int) $$, 'and as it was when it was a mistake');
+select pg_temp.become('b');
+select is((select balance from relationships), -12.5, 'the other one sees what is in the account');
+select throws_ok($$ update fridge_items set level = 101 $$, '23514', null, 'nothing is fuller than full');
+select pg_temp.become('c');
+select is((select count(*) from fridge_items) + (select count(*) from relationships where balance is not null), 0::bigint, 'a stranger sees neither');
+select throws_ok($$ insert into fridge_items (relationship_id, name) select id, 'x' from ids where key = 'rel' $$, '42501', null, 'nor puts anything in the fridge');
+select pg_temp.become('d');
+select is((select count(*) from fridge_items) + (select count(*) from relationships where balance is not null), 0::bigint, 'nor does the tablet of a child');
+reset role;
 
 -- The routine and what a child would like to do
 select pg_temp.become('a');

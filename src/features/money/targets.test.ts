@@ -26,7 +26,7 @@ test('a target says when you get there, also before you put anything in', () => 
   assert.equal(say({ balance: 900 }), 'You’re there!');
   assert.equal(say({ monthly: 300 }), 'At this pace in about 3 months, August 2026.');
   assert.equal(say({}), 'Add a monthly amount to see when you’ll get there.');
-  assert.equal(say({}, 450), 'With the £450 a month that’s left over: in about 2 months, July 2026.');
+  assert.equal(say({}, 450), 'With the £450 a month you have free: in about 2 months, July 2026.');
   assert.match(say({ monthly: 100, target_on: '2026-08-10' }), /^£300 a month gets you there by .*Aug.* Now it’s £100\.$/);
   assert.match(say({ monthly: 300, target_on: '2026-12-10' }), /, in time\.$/);
 });

@@ -7,7 +7,7 @@ import { Button, T } from '@/components/ui';
 import { StartButton } from '@/features/busy/provider';
 import { UrgencyPicker } from '@/features/home/finish';
 import { byUrgency } from '@/features/home/limits';
-import { dueText } from '@/features/home/parts';
+import { DueChip, dueText, MoveSheet } from '@/features/home/move';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { mark, useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
@@ -31,7 +31,7 @@ export const openTodos = (list: Business[]) => list.filter((b) => b.stage !== 'p
 export function TodoLine({ todo, business, onPress }: { todo: BusinessTask; /** Said when there are more of them. */ business?: Business; onPress: () => void }) {
   const locked = useOwnerOf()(todo.business_id);
   return (
-    <Item title={todo.title} detail={[business?.name, todo.event && `For ${todo.event.title}`, todo.due_on ? dueText(todo.due_on) : null].filter(Boolean).join(', ') || undefined} onPress={onPress}
+    <Item title={todo.title} detail={[business?.name, todo.event && `For ${todo.event.title}`, locked && todo.due_on ? dueText(todo.due_on) : null].filter(Boolean).join(', ') || undefined} onPress={onPress} below={locked ? null : <DueChip tight item={{ ...todo, kind: 'todo' }} />}
       start={business?.logo_path ? <Logo business={business} size={22} /> : undefined}
       check={`Complete ${todo.title}`} onCheck={locked ? undefined : () => tickTodo(todo.id, true)} end={<View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={todoUrgency(todo)} /></View>} />
   );
@@ -50,12 +50,15 @@ export function TodoSheet({ initial, onClose }: { initial: TodoDraft; onClose: (
     setTodo({ ...todo, ...(typeof next === 'number' ? withLength(next) : { due_on: null, limit_from: null }) });
   };
   const reminder = useOwn(id);
+  const [moving, setMoving] = useState(false);
   const owner = useOwnerOf()(todo.business_id);
   const run = async (change: () => Promise<unknown>) => { if (await act(change)) { success(); onClose(); } };
   if (owner) return <LookSheet title={title} owner={owner} onClose={onClose} lines={[['When', due_on && dueText(due_on)], ['How urgent', urgencyWords[todoUrgency(todo)]], ['For', initial.id && (initial as BusinessTask).event?.title], ['Notes', description]]} />;
+  if (moving && id) return <MoveSheet item={{ kind: 'todo', id, title: initial.title, due_on: initial.due_on }} onClose={onClose} />;
   return (
     <Sheet title={id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
       {id && todo === initial ? <StartButton item={{ kind: 'todo', item_id: id, title }} onDone={onClose} /> : null}
+      {id && todo === initial ? <Button kind="soft" icon="calendar" label="Move to another day" onPress={() => setMoving(true)} /> : null}
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTodo({ ...todo, title: v })} maxLength={200} />
       <Chips label="How long may it take?" options={options} value={length} onChange={choose} />
       {length === 'date' ? <DateField label="Which day?" value={due_on} onChange={(day) => setTodo({ ...todo, due_on: day, limit_from: today() })} /> : null}

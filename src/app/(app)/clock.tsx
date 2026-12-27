@@ -2,21 +2,23 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Empty, Screen, T } from '@/components/ui';
 import { NotAllowed } from '@/features/clock/allowed';
-import { clockTime, type Alarm } from '@/features/clock/clock';
+import type { Alarm } from '@/features/clock/clock';
+import { firstTimer } from '@/features/clock/dial';
+import { ClockLooks, LiveClock } from '@/features/clock/live';
 import { AlarmRow, AlarmSheet, QuickTimers, TimerRow } from '@/features/clock/parts';
-import { useClock, useNow } from '@/features/clock/store';
-import { space } from '@/theme';
+import { useClock } from '@/features/clock/store';
 
 export default function ClockPage() {
   const { alarms, timers } = useClock();
+  const [setting, setSetting] = useState(false);
   const [editing, setEditing] = useState<Alarm | 'new' | null>(null);
   return (
     <>
       <Screen title="Clock" audience="Rings on this phone only" locked>
-        <Time />
+        <LiveClock size={230} setting={setting} onSetting={setSetting} />
         <NotAllowed />
-        {timers.map((t) => <Card key={t.id}><TimerRow timer={t} large /></Card>)}
-        <Card><QuickTimers /></Card>
+        {timers.filter((t) => t !== firstTimer(timers)).map((t) => <Card key={t.id}><TimerRow timer={t} large /></Card>)}
+        {setting ? null : <Card><QuickTimers /></Card>}
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T kind="heading" style={{ flex: 1 }}>Alarms</T>
@@ -24,18 +26,9 @@ export default function ClockPage() {
           </View>
           {alarms.length ? <View>{alarms.map((a) => <AlarmRow key={a.id} alarm={a} onEdit={() => setEditing(a)} />)}</View> : <Empty text="For waking up, medication or leaving on time." />}
         </Card>
+        <Card><ClockLooks /></Card>
       </Screen>
       {editing ? <AlarmSheet alarm={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} /> : null}
     </>
-  );
-}
-
-function Time() {
-  const now = useNow();
-  return (
-    <View style={{ alignItems: 'center', paddingVertical: space.s }}>
-      <T kind="title" size={68} accessibilityRole="none">{clockTime(now)}</T>
-      <T kind="small">{new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</T>
-    </View>
   );
 }

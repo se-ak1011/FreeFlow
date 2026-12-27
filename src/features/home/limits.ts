@@ -1,4 +1,4 @@
-import { addDays, dayLabel, daysBetween, toDay, today } from '../../lib/dates.ts';
+import { addDays, dayLabel, daysBetween, fromDay, toDay, today } from '../../lib/dates.ts';
 import type { Task } from '../../lib/types.ts';
 import type { Urgency } from '../../theme.ts';
 
@@ -55,3 +55,15 @@ export function forecast(task: Timed, now = today(), turns: Turns = atHome): str
 
 /** Older tasks don't know when their limit was set. They were made that day at the latest. */
 export const timed = (task: Task): Timed => ({ ...task, limit_from: task.limit_from ?? toDay(new Date(task.created_at)) });
+
+/** Where a to-do can go in one tap: brought forward or put off. Not to the day it has. */
+export function daysToMove(due_on: string | null, now = today()): { label: string; day: string }[] {
+  const weekday = (fromDay(now).getDay() + 6) % 7; // 0 is Monday
+  const [saturday, monday] = [addDays(now, 5 - weekday), addDays(now, 7 - weekday)];
+  return [
+    { label: 'Today', day: now }, { label: 'Tomorrow', day: addDays(now, 1) },
+    ...(weekday < 4 ? [{ label: 'This weekend', day: saturday }] : []),
+    ...(weekday < 6 ? [{ label: 'Next Monday', day: monday }] : []),
+    { label: 'In a week', day: addDays(now, 7) },
+  ].filter((d, i, all) => d.day !== due_on && all.findIndex((o) => o.day === d.day) === i);
+}

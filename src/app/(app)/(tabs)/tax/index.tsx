@@ -11,7 +11,7 @@ export default function TaxPot() {
   const { all, list, business, choose } = useBusinessChoice();
   const { arrange, page } = useLayout('tax', useTaxWidgets());
   return (
-    <Screen root title="Tax pot" action={<>{business ? arrange : null}<AccountButton /></>} loads={[all]}
+    <Screen root premium title="Tax pot" action={<>{business ? arrange : null}<AccountButton /></>} loads={[all]}
       audience={!business ? 'Your ideas, alone or together' : !partner && business.owner_id ? `${business.name} is yours` : business.owner_id ? `You both see ${business.name}. ${business.owner_id === me.id ? 'Only you' : `Only ${partnerName}`} can change it` : `${business.name} is shared with ${partnerName}`}>
       <Picker list={list} business={business} choose={choose} />
       {business ? page : null}

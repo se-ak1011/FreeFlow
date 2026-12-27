@@ -19,7 +19,7 @@ export interface Activity {
   id: string; person_id: string; kind: 'event' | 'work' | 'routine' | 'task' | 'todo' | 'free'; item_id: string | null; title: string;
   day: string; started_at: string; /** When it was meant to be over. */ ends_about: string | null; ended_at: string | null;
 }
-export interface Relationship { id: string; check_in_every_days: number; closed: boolean }
+export interface Relationship { id: string; check_in_every_days: number; closed: boolean; /** What was in the account, and on which day someone looked. */ balance: number | null; balance_on: string | null }
 export interface Invitation { id: string; code: string; expires_at: string; accepted_at: string | null }
 
 /** A to-do. The word in the database is from before it had tasks inside. */
@@ -255,3 +255,14 @@ export interface FlowAction {
 export interface FlowAnswer { reply: string; next: string[]; actions: FlowAction[]; open: FlowPage | null; safety: string | null }
 /** Something Flow keeps in mind for one person. */
 export interface FlowMemory { id: string; body: string; created_at: string }
+
+export type FridgePlace = 'freezer' | 'shelf' | 'drawer' | 'door' | 'cupboard';
+/** Something in the kitchen. `level` is how much is left, in percent. At 0 it is missing. */
+export interface FridgeItem { id: string; name: string; picture: string; place: FridgePlace; level: number; changed_at: string }
+/** What Flow saw in a photo of the fridge. `gone`: refs of what should have been in it. */
+export interface FridgeReading {
+  seen: { ref: string | null; name: string; picture: string; place: FridgePlace; level: number }[];
+  gone: string[];
+  missing: { name: string; picture: string; place: FridgePlace }[];
+  note: string | null;
+}

@@ -1,18 +1,23 @@
 import { use, useState } from 'react';
 import { View } from 'react-native';
-import { Field, Sheet } from '@/components/forms';
+import { Field, Segments, Sheet } from '@/components/forms';
 import { Button, Empty, Icon, Inline, List, Row, Screen, useAccent } from '@/components/ui';
 import { Ring } from '@/components/ring';
 import { shopFar } from '@/features/home/shop';
-import { useCouple } from '@/features/account/session';
+import { useCouple, useSettings } from '@/features/account/session';
+import { Fridge } from '@/features/fridge/page';
 import { saveList, shoppingLists } from '@/features/home/api';
 import { useAction, useLive } from '@/lib/data';
 import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import { ShoppingList } from './[id]';
 
+const ways = [{ value: 'list', label: 'List' }, { value: 'fridge', label: 'Fridge' }] as const;
+
 export default function ShoppingLists() {
   const { relationshipId } = useCouple();
+  const { settings, change } = useSettings();
+  const shop = settings.style.shop ?? 'list';
   const lists = useLive(['shopping'], shoppingLists);
   const [name, setName] = useState<string | null>(null);
   // On Home a list unfolds too, and an only one is simply there.
@@ -23,8 +28,10 @@ export default function ShoppingLists() {
   const { act, busy } = useAction();
   return (
     <>
-      <Screen title="Shopping lists" audience="both" loads={[lists]}>
-        {lists.data?.length ? (
+      <Screen title={shop === 'fridge' ? 'Fridge' : 'Shopping lists'} audience="both" loads={[lists]}>
+        <Segments name="List or fridge" options={ways} value={shop} onChange={(way) => void change({ style: { ...settings.style, shop: way } })} />
+        {shop === 'fridge' ? <Fridge /> : null}
+        {shop === 'fridge' ? null : lists.data?.length ? (
           <List>
             {lists.data.map((list) => {
               const open = list.shopping_items.filter((i) => !i.purchased_at).length;
@@ -42,7 +49,7 @@ export default function ShoppingLists() {
             })}
           </List>
         ) : <Empty text="Make a list for groceries, the hardware store or anything else you buy together." />}
-        <Button label="New list" icon="plus" onPress={() => setName('')} />
+        {shop === 'fridge' ? null : <Button label="New list" icon="plus" onPress={() => setName('')} />}
       </Screen>
       {name !== null ? (
         <Sheet title="New list" onClose={() => setName(null)}>

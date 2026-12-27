@@ -12,6 +12,7 @@ import { useSpot } from '@/features/tour/spots';
 import { radius, space, type Area } from '@/theme';
 import { Marker } from './badge';
 import { themed, useColors } from './look';
+import { Lock, premiumSpaces } from './premium';
 import { Press } from './motion';
 import { aroundHome, groupTabs, type Tab, type TabGroup } from './tabs';
 import { AccentProvider, Bare, Icon, T, useLook, type IconName } from './ui';
@@ -207,7 +208,7 @@ function Line({ icon, title, area, on, dot, detail, end, unfolded, onPress }: { 
     <Press accessibilityRole={on === undefined ? 'button' : 'tab'} accessibilityLabel={said(title, dot)} accessibilityState={{ selected: on }} aria-selected={on} aria-expanded={unfolded} onPress={onPress} style={[styles.line, on && { backgroundColor: accent.soft }]}>
       <Icon name={icon} size={20} color={accent.strong} />
       <View style={{ flex: 1 }}>
-        <T kind="label" color={on ? accent.strong : undefined}>{title}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T kind="label" color={on ? accent.strong : undefined}>{title}</T>{premiumSpaces.includes(area) ? <Lock /> : null}</View>
         {detail ? <T kind="small" size={13} numberOfLines={1}>{detail}</T> : null}
       </View>
       <Marker dot={dot} style={{ position: 'relative' }} />

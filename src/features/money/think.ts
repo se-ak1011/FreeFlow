@@ -29,7 +29,7 @@ export function numbers(data: { items: MoneyItem[]; pots: Pot[]; business: { inc
   return [
     `Today: ${now} (${monthLabel(now.slice(0, 7))})`,
     incoming || outgoing ? `An average month: ${round(incoming)} comes in, ${round(outgoing)} goes out, not counting savings.` : 'What comes in and goes out isn’t filled in, so what they can afford is unknown.',
-    `Going into savings: ${round(sum(pots.filter((p) => kindOf(p).group !== 'debt').map((p) => p.monthly)))} a month. Left over after that: ${round(free)} a month.`,
+    `Going into savings: ${round(sum(pots.filter((p) => kindOf(p).group !== 'debt').map((p) => p.monthly)))} a month. Free after that: ${round(free)} a month.`,
     business.incoming || business.outgoing ? `Their businesses this month, not counted above: ${round(business.incoming)} in, ${round(business.outgoing)} out, and ${round(business.tax)} of it is for tax.` : '',
     `Money they can reach quickly: ${round(sum(cash.map((p) => p.balance)))}, which includes what is in the targets below.${outgoing ? ` Three months of outgoings is ${round(outgoing * 3)}.` : ''}`,
     ...debts.map((p) => `They owe: ${p.title}, ${pounds(p.balance)} at ${p.growth}% a year, paying ${pounds(p.monthly)} a month.`),

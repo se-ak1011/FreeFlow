@@ -192,6 +192,8 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   calendar?: { view?: 'week' | 'month' | 'year'; card?: 'week' | 'month'; menu?: 'week' | 'month'; hidden?: string[] };
   /** The same for the calendar of the businesses. */
   work?: { view?: 'week' | 'month' | 'year'; card?: 'week' | 'month'; hidden?: string[] };
+  /** Which clock they look at, and whether they shop from a list or from the fridge. */
+  clock?: 'analog' | 'digital' | 'sand' | 'cuckoo'; shop?: 'list' | 'fridge';
   /** Whether tabs have their name under the icon. They do unless this is false. */
   tabNames?: boolean;
   /** Whether Flow's button is away, and what Flow may look at if someone chose. */

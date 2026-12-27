@@ -1,3 +1,4 @@
+import { moveOn } from '@/features/home/api';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { show } from '@/lib/data';
 import { removePhotos, uploadPhoto } from '@/lib/photos';
@@ -96,3 +97,5 @@ const filesOf = (some: Business[]) => some.flatMap((b) => [b.logo_path, ...b.bus
 export async function removeBusinessFiles(which: 'private' | 'shared' | 'all', me: string) {
   await removePhotos('receipts', filesOf((await businesses()).filter((b) => (b.owner_id ? which !== 'shared' && b.owner_id === me : which !== 'private'))));
 }
+/** Another day for a to-do of a business, or none. */
+export const moveBusinessTask = (id: string, due_on: string | null) => moveOn('business_tasks', id, due_on);

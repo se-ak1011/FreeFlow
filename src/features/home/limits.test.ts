@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '../../lib/dates.ts';
 import type { Urgency } from '../../theme.ts';
-import { forecast, limitOf, urgencyNow, withLimit } from './limits.ts';
+import { daysToMove, forecast, limitOf, urgencyNow, withLimit } from './limits.ts';
 
 const day = '2026-05-04';
 const colors = (days: number, start: Urgency = 'green') => Array.from({ length: days + 2 }, (_, i) =>
@@ -30,4 +30,11 @@ test('knows which limit was chosen, and says when it changes', () => {
   assert.equal(limitOf({ due_on: addDays(day, 5), limit_from: day, start_urgency: 'green' }), 'date');
   assert.equal(forecast({ ...withLimit(7, day), start_urgency: 'green' }, day), 'Turns orange Wed 6 May, then red Sun 10 May.');
   assert.equal(forecast({ ...withLimit(3, day), start_urgency: 'red' }, day), 'Stays red until it is done.');
+});
+
+test('a to-do can move in one tap, but not to the day it has', () => {
+  const labels = (due: string | null, now: string) => daysToMove(due, now).map((d) => `${d.label} ${d.day.slice(8)}`);
+  assert.deepEqual(labels('2026-03-11', '2026-03-10'), ['Today 10', 'This weekend 14', 'Next Monday 16', 'In a week 17']); // a Tuesday
+  assert.deepEqual(labels(null, '2026-03-14'), ['Today 14', 'Tomorrow 15', 'Next Monday 16', 'In a week 21']);
+  assert.deepEqual(labels(null, '2026-03-15'), ['Today 15', 'Tomorrow 16', 'In a week 22']);
 });

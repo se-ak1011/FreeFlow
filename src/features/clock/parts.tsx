@@ -82,7 +82,7 @@ export function QuickTimers() {
 
 const whole = (text: string, most: number) => Math.min(most, Number(text.replace(/\D/g, '')) || 0);
 
-function TimerSheet({ onClose }: { onClose: () => void }) {
+export function TimerSheet({ onClose, onStarted }: { onClose: () => void; onStarted?: () => void }) {
   const ask = useAsk();
   const [label, setLabel] = useState('');
   const [hours, setHours] = useState('');
@@ -95,7 +95,7 @@ function TimerSheet({ onClose }: { onClose: () => void }) {
         <View style={{ flex: 1 }}><Field label="Minutes" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" maxLength={3} placeholder="20" autoFocus /></View>
       </View>
       <Field label="What for? (optional)" value={label} onChangeText={setLabel} maxLength={40} placeholder="Pasta" />
-      <Button label={length ? `Start, ${inWords(length).slice(3)}` : 'Start'} icon="play" disabled={!length} onPress={() => { success(); onClose(); void startTimer(length, label.trim()).then(() => ask('timer')); }} />
+      <Button label={length ? `Start, ${inWords(length).slice(3)}` : 'Start'} icon="play" disabled={!length} onPress={() => { success(); onClose(); onStarted?.(); void startTimer(length, label.trim()).then(() => ask('timer')); }} />
     </Sheet>
   );
 }

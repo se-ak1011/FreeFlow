@@ -1,6 +1,6 @@
 import { addDays, dayLabel, fromDay, today } from '../../lib/dates.ts';
 import { pounds, sum } from '../../lib/money.ts';
-import type { AboutMe, Activity, Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, Meal, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Suggestion, Task } from '../../lib/types.ts';
+import type { AboutMe, Activity, Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, FridgeItem, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, Meal, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Suggestion, Task } from '../../lib/types.ts';
 import { clockOf } from '../busy/busy.ts';
 import { businessMoney } from '../business/household.ts';
 import { taxPot } from '../business/tax.ts';
@@ -12,6 +12,8 @@ import { timed, urgencyNow } from '../home/limits.ts';
 import { ideaStage, isLive, saidText } from '../us/ideas.ts';
 import { ages } from '../kids/ages.ts';
 import { known, mealKinds } from '../meals/plan.ts';
+import { levelWords } from '../fridge/fridge.ts';
+import { moneyNow, type Balance } from '../money/now.ts';
 import { monthRange, paymentDates, paymentsBetween } from '../money/schedule.ts';
 import { numbers } from '../money/think.ts';
 import { daysLabel, kindNames, refsOf, type Step } from './steps.ts';
@@ -36,9 +38,9 @@ export const looksOn = (settings: Uses): Look[] => looksFor(settings).filter((l)
 export interface Seen {
   /** What someone asked Flow to remember. */
   memory?: FlowMemory[];
-  home?: { tasks: Task[]; /** Ticked off lately. */ finished: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[]; meals: Meal[]; /** Started lately. */ busy: Activity[] };
+  home?: { tasks: Task[]; /** Ticked off lately. */ finished: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[]; meals: Meal[]; fridge: FridgeItem[]; /** Started lately. */ busy: Activity[] };
   us?: { abouts: AboutMe[]; goals: Goal[]; checkIns: CheckIn[]; suggestions: Suggestion[] };
-  money?: { items: MoneyItem[]; pots: Pot[]; businesses: Business[] };
+  money?: { items: MoneyItem[]; pots: Pot[]; businesses: Business[]; /** What was in the account. */ account?: Balance | null };
   business?: { businesses: Business[]; me: string };
   kids?: { children: Child[]; jobs: KidJob[]; wishes: KidWish[]; wants: KidWant[]; balances: { child_id: string; points: number }[] };
   me?: { journal: JournalEntry[]; reflections: Reflection[]; notes: QuickNote[]; energy: EnergyDay | null };
@@ -80,6 +82,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
       ...home.lists.flatMap((l) => list(`To buy, on ${ref(l.id)}${short(l.name, 60)}`, l.shopping_items.filter((i) => !i.purchased_at).map((i) => words(ref(i.id) + short(i.name, 80), i.quantity)))),
       ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}`), 30),
       ...list('Meals, from a week ago on', home.meals.filter((m) => m.day >= before).map((m) => words(`${ref(m.id)}${m.day} ${m.meal}: ${short(m.title, 100)}`, m.easy && 'easy', m.cook_id && `${nameOf(m.cook_id) === 'You' ? who.me : nameOf(m.cook_id)} cooks`, m.day >= now && m.ingredients.length > 0 && `needs ${short(m.ingredients.join('; '), 300)}${m.shopped ? ' (put on the shopping list)' : ''}`)), 60),
+      ...list('In the fridge, freezer and cupboard', home.fridge.map((f) => `${short(f.name, 60)}, ${levelWords(f.level)}`), 80),
       ...list('Meals they have had before', mealKinds.flatMap((k) => known(home.meals, k.value).slice(0, k.value === 'dinner' ? 25 : 8).map((m) => words(short(m.title, 80), k.value, m.easy && 'easy'))), 50));
   }
   if (us) {
@@ -95,7 +98,8 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
   }
   if (money) {
     const month = businessMoney(money.businesses, ...monthRange(now.slice(0, 7)));
-    parts.push('', '== Money ==', numbers({ items: money.items, pots: money.pots, business: month }, (id) => (nameOf(id) === 'You' ? who.me : nameOf(id)), now),
+    const { current, incoming, outgoing } = moneyNow(money.account ?? { balance: null, balance_on: null }, money.items, money.businesses, now);
+    parts.push('', '== Money ==', `${current === null ? 'What is in the account isn’t filled in' : `In the account now, worked out: ${pounds(current)}`}. Still to come this month: ${pounds(incoming)} in, ${pounds(outgoing)} out.`, numbers({ items: money.items, pots: money.pots, business: month }, (id) => (nameOf(id) === 'You' ? who.me : nameOf(id)), now),
       ...list('To pay in the next two weeks', paymentsBetween(money.items.filter((i) => i.direction === 'out'), now, addDays(now, 14)).map(({ item, day }) => `${day}: ${short(item.title, 80)}, ${pounds(item.amount)}`), 25));
   }
   if (business) {

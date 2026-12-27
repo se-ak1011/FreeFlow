@@ -13,7 +13,7 @@ const wish = (...changes: NonNullable<Thought['suggestion']>['changes']) => ({ w
 test('Flow gets the totals and the targets, and no separate bills', () => {
   const said = numbers({ items, pots, business: { incoming: 0, outgoing: 0, tax: 0 } }, () => 'Ben', now);
   assert.match(said, /£1,000 comes in, £900 goes out/);
-  assert.match(said, /Going into savings: £60 a month\. Left over after that: £20 a month/);
+  assert.match(said, /Going into savings: £60 a month\. Free after that: £20 a month/);
   assert.match(said, /They owe: Card, £300 at 24%/);
   assert.match(said, /T1: Laptop\. Costs £500.*in about 10 months/);
   assert.match(said, /T2: Boiler.*Belongs to Ben/);

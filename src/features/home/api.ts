@@ -1,3 +1,4 @@
+import { today } from '@/lib/dates';
 import { show } from '@/lib/data';
 import { removeWithVoice } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
@@ -34,6 +35,12 @@ export const saveEventTasks = (relationship_id: string, event_id: string, titles
   run(supabase.from('tasks').insert(titles.map((title) => ({ ...values, title, event_id, relationship_id }))));
 export type TaskDraft = Draft<Omit<Task, 'event_id' | 'event' | 'completed_at' | 'outcome_at' | 'steps' | keyof Outcome>> & { steps?: TaskStep[] };
 export const saveTask = (rel: string, task: Omit<TaskDraft, 'steps'>) => saveAs('tasks', rel, task);
+/** Another day for a to-do, or none. If someone had put it off for that day, it is back. */
+export const moveTask = (id: string, due_on: string | null) => moveOn('tasks', id, due_on);
+export async function moveOn(table: 'tasks' | 'business_tasks', id: string, due_on: string | null) {
+  await run(supabase.from(table).update({ due_on, limit_from: due_on && today() }).eq('id', id));
+  if (due_on) await run(supabase.from('day_marks').update({ state: null, at: null }).eq('item_id', id).eq('day', due_on));
+}
 /** The tasks inside a to-do, as they were written. */
 export async function saveSteps(relationship_id: string, task_id: string, before: TaskStep[], after: StepDraft[]) {
   const { removed, renamed, added } = changesTo(before, after);

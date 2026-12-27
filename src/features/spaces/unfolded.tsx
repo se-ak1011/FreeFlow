@@ -5,6 +5,7 @@ import { UrgencyDot } from '@/components/badge';
 import { Whole, Wholes } from '@/components/board';
 import { cardsOf, type Widget } from '@/components/layout';
 import { useColors } from '@/components/look';
+import { Lock } from '@/components/premium';
 import { Depth, usePin } from '@/components/pinned';
 import { Press } from '@/components/motion';
 import type { PageKey } from '@/components/templates';
@@ -61,8 +62,8 @@ function Money() {
   return (
     <View>
       <Lines page="money" widgets={widgets} />
-      <Line widget={{ title: 'Future', icon: 'trending-up', node: <Lines page="future" widgets={futureWidgets} /> }} />
-      <Line widget={{ title: 'Generational', icon: 'home', node: <Lines page="generations" widgets={generationsWidgets} /> }} />
+      <Line premium widget={{ title: 'Future', icon: 'trending-up', node: <Lines page="future" widgets={futureWidgets} /> }} />
+      <Line premium widget={{ title: 'Generational', icon: 'home', node: <Lines page="generations" widgets={generationsWidgets} /> }} />
       {sheet}
     </View>
   );
@@ -90,7 +91,7 @@ function Lines({ page, widgets, notes = {} }: { page: PageKey; widgets: Record<s
   );
 }
 
-function Line({ widget, note, urgent, whole }: { widget: Widget; note?: string; urgent?: boolean; /** Its page, for a card that is only the way there. */ whole?: string }) {
+function Line({ widget, note, urgent, whole, premium }: { widget: Widget; /** Wears a tiny lock. */ premium?: boolean; note?: string; urgent?: boolean; /** Its page, for a card that is only the way there. */ whole?: string }) {
   const colors = useColors();
   const accent = useAccent();
   const [open, setOpen] = useState(false);
@@ -105,7 +106,7 @@ function Line({ widget, note, urgent, whole }: { widget: Widget; note?: string; 
       <Press accessibilityRole="button" accessibilityLabel={`${open ? 'Fold up' : 'Unfold'} ${widget.title}`} accessibilityState={{ expanded: open }} aria-expanded={open}
         onPress={() => { tick(); setUsed(true); setOpen(!open); }} style={styles.head}>
         <Icon name={widget.icon} size={18} color={accent.strong} />
-        <T style={{ flex: 1 }}>{widget.title}</T>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}><T style={{ flexShrink: 1 }}>{widget.title}</T>{premium ? <Lock /> : null}</View>
         {urgent ? <UrgencyDot value="red" size={13} /> : null}
         {note ? <T kind="small" size={13}>{note}</T> : null}
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.muted} />

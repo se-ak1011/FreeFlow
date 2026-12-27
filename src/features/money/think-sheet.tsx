@@ -70,7 +70,7 @@ export function ThinkSheet({ id, onClose }: { id: string | null; onClose: () => 
           )}
         </>
       ) : (
-        <T>{pot ? `${pounds(pot.target ?? 0)}. ${targetText(pot, free, today())}` : `${pounds(free)} a month is left over for new things. Flow looks at all your targets and helps you put them in order.`}</T>
+        <T>{pot ? `${pounds(pot.target ?? 0)}. ${targetText(pot, free, today())}` : `${pounds(free)} a month is free for new things. Flow looks at all your targets and helps you put them in order.`}</T>
       )}
       {asked?.text ? <View style={{ alignSelf: 'flex-end', maxWidth: '88%' }}><Bubble text={asked.text} /></View> : null}
       {asked?.error ? <Failed error={asked.error} onAgain={() => say(asked.text)} /> : null}

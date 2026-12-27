@@ -3,15 +3,19 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { rows } from '@/components/arrange';
 import { Halo, haloGlow, Marker, UrgencyDot } from '@/components/badge';
+import { Lock, premiumSpaces } from '@/components/premium';
 import { Depth, usePin } from '@/components/pinned';
 import { useLayout, type Widget } from '@/components/layout';
 import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { cardTones } from '@/components/templates';
 import { AccentProvider, Bare, Icon, Seen, T, useLook } from '@/components/ui';
+import { SmallCalendar } from '@/features/calendar/small';
 import { ClockCard, useClockSummary } from '@/features/clock/card';
+import { LiveClock } from '@/features/clock/live';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { useMyTabs } from '@/features/kids/use-tabs';
+import { MoneyNow } from '@/features/money/current';
 import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
 import { tick } from '@/lib/haptics';
@@ -45,19 +49,28 @@ function Board({ cards, widgets, notes }: { cards: Placed[]; widgets: Record<str
   const [open, setOpen] = useState(cards.filter((c) => !c.folded).map((c) => c.id));
   // One at a time, so that the page stays calm. What someone chose to have open stays open.
   const toggle = (id: string) => { tick(); setOpen((now) => (now.includes(id) ? now.filter((o) => o !== id) : [...now.filter(stays), id])); };
-  const card = (c: Placed) => {
+  const [setting, setSetting] = useState(false);
+  const face = (id: string, half?: boolean) => (id === 'calendar' ? <SmallCalendar /> : id === 'money' ? <MoneyNow wide={!half} /> : id === 'clock' ? <LiveClock size={half ? 116 : 124} wide={!half} setting={setting} onSetting={setSetting} /> : undefined);
+  const card = (c: Placed, half?: boolean) => {
     const widget = widgets[c.id];
     if (c.id === 'piles' && !c.folded) return <Animated.View key={c.id} layout={slide}>{(widget.node as (chart: string) => ReactNode)(c.chart ?? 'ring')}</Animated.View>;
-    const props = { card: c, widget, summary: summaries[c.id], open: open.includes(c.id), onPress: () => toggle(c.id), dot: dots[c.id as SpaceId] };
-    return notes && !props.open ? <Note key={c.id} {...props} /> : <Line key={c.id} {...props} />;
+    const props = { card: c, widget, summary: summaries[c.id], open: open.includes(c.id), onPress: () => { if (c.id === 'clock') setSetting(false); toggle(c.id); }, dot: dots[c.id as SpaceId], face: face(c.id, half), half };
+    return notes && !props.open && !props.face ? <Note key={c.id} {...props} /> : <Line key={c.id} {...props} />;
   };
-  if (!notes) return <View style={{ flexGrow: 1, gap }}>{cards.map(card)}</View>;
+  // The clock and the money share a row when they are next to each other and nothing on them needs the room.
+  const small = (c?: Placed) => Boolean(c && (c.id === 'clock' || c.id === 'money') && !open.includes(c.id) && !(c.id === 'clock' && setting));
+  const drawn: ReactNode[] = [];
+  for (let i = 0; !notes && i < cards.length; i++) {
+    if (width / fontScale >= 320 && small(cards[i]) && small(cards[i + 1])) drawn.push(<View key="pair" style={{ flexDirection: 'row', gap }}><View style={styles.column}>{card(cards[i], true)}</View><View style={styles.column}>{card(cards[++i], true)}</View></View>);
+    else drawn.push(card(cards[i]));
+  }
+  if (!notes) return <View style={{ flexGrow: 1, gap }}>{drawn}</View>;
   return (
     <View style={{ flexGrow: 1, gap: gap + 4 }}>
-      {rows(cards, (c) => open.includes(c.id) || width / fontScale < 300).map((row) => ('wide' in row ? card(row.wide) : (
+      {rows(cards, (c) => open.includes(c.id) || faces.includes(c.id) || width / fontScale < 300).map((row) => ('wide' in row ? card(row.wide) : (
         <View key={row.left[0].id} style={{ flexGrow: 1, flexDirection: 'row', gap: gap + 4 }}>
-          <View style={[styles.column, { gap: gap + 4 }]}>{row.left.map(card)}</View>
-          {row.right.length ? <View style={[styles.column, { gap: gap + 4 }]}>{row.right.map(card)}</View> : null}
+          <View style={[styles.column, { gap: gap + 4 }]}>{row.left.map((c) => card(c))}</View>
+          {row.right.length ? <View style={[styles.column, { gap: gap + 4 }]}>{row.right.map((c) => card(c))}</View> : null}
         </View>
       )))}
     </View>
@@ -65,7 +78,9 @@ function Board({ cards, widgets, notes }: { cards: Placed[]; widgets: Record<str
 }
 
 const slide = LinearTransition.duration(260);
-interface Props { card: Placed; widget: Widget; summary?: Summary; open: boolean; onPress: () => void; dot?: ReturnType<typeof useDots>[SpaceId] }
+/** These show what they are about on Home itself, also while they are folded up. */
+const faces = ['calendar', 'clock', 'money'];
+interface Props { face?: ReactNode; /** Shares its row with another one. */ half?: boolean; card: Placed; widget: Widget; summary?: Summary; open: boolean; onPress: () => void; dot?: ReturnType<typeof useDots>[SpaceId] }
 
 const useTone = (card: Placed) => {
   const { tones } = useLook();
@@ -75,29 +90,31 @@ const said = ({ widget, summary, open, dot }: Props) => `${open ? 'Fold up' : 'U
 
 /** A space on one line, which grows as tall as the screen has room for. */
 function Line(props: Props) {
-  const { card, widget, summary, open, onPress, dot } = props;
+  const { card, widget, summary, open, onPress, dot, face, half } = props;
   const colors = useColors();
   const { accents, cards, corner, pad } = useLook();
   const tone = useTone(card);
+  const accent = { ...(card.id in accents ? accents[card.id as SpaceId] : accents.home), ...tone };
   const [used, setUsed] = useState(open);
   const box = usePin(open, { title: widget.title, icon: widget.icon, color: tone.strong, glaze: tone.glaze, fold: onPress });
   const content = typeof widget.node === 'function' ? <Bare value>{widget.node(card.chart ?? 'ring')}</Bare> : widget.node;
   return (
-    <Animated.View ref={box} layout={slide} style={[styles.line, !open && styles.grow, { borderRadius: corner }, cards === 'colour' ? tone.glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: tone.soft }, dot?.level === 'red' && { boxShadow: haloGlow }]}>
+    <Animated.View ref={box} layout={slide} style={[styles.line, !open && !face && styles.grow, half && styles.grow, { borderRadius: corner }, cards === 'colour' ? tone.glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: tone.soft }, dot?.level === 'red' && { boxShadow: haloGlow }]}>
       <Press accessibilityRole="button" accessibilityLabel={said(props)} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => { setUsed(true); onPress(); }}
-        style={[styles.head, !open && styles.grow, { paddingHorizontal: pad + 4 }]}>
-        <Icon name={widget.icon} size={22} color={tone.strong} />
+        style={[styles.head, !open && !face && styles.grow, face ? styles.low : null, half && { gap: 8 }, { paddingHorizontal: pad + 4 }]}>
+        <Icon name={widget.icon} size={half ? 18 : 22} color={tone.strong} />
         <View style={{ flex: 1 }}>
-          <T kind="heading" size={19} color={tone.strong} accessibilityRole="none" numberOfLines={1}>{widget.title}</T>
-          {summary ? <T kind="small" size={13.5} numberOfLines={2}>{summary.detail}</T> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T kind="heading" size={19} color={tone.strong} accessibilityRole="none" numberOfLines={1} style={{ flexShrink: 1, paddingRight: 5 }}>{widget.title}</T>{premiumSpaces.includes(card.id) ? <Lock color={tone.strong} /> : null}</View>
+          {summary && !half && !(face && !open && card.id !== 'calendar') ? <T kind="small" size={13.5} numberOfLines={2}>{summary.detail}</T> : null}
         </View>
         <Marker dot={dot} style={{ position: 'relative' }} />
-        {summary?.mini}
+        {face ? null : summary?.mini}
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={19} color={tone.strong} />
       </Press>
+      {face && !open ? <View style={[styles.face, { paddingHorizontal: pad + 4, paddingBottom: pad }]}><AccentProvider value={accent}>{face}</AccentProvider></View> : null}
       {used ? (
         <View style={[{ paddingHorizontal: pad + 4, paddingBottom: pad }, !open && { display: 'none' }]}>
-          <AccentProvider value={{ ...(card.id in accents ? accents[card.id as SpaceId] : accents.home), ...tone }}><Seen value={open}><Depth value={1}>{content}</Depth></Seen></AccentProvider>
+          <AccentProvider value={accent}><Seen value={open}><Depth value={1}>{content}</Depth></Seen></AccentProvider>
         </View>
       ) : null}
       {dot?.level === 'red' ? <Halo radius={corner} /> : null}
@@ -118,6 +135,7 @@ function Note(props: Props) {
       <Press accessibilityRole="button" accessibilityLabel={said({ ...props, open: false })} accessibilityState={{ expanded: false }} aria-expanded={false} onPress={onPress} style={[styles.note, { backgroundColor: paper }, dot?.level === 'red' && { boxShadow: haloGlow }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T kind="heading" size={20} color={ink} accessibilityRole="none" numberOfLines={1} style={{ flex: 1 }}>{widget.title}</T>
+          {premiumSpaces.includes(card.id) ? <Lock color={ink} /> : null}
           <Marker dot={dot} style={{ position: 'relative' }} />
         </View>
         {(summary?.lines.length ? summary.lines : summary ? [{ text: summary.detail }] : []).map((l, i) => (
@@ -137,5 +155,7 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   line: { overflow: 'hidden', minHeight: 64 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 64, paddingVertical: space.s },
+  low: { minHeight: 48 },
+  face: { flexGrow: 1, justifyContent: 'center' },
   note: { flexGrow: 1, minHeight: 116, padding: space.m, gap: 4, borderRadius: 5, borderBottomRightRadius: 24, boxShadow: '0 5px 14px rgba(0, 0, 0, 0.35)' },
 });

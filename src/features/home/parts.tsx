@@ -9,7 +9,7 @@ import { StartButton } from '@/features/busy/provider';
 import { useMarkSeen } from '@/features/news/api';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
-import { dayLabel, stampLabel, today } from '@/lib/dates';
+import { stampLabel, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { NewDot, UrgencyDot, UrgencyTag, urgencyWords } from '@/components/badge';
 import { Ring } from '@/components/ring';
@@ -20,12 +20,9 @@ import { OutcomeFields, UrgencyPicker, useFinishTask } from './finish';
 import { howFar, inOrder, partOf, type StepDraft } from './inside';
 import { forecast, limitOf, timed, urgencyNow, withLimit, type Limit } from './limits';
 import { saveReward, useRewards, type RewardDraft } from './rewards';
+import { DueChip, MoveSheet } from './move';
 import { StepFields, Steps, StepsRead } from './steps';
 import { Surprise, SurpriseFields } from './surprise';
-
-export function dueText(day: string) {
-  return day < today() ? `Overdue, ${dayLabel(day)}` : `Due ${dayLabel(day).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase())}`;
-}
 
 /** Who has taken something on, next to its checkbox. */
 const Assigned = ({ to, children }: { to: string | null; children: ReactNode }) => (
@@ -38,7 +35,8 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const finish = useFinishTask();
   const row = (
     <Row title={task.title} onPress={onEdit}
-      detail={[nameOf(task.assigned_to), howFar(task.steps), task.event && `for ${task.event.title}`, task.due_on ? dueText(task.due_on).replace(/^./, (c) => c.toLowerCase()) : null].filter(Boolean).join(', ')}
+      detail={[nameOf(task.assigned_to), howFar(task.steps), task.event && `for ${task.event.title}`].filter(Boolean).join(', ')}
+      apart={<DueChip item={{ ...task, kind: 'task' }} />}
       right={<Assigned to={task.assigned_to}>{!task.assigned_to || task.assigned_to === me.id ? <StartButton small item={{ kind: 'task', item_id: task.id, title: task.title }} /> : null}<UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} ring={task.steps.length ? <Ring {...partOf(task.steps)} /> : undefined} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
   );
   return task.steps.length ? <View>{row}<Steps task={task} /></View> : row;
@@ -129,6 +127,7 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
   const { id, title, description, assigned_to, due_on, limit_from, start_urgency, voice_path } = task;
   const reminder = useOwn(id);
   const hidden = (useRewards().data ?? []).find((r) => r.task_id === id && r.made_by === me.id) ?? null;
+  const [moving, setMoving] = useState(false);
   const [surprise, setSurprise] = useState<RewardDraft | null>(null);
   const draft = surprise ?? (hidden && { words: hidden.words, path: hidden.photo_path, photo: null });
   // If something goes wrong halfway, trying again goes on from there.
@@ -147,9 +146,11 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
     // A date starts empty, so nobody saves one they didn't choose.
     else setTask({ ...task, due_on: null, limit_from: null });
   };
+  if (moving && id) return <MoveSheet item={{ kind: 'task', id, title: initial.title, due_on: initial.due_on }} onClose={onClose} />;
   return (
     <Sheet title={initial.id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
       {id && task === initial && !typed && (!assigned_to || assigned_to === me.id) ? <StartButton item={{ kind: 'task', item_id: id, title: initial.title }} onDone={onClose} /> : null}
+      {id && task === initial && !typed ? <Button kind="soft" icon="calendar" label="Move to another day" onPress={() => setMoving(true)} /> : null}
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTask({ ...task, title: v })} maxLength={200} />
       <StepFields steps={steps} onChange={setSteps} onType={setTyped} />
       <Chips label="Who is it for?" options={people} value={assigned_to} onChange={(v) => setTask({ ...task, assigned_to: v })} />

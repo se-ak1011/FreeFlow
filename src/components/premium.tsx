@@ -10,6 +10,9 @@ export function usePremium() {
   return { flow: !settings.energy };
 }
 
+/** Spaces that belong to it as a whole. Of Money that is Future and Generational. */
+export const premiumSpaces: readonly string[] = ['business', 'tax'];
+
 /** A tiny lock, in the corner of a tile or in a line. */
 export function Lock({ corner, small, color, size = 11 }: { corner?: boolean; /** On a small tile it moves further into the corner. */ small?: boolean; color?: string; size?: number }) {
   const accent = useAccent();

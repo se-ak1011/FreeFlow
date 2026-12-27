@@ -11,7 +11,7 @@ import { useCouple } from '@/features/account/session';
 import { setBusinessTaskDone } from '@/features/business/api';
 import { setReminderDone } from '@/features/home/api';
 import { useFinishTask } from '@/features/home/finish';
-import { dueText } from '@/features/home/parts';
+import { dueText } from '@/features/home/move';
 import { setCommitmentDone } from '@/features/us/api';
 import { useAction } from '@/lib/data';
 import { tick } from '@/lib/haptics';

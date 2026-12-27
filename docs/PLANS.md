@@ -5,6 +5,7 @@ What has been decided about a paid version. Everything is still open to everyone
 | | With energy management on | Without |
 | --- | --- | --- |
 | Talking to Flow: adding and moving to-dos, planning meals, present ideas | Free | Paid |
+| The fridge: letting Flow read a photo of it | Free | Paid |
 | Insights, reading receipts, thinking savings targets through | Paid | Paid |
 | Flow as a business consultant | Paid | Paid |
 | The bridge | Free up to a number a month | Free up to a number a month |
@@ -17,6 +18,10 @@ How the app looks:
 | --- | --- |
 | Dark: the purples on black | Every other palette, and making one's own |
 | Light: the same purples on pearl | Every other lettering |
+
+Whole parts of the app that will be paid: Business, Tax pot, and in Money the pages Future and Generational. What there is now, comes in and goes out stays free, and so do savings targets where they show elsewhere.
+
+The clock is free with hands or digits. Sand and cuckoo are premium. Filling the fridge by hand, and the shopping list, are free.
 
 Layouts are still to be divided. `included` in `src/theme.ts` says what is free.
 

@@ -22,10 +22,13 @@ import { hanging, ideaStage, lastWord, settled, whenText } from './ideas';
 import { SuggestionSheet, SuggestSheet, WordsSheet } from './suggestions';
 
 const size = 44;
-/** Paper looks the same on black and on light, so its ink does too. */
-const papers = ['#FFE27A', '#FFB8D9', '#D5C2FF', '#A9EBD3'];
-const ink = '#2A1D45';
-const paperOf = (id: string) => papers[parseInt(id.slice(0, 4), 16) % papers.length] ?? papers[0];
+const shades = ['violet', 'plum', 'periwinkle', 'indigo'] as const;
+/** Paper in the colours of the palette, like the sticky notes that Home can be made of. */
+function usePapers() {
+  const { mode, tones, colors } = useLook();
+  const papers = shades.map((s) => (mode === 'dark' ? tones[s].strong : tones[s].soft));
+  return { papers, ink: mode === 'dark' ? '#1A1129' : colors.ink, paperOf: (id: string) => papers[parseInt(id.slice(0, 4), 16) % papers.length] ?? papers[0] };
+}
 
 /** On Home: a stack of sticky notes to write one for the other, and what hangs here from them. */
 export function Stickies() {
@@ -33,6 +36,7 @@ export function Stickies() {
   const spot = useSpot('sticky');
   const { me, partner, settings } = useCouple();
   const { tabs } = useLook();
+  const { papers, ink, paperOf } = usePapers();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { bottom, right, typing } = useCorner();
@@ -84,6 +88,7 @@ export function Stickies() {
 function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled }: {
   note: Suggestion; /** What you just answered. */ answered?: string; more: number; onAnswered: (text: string) => void; onOpen: (how?: 'words') => void; onWrite: () => void; onPeeled: () => void;
 }) {
+  const { ink, paperOf } = usePapers();
   const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const { me, partner, partnerName } = useCouple();
@@ -147,11 +152,12 @@ function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled
 }
 
 function Pill({ label, icon, dark, disabled, onPress }: { label: string; icon?: IconName; dark?: boolean; disabled?: boolean; onPress: () => void }) {
+  const { ink, papers } = usePapers();
   const styles = useStyles();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={() => { tick(); onPress(); }} style={[styles.pill, dark && { backgroundColor: ink }]}>
-      {icon ? <Icon name={icon} size={16} color={dark ? '#FFFFFF' : ink} /> : null}
-      <T kind="label" size={14.5} color={dark ? '#FFFFFF' : ink}>{label}</T>
+    <Press accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={() => { tick(); onPress(); }} style={[styles.pill, { borderColor: ink }, dark && { backgroundColor: ink }]}>
+      {icon ? <Icon name={icon} size={16} color={dark ? papers[0] : ink} /> : null}
+      <T kind="label" size={14.5} color={dark ? papers[0] : ink}>{label}</T>
     </Press>
   );
 }
@@ -165,5 +171,5 @@ const useStyles = themed(() => ({
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 28, gap: space.s },
   close: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: -6 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: 2 },
-  pill: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  pill: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
 }));

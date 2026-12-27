@@ -36,5 +36,5 @@ export function targetText(pot: Pot, free: number, now: string): string {
   if (months !== null) return `At this pace ${said(months)}${pot.target_on ? ', in time' : ''}.`;
   if (pot.monthly) return 'More than a lifetime at this pace.';
   const later = free ? targetPlan({ ...pot, monthly: free }, now).months : null;
-  return later === null ? 'Add a monthly amount to see when you’ll get there.' : `With the ${pounds(free)} a month that’s left over: ${said(later)}.`;
+  return later === null ? 'Add a monthly amount to see when you’ll get there.' : `With the ${pounds(free)} a month you have free: ${said(later)}.`;
 }

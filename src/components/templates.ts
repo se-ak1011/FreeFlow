@@ -19,9 +19,9 @@ export type PageKey = Exclude<Area, 'calendar' | 'kids'> | 'future' | 'generatio
 /** The first of each is how the page is until someone changes it. */
 export const pageTemplates: Record<PageKey, PageTemplate[]> = {
   start: [
-    { label: 'Everything', cards: folded('household', 'calendar', 'clock', 'us', 'kids', 'money', 'me', 'business', 'tax') },
-    { label: 'Me first', cards: folded('me', 'calendar', 'clock', 'household', 'us', 'kids', 'money', 'business', 'tax') },
-    { label: 'With my chart', cards: [{ id: 'piles', chart: 'piles' }, ...folded('household', 'calendar', 'clock', 'us', 'kids', 'money', 'me', 'business', 'tax')] },
+    { label: 'Everything', cards: folded('calendar', 'clock', 'money', 'household', 'us', 'kids', 'me', 'business', 'tax') },
+    { label: 'Me first', cards: folded('me', 'calendar', 'clock', 'money', 'household', 'us', 'kids', 'business', 'tax') },
+    { label: 'With my chart', cards: [{ id: 'piles', chart: 'piles' }, ...folded('calendar', 'clock', 'money', 'household', 'us', 'kids', 'me', 'business', 'tax')] },
   ],
   home: [
     { label: 'Overview', cards: [{ id: 'piles', chart: 'piles' }, ...open('energy', 'events', 'tasks', 'shopping', 'notes', 'business', 'money', 'checkin', 'mood')] },

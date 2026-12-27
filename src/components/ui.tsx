@@ -115,8 +115,10 @@ export const Inline = createContext(false);
 export const Seen = createContext(true);
 
 /** Page scaffold: scrolling, keyboard, pull to refresh, loading and error states. */
-export function Screen({ title, audience, locked = audience === 'me', root, fill, action, loads = [], children }: {
+export function Screen({ title, premium, audience, locked = audience === 'me', root, fill, action, loads = [], children }: {
   title?: string;
+  /** A tiny lock behind the title: this will belong to the paid plan. */
+  premium?: boolean;
   audience?: string;
   /** Shows a lock instead of people next to the audience. */
   locked?: boolean;
@@ -139,7 +141,7 @@ export function Screen({ title, audience, locked = audience === 'me', root, fill
   const heading = title ? (
     <View style={styles.titleRow}>
       <View style={styles.fill}>
-        <FitTitle key={title} title={title!} size={sizes.title} color={hero ? '#FFFFFF' : undefined} />
+        <FitTitle key={title} title={title!} size={sizes.title} color={hero ? '#FFFFFF' : undefined} end={premium ? <View testID="lock" aria-hidden><Icon name="lock" size={14} color={hero ? '#FFFFFF' : accent.strong} /></View> : null} />
         {audience ? <Audience of={audience} locked={locked} color={hero ? '#FFFFFF' : accent.strong} /> : null}
       </View>
       {action}
@@ -262,7 +264,7 @@ export function IconButton({ name, label, onPress, color }: { name: IconName; la
 }
 
 /** A tappable line in a list. Put several inside a <List>. */
-export function Row({ title, lines, detail, icon, tone, danger, onPress, href, right, done, below }: {
+export function Row({ title, lines, detail, icon, tone, danger, onPress, href, right, done, below, apart }: {
   title: string;
   /** For things that can't be undone. */
   danger?: boolean;
@@ -278,6 +280,8 @@ export function Row({ title, lines, detail, icon, tone, danger, onPress, href, r
   done?: boolean;
   /** Extra content under the text. */
   below?: ReactNode;
+  /** Something else to tap, under the text. */
+  apart?: ReactNode;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -297,6 +301,21 @@ export function Row({ title, lines, detail, icon, tone, danger, onPress, href, r
     </>
   );
   if (!press) return <View style={styles.row}>{content}</View>;
+  if (apart) {
+    return (
+      <View style={styles.row}>
+        <View style={styles.fill}>
+          <Pressable accessibilityRole="button" onPress={press} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <T kind="label" numberOfLines={lines} style={done ? styles.done : null}>{title}</T>
+            {detail ? <T kind="small" numberOfLines={2}>{detail}</T> : null}
+            {below}
+          </Pressable>
+          {apart}
+        </View>
+        {right}
+      </View>
+    );
+  }
   return (
     <Pressable accessibilityRole="button" onPress={press} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
       {content}

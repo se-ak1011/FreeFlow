@@ -15,6 +15,7 @@ import type { MoneyItem } from '@/lib/types';
 import { space } from '@/theme';
 import type { MoneyDraft } from './api';
 import { inCategories, outCategories, repeatOptions, yearlyCost } from './content';
+import { MoneyNow, useMoneyNow } from './current';
 import { MoneySheet, newMoney } from './money-sheet';
 import { PotsCard, TargetsCard } from './plan-cards';
 import { monthRange, paymentDates, paymentsBetween } from './schedule';
@@ -32,7 +33,7 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
   const work = businessMoney(useBusinessMoney(), from, to);
   const incoming = sum([total(payments.filter((p) => p.item.direction === 'in')), work.incoming]);
   const outgoing = sum([total(payments.filter((p) => p.item.direction === 'out')), work.outgoing]);
-  const toCome = total(payments.filter((p) => p.item.direction === 'out' && p.day >= now));
+  const ahead = useMoneyNow();
 
   // What belongs to this month: anything paid in it, and whatever is running but not due, like a yearly bill.
   const running = items.filter((i) => paymentDates(i, from, to).length || (i.repeats !== 'once' && i.starts_on <= to && (!i.ends_on || i.ends_on >= from)));
@@ -60,14 +61,12 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
           <IconButton name="chevron-right" label="Next month" onPress={() => setMonth(addMonths(month, 1))} />
         </View>
         <View style={styles.totals}>
-          <Total label="Coming in" amount={incoming} />
-          <Total label="Going out" amount={outgoing} />
-          <Total label={incoming >= outgoing ? 'Left over' : 'Short'} amount={incoming - outgoing} warn={incoming < outgoing} />
+          {thisMonth ? <View style={{ flex: 1 }}><MoneyNow wide /></View> : <><Total label="Incoming" amount={incoming} /><Total label="Outgoing" amount={outgoing} /></>}
         </View>
-        {incoming ? <Progress done={outgoing} total={incoming} tone="violet" label={`${Math.round((outgoing / incoming) * 100)}% of what comes in goes out`} /> : null}
+        {incoming ? <Progress done={outgoing} total={incoming} tone="violet" label={`${Math.round((outgoing / incoming) * 100)}% of the income of this month goes out`} /> : null}
         <T kind="small" style={{ textAlign: 'center' }}>
           {!items.length && !work.incoming && !work.outgoing ? 'Add what comes in and goes out below, and this adds it up for you.'
-            : thisMonth ? (toCome ? `${pounds(toCome)} still has to go out this month.` : 'Everything for this month has gone out.')
+            : thisMonth ? `${ahead.incoming || ahead.outgoing ? 'Incoming and outgoing are what is still to come.' : 'Nothing more to come this month.'} All of this month: ${pounds(incoming)} in, ${pounds(outgoing)} out.`
             : `Planned for ${monthLabel(month)}.`}
         </T>
         {work.incoming || work.outgoing ? (
@@ -76,15 +75,15 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
       </Card>
     ) },
     targets: { title: 'Savings targets', icon: 'target', full: true, node: <TargetsCard on="present" /> },
-    where: { title: 'Where it goes', icon: 'pie-chart', full: true, node: (
-      <BoardCard title="Where it goes" icon="pie-chart" tone="violet" addLabel="New bill or cost" onAdd={() => setEditing(newMoney('out', 'subscription'))}>
+    where: { title: 'Outgoing', icon: 'pie-chart', full: true, node: (
+      <BoardCard title="Outgoing" icon="pie-chart" tone="violet" addLabel="New bill or cost" onAdd={() => setEditing(newMoney('out', 'subscription'))}>
         {byCategory.map((c) => <Category key={c.value} name={c.label} spent={c.spent} most={byCategory[0].spent} count={c.items.length}
           note={c.value === 'subscription' && subscriptionYear ? `${pounds(sum([subscriptionYear / 12]))} a month, ${pounds(Math.round(subscriptionYear))} a year` : undefined}>{c.items.map(line)}</Category>)}
         {byCategory.length ? null : <Hint>Rent, bills, subscriptions, a one-off repair. Tap + to add the first.</Hint>}
       </BoardCard>
     ) },
-    income: { title: 'Coming in', icon: 'arrow-down-left', full: true, node: (
-      <BoardCard title="Coming in" icon="arrow-down-left" tone="periwinkle" addLabel="New income" onAdd={() => setEditing(newMoney('in', inCategories[0].value))}>
+    income: { title: 'Incoming', icon: 'arrow-down-left', full: true, node: (
+      <BoardCard title="Incoming" icon="arrow-down-left" tone="periwinkle" addLabel="New income" onAdd={() => setEditing(newMoney('in', inCategories[0].value))}>
         <Few items={income} max={6}>{line}</Few>
         {income.length ? null : <Hint>Salaries and anything else you receive.</Hint>}
       </BoardCard>
@@ -113,12 +112,11 @@ function Category({ name, spent, most, count, note, children }: { name: string; 
   );
 }
 
-function Total({ label, amount, warn }: { label: string; amount: number; warn?: boolean }) {
-  const colors = useColors();
+function Total({ label, amount }: { label: string; amount: number }) {
   return (
     <View style={styles.total} accessible accessibilityLabel={`${label}: ${pounds(amount)}`}>
       <T kind="small" size={13}>{label}</T>
-      <T kind="label" size={17} color={warn ? colors.danger : undefined}>{pounds(amount)}</T>
+      <T kind="label" size={17}>{pounds(amount)}</T>
     </View>
   );
 }

@@ -11,13 +11,13 @@ import { useCalendar } from '@/features/calendar/use-calendar';
 import { activeOnes, businessEntries } from '@/features/business/calendar';
 import { taxPot } from '@/features/business/tax';
 import { openTodos } from '@/features/business/todos';
-import { businessMoney } from '@/features/business/household';
-import { useBusinesses, useBusinessMoney, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
+import { useBusinesses, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
 import { useToday } from '@/features/energy/api';
 import { levels } from '@/features/energy/plan';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { useChildren, useKidsWaiting } from '@/features/kids/api';
 import { moods } from '@/features/me/content';
+import { useMoneyNow } from '@/features/money/current';
 import { monthRange, paymentsBetween } from '@/features/money/schedule';
 import { checkInStatus } from '@/features/us/status';
 import { addDays, dayLabel, stampLabel, today } from '@/lib/dates';
@@ -53,12 +53,9 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const kids = (useChildren().data ?? []).map((c) => c.name).join(' and ');
   const waiting = useKidsWaiting().count;
 
-  const payments = paymentsBetween(useMoney().data ?? [], ...monthRange(now.slice(0, 7)));
-  const total = (direction: 'in' | 'out') => sum(payments.filter((p) => p.item.direction === direction).map((p) => p.item.amount));
-  const work = businessMoney(useBusinessMoney(), ...monthRange(now.slice(0, 7)));
-  const [incoming, outgoing] = [sum([total('in'), work.incoming]), sum([total('out'), work.outgoing])];
-  const left = sum([incoming, -outgoing]);
-  const next = payments.find((p) => p.item.direction === 'out' && p.day >= now);
+  const { current, incoming, outgoing } = useMoneyNow();
+  const next = paymentsBetween((useMoney().data ?? []).filter((i) => i.direction === 'out'), addDays(now, 1), monthRange(now.slice(0, 7))[1])[0];
+  const moneyLine = [current === null ? '' : `${pounds(current)} now`, incoming ? `${pounds(incoming)} incoming` : '', outgoing ? `${pounds(outgoing)} outgoing` : ''].filter(Boolean).join(', ');
 
   const felt = (useReflections().data ?? []).find((r) => r.mood);
   const day = useToday();
@@ -94,9 +91,9 @@ export function useSummaries(): Record<SpaceId, Summary> {
       mini: null,
     },
     money: {
-      detail: !incoming && !outgoing ? 'What comes in and goes out' : left < 0 ? `${pounds(-left)} short this month` : `${pounds(left)} left this month`,
-      lines: incoming || outgoing ? [{ text: left < 0 ? `${pounds(-left)} short this month` : `${pounds(left)} left this month` }, ...(next ? [{ text: `${next.item.title}, ${dayLabel(next.day)}` }] : [])] : [],
-      mini: incoming ? <Meter part={outgoing / incoming} color={accents.money.strong} /> : null,
+      detail: moneyLine || 'What there is, comes in and goes out',
+      lines: moneyLine ? [{ text: moneyLine }, ...(next ? [{ text: `${next.item.title}, ${dayLabel(next.day)}` }] : [])] : [],
+      mini: null,
     },
     me: {
       detail: energy ? `${energy.label} energy today` : mood && felt ? `${mood.label}, ${stampLabel(felt.created_at).toLowerCase()}` : 'How do you feel?',
@@ -125,14 +122,6 @@ function Dots({ of }: { of: { urgency: Urgency }[] }) {
 function Bar({ colors }: { colors: string[] }) {
   const { line } = useColors();
   return <View style={styles.bar}>{(colors.length ? colors : [line]).map((c) => <View key={c} style={{ flex: 1, backgroundColor: c }} />)}</View>;
-}
-
-function Meter({ part, color }: { part: number; color: string }) {
-  return (
-    <View aria-hidden style={{ width: 54, height: 9, borderRadius: 5, overflow: 'hidden', backgroundColor: useColors().line }}>
-      <View style={{ width: `${Math.round(Math.min(1, Math.max(0, part)) * 100)}%`, height: 9, borderRadius: 5, backgroundColor: color }} />
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({

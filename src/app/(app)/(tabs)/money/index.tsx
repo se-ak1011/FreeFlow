@@ -8,7 +8,7 @@ import { useMoney, usePots } from '@/features/dashboard/data';
 import { usePresentMoney } from '@/features/money/present';
 import { futureWidgets, generationsWidgets } from '@/features/spaces/widgets';
 
-const times = [{ value: 'present', label: 'Present' }, { value: 'future', label: 'Future' }, { value: 'generations', label: 'Generational' }] as const;
+const times = [{ value: 'present', label: 'Present' }, { value: 'future', label: 'Future', premium: true }, { value: 'generations', label: 'Generational', premium: true }] as const;
 type Time = (typeof times)[number]['value'];
 
 export default function Money() {

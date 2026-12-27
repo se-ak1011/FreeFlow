@@ -9,6 +9,7 @@ import { addMonths, dayLabel, monthGrid, monthLabel, today } from '@/lib/dates';
 import { radius, space } from '@/theme';
 import { tick } from '@/lib/haptics';
 import { themed, useColors } from './look';
+import { Lock } from './premium';
 import { Press } from './motion';
 import { Bare, Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
 
@@ -115,7 +116,7 @@ export function Segments<V extends string | number | boolean>({ label, name = la
   label?: string;
   /** For screen readers, when there is no label. */
   name?: string;
-  options: readonly { value: V; label: string }[];
+  options: readonly { value: V; label: string; /** Wears a tiny lock: it will belong to the paid plan. */ premium?: boolean }[];
   value: V;
   onChange: (value: V) => void;
 }) {
@@ -132,6 +133,7 @@ export function Segments<V extends string | number | boolean>({ label, name = la
             <Press key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(option.value); }}
               style={[styles.segment, on && accent.solid]}>
               <T strong={on} size={14} color={on ? '#FFFFFF' : colors.ink} style={{ textAlign: 'center' }}>{option.label}</T>
+              {option.premium ? <Lock corner small color={on ? '#FFFFFF' : undefined} size={10} /> : null}
             </Press>
           );
         })}
@@ -141,7 +143,7 @@ export function Segments<V extends string | number | boolean>({ label, name = la
 }
 
 /** A line in a list that switches something on or off. */
-export function SwitchRow({ title, detail, icon, on, onChange }: { title: string; detail?: string; icon?: IconName; on: boolean; onChange: (on: boolean) => void }) {
+export function SwitchRow({ title, premium, detail, icon, on, onChange }: { title: string; /** Wears a tiny lock. */ premium?: boolean; detail?: string; icon?: IconName; on: boolean; onChange: (on: boolean) => void }) {
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
@@ -149,7 +151,7 @@ export function SwitchRow({ title, detail, icon, on, onChange }: { title: string
     <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityHint={detail} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(!on); }} style={styles.switchRow}>
       {icon ? <View style={[styles.switchIcon, { backgroundColor: accent.soft }]}><Icon name={icon} size={19} color={accent.strong} /></View> : null}
       <View style={{ flex: 1 }}>
-        <T kind="label">{title}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T kind="label" style={{ flexShrink: 1 }}>{title}</T>{premium ? <Lock /> : null}</View>
         {detail ? <T kind="small">{detail}</T> : null}
       </View>
       <View style={[styles.switch, { backgroundColor: on ? accent.fill : colors.off }]}>

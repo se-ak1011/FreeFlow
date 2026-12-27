@@ -14,8 +14,8 @@ export async function pickPhoto(from: 'camera' | 'library', square = false): Pro
 }
 
 /** Lets someone choose several photos at once. Empty when they change their mind. */
-export async function pickPhotos(): Promise<ImagePicker.ImagePickerAsset[]> {
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: 12 });
+export async function pickPhotos(most = 12): Promise<ImagePicker.ImagePickerAsset[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: most });
   return result.canceled ? [] : result.assets;
 }
 

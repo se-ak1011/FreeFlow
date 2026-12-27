@@ -90,8 +90,10 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
 }
 
 /** A line on a card: a tick in front if it can be ticked, and an amount or initial at the end. */
-export function Item({ title, detail, done, check, onCheck, asks, ring, onPress, start, end }: {
+export function Item({ title, detail, below, done, check, onCheck, asks, ring, onPress, start, end }: {
   title: string; detail?: string; done?: boolean;
+  /** Something else to tap, under the words. Apart from them, so that neither gets the other's taps. */
+  below?: ReactNode;
   /** What ticking it does, in words. */
   check?: string;
   onCheck?: () => unknown;
@@ -107,7 +109,7 @@ export function Item({ title, detail, done, check, onCheck, asks, ring, onPress,
   const colors = useColors();
   const styles = useStyles();
   const text = (
-    <View style={styles.text}>
+    <View style={[styles.text, below ? { flex: undefined } : null]}>
       {start}
       <View style={{ flex: 1 }}>
         <T kind="small" color={done ? colors.muted : colors.ink} numberOfLines={3} style={done ? { textDecorationLine: 'line-through' } : null}>{title}</T>
@@ -116,11 +118,12 @@ export function Item({ title, detail, done, check, onCheck, asks, ring, onPress,
       {end}
     </View>
   );
+  const words = onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [!below && { flex: 1 }, pressed && { opacity: 0.6 }]}>{text}</Pressable> : text;
   return (
     <Moving>
       <View style={styles.item}>
         {onCheck ? <Checkbox small asks={asks} ring={ring} checked={Boolean(done)} label={check!} onPress={onCheck} /> : null}
-        {onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.6 }]}>{text}</Pressable> : text}
+        {below ? <View style={{ flex: 1 }}>{words}{below}</View> : words}
       </View>
     </Moving>
   );
