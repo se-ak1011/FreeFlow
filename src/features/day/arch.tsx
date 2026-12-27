@@ -7,7 +7,7 @@ import { spaceOfSlot } from '@/features/spaces/of';
 import type { Slot } from './plan';
 import { along, archLine, archTall, beside, moonAt, onArch, skyAt, starsAt, stretches } from './sky';
 
-const kindOf = { event: 'event', work: 'event', task: 'task', todo: 'todo', routine: 'reminder', want: 'event' } as const;
+export const kindOf = { event: 'event', work: 'event', task: 'task', todo: 'todo', routine: 'reminder', want: 'event' } as const;
 const dot = 6.6;
 
 const stars = [[8, 6, 0.5], [17, 15, 0.35], [24, 4, 0.4], [35, 9, 0.3], [44, 3, 0.5], [57, 5, 0.35], [66, 11, 0.45], [75, 4, 0.35], [84, 9, 0.5], [93, 5, 0.35], [96, 18, 0.4], [4, 20, 0.3], [30, 20, 0.3], [71, 20, 0.3], [50, 13, 0.3]];

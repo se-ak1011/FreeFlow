@@ -84,6 +84,11 @@ export function follows(now: Placed[], template: PageTemplate, seen: (id: string
   return shape(now) === shape(template.cards);
 }
 
+/** Which ready-made layout a page has, or nothing if it is someone's own. */
+export function templateOf(page: PageKey, now: Placed[], mine: string[] = []): PageTemplate | undefined {
+  return mine.includes(page) ? undefined : pageTemplates[page].find((t) => follows(now, t, () => true, () => false));
+}
+
 /** Cards that belong to how someone uses the app now, on pages they arranged before that. */
 export function cardsFor(kind: 'couple' | 'solo' | 'housemates', layouts: Partial<Record<string, Placed[]>>): typeof layouts {
   const add = (page: 'me' | 'money', id: string) => { const cards = layouts[page]; if (Array.isArray(cards) && !cards.some((c) => c.id === id)) layouts = { ...layouts, [page]: [...cards, { id }] }; };

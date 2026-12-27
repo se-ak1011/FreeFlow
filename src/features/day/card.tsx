@@ -14,13 +14,12 @@ import { useSettings } from '@/features/account/session';
 import { Ahead } from '@/features/calendar/ahead';
 import { spaceOfSlot } from '@/features/spaces/of';
 import { Arch } from './arch';
+import { Rings } from './rings-view';
+import { topOf } from './tops';
 import { onlyFor, partOf, parts, toTime, type Slot } from './plan';
 import { stretches } from './sky';
 import { useTickSlot } from './slot-sheet';
 import { useDay, useWhose } from './use-day';
-
-/** What can be at the top of Home: today, or two weeks. */
-const tops = [{ value: 'arch', label: 'Arch' }, { value: 'road', label: 'Road' }, { value: 'wheel', label: 'Wheel' }, { value: 'wall', label: 'Wall' }] as const;
 
 /** So many lines in each part of the day. The rest is on the page. */
 const most = 3;
@@ -36,8 +35,8 @@ export function DayCard() {
   const styles = useStyles();
   const accent = useAccent();
   const { start, accents } = useLook();
-  const { settings, change } = useSettings();
-  const top = tops.find((t) => t.value === settings.style.top)?.value ?? 'arch';
+  const { settings } = useSettings();
+  const top = topOf(settings.style.top);
   // In one picture with the spaces there is only room for the arch itself.
   const tight = start === 'picture';
   const { whose, person, choose, options } = useWhose();
@@ -72,10 +71,9 @@ export function DayCard() {
       </Press>
       </View>
       {whole ? page : <>
-      <Segments name="What to see at the top" options={tops} value={top} onChange={(value) => void change({ style: { ...settings.style, top: value } })} />
-      {top === 'arch' ? null : <Ahead picture={top} />}
+      {top === 'rings' ? <Rings all={all} onOpen={open} /> : top === 'arch' ? null : <Ahead picture={top} />}
       {options && !tight && top === 'arch' ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
-      {day.allDay.length && top === 'arch' ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
+      {day.allDay.length && (top === 'arch' || top === 'rings') ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
       {top !== 'arch' ? null : <Pressable accessibilityRole="none" accessible={false} onPress={open}>
       <Arch minute={now} slots={day.slots} middle={next ? (
         <>
@@ -117,7 +115,7 @@ export function DayCard() {
           {own.length || loading ? null : <T kind="small" size={13}>Nothing. Enjoy it!</T>}
         </View>
       ) : null}
-      {empty && top === 'arch' ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
+      {empty && (top === 'arch' || top === 'rings') ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
       </>}
     </Card></View>
   );

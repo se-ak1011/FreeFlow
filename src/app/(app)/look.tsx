@@ -1,6 +1,7 @@
+import { useLocalSearchParams } from 'expo-router';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { BoardCard, Item } from '@/components/board';
 import { Chips, Field, Group, Segments, SwitchRow } from '@/components/forms';
 import { LookContext, themed, useColors } from '@/components/look';
@@ -11,25 +12,32 @@ import { ShopChoice } from '@/features/fridge/choice';
 import { moveTab } from '@/components/tabs';
 import { useMyTabs } from '@/features/kids/use-tabs';
 import { Button, Card, Icon, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
+import { Habits } from '@/features/account/habits';
+import { PageLook, PageLooks } from '@/features/account/page-looks';
 import { useCouple, useSettings } from '@/features/account/session';
+import { pictureOf, pictures } from '@/features/calendar/picture';
+import { topOf, tops, type Top } from '@/features/day/tops';
+import { useWhose } from '@/features/day/use-day';
 import { tick } from '@/lib/haptics';
 import type { PersonalSettings } from '@/lib/types';
 import { hueOf, included, letterings, makeLook, ownPalette, paint, palettes, placeOf, radius, readOwn, readyMade, recipeOf, space, standardStyle, strengths, styleOptions, type Recipe, type Style } from '@/theme';
 
-type Page = 'ready' | 'colours' | 'lettering' | 'layout';
+type Page = 'home' | 'ready' | 'colours' | 'lettering' | 'layout' | 'habits';
 const pages: { value: Page; label: string }[] = [
-  { value: 'ready', label: 'Styles' }, { value: 'colours', label: 'Colours' }, { value: 'lettering', label: 'Fonts' }, { value: 'layout', label: 'Layout' },
+  { value: 'home', label: 'Home' }, { value: 'ready', label: 'Styles' }, { value: 'colours', label: 'Colours' }, { value: 'lettering', label: 'Fonts' }, { value: 'layout', label: 'Pages and tabs' }, { value: 'habits', label: 'How it works' },
 ];
 
+/** Everything about how the app looks and behaves, in one place. */
 export default function YourLook() {
   const { partner } = useCouple();
-  const [page, setPage] = useState<Page>('ready');
+  const asked = useLocalSearchParams<{ page?: string }>().page;
+  const [page, setPage] = useState<Page>(pages.find((p) => p.value === asked)?.value ?? 'home');
+  const looks = page === 'ready' || page === 'colours' || page === 'lettering';
   return (
     <Screen>
-      <Preview />
-      <ModeChoice />
-      <Segments name="What to change" options={pages} value={page} onChange={setPage} />
-      {page === 'ready' ? <ReadyMade /> : page === 'colours' ? <Colours /> : page === 'lettering' ? <Letters /> : <Shapes />}
+      <Chips options={pages} value={page} onChange={setPage} />
+      {looks ? <><Preview /><ModeChoice /></> : null}
+      {page === 'home' ? <HomePage /> : page === 'ready' ? <><ReadyMade /><Shapes /></> : page === 'colours' ? <Colours /> : page === 'lettering' ? <Letters /> : page === 'layout' ? <Pages /> : <Habits />}
       <T kind="small" style={{ textAlign: 'center' }}>{partner ? `Only your own app changes. ${partner.display_name} picks their own look.` : 'Only your own app changes.'}</T>
     </Screen>
   );
@@ -416,19 +424,75 @@ function Sketch({ of, value }: { of: Shape; value: string }) {
 
 function Shapes() {
   const { settings, change } = useSettings();
+  return shapes.map(({ key, label }) => (
+    <Group key={key} title={label}>
+      <Tiles<string> name={label} options={styleOptions[key]} value={settings.style[key] ?? standardStyle[key]} draw={(value) => <Sketch of={key} value={value} />}
+        onChange={(value) => void change({ style: { ...settings.style, [key]: value } as Style })} />
+    </Group>
+  ));
+}
+
+const at = (degrees: number, r: number) => [24 + r * Math.sin((degrees * Math.PI) / 180), 24 - r * Math.cos((degrees * Math.PI) / 180)] as const;
+/** Little drawings of what can be at the top of Home. */
+function TopSketch({ value }: { value: Top }) {
+  const { accents, colors } = useLook();
+  const four = [accents.me, accents.us, accents.household, accents.business].map((a) => a.strong);
+  return (
+    <Svg width={48} height={48}>
+      {value === 'rings' ? <>{four.map((c, i) => <Circle key={c} cx={24} cy={24} r={6.5 + i * 5} fill="none" stroke={c} strokeWidth={3.4} />)}<Line x1={24} y1={24} x2={at(40, 23)[0]} y2={at(40, 23)[1]} stroke={colors.ink} strokeWidth={2} strokeLinecap="round" /></> : null}
+      {value === 'arch' ? <><Path d="M4 36A20 20 0 0 1 44 36" fill="none" stroke={four[2]} strokeWidth={3.4} strokeLinecap="round" /><Circle cx={34} cy={19} r={5.5} fill={four[0]} /></> : null}
+      {value === 'road' ? <><Path d="M5 9H33a8 7.5 0 0 1 0 15H15a8 7.5 0 0 0 0 15H43" fill="none" stroke={accents.home.soft} strokeWidth={6} strokeLinecap="round" />{([[8, 9], [26, 9], [30, 24], [14, 24], [22, 39], [40, 39]] as const).map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={3.6} fill={four[i % 4]} />)}</> : null}
+      {value === 'wheel' ? Array.from({ length: 10 }, (_, i) => { const [[a, b], [c, d], [e, f], [g, h]] = [at(i * 36 + 3, 10), at(i * 36 + 3, 22), at(i * 36 + 33, 22), at(i * 36 + 33, 10)]; return <Path key={i} d={`M${a} ${b}L${c} ${d}A22 22 0 0 1 ${e} ${f}L${g} ${h}A10 10 0 0 0 ${a} ${b}Z`} fill={i % 3 === 1 ? accents.home.soft : four[i % 4]} />; }) : null}
+      {value === 'wall' ? Array.from({ length: 8 }, (_, i) => <Rect key={i} x={3 + (i % 4) * 11} y={i < 4 ? 4 : 25} width={9} height={19} rx={3} fill={i % 3 === 1 ? accents.home.soft : four[i % 4]} />) : null}
+    </Svg>
+  );
+}
+
+/** Everything about Home. */
+function HomePage() {
+  const { settings, change } = useSettings();
+  const { whose, choose, options } = useWhose();
+  const top = topOf(settings.style.top);
+  const own = (settings.style.start ?? standardStyle.start) === 'cards';
   return (
     <>
+      <Group title="At the top of Home" note={tops.find((t) => t.value === top)!.about}>
+        <Tiles name="At the top of Home" options={tops} value={top} onChange={(value) => void change({ style: { ...settings.style, top: value } })} draw={(value) => <TopSketch value={value} />} />
+        {options && top === 'arch' ? <Segments label="Whose day?" options={options} value={whose} onChange={choose} /> : null}
+      </Group>
       <HomeLooks />
+      <Group title={own ? 'Start your mix from' : 'In which order'}>
+        {own ? <PageLook key="home" page="home" title="Home" href="/home" own={false} /> : <PageLook key="start" page="start" title="Home" href="/home" />}
+      </Group>
+    </>
+  );
+}
+
+const spans = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }, { value: 'pictures', label: 'Pictures' }] as const;
+/** The calendar at home, or the one of the businesses. */
+function CalendarLook({ of, title }: { of: 'calendar' | 'work'; title: string }) {
+  const { settings, change } = useSettings();
+  const now = settings.style[of];
+  const set = (values: Partial<NonNullable<Style['work']>>) => void change({ style: { ...settings.style, [of]: { ...now, ...values } } });
+  return (
+    <Group title={title}>
+      <Segments label="Opens with" options={spans} value={now?.view ?? 'month'} onChange={(view) => set({ view })} />
+      <Segments label="Two weeks as a picture" options={pictures} value={pictureOf(now?.picture)} onChange={(picture) => set({ picture })} />
+    </Group>
+  );
+}
+
+/** The tabs, and everything about the other pages. */
+function Pages() {
+  const { settings } = useSettings();
+  return (
+    <>
       <TabPlaces />
+      <PageLooks />
+      <CalendarLook of="calendar" title="Calendar" />
+      {settings.business ? <CalendarLook of="work" title="Business calendar" /> : null}
       <Group title="Clock"><ClockLooks titled /></Group>
       <ShopChoice />
-      {shapes.map(({ key, label }) => (
-        <Group key={key} title={label}>
-          <Tiles<string> name={label} options={styleOptions[key]} value={settings.style[key] ?? standardStyle[key]} draw={(value) => <Sketch of={key} value={value} />}
-            onChange={(value) => void change({ style: { ...settings.style, [key]: value } as Style })} />
-        </Group>
-      ))}
-      <T kind="small" style={{ textAlign: 'center' }}>To choose and move the cards on a page, tap the sliders at the top of that page.</T>
     </>
   );
 }

@@ -187,7 +187,11 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** The same for the calendar of the businesses. */
   work?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** Which drawing is at the top of Home. */
-  top?: 'arch' | 'road' | 'wheel' | 'wall';
+  top?: 'rings' | 'arch' | 'road' | 'wheel' | 'wall';
+  /** Which rings of the clock at the top are away. */
+  rings?: Area[];
+  /** Pages that someone arranges card by card, instead of a ready-made one. Those have the button for it. */
+  mine?: string[];
   /** Which clock they look at, and whether they shop from a list or from the fridge. */
   clock?: 'analog' | 'digital' | 'sand' | 'cuckoo'; shop?: 'list' | 'fridge';
   /** Whether tabs have their name under the icon. They do unless this is false. */

@@ -11,7 +11,7 @@ import { Group } from './forms';
 import type { Widget } from './layout';
 import { themed, useColors, useTint } from './look';
 import { Moving, Press } from './motion';
-import { cardSpaces, cardTones, follows, fromTemplate, pageTemplates, type PageKey } from './templates';
+import { cardSpaces, cardTones } from './templates';
 import { Button, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 type Widgets = Record<string, Widget | false>;
@@ -21,9 +21,9 @@ const everything: { value: Arrangement; label: string; icon: IconName }[] = [
 ];
 const charts = chartStyles.flatMap((group) => group.styles);
 
-/** A screen of its own to arrange a page: ready-made layouts, the page as simple tiles, and tools for the tile you tapped. */
-export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
-  area: PageKey; widgets: Widgets; start: Placed[]; narrow: boolean; onSave: (cards: Placed[]) => void; onClose: () => void;
+/** A screen of its own to arrange a page: the page as simple tiles, and tools for the tile you tapped. */
+export function Arranger({ widgets, start, narrow, onSave, onClose }: {
+  widgets: Widgets; start: Placed[]; narrow: boolean; onSave: (cards: Placed[]) => void; onClose: () => void;
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -50,20 +50,6 @@ export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
           <Button small label="Done" onPress={() => onSave(cards)} />
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-          <Group title="Ready-made">
-            <View style={{ flexDirection: 'row', gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel="Ready-made layouts">
-              {pageTemplates[area].filter((t) => !t.needs || seen(t.needs)).map((t) => {
-                const on = follows(cards, t, seen, full);
-                return (
-                  <Press key={t.label} accessibilityRole="radio" accessibilityLabel={t.label} accessibilityState={{ checked: on }} aria-checked={on}
-                    onPress={() => { set(fromTemplate(cards, t)); setPicked(undefined); }} style={[styles.template, on && { borderColor: accent.strong }]}>
-                    <Drawing cards={t.cards.filter((c) => seen(c.id))} isWide={isWide} widgets={widgets} />
-                    <T strong={on} size={12.5} style={{ textAlign: 'center' }}>{t.label}</T>
-                  </Press>
-                );
-              })}
-            </View>
-          </Group>
           <Group title={shown.length ? 'Your cards: tap one to change it' : 'Your cards'}>
             <View style={{ gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel="Your cards">
               {rows(shown, isWide).map((row) => ('wide' in row ? tile(row.wide) : (
@@ -72,7 +58,7 @@ export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
                   <View style={styles.column}>{row.right.map(tile)}</View>
                 </View>
               )))}
-              {shown.length ? null : <T kind="small" style={{ paddingHorizontal: space.s }}>This page is empty. Pick a layout above or add cards below.</T>}
+              {shown.length ? null : <T kind="small" style={{ paddingHorizontal: space.s }}>This page is empty. Add cards below.</T>}
             </View>
           </Group>
           {off.length ? (
@@ -124,26 +110,6 @@ function Tile({ card, widget, on, onPress }: { card: Placed; widget: Widget; on:
     </Moving>
   );
 }
-
-/** A page as little blocks. */
-function Drawing({ cards, isWide, widgets }: { cards: Placed[]; isWide: (card: Placed) => boolean; widgets: Widgets }) {
-  const styles = useStyles();
-  const block = (c: Placed) => <Block key={c.id} card={c} chart={typeof (widgets[c.id] as Widget).node === 'function'} />;
-  return (
-    <View style={styles.drawing}>
-      {rows(cards, isWide).map((row, i) => ('wide' in row ? block(row.wide) : (
-        <View key={i} style={{ flexDirection: 'row', gap: 3 }}>
-          <View style={{ flex: 1, gap: 3 }}>{row.left.map(block)}</View>
-          <View style={{ flex: 1, gap: 3 }}>{row.right.map(block)}</View>
-        </View>
-      )))}
-    </View>
-  );
-}
-
-const Block = ({ card, chart }: { card: Placed; chart: boolean }) => (
-  <View style={{ height: card.folded ? 5 : chart ? 22 : 14, borderRadius: card.folded ? 2.5 : 4, backgroundColor: useCardColour(card).strong, opacity: card.folded ? 0.35 : 0.65 }} />
-);
 
 function Tools({ card, widget, first, last, fixedWidth, bottom, onMove, onChange, onRemove }: {
   card: Placed; widget: Widget; first: boolean; last: boolean; fixedWidth: boolean; bottom: number;
@@ -223,8 +189,6 @@ const useStyles = themed((colors) => ({
   content: { padding: space.l, paddingTop: space.s, gap: space.xl, width: '100%', maxWidth: 680, alignSelf: 'center' },
   column: { flex: 1, gap: space.s },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  template: { flex: 1, paddingVertical: space.s, gap: space.s, borderRadius: radius.s, borderWidth: 2.5, borderColor: colors.surface, backgroundColor: colors.surface },
-  drawing: { marginHorizontal: space.s, gap: 3, height: 92, overflow: 'hidden' },
   tile: { minHeight: 54, justifyContent: 'center', gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: 16, borderWidth: 2.5 },
   tileFolded: { minHeight: 40, paddingVertical: 4 },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },

@@ -1,25 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
-import { Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
+import { Field, Group, Sheet } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Button, Card, FitTitle, Icon, IconButton, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
-import { deleteAccount, leaveRelationship, openWith, setCheckInRhythm, setPassword, signOut } from '@/features/account/api';
+import { deleteAccount, leaveRelationship, openWith, setPassword, signOut } from '@/features/account/api';
 import { EnterCode, Invite, Kinds, KindSheet, kindTitle } from '@/features/account/connect';
 import { useTour } from '@/features/tour/tour';
 import { useCouple, useSession, useSettings } from '@/features/account/session';
-import { removeTag } from '@/features/energy/api';
-import { canPin, pin } from '@/features/notes/shortcut';
-import { useReminders } from '@/features/reminders/store';
 import { useAction } from '@/lib/data';
 import { confirm, notify } from '@/lib/dialogs';
-import { errorMessage } from '@/lib/errors';
 import { tick } from '@/lib/haptics';
 import { isOwner } from '@/lib/owner';
 import { space } from '@/theme';
-
-const rhythms = [{ value: 7, label: 'Weekly' }, { value: 14, label: 'Every 2 weeks' }, { value: 30, label: 'Monthly' }];
 
 export default function Account() {
   const startTour = useTour();
@@ -33,17 +27,7 @@ export default function Account() {
   const { act, busy } = useAction();
   const accent = useAccent();
   const { accents, corner } = useLook();
-  const { settings, change } = useSettings();
-  const reminders = useReminders().settings;
-
-  const switchEnergy = async (energy: boolean) => {
-    // A tag nobody can reach any more shouldn't stay on.
-    if (!energy && !await act(() => removeTag(me.id))) return;
-    // Pages that were arranged before get its card too.
-    const layouts = Object.fromEntries(Object.entries(settings.layouts).map(([area, cards]) =>
-      [area, energy && (area === 'home' || area === 'me') && !cards.some((c) => c.id === 'energy') ? [cards[0], { id: 'energy' }, ...cards.slice(1)].filter(Boolean) : cards]));
-    await change({ energy, layouts });
-  };
+  const { settings } = useSettings();
 
   const leave = () => confirm(
     partner ? `Disconnect from ${partner.display_name}?` : 'Leave this space?',
@@ -75,22 +59,11 @@ export default function Account() {
       </View>
 
       <List>
-        <Row icon="droplet" title="Make it yours" detail="Colours, fonts, tabs and shapes" href="/look"
+        <Row icon="droplet" title="Make it yours" detail="How everything looks and works" href="/look"
           right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.calendar, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
         {relationship ? <Row icon="map" title="Show me around" detail="A short walk through the app" onPress={startTour} /> : null}
-        {Platform.OS === 'web' ? null : <Row icon="plus-square" title="Quick note on your home screen" detail={Platform.OS === 'ios' ? 'Hold the Free-Flow icon' : 'An icon of its own'} onPress={() => { tick(); if (canPin()) void pin().catch((error) => notify(errorMessage(error))); else notify('Hold the Free-Flow icon on your home screen, and choose Quick note.'); }} />}
-        {relationship ? <Row icon="bell" title="Reminders" detail={reminders.on ? 'On for this phone' : 'Off'} href="/reminders" /> : null}
         {relationship ? <Row icon="smile" title="Kids" detail="Their own space, behind a PIN" href="/kids-setup" /> : null}
       </List>
-
-      <Group title="What you use" note="Switching something off keeps everything in it. Only your own app changes.">
-        <List>
-          <SwitchRow icon="credit-card" title="Money" detail="Now, the future and the family after you" on={settings.money} onChange={(money) => void change({ money })} />
-          <SwitchRow icon="briefcase" premium title="Business and Tax pot" detail="Ideas, to-dos, income and receipts" on={settings.business} onChange={(business) => void change({ business })} />
-          <SwitchRow icon="battery-charging" title="Energy card" detail="For low days: shows what is enough" on={settings.energy} onChange={(on) => void switchEnergy(on)} />
-          {relationship ? <SwitchRow icon="message-circle" title="Flow button" detail="Talk to Flow from every page" on={!settings.style.flow?.off} onChange={(on) => void change({ style: { ...settings.style, flow: { ...settings.style.flow, off: !on } } })} /> : null}
-        </List>
-      </Group>
 
       {partner && relationship ? null : (
         <Group title="Who you share with">
@@ -104,11 +77,6 @@ export default function Account() {
           {relationship && kind === 'solo' ? null : <EnterCode />}
         </Group>
       )}
-      {relationship && couple && partner ? (
-        <Group title="Check in with each other" note={`${partner.display_name} sees the same rhythm.`}>
-          <Segments name="How often do you want to check in?" options={rhythms} value={relationship.check_in_every_days} onChange={(days) => void act(() => setCheckInRhythm(relationship.id, days))} />
-        </Group>
-      ) : null}
       {choosing ? <KindSheet onClose={() => setChoosing(false)} /> : null}
 
       {relationship ? (

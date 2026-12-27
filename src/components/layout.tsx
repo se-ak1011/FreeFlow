@@ -11,7 +11,7 @@ import { useTint } from './look';
 import { Press } from './motion';
 import { railWidth } from './tab-bar';
 import { renew } from './renew';
-import { cardSpaces, cardTones, pageTemplates, type PageKey } from './templates';
+import { cardSpaces, cardTones, pageTemplates, templateOf, type PageKey } from './templates';
 import { Card, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 /** A card that people can put on a page. */
@@ -32,7 +32,7 @@ export const cardsOf = (layouts: PersonalSettings['layouts'], area: PageKey): Pl
 
 /**
  * A page made of cards that each person arranges for themselves. Returns the page itself and the button
- * for its header that starts arranging. `widgets` holds what is possible; at first the page follows its first template.
+ * for its header that starts arranging, which is only there for a page of someone's own: the ready-made ones are under Make it yours. `widgets` holds what is possible; at first the page follows its first template.
  * `quiet` folds up every card but that one. `draw` shows the cards in another way than as a page of cards.
  */
 export function useLayout(area: PageKey, widgets: Record<string, Widget | false>, quiet?: string, draw?: (cards: Placed[]) => ReactNode): { arrange: ReactNode; page: ReactNode } {
@@ -60,7 +60,8 @@ export function useLayout(area: PageKey, widgets: Record<string, Widget | false>
     return <View key={card.id}>{card.folded || (quiet && card.id !== quiet) ? <Folded widget={widget} card={card}>{node}</Folded> : node}</View>;
   };
   return {
-    arrange: <ArrangeButton onPress={() => { tick(); setArranging(true); }} />,
+    // Someone's own mix on Home is their own by name.
+    arrange: area !== 'home' && templateOf(area, cards, settings.style.mine) ? null : <ArrangeButton onPress={() => { tick(); setArranging(true); }} />,
     page: (
       <>
         {draw ? draw(shown) : rows(shown, (c) => narrow || grown.includes(c.id) || Boolean(c.wide) || Boolean((widgets[c.id] as Widget).full)).map((row) => ('wide' in row ? place(row.wide) : (
@@ -69,8 +70,8 @@ export function useLayout(area: PageKey, widgets: Record<string, Widget | false>
             <View style={{ flex: 1, gap }}>{row.right.map(place)}</View>
           </View>
         )))}
-        {shown.length ? null : <Card><T>Nothing here yet. Tap the sliders at the top to choose your cards.</T></Card>}
-        {arranging ? <Arranger area={area} widgets={widgets} start={cards} narrow={narrow} onSave={save} onClose={() => setArranging(false)} /> : null}
+        {shown.length ? null : <Card><T>Nothing here yet. Tap the three lines at the top to choose your cards.</T></Card>}
+        {arranging ? <Arranger widgets={widgets} start={cards} narrow={narrow} onSave={save} onClose={() => setArranging(false)} /> : null}
       </>
     ),
   };
