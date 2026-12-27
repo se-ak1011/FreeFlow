@@ -25,7 +25,7 @@ export default function MealsPage() {
   const [first, setFirst] = useState(now);
   const [open, setOpen] = useState<MealDraft | null>(null);
   const [sheet, setSheet] = useState<'shop' | 'flow' | null>(null);
-  const { flowPlans } = usePremium();
+  const { flow } = usePremium();
   const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
   const all = meals.data ?? [];
   // What was eaten needs no shopping.
@@ -36,7 +36,7 @@ export default function MealsPage() {
     <>
       <Screen title="Meals" audience="both" loads={[meals, lists]}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          <Button small premium={flowPlans} icon="message-circle" label="Plan with Flow" onPress={() => { tick(); setSheet('flow'); }} />
+          <Button small premium={flow} icon="message-circle" label="Plan with Flow" onPress={() => { tick(); setSheet('flow'); }} />
           {count ? <Button small kind="soft" icon="shopping-cart" label={`Shopping for these days (${count})`} onPress={() => { tick(); setSheet('shop'); }} /> : null}
         </View>
         <Card style={{ gap: space.s }}>

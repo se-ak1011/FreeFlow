@@ -168,8 +168,8 @@ export function ReceiptsCard({ business }: { business: Business }) {
     <Section title="Receipt vault">
       <Card>
         {owner ? expenses.length ? null : <Hint>Nothing yet.</Hint> : <><View style={styles.actions}>
-          <Button small icon="camera" label={scanning === 'camera' ? 'Reading…' : 'Scan a receipt'} busy={scanning === 'camera'} disabled={scanning === 'library'} onPress={() => void scan('camera')} />
-          <Button small kind="soft" icon="image" label={scanning === 'library' ? 'Reading…' : 'From photos'} busy={scanning === 'library'} disabled={scanning === 'camera'} onPress={() => void scan('library')} />
+          <Button small premium icon="camera" label={scanning === 'camera' ? 'Reading…' : 'Scan a receipt'} busy={scanning === 'camera'} disabled={scanning === 'library'} onPress={() => void scan('camera')} />
+          <Button small premium kind="soft" icon="image" label={scanning === 'library' ? 'Reading…' : 'From photos'} busy={scanning === 'library'} disabled={scanning === 'camera'} onPress={() => void scan('library')} />
           <Button small kind="soft" icon="plus" label="Without receipt" disabled={Boolean(scanning)} onPress={() => setEntry({ draft: newExpense(business) })} />
         </View>
         <FlowNote>The photo goes to Flow, which fills in the shop, amount and date for you.</FlowNote></>}

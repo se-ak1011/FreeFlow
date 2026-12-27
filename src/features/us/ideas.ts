@@ -23,6 +23,9 @@ export function hanging(all: Suggestion[], me: string, now = today()): Suggestio
   const asks = (s: Suggestion) => (ideaStage(s, me, now) === 'answer' ? 0 : 1);
   return all.filter((s) => (asks(s) === 0 || s.changed_by !== me) && !s.gone_for.includes(me)).sort((a, b) => asks(a) - asks(b) || b.changed_at.localeCompare(a.changed_at));
 }
+/** Whether it can be swiped away: anything but a question that still has no answer. Words are an answer too. */
+export const settled = (s: Suggestion, me: string, now = today()) =>
+  ideaStage(s, me, now) !== 'answer' || (s.suggestion_notes.at(-1)?.said === 'note' && s.suggestion_notes.some((n) => n.author_id === me));
 /** Still something to look at: a question, or a plan that is ahead. */
 export const isLive = (stage: Stage) => stage === 'note' || stage === 'answer' || stage === 'waiting' || stage === 'yes';
 

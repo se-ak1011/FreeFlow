@@ -6,6 +6,7 @@ import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Button, Card, Icon, IconButton, T, useAccent, useLook } from '@/components/ui';
 import { NoteField } from '@/components/voice';
+import { usePremium } from '@/components/premium';
 import { useCouple } from '@/features/account/session';
 import { deleteBusinessEvent, saveBusinessEvent } from '@/features/business/api';
 import { StartButton } from '@/features/busy/provider';
@@ -54,6 +55,7 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
   const { id } = event;
   const reminder = useOwn(id);
   const preparing = usePreparing(event, Boolean(businesses));
+  const premium = usePremium().flow;
   const save = async () => {
     const values = {
       ...event, title: event.title.trim(), description: event.description.trim(), place: event.place.trim(),
@@ -82,7 +84,7 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
       {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
       <PlaceField value={event.place} onChange={(place) => setEvent({ ...event, place })} />
       {businesses ? null : <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />}
-      {id && !businesses && event === opened && !settings.style.flow?.off && isOccasion(event.title) ? <Button kind="soft" icon="gift" label="Ideas with Flow" onPress={() => setAsking(true)} /> : null}
+      {id && !businesses && event === opened && !settings.style.flow?.off && isOccasion(event.title) ? <Button kind="soft" icon="gift" premium={premium} label="Ideas with Flow" onPress={() => setAsking(true)} /> : null}
       {preparing.fields}
       <More label={more ? `More options (${more} used)` : 'More: reminder, notes, several days, repeats'}>
         <EventReminder own={reminder.own} onChange={reminder.change} timed={Boolean(event.start_time)} />

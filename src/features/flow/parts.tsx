@@ -19,8 +19,7 @@ export function StepRow({ step, busy, onDo, onUndo }: { step: Step; busy: boolea
   const verb = does === 'add' && kind === 'memory' ? 'Remember' : verbs[does];
   const colour = values.start_urgency as Urgency | undefined;
   const done = state === 'done';
-  const { flowPlans, flowTasks } = usePremium();
-  const paid = kind === 'meal' ? flowPlans : (kind === 'task' || kind === 'step') && flowTasks;
+  const paid = usePremium().flow;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m, borderRadius: 18, backgroundColor: accent.soft }}>
       <View style={{ flex: 1, gap: 2 }}>

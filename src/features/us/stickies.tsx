@@ -18,8 +18,8 @@ import { success, tick } from '@/lib/haptics';
 import type { Suggestion } from '@/lib/types';
 import { space } from '@/theme';
 import { answerSuggestion, peelSuggestion } from './api';
-import { hanging, ideaStage, lastWord, whenText } from './ideas';
-import { SuggestionSheet, SuggestSheet } from './suggestions';
+import { hanging, ideaStage, lastWord, settled, whenText } from './ideas';
+import { SuggestionSheet, SuggestSheet, WordsSheet } from './suggestions';
 
 const size = 44;
 /** Paper looks the same on black and on light, so its ink does too. */
@@ -39,9 +39,9 @@ export function Stickies() {
   const home = usePathname() === '/home';
   const all = useSuggestions(20_000).data;
   const [writing, setWriting] = useState<'new' | 'note' | null>(null);
-  const [open, setOpen] = useState<{ of: Suggestion; retime?: boolean } | null>(null);
+  const [open, setOpen] = useState<{ of: Suggestion; how?: 'words' | 'time' } | null>(null);
   // What was answered here stays until it is swiped away, and what was swiped away doesn't come back while that is being saved.
-  const [answered, setAnswered] = useState<{ of: Suggestion; yes: boolean } | null>(null);
+  const [answered, setAnswered] = useState<{ of: Suggestion; text: string } | null>(null);
   const [peeled, setPeeled] = useState<string[]>([]);
   if (!home || !partner) return null;
   const stamp = (s: Suggestion) => `${s.id} ${s.changed_at}`;
@@ -55,8 +55,8 @@ export function Stickies() {
       {top && !typing ? (
         <View pointerEvents="box-none" style={[styles.place, { left, bottom: bottom + noteSize + 22, width: Math.min(300, width - left - right - noteSize - space.m) }]}>
           {under.map((s, i) => <View key={s.id} aria-hidden style={[styles.note, styles.under, { backgroundColor: paperOf(s.id), transform: [{ rotate: i ? '-4deg' : '3.5deg' }] }]} />)}
-          <Sticky key={top.id} note={top} answered={answered?.yes} more={notes.length - (answered ? 0 : 1)}
-            onAnswered={(yes) => setAnswered({ of: top, yes })} onOpen={(retime) => setOpen({ of: top, retime })} onWrite={() => setWriting('note')}
+          <Sticky key={top.id} note={top} answered={answered?.text} more={notes.length - (answered ? 0 : 1)}
+            onAnswered={(text) => setAnswered({ of: top, text })} onOpen={(how) => setOpen({ of: top, how })} onWrite={() => setWriting('note')}
             onPeeled={() => { setPeeled((l) => [...l, stamp(top)]); setAnswered(null); }} />
         </View>
       ) : null}
@@ -72,21 +72,25 @@ export function Stickies() {
         </Animated.View>
       )}
       {writing ? <SuggestSheet start={writing === 'note' ? 'note' : undefined} onClose={() => setWriting(null)} /> : null}
-      {open ? <SuggestionSheet suggestion={open.of} retime={open.retime} onClose={() => setOpen(null)} /> : null}
+      {open?.how === 'words' ? (
+        <WordsSheet suggestion={open.of} onClose={() => setOpen(null)} onTime={() => setOpen({ of: open.of, how: 'time' })}
+          onSent={(words) => { setAnswered({ of: open.of, text: `You: ${words}` }); setOpen(null); }} />
+      ) : open ? <SuggestionSheet suggestion={open.of} retime={open.how === 'time'} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }
 
 /** One note. It can be moved out of the way; off the screen only goes what needs no answer any more. */
 function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled }: {
-  note: Suggestion; answered?: boolean; more: number; onAnswered: (yes: boolean) => void; onOpen: (retime?: boolean) => void; onWrite: () => void; onPeeled: () => void;
+  note: Suggestion; /** What you just answered. */ answered?: string; more: number; onAnswered: (text: string) => void; onOpen: (how?: 'words') => void; onWrite: () => void; onPeeled: () => void;
 }) {
   const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const { me, partner, partnerName } = useCouple();
   const { act, busy } = useAction();
-  const stage = answered === undefined ? ideaStage(s, me.id) : answered ? 'yes' : 'no';
+  const stage = answered === undefined ? ideaStage(s, me.id) : null;
   const asks = stage === 'answer';
+  const free = !asks || settled(s, me.id);
   const [first, setFirst] = useState(false);
   const [x, y, fromX, fromY] = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
 
@@ -101,7 +105,7 @@ function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled
     .onUpdate((e) => { x.set(fromX.value + e.translationX); y.set(fromY.value + e.translationY); })
     .onEnd((e) => {
       const swiped = Math.abs(e.translationX) > 90 || (Math.abs(e.velocityX) > 800 && Math.abs(e.translationX) > 30);
-      if (swiped && !asks) scheduleOnRN(peel, e.translationX < 0 ? -1 : 1);
+      if (swiped && free) scheduleOnRN(peel, e.translationX < 0 ? -1 : 1);
       else {
         // A question stays where it is put, so it can be moved out of the way, but never off the screen.
         if (Math.abs(x.value) > width * 0.45) scheduleOnRN(nudge);
@@ -112,16 +116,16 @@ function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { rotate: `${-1.2 + x.value / 40}deg` }] }));
 
   const answer = async (yes: boolean) => {
-    if (await act(() => answerSuggestion(s.id, yes ? 'yes' : 'no', '', null))) { success(); onAnswered(yes); }
+    if (await act(() => answerSuggestion(s.id, yes ? 'yes' : 'no', '', null))) { success(); onAnswered(yes ? `You said yes.${s.day ? ' It’s in the calendar.' : ''}` : 'You said no, not this time.'); }
   };
-  const words = answered !== undefined ? (answered ? `You said yes.${s.day ? ' It’s in the calendar.' : ''}` : 'You said no, not this time.')
-    : stage === 'over' ? 'The day has passed.' : stage === 'note' ? '' : s.suggestion_notes.length ? lastWord(s, { id: partner!.id, name: partnerName }) : s.note;
+  const words = answered ??
+    ( stage === 'over' ? 'The day has passed.' : stage === 'note' ? '' : s.suggestion_notes.length ? lastWord(s, { id: partner!.id, name: partnerName }) : s.note);
   return (
     <GestureDetector gesture={drag}>
       <Animated.View entering={FadeIn.duration(250)} testID="sticky" style={[styles.note, { backgroundColor: paperOf(s.id) }, moved]}>
         <View style={styles.head}>
           <T kind="small" size={13} strong color={ink} style={{ flex: 1 }}>{asks ? `${partnerName} asks` : `From ${s.created_by === me.id ? 'you' : partnerName}`}{more > 0 ? `, ${more} more under this` : ''}</T>
-          {asks ? null : <Press accessibilityRole="button" accessibilityLabel="Swipe it away" hitSlop={10} disabled={busy} onPress={() => peel(1)} style={styles.close}><Icon name="x" size={18} color={ink} /></Press>}
+          {!free ? null : <Press accessibilityRole="button" accessibilityLabel="Swipe it away" hitSlop={10} disabled={busy} onPress={() => peel(1)} style={styles.close}><Icon name="x" size={18} color={ink} /></Press>}
         </View>
         <Press accessibilityRole="button" accessibilityLabel={`Open the note: ${s.title}`} disabled={!s.asks || answered !== undefined} onPress={() => { tick(); onOpen(); }} style={{ gap: 2 }}>
           <T kind="heading" size={s.title.length > 60 ? 18 : 23} color={ink} numberOfLines={6} accessibilityRole="text">{s.title}</T>
@@ -132,10 +136,11 @@ function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled
           <View style={styles.row}>
             <Pill icon="check" label="Yes" dark disabled={busy} onPress={() => void answer(true)} />
             <Pill label="No" disabled={busy} onPress={() => void answer(false)} />
-            <Pill label="Another time" disabled={busy} onPress={() => onOpen(true)} />
+            <Pill label="Notes" icon="edit-3" disabled={busy} onPress={() => onOpen('words')} />
           </View>
-        ) : stage === 'note' ? <View style={styles.row}><Pill label="Write back" onPress={onWrite} /></View> : null}
-        <T kind="small" size={12.5} color={ink} style={{ opacity: first && asks ? 1 : 0.7 }}>{asks ? (first ? 'Answer it first, then you can swipe it away.' : 'In the way? Drag it somewhere else.') : 'Swipe it away and it’s gone.'}</T>
+        ) : stage === 'waiting' ? <View style={styles.row}><Pill label="Write back" onPress={() => onOpen('words')} /></View>
+          : stage === 'note' ? <View style={styles.row}><Pill label="Write back" onPress={onWrite} /></View> : null}
+        <T kind="small" size={12.5} color={ink} style={{ opacity: first && !free ? 1 : 0.7 }}>{!free ? (first ? 'Answer it first, then you can swipe it away.' : 'In the way? Drag it somewhere else.') : 'Swipe it away and it’s gone.'}</T>
       </Animated.View>
     </GestureDetector>
   );

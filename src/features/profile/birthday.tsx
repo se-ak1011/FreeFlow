@@ -5,6 +5,7 @@ import { Avatar } from '@/components/account-button';
 import { Sheet } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Button, Card, Icon, IconButton, T, useAccent } from '@/components/ui';
+import { usePremium } from '@/components/premium';
 import { useCouple } from '@/features/account/session';
 import { newEvent, type EventDraft } from '@/features/calendar/sheets';
 import { FlowChat } from '@/features/flow/chat';
@@ -30,6 +31,7 @@ export const theirLabel = (label: string) => ({ 'A bit about me': 'About them', 
 export function BirthdaySheet({ id, onPlan, onClose }: { id: string; onPlan: (event: EventDraft) => void; onClose: () => void }) {
   const { me, partner } = useCouple();
   const about = useAbout(id);
+  const premium = usePremium().flow;
   const [asking, setAsking] = useState(false);
   const mine = id === me.id;
   const name = mine ? 'Your' : `${partner?.display_name}’s`;
@@ -43,7 +45,7 @@ export function BirthdaySheet({ id, onPlan, onClose }: { id: string; onPlan: (ev
       </View>
       {mine ? <Button kind="soft" icon="edit-2" label="Change it in your profile" onPress={() => { onClose(); router.push('/about'); }} /> : (
         <>
-          <Button icon="gift" label="Ideas with Flow" onPress={() => setAsking(true)} />
+          <Button icon="gift" premium={premium} label="Ideas with Flow" onPress={() => setAsking(true)} />
           <PresentFacts id={id} />
           {next ? <Button kind="soft" icon="calendar" label="Plan something that day" onPress={() => onPlan({ ...newEvent(next.day), title: '' })} /> : null}
           <T kind="small">What you talk about with Flow stays with you. An event in the calendar doesn’t: you both see those.</T>
@@ -55,6 +57,7 @@ export function BirthdaySheet({ id, onPlan, onClose }: { id: string; onPlan: (ev
 
 /** On Home, from three weeks before your partner's birthday, until you put it away. */
 export function BirthdaySoon() {
+  const premium = usePremium().flow;
   const colors = useColors();
   const accent = useAccent();
   const { partner } = useCouple();
@@ -74,7 +77,7 @@ export function BirthdaySoon() {
         </View>
         <IconButton name="x" label="Put it away" color={colors.muted} onPress={() => void markSeen([partner.id])} />
       </View>
-      <Button small kind="soft" label="Ideas with Flow" onPress={() => setAsking(true)} />
+      <Button small kind="soft" premium={premium} label="Ideas with Flow" onPress={() => setAsking(true)} />
       {asking ? <FlowChat path="/home" first={ideaStarters(`for ${partner.display_name}’s birthday`)} onClose={() => setAsking(false)} /> : null}
     </Card>
   );

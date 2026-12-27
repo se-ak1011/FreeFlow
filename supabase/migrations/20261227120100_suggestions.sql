@@ -90,18 +90,22 @@ $$;
 revoke execute on function public.answer_suggestion(uuid, text, text, date, time) from public, anon;
 grant execute on function public.answer_suggestion(uuid, text, text, date, time) to authenticated;
 
--- Swiping a note off Home. A question has to be answered first, unless its day has passed.
+-- Swiping a note off Home. A question has to be answered first, with words if need be, unless its day has passed.
 create function public.peel_suggestion(suggestion uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   s public.suggestions;
   me uuid := auth.uid();
+  last text;
 begin
   select * into s from public.suggestions where id = suggestion for update;
   -- Taken back or swiped away already.
   if s.id is null then return; end if;
   if not public.is_member(s.relationship_id) then raise exception 'not_allowed'; end if;
-  if (s.changed_by <> me and (not s.asks or s.state <> 'open')) or (s.state = 'open' and s.asks and s.day <= current_date and s.asked_by <> me) then
+  select said into last from public.suggestion_notes where suggestion_id = s.id order by created_at desc limit 1;
+  -- Whoever reads the last word is done with it. After words back and forth a plain question is no longer in the way.
+  if (s.changed_by <> me and (not s.asks or s.state <> 'open' or s.asked_by = me
+      or (last = 'note' and exists (select 1 from public.suggestion_notes where suggestion_id = s.id and author_id = me)))) or (s.state = 'open' and s.asks and s.day <= current_date and s.asked_by <> me and s.changed_by <> me) then
     delete from public.suggestions where id = s.id;
   elsif s.asked_by = me or s.changed_by = me then
     update public.suggestions set gone_for = array(select distinct unnest(gone_for || me)) where id = s.id;

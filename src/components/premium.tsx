@@ -6,8 +6,8 @@ import { Icon } from './ui';
 /** What will need the paid plan, see docs/PLANS.md. Nothing is locked yet: these things only wear a tiny lock. */
 export function usePremium() {
   const { settings } = useSettings();
-  // Planning meals and adding to-dos with Flow come free with the energy card.
-  return { flowPlans: !settings.energy, flowTasks: !settings.energy };
+  // Talking to Flow, with the to-dos and meals it takes off someone's hands, comes free with the energy card.
+  return { flow: !settings.energy };
 }
 
 /** A tiny lock, in the corner of a tile or in a line. */

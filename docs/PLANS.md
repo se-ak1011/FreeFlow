@@ -4,11 +4,12 @@ What has been decided about a paid version. Everything is still open to everyone
 
 | | With energy management on | Without |
 | --- | --- | --- |
-| Flow plans meals | Free | Paid |
-| Flow adds and sorts tasks | Free | Paid |
+| Talking to Flow: adding and moving to-dos, planning meals, present ideas | Free | Paid |
+| Insights, reading receipts, thinking savings targets through | Paid | Paid |
 | Flow as a business consultant | Paid | Paid |
+| The bridge | Paid | Paid |
 
-Meals and tasks with Flow are no luxury for people who live with chronic illness or neurodivergence. That is why energy management opens them.
+Meals and tasks with Flow are no luxury for people who live with chronic illness or neurodivergence. That is why energy management opens them, and with them the whole talk with Flow, because it is one conversation. The bridge wears a lock for now and still has to be decided for good.
 
 How the app looks:
 
@@ -21,4 +22,4 @@ Layouts are still to be divided. `included` in `src/theme.ts` says what is free.
 
 Always free, whatever else changes: the safety check of a bridge, the notes with support, and the helplines.
 
-Still open: whether the three letterings that are easy to read stay free as a need rather than a taste, the bridge itself, talking with Flow about other things, insights, thinking savings targets through, reading receipts, prices, and how many free tries there are.
+Still open: whether the three letterings that are easy to read stay free as a need rather than a taste, whether the bridge is paid, prices, and how many free tries there are.

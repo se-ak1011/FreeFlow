@@ -10,7 +10,7 @@ import { NoteField } from '@/components/voice';
 import { Picks, Sheet } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
-import { usePremium } from '@/components/premium';
+import { Lock, usePremium } from '@/components/premium';
 import { Button, IconButton, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { talkToFlow } from '@/features/ai/api';
@@ -31,6 +31,7 @@ const size = 44;
 
 /** Flow, on every page: right above the +, or in its place where there is none. Not on the locked notes, so nobody wonders whether it reads along. */
 export function FlowButton() {
+  const colors = useColors();
   const spot = useSpot('flow');
   const styles = useStyles();
   const { tones } = useLook();
@@ -38,6 +39,7 @@ export function FlowButton() {
   const { business } = useBusinessChoice();
   const path = usePathname();
   const { bottom, right, typing, hidden } = useCorner();
+  const premium = usePremium().flow;
   const [open, setOpen] = useState<'talk' | 'consult' | null>(null);
   const close = () => setOpen(null);
   // Around the business, Flow can also be its consultant.
@@ -50,6 +52,7 @@ export function FlowButton() {
           <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, tones.indigo.solid]}>
             <Octopus size={29} color="#FFFFFF" eyes="#2A1D63" />
           </Press></View>
+          {premium ? <View pointerEvents="none" style={[styles.lock, { backgroundColor: tones.indigo.strong }]}><Lock size={10} color={colors.surface} /></View> : null}
         </Animated.View>
       )}
       {open === 'talk' ? <FlowChat path={path} onClose={close} hat={consults ? { name: consults.name, wear: () => setOpen('consult') } : undefined} /> : null}
@@ -85,7 +88,7 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
   const doing = useAction();
   const memory = useMemories().data ?? [];
   const page = pageAt(path);
-  const { flowPlans } = usePremium();
+  const premium = usePremium().flow;
   const on = looksOn(settings);
   const last = turns.at(-1);
   const flow = last?.from === 'flow' ? last : null;
@@ -149,12 +152,12 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
       )}
       {asking.busy ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small premium={flowPlans && /^Plan our dinners/.test(s)} kind="soft" label={s} onPress={() => void say(s)} />)}
+          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => void say(s)} />)}
         </View>
       )}
       {hat && !asking.busy ? <Button small premium kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}
       <NoteField label={flow ? 'Say something back' : 'What’s on your mind?'} value={asking.busy ? '' : text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!asking.busy} />
-      <Button label={asking.busy ? 'Thinking…' : 'Send'} busy={asking.busy} disabled={!text.trim()} onPress={() => void say(text)} />
+      <Button premium={premium} label={asking.busy ? 'Thinking…' : 'Send'} busy={asking.busy} disabled={!text.trim()} onPress={() => void say(text)} />
       {turns.length ? <More label="What Flow can look at">{allowed}</More> : <View style={{ gap: space.s }}><T kind="label">What Flow can look at</T>{allowed}</View>}
       {memory.length ? (
         <More label={`What Flow remembers (${memory.length})`}>
@@ -182,6 +185,7 @@ function Line({ turn, name }: { turn: Said; name: string }) {
 
 const useStyles = themed((colors) => ({
   place: { position: 'absolute' },
+  lock: { position: 'absolute', top: -3, right: -3, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   button: {
     width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(35, 26, 94, 0.35)',

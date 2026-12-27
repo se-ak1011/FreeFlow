@@ -95,6 +95,7 @@ export function InsightsCard() {
     <BoardCard title="Insights" icon="compass" tone="aubergine" href="/me/insights">
       {latest ? <Item title={latest.prompt} detail={stampLabel(latest.created_at)} onPress={() => router.push({ pathname: '/me/insights/[id]', params: { id: latest.id } }, { withAnchor: true })} />
         : <Hint>Ask Flow what patterns it sees.</Hint>}
+      <Button small premium kind="soft" label="Look for a pattern" onPress={() => router.push('/me/insights', { withAnchor: true })} />
     </BoardCard>
   );
 }

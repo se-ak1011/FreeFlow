@@ -116,6 +116,23 @@ export function SuggestionSheet({ suggestion: start, onClose, retime }: { sugges
   );
 }
 
+/** A few words instead of a yes or no, such as "Not tonight, rather fish". */
+export function WordsSheet({ suggestion: s, onClose, onSent, onTime }: { suggestion: Suggestion; onClose: () => void; onSent: (words: string) => void; onTime: () => void }) {
+  const { partnerName } = useCouple();
+  const { act, busy } = useAction();
+  const [words, setWords] = useState('');
+  const send = async () => {
+    if (await act(() => answerSuggestion(s.id, 'note', words.trim(), null))) { success(); onSent(words.trim()); }
+  };
+  return (
+    <Sheet title={s.title} onClose={onClose}>
+      <Field label={`What do you want to say to ${partnerName}?`} autoFocus value={words} onChangeText={setWords} maxLength={2000} multiline style={{ minHeight: 84 }} />
+      <Button icon="send" label="Send" busy={busy} disabled={!words.trim()} onPress={() => void send()} />
+      <Button kind="soft" icon="clock" label="Another time instead" onPress={onTime} />
+    </Sheet>
+  );
+}
+
 export function SuggestionsCard() {
   const { me, partner, partnerName } = useCouple();
   const [adding, setAdding] = useState(false);

@@ -112,7 +112,7 @@ export function ConsultSheet({ business, part = null, research, onClose }: { bus
         </View>
       )}
       <NoteField label={flow ? 'Say something back' : research ? 'What should I look up?' : 'What’s on your mind?'} value={asking.busy ? '' : text} onChangeText={setText} maxLength={4000} style={{ minHeight: 64 }} editable={!asking.busy} />
-      <Button label={asking.busy ? 'Thinking…' : 'Send'} busy={asking.busy} disabled={!text.trim()} onPress={() => void say(text)} />
+      <Button premium label={asking.busy ? 'Thinking…' : 'Send'} busy={asking.busy} disabled={!text.trim()} onPress={() => void say(text)} />
       {turns.length ? <More label="What Flow can use">{allowed}</More> : <View style={{ gap: space.s }}><T kind="label">What Flow can use</T>{allowed}</View>}
       <FlowNote>{`When you send something, Flow gets your words and everything on the page of ${business.name}, with what you allow above. For photos that is the logo and the newest six, never receipts. When it searches the internet, it’s told to leave names and amounts out. General information, not legal, tax or financial advice.`}</FlowNote>
       {turns.length && !asking.busy ? <Button small kind="plain" label="Start again" onPress={() => keep([])} /> : null}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Suggestion } from '../../lib/types.ts';
-import { hanging, ideaStage, ideaStatus, lastWord, saidText, whenText } from './ideas.ts';
+import { hanging, ideaStage, ideaStatus, lastWord, saidText, settled, whenText } from './ideas.ts';
 
 const now = '2026-05-10';
 const idea = (more: Partial<Suggestion> = {}): Suggestion => ({
@@ -46,4 +46,11 @@ test('what hangs on Home', () => {
   assert.ok(on({ changed_by: 'me', gone_for: ['me'] }, 'ben'), 'a word without an answer');
   assert.ok(on({ asks: false }) && !on({ asks: false }, 'ben'));
   assert.deepEqual(hanging([idea({ id: 'n', asks: false }), idea({ id: 'q', changed_at: '2026-05-09T10:00:00Z' })], 'me', now).map((s) => s.id), ['q', 'n']);
+});
+
+test('words are an answer too', () => {
+  const word = (author_id: string, said: 'note' | 'time' = 'note') => ({ id: author_id, author_id, said, body: 'Rather fish', day: null, starts: null, created_at: '' });
+  const can = (...suggestion_notes: Suggestion['suggestion_notes']) => settled(idea({ suggestion_notes }), 'me', now);
+  assert.deepEqual([can(), can(word('ben')), can(word('me'), word('ben')), can(word('me'), word('ben', 'time'))], [false, false, true, false]);
+  assert.ok(settled(idea({ state: 'yes' }), 'me', now));
 });

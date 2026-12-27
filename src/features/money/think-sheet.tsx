@@ -71,7 +71,7 @@ export function ThinkSheet({ id, onClose }: { id: string | null; onClose: () => 
       )}
       <Field label={flow ? (flow.thought.question ? 'Or in your own words' : 'Say something back (optional)') : pot ? 'What do you want it for? (optional)' : 'What matters most right now? (optional)'}
         multiline value={text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!asking.busy} />
-      <Button label={asking.busy ? 'Thinking…' : flow ? 'Send' : 'Think it through with Flow'} kind={flow?.taken ? 'soft' : 'solid'} busy={asking.busy} disabled={Boolean(flow) && !text.trim()} onPress={() => void say(text)} />
+      <Button premium label={asking.busy ? 'Thinking…' : flow ? 'Send' : 'Think it through with Flow'} kind={flow?.taken ? 'soft' : 'solid'} busy={asking.busy} disabled={Boolean(flow) && !text.trim()} onPress={() => void say(text)} />
       <FlowNote>{asking.busy ? thinking : 'Sends your targets, what you have and owe, and your monthly totals to Flow, not your separate bills. Flow can’t move or spend money. Food for thought, not financial advice.'}</FlowNote>
       {turns.length && !asking.busy ? <Button small kind="plain" label="Start again" onPress={() => keep([])} /> : null}
     </Sheet>

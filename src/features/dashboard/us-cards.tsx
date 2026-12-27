@@ -31,7 +31,7 @@ export function BridgeCard() {
         {(b) => <Item key={b.id} title={b.topic} detail={b.created_by !== me.id && bridgeStage(b, me.id) === 'write' ? `${partnerName} would like to talk this through` : words[bridgeStage(b, me.id)]} onPress={() => openBridge(b.id)} />}
       </Few>
       {shown.length ? null : <Hint>Something between you? Each write your side, and Flow helps you meet. A bridge, not a judge.</Hint>}
-      {partner ? <Button small kind="soft" label="Start a bridge" onPress={() => setStarting(true)} /> : <Hint>This works once your partner has joined.</Hint>}
+      {partner ? <Button small premium kind="soft" label="Start a bridge" onPress={() => setStarting(true)} /> : <Hint>This works once your partner has joined.</Hint>}
       {starting ? <StartBridge onClose={() => setStarting(false)} /> : null}
     </BoardCard>
   );

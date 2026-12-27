@@ -21,6 +21,7 @@ import { newPot, PotSheet } from './pot-sheet';
 import { leftOver, targetText } from './targets';
 import { longWait, targetsOf } from './think';
 import { ThinkSheet } from './think-sheet';
+import { Lock } from '@/components/premium';
 
 const inYears = (years: number) => (years === 0 ? 'already' : years === 1 ? 'in about a year' : `in about ${years} years`);
 const Disclaimer = ({ children }: { children: string }) => <T kind="small" size={12}>{children}</T>;
@@ -96,6 +97,7 @@ function Think({ label, about, onPress }: { label: string; about?: string; onPre
     <Pressable accessibilityRole="button" accessibilityLabel={about ? `${label}: ${about}` : label} hitSlop={6} onPress={() => { tick(); onPress(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5 }}>
       <Icon name="message-circle" size={14} color={accent.strong} />
       <T kind="small" size={13} strong color={accent.strong}>{label}</T>
+      <Lock />
     </Pressable>
   );
 }
