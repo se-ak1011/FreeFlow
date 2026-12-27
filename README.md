@@ -95,7 +95,7 @@ Scan the code with Expo Go. Use `npm start` once you have a development build, o
 | `APP_VARIANT` | Set by each profile in `eas.json` | No |
 | `ANTHROPIC_API_KEY` | Supabase Edge Function secrets | **Yes** |
 | `ANTHROPIC_MODEL` | Supabase Edge Function secrets, optional | No |
-| `FLOW_LIGHT` | Supabase Edge Function secrets, optional; `on` lets a lighter model do Flow's simple jobs, and it passes on the rest | No |
+| `FLOW_LIGHT` | Supabase Edge Function secrets, optional; `off` sends all of Flow's work to the main model, instead of the simple jobs to a lighter one first | No |
 | `AI_DAILY_LIMIT` | Supabase Edge Function secrets, optional; requests per person per 24 hours, default 40 | No |
 
 Secrets for GitHub Actions are listed in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Supabase supplies its own keys to the functions.

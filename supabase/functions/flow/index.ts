@@ -25,8 +25,8 @@ serve(Input, async (input, caller) => {
     { type: 'text' as const, text: material('the_moment', moment) },
     { type: 'text' as const, text: material('conversation', input.turns.map((t) => `${t.from === 'me' ? 'Reader' : 'You'}: ${t.text}`).join('\n\n')) },
   ];
-  // Small jobs can go to a lighter Claude first. It hands on what deserves more thought, and so does anything that isn't sound.
-  if (Deno.env.get('FLOW_LIGHT') === 'on') {
+  // Small jobs go to a lighter Claude first. It hands on what deserves more thought, and so does anything that isn't sound.
+  if (Deno.env.get('FLOW_LIGHT') !== 'off') {
     try {
       const { pass_on, ...answer } = await ask({ feature: 'flow', talk: true, effort: 'medium', model: LIGHT, system: lightSystem, schema: LightAnswer, input: about });
       if (sound({ pass_on, ...answer }, input.about)) return answer;
