@@ -13,7 +13,7 @@ import { dueText, newTask, NoteSheet, TaskSheet, type NoteDraft, type TaskDraft 
 import { howFar, partOf } from '@/features/home/inside';
 import { shopFar } from '@/features/home/shop';
 import { useFinishTask } from '@/features/home/finish';
-import { useAction } from '@/lib/data';
+import { mark, useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { useHouseholdNotes, useLists, useOpenTasks } from './data';
 
@@ -63,7 +63,7 @@ export function ShoppingCard() {
       <Few items={toBuy} max={5}>
         {(i) => (
           <Item key={i.id} title={i.quantity ? `${i.name}, ${i.quantity}` : i.name} detail={lists.length > 1 ? i.list : undefined}
-            check={`Bought ${i.name}`} onCheck={() => act(() => setPurchased(i.id, true), () => showPurchased(i.id, true))} />
+            check={`Bought ${i.name}`} onCheck={() => void mark(() => setPurchased(i.id, true), () => showPurchased(i.id, true))} />
         )}
       </Few>
       <QuickAdd label="Add to buy" onAdd={(name) => act(() => (lists[0]

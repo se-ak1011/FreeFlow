@@ -4,7 +4,7 @@ import { UrgencyDot } from '@/components/badge';
 import { themed, useColors } from '@/components/look';
 import { Checkbox, Icon, T, useAccent, type IconName } from '@/components/ui';
 import { todoUrgency } from '@/features/business/limits';
-import { useTickTodo } from '@/features/business/todos';
+import { tickTodo } from '@/features/business/todos';
 import { useOwnerOf } from '@/features/business/whose';
 import { setReminderDone } from '@/features/home/api';
 import { useFinishTask } from '@/features/home/finish';
@@ -30,7 +30,6 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
   const place = source.kind === 'event' ? source.event.place : '';
   const icon: IconName | null = source.kind === 'money' ? 'credit-card' : source.kind === 'event' && source.event.repeats !== 'once' ? 'repeat' : source.kind === 'reminder' ? 'bell' : source.kind === 'birthday' ? 'gift' : null;
   const finishTask = useFinishTask();
-  const tickTodo = useTickTodo();
   const ownerOf = useOwnerOf();
   const finish = source.kind === 'task' ? () => finishTask(source.task) : source.kind === 'reminder' ? () => act(() => setReminderDone(source.note.id, true)) : source.kind === 'todo' && !ownerOf(source.todo.business_id) ? () => tickTodo(source.todo.id, true) : null;
   return (

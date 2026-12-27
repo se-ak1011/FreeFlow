@@ -2,6 +2,19 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 27 December 2026: sticky notes, Start and Stop, and profiles
+
+- Sticky notes: stick a suggestion or a few words on each other's Home. Answer with yes, no or a note, swipe it away, and it's gone. A yes with a day goes in the calendar.
+- Press Start on an appointment or to-do, and your partner sees you're busy with it until you press Stop. If you don't enjoy it, you get something small and nice to do meanwhile.
+- Profiles have a photo, birthday, hobbies, work, sizes and wishes. Birthdays are in the calendar by themselves, and Flow uses the profile for present ideas.
+- Tasks are now to-dos, with smaller tasks inside, a circle that fills up, and room for a secret surprise.
+- Everything on Home unfolds where it is, and its title stays at the top to fold it up again. What can't wait glows red.
+- The day can show everybody, you or your partner, and an appointment can be pulled longer.
+- A new light look next to the dark one, and a tiny lock on what will be paid later. Everything is still open.
+- A walk through the app the first time. Quick note can sit on your phone's own home screen.
+- The Kids tab shows what your child sees right now.
+- From now on, the app tells you when there is a newer version.
+
 ## 26 December 2026: a bridge between you
 
 - Bridge, in Us, takes the place of the interpreter and the guided conversations. You each write your own side of something that happened. Neither of you sees the other's words. Then you both read what each of you is really saying, what you share, where you differ, and a gentle way in.

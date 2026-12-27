@@ -24,7 +24,7 @@ export default function Bridges() {
     <>
       <Screen title="Bridge" locked audience="Nobody sees what the other wrote" loads={[all, profiles]}>
         <T>When something is between you. You each write your own side, and Flow shows what each of you is really saying, what you share, where you differ, and a gentle way to start talking. A bridge, not a judge.</T>
-        <Button premium label="Start a bridge" icon="plus" disabled={!partner} onPress={() => setStarting(true)} />
+        <Button label="Start a bridge" icon="plus" disabled={!partner} onPress={() => setStarting(true)} />
         {partner ? null : <T kind="small">This works once your partner has joined.</T>}
         {partner && missing.length ? <T kind="small">No communication profile yet for {missing.join(' and ')}. A bridge works without it, but better with it.</T> : null}
         {open.length ? (

@@ -63,3 +63,15 @@ export function useAction() {
   );
   return { act, busy };
 }
+
+/** For ticking things off one after the other: each is saved by itself, so a quick tap isn't lost while the one before is still on its way. Doing the same twice has to be harmless. */
+export async function mark(change: () => Promise<unknown>, now: () => void): Promise<void> {
+  try {
+    await change();
+    now();
+    announce();
+    void refresh();
+  } catch (error) {
+    notify(errorMessage(error));
+  }
+}

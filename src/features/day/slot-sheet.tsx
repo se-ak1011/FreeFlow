@@ -4,7 +4,7 @@ import { Chips, Sheet, TimeField } from '@/components/forms';
 import { Button, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { StartButton } from '@/features/busy/provider';
-import { useTickTodo } from '@/features/business/todos';
+import { tickTodo } from '@/features/business/todos';
 import { useFinishTask } from '@/features/home/finish';
 import { TaskSheet } from '@/features/home/parts';
 import { useAction } from '@/lib/data';
@@ -20,7 +20,6 @@ export function useTickSlot(day: string, all: Day) {
   const { relationshipId } = useCouple();
   const { act } = useAction();
   const finish = useFinishTask();
-  const tickTodo = useTickTodo();
   return (slot: Pick<Slot, 'id' | 'title' | 'kind' | 'done'>) => {
     if (slot.kind === 'task') return finish(slot);
     if (slot.kind === 'todo') return tickTodo(slot.id, true);

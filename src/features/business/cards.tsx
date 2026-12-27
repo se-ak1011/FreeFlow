@@ -24,7 +24,7 @@ import { OnlyThey } from './look-sheet';
 import { useOwnerOf } from './whose';
 import { BusinessSheet, EntrySheet, newExpense, newIncome, Receipt } from './sheets';
 import { claimable, taxPot } from './tax';
-import { newTodo, openTodos, TodoLine, TodoSheet, useTickTodo } from './todos';
+import { newTodo, openTodos, TodoLine, TodoSheet, tickTodo } from './todos';
 
 /** Which business the page is about. */
 export function Picker({ list, business, choose }: { list: Business[]; business?: Business; choose: (id: string) => void }) {
@@ -67,7 +67,6 @@ export function AboutCard({ business }: { business: Business }) {
 
 export function TodosCard({ business }: { business: Business }) {
   const { act } = useAction();
-  const tickTodo = useTickTodo();
   const [todo, setTodo] = useState<TodoDraft | null>(null);
   const owner = useOwnerOf()(business.id);
   const open = openTodos([{ ...business, stage: 'running' }]);

@@ -9,7 +9,7 @@ import { UrgencyPicker } from '@/features/home/finish';
 import { byUrgency } from '@/features/home/limits';
 import { dueText } from '@/features/home/parts';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
-import { useAction } from '@/lib/data';
+import { mark, useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { success } from '@/lib/haptics';
@@ -22,17 +22,13 @@ import { useOwnerOf } from './whose';
 
 export const newTodo = (business_id: string, title = ''): TodoDraft => ({ business_id, title, description: '', due_on: null, limit_from: null, start_urgency: 'green' });
 
-export const useTickTodo = () => {
-  const { act } = useAction();
-  return (id: string, done: boolean) => act(() => setBusinessTaskDone(id, done), () => showBusinessTaskDone(id, done));
-};
+export const tickTodo = (id: string, done: boolean) => mark(() => setBusinessTaskDone(id, done), () => showBusinessTaskDone(id, done));
 
 /** What is left to do, most urgent first. A paused idea can wait. */
 export const openTodos = (list: Business[]) => list.filter((b) => b.stage !== 'paused')
   .flatMap((b) => b.business_tasks.filter((t) => !t.completed_at).map((t) => ({ ...t, business: b, due: t.due_on, urgency: todoUrgency(t) }))).sort(byUrgency);
 
 export function TodoLine({ todo, business, onPress }: { todo: BusinessTask; /** Said when there are more of them. */ business?: Business; onPress: () => void }) {
-  const tickTodo = useTickTodo();
   const locked = useOwnerOf()(todo.business_id);
   return (
     <Item title={todo.title} detail={[business?.name, todo.event && `For ${todo.event.title}`, todo.due_on ? dueText(todo.due_on) : null].filter(Boolean).join(', ') || undefined} onPress={onPress}

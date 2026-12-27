@@ -7,7 +7,7 @@ import { IconButton, T } from '@/components/ui';
 import { saveEventTodos } from '@/features/business/api';
 import { useBusinessChoice } from '@/features/business/choice';
 import { todoUrgency } from '@/features/business/limits';
-import { TodoSheet, useTickTodo } from '@/features/business/todos';
+import { TodoSheet, tickTodo } from '@/features/business/todos';
 import { eventTasks, saveEventTasks } from '@/features/home/api';
 import { FinishSheet } from '@/features/home/finish';
 import { timed, urgencyNow } from '@/features/home/limits';
@@ -25,7 +25,6 @@ export function usePreparing(event: Plan, work: boolean) {
   const { id } = event;
   const tasks = useLive(['tasks', 'event', id], () => eventTasks(id!), undefined, Boolean(id) && !work).data ?? [];
   const todos = (useBusinessChoice().list).flatMap((b) => b.business_tasks).filter((t) => work && id && t.event_id === id);
-  const tickTodo = useTickTodo();
   const [fresh, setFresh] = useState<string[]>([]);
   const [typed, setTyped] = useState('');
   const [chosen, setChosen] = useState<number | null>(null);

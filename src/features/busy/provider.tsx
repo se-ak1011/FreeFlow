@@ -2,7 +2,7 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { Sheet } from '@/components/forms';
 import { Button, IconButton, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { useTickTodo } from '@/features/business/todos';
+import { tickTodo } from '@/features/business/todos';
 import { saveMark, useMarks } from '@/features/day/api';
 import { FinishSheet } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
@@ -30,7 +30,6 @@ export function BusyProvider({ children }: { children: ReactNode }) {
   const { act, busy } = useAction();
   const all = useActivities();
   const marks = useMarks(today()).data ?? [];
-  const tickTodo = useTickTodo();
   const [over, setOver] = useState<Activity | null>(null);
   const [finishing, setFinishing] = useState(false);
   const now = useSomeNow();
