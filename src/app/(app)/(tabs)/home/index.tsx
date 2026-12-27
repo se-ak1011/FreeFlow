@@ -28,6 +28,7 @@ import { SuggestionsCard } from '@/features/us/suggestions';
 import { useStart } from '@/features/spaces/start';
 import { wholes } from '@/features/spaces/whole';
 import { useSpot } from '@/features/tour/spots';
+import { UpdateCard } from '@/features/update/card';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -45,6 +46,7 @@ function Start({ notes }: { notes: boolean }) {
   const { arrange, page } = useStart(notes);
   return (
     <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+      <UpdateCard />
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
       <BirthdaySoon />
@@ -85,6 +87,7 @@ function OwnMix() {
   }, quiet ? 'energy' : undefined);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={loads}>
+      <UpdateCard />
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
       <BirthdaySoon />

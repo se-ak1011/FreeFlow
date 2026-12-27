@@ -155,3 +155,15 @@ Before the first review, both stores also ask for a privacy policy URL, screensh
 ## App permissions
 
 Free-Flow asks for the camera when someone first scans a receipt. Choosing a photo uses the phone's own picker. It asks for the microphone at the first voice note, to ring when someone sets the first timer or alarm, and to send notifications when someone switches on reminders. Reminders are scheduled on the phone, so there is no push key to set up. Google Play asks to declare `USE_EXACT_ALARM` as an alarm feature. It uses no location or contacts. Android cloud backup is switched off so sign-in data stays on the phone.
+
+## Telling phones about a new version
+
+Every build notes when it was made. When a newer one can be installed, write it down in the live database, and phones with something older offer it on Home (`src/features/update`). Do this only once the build is really available: for iPhone after TestFlight has finished processing it.
+
+```sql
+insert into app_releases (app, made_at, link, news)
+values ('ios-production', '<when the build was started>', 'itms-beta://beta.itunes.apple.com/v1/app/6851235717', 'What is new, in a line')
+on conflict (app) do update set made_at = excluded.made_at, link = excluded.link, news = excluded.news;
+```
+
+For Android it is `android-preview`, with the install page of the build as the link. Builds from before this existed don't look.

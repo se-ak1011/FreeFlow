@@ -1,0 +1,164 @@
+import { usePathname } from 'expo-router';
+import { useState } from 'react';
+import { useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+import { themed } from '@/components/look';
+import { Press } from '@/components/motion';
+import { railWidth } from '@/components/tab-bar';
+import { Icon, T, useLook, type IconName } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { useSuggestions } from '@/features/dashboard/data';
+import { noteSize, useCorner } from '@/features/notes/quick-note';
+import { useSpot } from '@/features/tour/spots';
+import { useAction } from '@/lib/data';
+import { success, tick } from '@/lib/haptics';
+import type { Suggestion } from '@/lib/types';
+import { space } from '@/theme';
+import { answerSuggestion, peelSuggestion } from './api';
+import { hanging, ideaStage, lastWord, whenText } from './ideas';
+import { SuggestionSheet, SuggestSheet } from './suggestions';
+
+const size = 44;
+/** Paper looks the same on black and on light, so its ink does too. */
+const papers = ['#FFE27A', '#FFB8D9', '#D5C2FF', '#A9EBD3'];
+const ink = '#2A1D45';
+const paperOf = (id: string) => papers[parseInt(id.slice(0, 4), 16) % papers.length] ?? papers[0];
+
+/** On Home: a stack of sticky notes to write one for the other, and what hangs here from them. */
+export function Stickies() {
+  const styles = useStyles();
+  const spot = useSpot('sticky');
+  const { me, partner, settings } = useCouple();
+  const { tabs } = useLook();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { bottom, right, typing } = useCorner();
+  const home = usePathname() === '/home';
+  const all = useSuggestions(20_000).data;
+  const [writing, setWriting] = useState<'new' | 'note' | null>(null);
+  const [open, setOpen] = useState<{ of: Suggestion; retime?: boolean } | null>(null);
+  // What was answered here stays until it is swiped away, and what was swiped away doesn't come back while that is being saved.
+  const [answered, setAnswered] = useState<{ of: Suggestion; yes: boolean } | null>(null);
+  const [peeled, setPeeled] = useState<string[]>([]);
+  if (!home || !partner) return null;
+  const stamp = (s: Suggestion) => `${s.id} ${s.changed_at}`;
+  const notes = hanging(all ?? [], me.id).filter((s) => !peeled.includes(stamp(s)) && s.id !== answered?.of.id);
+  const top = answered?.of ?? notes[0];
+  const under = notes.filter((s) => s !== top).slice(0, 2);
+  const left = insets.left + space.l + (tabs === 'left' ? railWidth : 0);
+  const above = bottom + noteSize + 10 + (settings.style.flow?.off ? 0 : size + 10);
+  return (
+    <>
+      {top && !typing ? (
+        <View pointerEvents="box-none" style={[styles.place, { left, bottom: bottom + noteSize + 22, width: Math.min(300, width - left - right - noteSize - space.m) }]}>
+          {under.map((s, i) => <View key={s.id} aria-hidden style={[styles.note, styles.under, { backgroundColor: paperOf(s.id), transform: [{ rotate: i ? '-4deg' : '3.5deg' }] }]} />)}
+          <Sticky key={top.id} note={top} answered={answered?.yes} more={notes.length - (answered ? 0 : 1)}
+            onAnswered={(yes) => setAnswered({ of: top, yes })} onOpen={(retime) => setOpen({ of: top, retime })} onWrite={() => setWriting('note')}
+            onPeeled={() => { setPeeled((l) => [...l, stamp(top)]); setAnswered(null); }} />
+        </View>
+      ) : null}
+      {typing ? null : (
+        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: above, right: right + (noteSize - size) / 2 }]}>
+          <View ref={spot} collapsable={false}>
+            <Press accessibilityRole="button" accessibilityLabel={`Sticky note for ${partner.display_name}`} onPress={() => { tick(); setWriting('new'); }} style={styles.button}>
+              <View style={[styles.sheet, { backgroundColor: papers[2], transform: [{ rotate: '-20deg' }] }]} />
+              <View style={[styles.sheet, { backgroundColor: papers[1], transform: [{ rotate: '14deg' }] }]} />
+              <View style={[styles.sheet, { backgroundColor: papers[0], transform: [{ rotate: '-3deg' }] }]}><Icon name="edit-3" size={16} color={ink} /></View>
+            </Press>
+          </View>
+        </Animated.View>
+      )}
+      {writing ? <SuggestSheet start={writing === 'note' ? 'note' : undefined} onClose={() => setWriting(null)} /> : null}
+      {open ? <SuggestionSheet suggestion={open.of} retime={open.retime} onClose={() => setOpen(null)} /> : null}
+    </>
+  );
+}
+
+/** One note. It can be moved out of the way; off the screen only goes what needs no answer any more. */
+function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled }: {
+  note: Suggestion; answered?: boolean; more: number; onAnswered: (yes: boolean) => void; onOpen: (retime?: boolean) => void; onWrite: () => void; onPeeled: () => void;
+}) {
+  const styles = useStyles();
+  const { width, height } = useWindowDimensions();
+  const { me, partner, partnerName } = useCouple();
+  const { act, busy } = useAction();
+  const stage = answered === undefined ? ideaStage(s, me.id) : answered ? 'yes' : 'no';
+  const asks = stage === 'answer';
+  const [first, setFirst] = useState(false);
+  const [x, y, fromX, fromY] = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
+
+  const off = async () => {
+    if (await act(() => peelSuggestion(s.id))) onPeeled();
+    else { x.set(withSpring(0)); y.set(withSpring(0)); }
+  };
+  const peel = (way: number) => { success(); x.set(withTiming(way * (width + 60), { duration: 240 }, (done) => { if (done) scheduleOnRN(off); })); };
+  const nudge = () => { setFirst(true); tick(); };
+  const drag = Gesture.Pan().minDistance(8).enabled(!busy)
+    .onStart(() => { fromX.set(x.value); fromY.set(y.value); })
+    .onUpdate((e) => { x.set(fromX.value + e.translationX); y.set(fromY.value + e.translationY); })
+    .onEnd((e) => {
+      const swiped = Math.abs(e.translationX) > 90 || (Math.abs(e.velocityX) > 800 && Math.abs(e.translationX) > 30);
+      if (swiped && !asks) scheduleOnRN(peel, e.translationX < 0 ? -1 : 1);
+      else {
+        // A question stays where it is put, so it can be moved out of the way, but never off the screen.
+        if (Math.abs(x.value) > width * 0.45) scheduleOnRN(nudge);
+        x.set(withSpring(asks ? Math.min(width * 0.2, Math.max(-width * 0.12, x.value)) : 0));
+        y.set(withSpring(asks ? Math.min(30, Math.max(-height * 0.6, y.value)) : 0));
+      }
+    });
+  const moved = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { rotate: `${-1.2 + x.value / 40}deg` }] }));
+
+  const answer = async (yes: boolean) => {
+    if (await act(() => answerSuggestion(s.id, yes ? 'yes' : 'no', '', null))) { success(); onAnswered(yes); }
+  };
+  const words = answered !== undefined ? (answered ? `You said yes.${s.day ? ' It’s in the calendar.' : ''}` : 'You said no, not this time.')
+    : stage === 'over' ? 'The day has passed.' : stage === 'note' ? '' : s.suggestion_notes.length ? lastWord(s, { id: partner!.id, name: partnerName }) : s.note;
+  return (
+    <GestureDetector gesture={drag}>
+      <Animated.View entering={FadeIn.duration(250)} testID="sticky" style={[styles.note, { backgroundColor: paperOf(s.id) }, moved]}>
+        <View style={styles.head}>
+          <T kind="small" size={13} strong color={ink} style={{ flex: 1 }}>{asks ? `${partnerName} asks` : `From ${s.created_by === me.id ? 'you' : partnerName}`}{more > 0 ? `, ${more} more under this` : ''}</T>
+          {asks ? null : <Press accessibilityRole="button" accessibilityLabel="Swipe it away" hitSlop={10} disabled={busy} onPress={() => peel(1)} style={styles.close}><Icon name="x" size={18} color={ink} /></Press>}
+        </View>
+        <Press accessibilityRole="button" accessibilityLabel={`Open the note: ${s.title}`} disabled={!s.asks || answered !== undefined} onPress={() => { tick(); onOpen(); }} style={{ gap: 2 }}>
+          <T kind="heading" size={s.title.length > 60 ? 18 : 23} color={ink} numberOfLines={6} accessibilityRole="text">{s.title}</T>
+          {s.asks ? <T kind="label" size={15} color={ink}>{whenText(s.day, s.starts)}</T> : null}
+          {words ? <T size={14.5} color={ink} numberOfLines={4}>{words}</T> : null}
+        </Press>
+        {asks ? (
+          <View style={styles.row}>
+            <Pill icon="check" label="Yes" dark disabled={busy} onPress={() => void answer(true)} />
+            <Pill label="No" disabled={busy} onPress={() => void answer(false)} />
+            <Pill label="Another time" disabled={busy} onPress={() => onOpen(true)} />
+          </View>
+        ) : stage === 'note' ? <View style={styles.row}><Pill label="Write back" onPress={onWrite} /></View> : null}
+        <T kind="small" size={12.5} color={ink} style={{ opacity: first && asks ? 1 : 0.7 }}>{asks ? (first ? 'Answer it first, then you can swipe it away.' : 'In the way? Drag it somewhere else.') : 'Swipe it away and it’s gone.'}</T>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+function Pill({ label, icon, dark, disabled, onPress }: { label: string; icon?: IconName; dark?: boolean; disabled?: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  return (
+    <Press accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={() => { tick(); onPress(); }} style={[styles.pill, dark && { backgroundColor: ink }]}>
+      {icon ? <Icon name={icon} size={16} color={dark ? '#FFFFFF' : ink} /> : null}
+      <T kind="label" size={14.5} color={dark ? '#FFFFFF' : ink}>{label}</T>
+    </Press>
+  );
+}
+
+const useStyles = themed(() => ({
+  place: { position: 'absolute' },
+  button: { width: size, height: size, alignItems: 'center', justifyContent: 'center' },
+  sheet: { position: 'absolute', width: 34, height: 34, borderRadius: 4, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(20, 10, 40, 0.35)' },
+  note: { padding: space.m, paddingTop: space.s, gap: space.s, borderRadius: 6, borderBottomRightRadius: 22, boxShadow: '0 10px 26px rgba(10, 4, 24, 0.45)' } satisfies ViewStyle & TextStyle,
+  under: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
+  head: { flexDirection: 'row', alignItems: 'center', minHeight: 28, gap: space.s },
+  close: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: -6 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: 2 },
+  pill: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: ink, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+}));

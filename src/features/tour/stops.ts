@@ -2,7 +2,7 @@ import type { Tab } from '../../components/tabs.ts';
 import type { Area } from '../../theme.ts';
 
 /** What a stop points at. Each of these is somewhere on Home. */
-export type Spot = 'today' | 'spaces' | 'bar' | 'note' | 'flow' | 'account';
+export type Spot = 'today' | 'spaces' | 'bar' | 'note' | 'sticky' | 'flow' | 'account';
 export interface Stop { path: '/home' | `/${Area}`; spot?: Spot; title: string; text: string; /** Whether to go on into the spaces is asked here. */ fork?: boolean }
 
 const inside: Record<Exclude<Area, 'home'>, string> = {
@@ -25,6 +25,7 @@ export function stops({ tabs, place, start, partner, flow }: { tabs: Pick<Tab, '
     { path: home, spot: 'spaces', title: start === 'cards' ? 'Your own mix' : 'Your spaces', text: `${start === 'cards' ? 'Cards from every space, in the order you like.' : 'Tap one to unfold it right here.'} When something can’t wait, its card glows red. So if you’re half asleep: go for the glow.` },
     { path: home, spot: 'bar', title: 'Getting around', text: place === 'menu' ? 'This button opens the menu with every space.' : place === 'home' || place === 'grouped' ? 'Home is always here. The other buttons hold the spaces that belong together.' : 'Every space has its own button here.' },
     { path: home, spot: 'note', title: 'Something on your mind?', text: 'Press + on almost any page and write it down, or say it. You can sort it out later.' },
+    ...(partner ? [{ path: home, spot: 'sticky' as const, title: 'Sticky notes', text: `Stick a note on ${partner}’s Home: a date night, a walk, or just something nice. Once it’s answered, swipe it away and it’s gone.` }] : []),
     ...(flow ? [{ path: home, spot: 'flow' as const, title: 'This is Flow', text: 'Ask anything, or just say what has to happen. Flow can add to-dos, move dates and plan meals for you.' }] : []),
     { path: home, spot: 'account', title: 'Make it yours', text: 'Colours, reminders, what you use and your partner are behind this one. You can take this walk again from there.' },
     { path: home, title: 'That’s the main part', text: 'Would you like a look inside each space too?', fork: true },

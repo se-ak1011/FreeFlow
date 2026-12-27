@@ -15,6 +15,7 @@ import { FinishTasks } from '@/features/home/finish';
 import { KidModeProvider, useKidMode } from '@/features/kids/mode';
 import { KidSpace } from '@/features/kids/space';
 import { QuickNoteButton } from '@/features/notes/quick-note';
+import { Stickies } from '@/features/us/stickies';
 import { ReminderKeeper } from '@/features/reminders/store';
 import { TourProvider } from '@/features/tour/tour';
 import { refresh } from '@/lib/data';
@@ -72,6 +73,7 @@ export default function AppLayout() {
         </Stack></MayBeBusy></FinishTasks>
         <QuickNoteButton />
         {relationship ? <FlowButton /> : null}
+        {relationship ? <Stickies /> : null}
         <Ringing />
         {relationship ? <ReminderKeeper /> : null}
       </TourProvider></BusinessChoice></AccentProvider>

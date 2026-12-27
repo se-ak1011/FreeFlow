@@ -513,7 +513,33 @@ select results_eq($$ select e.title, e.event_date, e.start_time from suggestions
 select answer_suggestion((select id from ids where key = 'idea'), 'no', 'I am ill');
 select is((select count(*) from events where title = 'Date night'), 0::bigint, 'and a no takes it out');
 select is((select count(*) from suggestion_notes), 3::bigint, 'what they said stays');
+select pg_temp.become('c');
+select throws_ok($$ select peel_suggestion((select id from ids where key = 'idea')) $$, 'not_allowed', 'a stranger cannot swipe it away');
+select pg_temp.become('a');
+select peel_suggestion((select id from ids where key = 'idea'));
+select is((select count(*) from suggestions), 1::bigint, 'who answered leaves it for the other');
+select pg_temp.become('b');
+select peel_suggestion((select id from ids where key = 'idea'));
+select is((select count(*) from suggestions) + (select count(*) from suggestion_notes), 0::bigint, 'who read the answer swipes it away for good');
+select pg_temp.become('a');
+insert into suggestions (relationship_id, title, day) select id, 'A walk', current_date + 1 from ids where key = 'rel';
+select pg_temp.become('b');
+select throws_ok($$ select peel_suggestion(id) from suggestions $$, 'not_allowed', 'a question is answered first');
+select answer_suggestion(id, 'note', 'Is it raining?') from suggestions;
+select pg_temp.become('a');
+select peel_suggestion(id) from suggestions;
+select results_eq($$ select title, cardinality(gone_for) from suggestions $$, $$ values ('A walk', 2) $$, 'a word without an answer keeps the question');
 delete from suggestions;
+insert into suggestions (relationship_id, title, asks) select id, 'Well done today', false from ids where key = 'rel';
+select pg_temp.become('b');
+select throws_ok($$ select answer_suggestion((select id from suggestions), 'yes') $$, 'not_allowed', 'a note without a question has no answer');
+select peel_suggestion(id) from suggestions;
+select is((select count(*) from suggestions), 0::bigint, 'and is gone once read');
+select pg_temp.become('a');
+
+-- Newer versions -----------------------------------------------------------------------------
+select lives_ok($$ select * from app_releases $$, 'everyone may know about a newer version');
+select throws_ok($$ insert into app_releases (app, made_at, link) values ('ios-production', now(), 'https://example.com') $$, '42501', null, 'nobody can point the app somewhere else');
 
 -- What someone is doing, and who they are ------------------------------------------------
 select pg_temp.become('a');

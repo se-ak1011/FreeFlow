@@ -9,7 +9,6 @@ import { useCouple } from '@/features/account/session';
 import { EventSheet } from '@/features/calendar/sheets';
 import { NoteSheet, PastTaskSheet, TaskSheet } from '@/features/home/parts';
 import { Surprise } from '@/features/home/surprise';
-import { SuggestionSheet } from '@/features/us/suggestions';
 import { Sheet } from '@/components/forms';
 import { QuickNoteSheet } from '@/features/notes/quick-note';
 import type { NoteValues } from '@/features/notes/api';
@@ -65,7 +64,6 @@ function Opened({ news: { open }, onClose }: { news: News; onClose: () => void }
   if (open.kind === 'task') return <TaskSheet initial={open.task} onClose={onClose} />;
   if (open.kind === 'reminder') return <NoteSheet initial={open.note} onClose={onClose} />;
   if (open.kind === 'event') return <EventSheet initial={open.event} onClose={onClose} />;
-  if (open.kind === 'suggestion') return <SuggestionSheet suggestion={open.suggestion} onClose={onClose} />;
   if (open.kind === 'surprise') return <Sheet title="A surprise for you" onClose={onClose}><Surprise reward={open.reward} onClose={onClose} /></Sheet>;
   return <OpenedNote start={{ id: open.note.id, body: open.note.body, voice: open.note.voice_path, shared: true }} onClose={onClose} />;
 }

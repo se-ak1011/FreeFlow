@@ -84,7 +84,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
   }
   if (us) {
     const me = (id: string) => nameOf(id) === 'You';
-    const live = us.suggestions.filter((s) => isLive(ideaStage(s, me(s.asked_by) ? s.asked_by : '', now)));
+    const live = us.suggestions.filter((s) => s.asks && isLive(ideaStage(s, me(s.asked_by) ? s.asked_by : '', now)));
     for (const a of us.abouts) {
       const lines = [a.birthday && `birthday: ${birthdayText(a.birthday)}`, ...aboutFields.map((f) => a[f.key] && `${f.flow}: ${short(a[f.key], 400)}`), a.breaks.length > 0 && `small things to enjoy: ${short(a.breaks.join(', '), 300)}`].filter((l): l is string => Boolean(l));
       if (lines.length) parts.push('', ...list(`Profile ${name(a.user_id)} wrote`, lines));

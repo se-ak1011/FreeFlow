@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Suggestion } from '../../lib/types.ts';
-import { ideaStage, ideaStatus, lastWord, saidText, whenText } from './ideas.ts';
+import { hanging, ideaStage, ideaStatus, lastWord, saidText, whenText } from './ideas.ts';
 
 const now = '2026-05-10';
 const idea = (more: Partial<Suggestion> = {}): Suggestion => ({
-  id: 's', title: 'Date night', note: '', day: now, starts: '20:00:00', state: 'open', created_by: 'ben', asked_by: 'ben', changed_by: 'ben', changed_at: '2026-05-10T10:00:00Z', created_at: '2026-05-10T10:00:00Z', event_id: null, suggestion_notes: [], ...more,
+  id: 's', title: 'Date night', note: '', day: now, starts: '20:00:00', state: 'open', created_by: 'ben', asked_by: 'ben', changed_by: 'ben', changed_at: '2026-05-10T10:00:00Z', created_at: '2026-05-10T10:00:00Z', event_id: null, asks: true, gone_for: [], suggestion_notes: [], ...more,
 });
 
 test('says when in words', () => {
@@ -32,4 +32,18 @@ test('keeps what was said short', () => {
   const ben = { id: 'ben', name: 'Ben' };
   assert.equal(lastWord(idea({ suggestion_notes: [said] }), ben, now), 'Ben: rather tomorrow, 19:30. Working late');
   assert.equal(lastWord(idea(), ben, now), 'Ben suggests this: tonight, 20:00');
+});
+
+test('what hangs on Home', () => {
+  const on = (s: Partial<Suggestion>, who = 'me') => hanging([idea(s)], who, now).length === 1;
+  assert.ok(on({}));
+  assert.ok(!on({}, 'ben'), 'not what you ask yourself');
+  assert.ok(on({ day: '2026-05-01' }), 'also when nobody came to it');
+  // An answer hangs on the other side, until it is swiped away.
+  const yes = { state: 'yes' as const, changed_by: 'me', gone_for: ['me'] };
+  assert.deepEqual([on(yes), on(yes, 'ben'), on({ ...yes, gone_for: ['me', 'ben'] }, 'ben')], [false, true, false]);
+  assert.ok(on({ asked_by: 'me', changed_by: 'me', gone_for: ['me'] }, 'ben'), 'another time');
+  assert.ok(on({ changed_by: 'me', gone_for: ['me'] }, 'ben'), 'a word without an answer');
+  assert.ok(on({ asks: false }) && !on({ asks: false }, 'ben'));
+  assert.deepEqual(hanging([idea({ id: 'n', asks: false }), idea({ id: 'q', changed_at: '2026-05-09T10:00:00Z' })], 'me', now).map((s) => s.id), ['q', 'n']);
 });

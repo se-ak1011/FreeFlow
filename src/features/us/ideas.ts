@@ -10,19 +10,26 @@ export function whenText(day: string | null, starts: string | null, now = today(
 }
 const inside = (text: string) => text.replace(/^(To|Any|Ye)/, (s) => s.toLowerCase());
 
-export type Stage = 'answer' | 'waiting' | 'yes' | 'no' | 'over';
+export type Stage = 'note' | 'answer' | 'waiting' | 'yes' | 'no' | 'over';
 /** Where a suggestion is, for one of the two. Without an answer it is over once its day is. */
-export function ideaStage(s: Pick<Suggestion, 'state' | 'day' | 'asked_by'>, me: string, now = today()): Stage {
+export function ideaStage(s: Pick<Suggestion, 'state' | 'day' | 'asked_by' | 'asks'>, me: string, now = today()): Stage {
+  if (!s.asks) return 'note';
   if (s.state === 'no') return 'no';
   if (s.day && s.day < now) return 'over';
   return s.state === 'yes' ? 'yes' : s.asked_by === me ? 'waiting' : 'answer';
 }
+/** What hangs on someone's Home: questions first, then the latest. Not what they had the last word in themselves. */
+export function hanging(all: Suggestion[], me: string, now = today()): Suggestion[] {
+  const asks = (s: Suggestion) => (ideaStage(s, me, now) === 'answer' ? 0 : 1);
+  return all.filter((s) => (asks(s) === 0 || s.changed_by !== me) && !s.gone_for.includes(me)).sort((a, b) => asks(a) - asks(b) || b.changed_at.localeCompare(a.changed_at));
+}
 /** Still something to look at: a question, or a plan that is ahead. */
-export const isLive = (stage: Stage) => stage === 'answer' || stage === 'waiting' || stage === 'yes';
+export const isLive = (stage: Stage) => stage === 'note' || stage === 'answer' || stage === 'waiting' || stage === 'yes';
 
 export function ideaStatus(s: Suggestion, me: string, partner: string, now = today()): string {
   const when = inside(whenText(s.day, s.starts, now));
   switch (ideaStage(s, me, now)) {
+    case 'note': return s.created_by === me ? `On ${partner}’s Home` : `A note from ${partner}`;
     case 'answer': return `${partner} asks: ${when}?`;
     case 'waiting': return `Waiting for ${partner}, ${when}`;
     case 'yes': return `Yes, ${when}`;

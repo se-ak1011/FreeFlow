@@ -119,6 +119,7 @@ export interface SuggestionNote { id: string; author_id: string; said: 'yes' | '
 /** Something nice that isn't a to-do. `asked_by` came up with the time it is about now, so the other one answers. */
 export interface Suggestion {
   id: string; title: string; note: string; day: string | null; starts: string | null; state: 'open' | 'yes' | 'no'; created_by: string; asked_by: string;
+  /** Without a question it is just a note to read. */ asks: boolean; /** Whose Home it is off. */ gone_for: string[];
   changed_by: string; changed_at: string; created_at: string; event_id: string | null; suggestion_notes: SuggestionNote[];
 }
 

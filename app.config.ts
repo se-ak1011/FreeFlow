@@ -26,6 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     scheme,
     ios: { ...config.ios, bundleIdentifier: APP_ID + suffix },
     android: { ...config.android, package: APP_ID + suffix },
-    extra: { ...config.extra, variant },
+    // When this build was made, so the app can tell whether there is a newer one.
+    extra: { ...config.extra, variant, built: process.env.EAS_BUILD === 'true' ? new Date().toISOString() : null },
   };
 };

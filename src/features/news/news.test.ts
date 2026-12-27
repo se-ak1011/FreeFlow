@@ -8,7 +8,7 @@ const task = (id: string, more: Partial<Task> = {}): Task => ({
   limit_from: null, start_urgency: 'green', event_id: null, event: null, steps: [],
   id, title: id, description: '', assigned_to: null, due_on: null, completed_at: null, created_by: ben, created_at: '2026-05-10T10:00:00Z', voice_path: null, completed_by: null, outcome: '', outcome_at: null, urgency: null, outcome_voice_path: null, ...more,
 });
-const none: NewsSource = { open: [], done: [], quickNotes: [], notes: [], events: [], suggestions: [], rewards: [], seen: [] };
+const none: NewsSource = { open: [], done: [], quickNotes: [], notes: [], events: [], rewards: [], seen: [] };
 const ids = (from: Partial<NewsSource>) => collectNews({ ...none, ...from }, { id: ben, name: 'Ben' }, me, '2026-05-12').map((n) => `${n.id} ${n.level}`);
 const done = { completed_at: '2026-05-11T10:00:00Z', completed_by: ben };
 
@@ -30,12 +30,10 @@ test('a dot takes the colour of what matters most', () => {
   assert.equal(worst(['new']), 'new');
 });
 
-test('suggestions and surprises say who, and a surprise not what', () => {
+test('a surprise says who and not what', () => {
   const at = '2026-05-11T10:00:00Z';
-  const idea = { id: 's', title: 'Date night', note: '', day: '2026-05-12', starts: '20:00', state: 'open' as const, created_by: ben, asked_by: ben, changed_by: ben, changed_at: at, created_at: at, event_id: 'e', suggestion_notes: [] };
   const reward = { id: 'r', task_id: 't', made_by: ben, words: 'A foot rub', photo_path: null, won_by: me, won_at: at, task: { title: 'Laundry' } };
-  const event = { id: 'e', title: 'Date night', created_by: ben, created_at: at, event_date: '2026-05-12', end_date: null, repeats: 'once' } as NewsSource['events'][number];
-  const found = collectNews({ ...none, suggestions: [idea, { ...idea, id: 'mine', changed_by: me }], rewards: [reward, { ...reward, id: 'hidden', made_by: me, won_by: null, won_at: null }], events: [event] }, { id: ben, name: 'Ben' }, me, '2026-05-12');
-  assert.deepEqual(found.map((n) => `${n.id}: ${n.detail}`), ['s: Ben suggests this: tonight, 20:00', 'r: Ben hid it in “Laundry”']);
+  const found = collectNews({ ...none, rewards: [reward, { ...reward, id: 'hidden', made_by: me, won_by: null, won_at: null }] }, { id: ben, name: 'Ben' }, me, '2026-05-12');
+  assert.deepEqual(found.map((n) => `${n.id}: ${n.detail}`), ['r: Ben hid it in “Laundry”']);
   assert.ok(!JSON.stringify(found.map(({ title, detail }) => [title, detail])).includes('foot'));
 });

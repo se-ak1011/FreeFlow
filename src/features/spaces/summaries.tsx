@@ -12,14 +12,13 @@ import { activeOnes, businessEntries } from '@/features/business/calendar';
 import { taxPot } from '@/features/business/tax';
 import { openTodos } from '@/features/business/todos';
 import { businessMoney } from '@/features/business/household';
-import { useBusinesses, useBusinessMoney, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions, useSuggestions } from '@/features/dashboard/data';
+import { useBusinesses, useBusinessMoney, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
 import { useToday } from '@/features/energy/api';
 import { levels } from '@/features/energy/plan';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { useChildren, useKidsWaiting } from '@/features/kids/api';
 import { moods } from '@/features/me/content';
 import { monthRange, paymentsBetween } from '@/features/money/schedule';
-import { ideaStage } from '@/features/us/ideas';
 import { checkInStatus } from '@/features/us/status';
 import { addDays, dayLabel, stampLabel, today } from '@/lib/dates';
 import { pounds, sum } from '@/lib/money';
@@ -49,7 +48,6 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const say = (e: (typeof entries)[number]) => `${e.from <= now ? 'Today' : dayLabel(e.from)}: ${e.title}${e.time ? `, ${e.time.slice(0, 5)}` : ''}`;
 
   const status = checkInStatus(useCheckIns().data ?? [], useSubmissions().data ?? [], me.id, partnerName, relationship?.check_in_every_days ?? 14);
-  const asked = (useSuggestions().data ?? []).filter((s) => ideaStage(s, me.id) === 'answer').map((s) => `${partnerName} suggests: ${s.title}`);
   const goals = (useGoals().data ?? []).filter((g) => g.status === 'active');
 
   const kids = (useChildren().data ?? []).map((c) => c.name).join(' and ');
@@ -86,8 +84,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
       mini: <View style={styles.week} aria-hidden>{week.map((d) => <Bar key={d} colors={[...new Set(onDay(entries, d).map(colorOf))].slice(0, 3)} />)}</View>,
     },
     us: {
-      detail: asked[0] ?? status.title,
-      lines: [...asked.slice(0, 2).map((text) => ({ text })), { text: status.title }, ...goals.slice(0, 2).map((g) => ({ text: g.title }))],
+      detail: status.title,
+      lines: [{ text: status.title }, ...goals.slice(0, 2).map((g) => ({ text: g.title }))],
       mini: partner ? <View style={{ flexDirection: 'row' }} aria-hidden><Avatar id={me.id} size={24} /><View style={{ marginLeft: -7 }}><Avatar id={partner.id} size={24} /></View></View> : null,
     },
     kids: {

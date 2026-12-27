@@ -6,7 +6,7 @@ import { inSight, stops } from './stops.ts';
 test('the walk only goes where someone has something', () => {
   const all = stops({ tabs, place: 'home', start: 'lines', partner: 'Ben', flow: true });
   const fork = all.findIndex((s) => s.fork);
-  assert.ok(fork > 0 && fork <= 7);
+  assert.ok(fork > 0 && fork <= 8);
   assert.ok(all.slice(0, fork + 1).every((s) => s.path === '/home'));
   assert.deepEqual(all.slice(fork + 1).map((s) => s.path), tabs.filter((t) => t.area !== 'home').map((t) => `/${t.area}`));
   assert.match(all[1].text, /Ben’s/);
