@@ -13,7 +13,7 @@ import { addDays, today } from '@/lib/dates';
 export const useOpenTasks = (pollMs?: number) => useLive(['tasks', 'open'], openTasks, pollMs);
 export const useDoneTasks = (pollMs?: number) => useLive(['tasks', 'completed'], completedTasks, pollMs);
 /** The events of a year, with the days around it that share a week with it. */
-export const useEvents = (year = today().slice(0, 4), pollMs?: number) => useLive(['events', year], () => eventsBetween(addDays(`${year}-01-01`, -7), addDays(`${year}-12-31`, 7)), pollMs);
+export const useEvents = (year = today().slice(0, 4), pollMs?: number) => useLive(['events', year], () => eventsBetween(addDays(`${year}-01-01`, -14), addDays(`${year}-12-31`, 14)), pollMs);
 export const useEventTags = () => useLive(['event-tags'], eventTags);
 export const useLists = () => useLive(['shopping'], shoppingLists);
 export const useHouseholdNotes = (pollMs?: number) => useLive(['notes'], householdNotes, pollMs);

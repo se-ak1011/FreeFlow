@@ -3,14 +3,16 @@ import { Pressable, View } from 'react-native';
 import { UrgencyDot } from '@/components/badge';
 import { Few, Item, useWayIn } from '@/components/board';
 import { Segments } from '@/components/forms';
-import { themed, useColors } from '@/components/look';
+import { themed } from '@/components/look';
 import { Press } from '@/components/motion';
 import { usePin } from '@/components/pinned';
 import { Button, Card, Icon, T, useAccent, useLook } from '@/components/ui';
 import { StartButton, useBusy } from '@/features/busy/provider';
-import { today } from '@/lib/dates';
-import { space } from '@/theme';
+import { fromDay, today } from '@/lib/dates';
+import { onBackground, space } from '@/theme';
+import { Arch } from './arch';
 import { onlyFor, partOf, parts, toTime, type Slot } from './plan';
+import { stretches } from './sky';
 import { useTickSlot } from './slot-sheet';
 import { useDay, useWhose } from './use-day';
 
@@ -23,9 +25,8 @@ export function useSlotColor() {
     : mode === 'dark' ? '#B9B1CA' : '#7C7494');
 }
 
-/** Today at a glance, at the top of Home: morning, afternoon and evening next to each other. */
+/** Today at a glance, at the top of Home: an arch from morning to night, with the three parts of the day under it. */
 export function DayCard() {
-  const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
   const colorOf = useSlotColor();
@@ -42,6 +43,7 @@ export function DayCard() {
   const mine = busy.mine ? undefined : ahead.find((s) => s.from <= now + 60 && all.startable(s));
   const next = mine ?? ahead[0];
   const ready = mine && all.startable(mine);
+  const when = next ? (next.from <= now ? 'Now' : `Next, ${toTime(next.from)}`) : '';
   const loading = day.loads.some((l) => l.isPending);
   const empty = !loading && !day.routine.length;
   const { open: whole, go: open, all: page } = useWayIn('/day');
@@ -53,7 +55,7 @@ export function DayCard() {
       <Press accessibilityRole="button" accessibilityLabel={whole ? 'Fold up your day' : 'Unfold your day'} accessibilityState={{ expanded: whole }} aria-expanded={whole} onPress={open} style={styles.head}>
         <View style={{ flex: 1 }}>
           <T kind="heading" size={19} accessibilityRole="none">Today</T>
-          <T kind="small" size={13.5} numberOfLines={1}>{next ? `${next.from <= now ? 'Now' : `Next, ${toTime(next.from)}`}: ${next.title}` : loading ? 'One moment…' : 'Nothing else planned'}</T>
+          <T kind="small" size={13.5} numberOfLines={1}>{whole && next ? `${when}: ${next.title}` : fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</T>
         </View>
         {day.asked.length ? <View style={[styles.asked, { backgroundColor: accent.soft }]}><Icon name="smile" size={14} color={accent.strong} /><T kind="small" size={13} color={accent.strong}>{`${day.asked.length} asked`}</T></View> : null}
         <Icon name={whole ? 'chevron-up' : 'chevron-down'} size={19} color={accent.strong} />
@@ -62,7 +64,14 @@ export function DayCard() {
       {whole ? page : <>
       {options ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
       {day.allDay.length ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
-      <Pressable accessibilityRole="none" accessible={false} onPress={open} style={styles.columns}>
+      <Pressable accessibilityRole="none" accessible={false} onPress={open}>
+      <Arch minute={now} slots={day.slots} middle={next ? (
+        <>
+          <T kind="small" size={13} color="#FFFFFF">{when}</T>
+          <T kind="heading" size={18} color="#FFFFFF" accessibilityRole="none" numberOfLines={2} style={{ textAlign: 'center', paddingHorizontal: 6 }}>{next.title}</T>
+        </>
+      ) : <T kind="small" size={14} color="#FFFFFF" style={{ paddingBottom: 6 }}>{loading ? 'One moment…' : 'Nothing else planned'}</T>}>
+      <View style={styles.columns}>
         {parts.map((part) => {
           const slots = day.slots.filter((s) => partOf(s.from) === part.id);
           const here = partOf(now) === part.id;
@@ -71,19 +80,21 @@ export function DayCard() {
           const shown = slots.slice(over, over + most);
           return (
             <View key={part.id} accessible accessibilityLabel={`${part.label}: ${slots.length ? slots.map((s) => `${toTime(s.from)} ${s.title}`).join(', ') : loading ? 'loading' : 'free'}`}
-              style={[styles.column, here && { backgroundColor: accent.soft }]}>
-              <T kind="small" size={12.5} strong color={here ? accent.strong : colors.muted}>{part.label}</T>
+              style={[styles.column, here && { backgroundColor: 'rgba(255, 255, 255, 0.13)' }]}>
+              <T kind="small" size={12.5} strong color={stretches.find((s) => s.id === part.id)!.light}>{part.label}</T>
               {shown.map((s) => (
-                <View key={s.id} style={[styles.slot, { borderLeftColor: colorOf(s) }, (s.done || s.to <= now) && { opacity: 0.5 }]}>
-                  <T kind="small" size={11.5}>{toTime(s.from)}</T>
-                  <T kind="small" size={13} color={colors.ink} numberOfLines={2} style={s.done ? { textDecorationLine: 'line-through' } : null}>{s.title}</T>
+                <View key={s.id} style={[styles.slot, { borderLeftColor: onBackground(colorOf(s), 'dark') }, (s.done || s.to <= now) && { opacity: 0.6 }]}>
+                  <T kind="small" size={11.5} color="#FFFFFF">{toTime(s.from)}</T>
+                  <T kind="small" size={13} color="#FFFFFF" numberOfLines={2} style={s.done ? { textDecorationLine: 'line-through' } : null}>{s.title}</T>
                 </View>
               ))}
-              {slots.length || loading ? null : <T kind="small" size={13}>Free</T>}
-              {slots.length > shown.length ? <T kind="small" size={12.5} color={accent.strong}>{`+${slots.length - shown.length} more`}</T> : null}
+              {slots.length || loading ? null : <T kind="small" size={13} color="#FFFFFF">Free</T>}
+              {slots.length > shown.length ? <T kind="small" size={12.5} color="#FFFFFF">{`+${slots.length - shown.length} more`}</T> : null}
             </View>
           );
         })}
+      </View>
+      </Arch>
       </Pressable>
       {person ? (
         <View style={{ gap: 2 }}>
@@ -103,7 +114,7 @@ export function DayCard() {
 const useStyles = themed(() => ({
   head: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 },
   asked: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 28, paddingHorizontal: 10, borderRadius: 14 },
-  columns: { flexDirection: 'row', gap: 4 },
+  columns: { flexDirection: 'row', gap: 4, paddingHorizontal: 6 },
   column: { flex: 1, minWidth: 0, gap: 7, padding: 7, borderRadius: 14 },
   slot: { borderLeftWidth: 3, borderRadius: 2, paddingLeft: 6 },
 }));

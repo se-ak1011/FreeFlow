@@ -2,6 +2,12 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 27 December 2026: your days as pictures
+
+- Today on Home is an arch from morning to night, on a sky that changes with the time. The sun, or the moon, shows where the day is now.
+- The calendar has Pictures: two weeks as a road, a wheel or a wall. Tap a day to see what is on it. The calendar of a business has them too.
+- Pull the long hand of the clock to set a timer, and pull it again to change it.
+
 ## 27 December 2026: a wallet, and an app for one, two or friends
 
 - Wallet, under Household: scan a loyalty card once and show it at the till. Health numbers, exemptions, passports and IDs open with your PIN, and you hear in time when one runs out.

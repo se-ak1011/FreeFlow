@@ -195,9 +195,9 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** The order of the tabs, if someone changed it. */
   tabOrder?: Area[];
   /** How this person looks at the calendar, also on its `card` and in the `menu`, and what they leave out of it. */
-  calendar?: { view?: 'week' | 'month' | 'year'; card?: 'week' | 'month'; menu?: 'week' | 'month'; hidden?: string[] };
+  calendar?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; menu?: 'week' | 'month' | 'pictures'; /** Which drawing of two weeks. */ picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** The same for the calendar of the businesses. */
-  work?: { view?: 'week' | 'month' | 'year'; card?: 'week' | 'month'; hidden?: string[] };
+  work?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** Which clock they look at, and whether they shop from a list or from the fridge. */
   clock?: 'analog' | 'digital' | 'sand' | 'cuckoo'; shop?: 'list' | 'fridge';
   /** Whether tabs have their name under the icon. They do unless this is false. */

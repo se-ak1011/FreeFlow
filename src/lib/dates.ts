@@ -4,6 +4,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 export const toDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const today = () => toDay(new Date());
+/** 'HH:MM' */
+export const timeNow = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
 export function fromDay(day: string): Date {
   const [y, m, d] = day.split('-').map(Number);

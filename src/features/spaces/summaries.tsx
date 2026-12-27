@@ -7,6 +7,7 @@ import { useColors } from '@/components/look';
 import { useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { onDay } from '@/features/calendar/entries';
+import { aheadFirst } from '@/features/calendar/picture';
 import { useCalendar } from '@/features/calendar/use-calendar';
 import { activeOnes, businessEntries } from '@/features/business/calendar';
 import { taxPot } from '@/features/business/tax';
@@ -19,7 +20,7 @@ import { useChildren, useKidsWaiting } from '@/features/kids/api';
 import { moods } from '@/features/me/content';
 import { useMoneyNow, useNextBills } from '@/features/money/current';
 import { checkInStatus } from '@/features/us/status';
-import { addDays, dayLabel, stampLabel, today } from '@/lib/dates';
+import { addDays, dayLabel, stampLabel, today, timeNow } from '@/lib/dates';
 import { pounds, sum } from '@/lib/money';
 import type { Area, Urgency } from '@/theme';
 
@@ -42,7 +43,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
 
   const { between } = useCalendar();
   const week = Array.from({ length: 7 }, (_, i) => addDays(now, i));
-  const entries = between(week[0], week[6]);
+  // What is over today comes last.
+  const entries = aheadFirst(between(week[0], week[6]), now, now, timeNow());
   const colorOf = (e: (typeof entries)[number]) => (e.source.kind === 'event' && !e.tag ? accents.calendar.strong : e.color);
   const say = (e: (typeof entries)[number]) => `${e.from <= now ? 'Today' : dayLabel(e.from)}: ${e.title}${e.time ? `, ${e.time.slice(0, 5)}` : ''}`;
 

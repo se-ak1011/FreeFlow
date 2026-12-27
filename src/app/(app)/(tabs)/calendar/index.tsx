@@ -25,7 +25,7 @@ export default function Calendar() {
   return (
     <>
       <CalendarPage root title="Calendar" audience={audience} action={<AccountButton />}
-        calendar={calendar} day={day} onDay={setDay} view={view} remember={(values) => void change({ style: { ...settings.style, calendar: { ...settings.style.calendar, ...values } } })}
+        calendar={calendar} day={day} onDay={setDay} view={view} picture={settings.style.calendar?.picture} remember={(values) => void change({ style: { ...settings.style, calendar: { ...settings.style.calendar, ...values } } })}
         legend={[...calendar.tags.map((t) => ({ id: t.id, name: t.name, fill: fillOf(t.color, mode) })), ...kinds]}
         note={view === 'year' ? 'Events in their colours. Tap one to leave it out. Weekly and monthly ones, to-dos and money are in the other views.' : 'What you see. Tap one to leave it out.'}
         beside={(
