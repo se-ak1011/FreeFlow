@@ -1,0 +1,38 @@
+name: Android to our phones
+
+# Builds the preview app here with EAS's own tool instead of on Expo's servers, which only do a few a month for free,
+# and puts the APK on Expo, where it gets an install page. It has the same test signature, so it installs over the last one.
+# Needs the secret EXPO_TOKEN.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/focused-albattani-7w4ecs']
+    paths: ['docs/CHANGELOG.md', '.github/workflows/android-apk.yml']
+
+permissions:
+  contents: read
+
+concurrency: android-apk
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm install --global eas-cli@28.5.0
+      - name: Build
+        run: eas build --local --platform android --profile preview --non-interactive --output "$RUNNER_TEMP/free-flow.apk"
+      - name: Put it where the phone can get it
+        run: eas upload --platform android --build-path "$RUNNER_TEMP/free-flow.apk" --non-interactive
