@@ -9,7 +9,9 @@ import { confirm } from '@/lib/dialogs';
 import { success, tick } from '@/lib/haptics';
 import { radius, space } from '@/theme';
 import { countdown, daysLabel, inWords, minute, nextRing, timeLeft, timerName, type Alarm, type Timer } from './clock';
+import { useSettings } from '@/features/account/session';
 import { useAsk } from './allowed';
+import { lookOf } from './dial';
 import { deleteAlarm, pauseTimer, resumeTimer, saveAlarm, startTimer, stopRing, switchAlarm, useNow } from './store';
 
 /** How much time is left, as a slice that gets smaller. You see it without reading. */
@@ -62,6 +64,7 @@ export function QuickTimers() {
   const styles = useStyles();
   const accent = useAccent();
   const ask = useAsk();
+  const { settings } = useSettings();
   const [own, setOwn] = useState(false);
   const chip = (text: string, label: string, onPress: () => void) => (
     <Press key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.preset, { backgroundColor: accent.soft }]}>
@@ -70,7 +73,7 @@ export function QuickTimers() {
   );
   return (
     <View style={{ gap: space.s }}>
-      <T kind="small">Start a timer, in minutes</T>
+      <T kind="small">{lookOf(settings.style.clock) === 'analog' ? 'Pull the long hand, or tap the minutes' : 'Start a timer, in minutes'}</T>
       <View style={styles.presets}>
         {presets.map((m) => chip(String(m), `${m} minute timer`, () => { success(); void startTimer(m * minute).then(() => ask('timer')); }))}
         {chip('…', 'Another timer', () => { tick(); setOwn(true); })}

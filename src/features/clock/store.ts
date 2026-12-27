@@ -115,6 +115,8 @@ const timers = (how: (t: Timer, now: number) => Timer) => (id: string) => change
 export const startTimer = (length: number, label = '') => change((c, now) => ({ ...c, timers: [...c.timers, { id: newId(), label, length, ends: now + length, left: length }] }));
 export const pauseTimer = timers((t, now) => ({ ...t, left: timeLeft(t, now), ends: null }));
 export const resumeTimer = timers((t, now) => ({ ...t, ends: now + t.left }));
+/** Gives a timer another length, counted from now. A paused one stays paused. */
+export const changeTimer = (id: string, length: number) => change((c, now) => ({ ...c, timers: c.timers.map((t) => (t.id === id ? { ...t, length, left: length, ends: t.ends === null ? null : now + length } : t)) }));
 /** Stops something that rings, or a timer that is still running. */
 export const stopRing = (id: string) => change((c, now) => stop(c, id, now));
 export const ringAgain = (id: string) => change((c, now) => again(c, id, now, newId()));

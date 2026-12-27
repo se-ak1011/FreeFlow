@@ -12,12 +12,18 @@ import { success, tick } from '@/lib/haptics';
 import { radius, space } from '@/theme';
 import { useAsk } from './allowed';
 import { clockTime, countdown, inWords, minute, plans, timeLeft, timerName, type Alarm } from './clock';
-import { clockLooks, dragged, firstTimer, lookOf, minutesAt, shareOf } from './dial';
-import { ClockDrawing, DialParts } from './faces';
+import { angleAt, clockLooks, dragged, firstTimer, furthest, hands, lookOf, minutesAt, onHand, shareOf, turned } from './dial';
+import { ClockDrawing, DialParts, HandsDrawing } from './faces';
 import { AlarmRow, AlarmSheet, TimerSheet } from './parts';
-import { pauseTimer, resumeTimer, startTimer, stopRing, useClock, useNow } from './store';
+import { changeTimer, pauseTimer, resumeTimer, startTimer, stopRing, useClock, useNow } from './store';
 
-/** The clock on the page. Press it for a timer; while one runs, it shows what is left and pressing it pauses. */
+/** When a hand was last let go: that isn't a press on the clock. */
+const letGo = { at: 0 };
+const pulled = () => { letGo.at = Date.now(); };
+const justPulled = () => Date.now() - letGo.at < 400;
+const short = (n: number) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`);
+
+/** The clock on the page. Pull its long hand for a timer, or press it to choose the minutes; while one runs, it shows what is left and pressing it pauses. */
 export function LiveClock({ size, wide, setting, onSetting }: { size: number; /** With the words beside it. */ wide?: boolean; setting: boolean; onSetting: (on: boolean) => void }) {
   const clock = useClock();
   const accent = useAccent();
@@ -25,11 +31,15 @@ export function LiveClock({ size, wide, setting, onSetting }: { size: number; /*
   const timer = firstTimer(clock.timers);
   const now = useNow(Boolean(timer && timer.ends !== null));
   const [alarms, setAlarms] = useState(false);
+  const ask = useAsk();
+  /** While a hand is being pulled: where the finger is, and how far the hand is from now. Both in degrees. */
+  const [pull, setPull] = useState<{ last: number; ahead: number } | null>(null);
   if (setting) return <SetTimer onClose={() => onSetting(false)} />;
   const left = timer ? timeLeft(timer, now) : 0;
   const paused = timer?.ends === null;
   const next = plans(clock, now).filter((p) => p.kind === 'alarm').sort((a, b) => a.at - b.at)[0];
   const press = () => {
+    if (justPulled()) return;
     tick();
     if (!timer) onSetting(true);
     else if (left === 0) void stopRing(timer.id);
@@ -37,16 +47,51 @@ export function LiveClock({ size, wide, setting, onSetting }: { size: number; /*
   };
   const name = timer ? timerName(timer) : '';
   const look = lookOf(settings.style.clock);
+  const minutes = pull ? Math.round(pull.ahead / 6) : 0;
+  const start = left / minute;
+  const grip = (hands(now).minute + start * 6) % 360;
+  // Only from the hand itself, so that the page still scrolls with a finger on the clock.
+  const hand = Gesture.Pan().runOnJS(true).minDistance(3)
+    .onTouchesDown((e, state) => { const [t] = e.allTouches; if (!t || e.numberOfTouches > 1 || !onHand(t.x, t.y, size, grip)) state.fail(); })
+    .onStart((e) => {
+      // In a browser it goes on after failing.
+      if (!onHand(e.x - e.translationX, e.y - e.translationY, size, grip)) return;
+      const last = angleAt(e.x, e.y, size);
+      tick();
+      setPull({ last, ahead: Math.max(0, start * 6 + turned(grip, last)) });
+    })
+    .onUpdate((e) => {
+      const to = angleAt(e.x, e.y, size);
+      if (pull && Math.round((pull.ahead + turned(pull.last, to)) / 6) !== minutes) tick();
+      setPull((p) => p && { last: to, ahead: Math.min(furthest, Math.max(0, p.ahead + turned(p.last, to))) });
+    })
+    .onEnd(() => {
+      if (!pull) return;
+      pulled();
+      if (!minutes) return;
+      success();
+      void (timer ? changeTimer(timer.id, minutes * minute) : startTimer(minutes * minute)).then(() => ask('timer'));
+    })
+    .onFinalize(() => setPull(null));
   // Digits already say it.
   const said = look !== 'digital' || left === 0;
   return (
     <View style={[{ alignItems: 'center', gap: space.s }, wide && { flexDirection: 'row', gap: space.l, justifyContent: 'center' }]}>
       <Press accessibilityRole="button" onPress={press}
-        accessibilityLabel={!timer ? `It’s ${clockTime(now)}. Press for a timer` : left === 0 ? `${name}: time’s up. Put it away` : `${paused ? 'Go on with' : 'Pause'} ${name}`}>
-        <ClockDrawing look={look} size={size} paint={accent} now={now} timer={timer ? { left, share: shareOf(left, timer.length), part: left / timer.length, paused } : null} />
+        accessibilityLabel={!timer ? `It’s ${clockTime(now)}. Press for a timer${look === 'analog' ? ', or pull the long hand' : ''}` : left === 0 ? `${name}: time’s up. Put it away` : `${paused ? 'Go on with' : 'Pause'} ${name}`}>
+        {look === 'analog' && !(timer && left === 0) ? (
+          <GestureDetector gesture={hand}>
+            <View testID="hands" style={{ width: size, height: size }}><HandsDrawing size={size} paint={accent} now={now} ahead={pull ? minutes : start} faded={paused && !pull} /></View>
+          </GestureDetector>
+        ) : <ClockDrawing look={look} size={size} paint={accent} now={now} timer={timer ? { left, share: shareOf(left, timer.length), part: left / timer.length, paused } : null} />}
       </Press>
       <View style={{ alignItems: wide ? 'flex-start' : 'center' }}>
-        {timer ? (
+        {pull ? (
+          <>
+            <T kind="heading" size={24} accessibilityRole="none" style={{ paddingHorizontal: 4 }}>{minutes ? short(minutes) : clockTime(now)}</T>
+            <View style={styles.bell}><T kind="small" size={13.5}>{minutes ? `until ${clockTime(now + minutes * minute)}` : 'Pull it forward'}</T></View>
+          </>
+        ) : timer ? (
           <>
             <T kind={said ? 'heading' : 'small'} size={said ? 24 : 1} accessibilityRole="timer" accessibilityLabel={left === 0 ? `${name}: time’s up` : `${name}: ${inWords(left).slice(3)} left`} numberOfLines={1} style={said ? { paddingHorizontal: 4 } : { height: 1, opacity: 0 }}>{left === 0 ? 'Time’s up' : countdown(left)}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>

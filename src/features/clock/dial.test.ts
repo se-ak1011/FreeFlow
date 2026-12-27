@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { minute } from './clock.ts';
-import { dragged, hands, lookOf, minutesAt, shareOf, slice } from './dial.ts';
+import { angleAt, dragged, hands, lookOf, minutesAt, onHand, shareOf, slice, turned } from './dial.ts';
 
 test('a finger on the dial gives minutes', () => {
   assert.equal(minutesAt(100, 2, 200, 5), 60);
@@ -28,4 +28,14 @@ test('a slice is drawn for every share', () => {
 test('hands and looks', () => {
   assert.deepEqual(hands(new Date(2026, 2, 1, 15, 30, 0).getTime()), { hour: 105, minute: 180 });
   assert.equal(lookOf('sand'), 'sand'); assert.equal(lookOf(undefined), 'analog');
+});
+test('a hand is pulled the short way round', () => {
+  assert.equal(angleAt(198, 100, 200), 90);
+  assert.equal(turned(350, 20), 30);
+  assert.equal(turned(20, 350), -30);
+});
+test('only a finger on the hand moves it', () => {
+  assert.equal(onHand(180, 100, 200, 90), true);
+  assert.equal(onHand(100, 20, 200, 90), false);
+  assert.equal(onHand(105, 100, 200, 90), false);
 });

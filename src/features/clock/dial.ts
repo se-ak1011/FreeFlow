@@ -17,6 +17,20 @@ export function minutesAt(x: number, y: number, size: number, step: 1 | 5): numb
 /** Dragging on past twelve stays at the end, instead of jumping from an hour to nothing or back. */
 export const dragged = (before: number, next: number) => (before > 45 && next < 15 ? 60 : before < 15 && next > 45 ? 1 : next);
 
+/** Where a finger is on a dial with this size, in degrees from twelve o'clock. */
+export const angleAt = (x: number, y: number, size: number) => ((Math.atan2(x - size / 2, size / 2 - y) * 180) / Math.PI + 360) % 360;
+/** How far a hand went from one place to the next, the short way round: back is less than nothing. */
+export const turned = (from: number, to: number) => ((to - from + 540) % 360) - 180;
+/** Whether a finger is on a hand that points this way. Close to the middle it could be any of them. */
+export const onHand = (x: number, y: number, size: number, degrees: number) => {
+  const out = Math.hypot(x - size / 2, y - size / 2) / size;
+  // Wide enough for a finger, also on a small clock.
+  const wide = Math.max(24, (Math.atan(30 / (0.36 * size)) * 180) / Math.PI);
+  return out > 0.16 && out < 0.62 && Math.abs(turned(degrees, angleAt(x, y, size))) < wide;
+};
+/** As far as a hand can be pulled: twelve hours. */
+export const furthest = 720 * 6;
+
 /** The part of the dial that is still to go: an hour goes round once, and what is longer starts full. */
 export const shareOf = (left: number, length: number) => Math.min(1, Math.max(0, left / Math.max(60 * minute, length)));
 

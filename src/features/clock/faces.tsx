@@ -12,6 +12,24 @@ import { cuckoos, hands, slice, type ClockLook } from './dial';
 export interface Shown { now: number; timer?: { left: number; /** Of the dial. */ share: number; /** Of the timer itself. */ part: number; paused: boolean } | null }
 export interface Paints { strong: string; soft: string; fill: string; solid: Shine }
 
+/** A clock with hands. What is still to go starts at the long hand, and the round grip can be pulled. */
+export function HandsDrawing({ size, paint, now, ahead, faded }: { size: number; paint: Paints; now: number; /** Minutes. */ ahead: number; faded?: boolean }) {
+  const at = hands(now).minute;
+  const end = at + ahead * 6;
+  const plate = usePlate();
+  return (
+    <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, opacity: faded ? 0.55 : 1 }}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <DialParts paint={paint} now={now} share={Math.min(1, ahead / 60)} from={at} {...plate} />
+        <G transform={`rotate(${end} 50 50)`}>
+          {ahead > 0 ? <Line x1={50} y1={50} x2={50} y2={18} stroke={paint.strong} strokeWidth={3} strokeLinecap="round" /> : null}
+          <Circle cx={50} cy={14} r={6.5} fill={paint.strong} stroke={plate.plate} strokeWidth={2} />
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
 export function ClockDrawing({ look, size, paint, ...shown }: Shown & { look: ClockLook; size: number; paint: Paints }) {
   const Face = { analog: Analog, digital: Digital, sand: Sand, cuckoo: Cuckoo }[look];
   return <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: shown.timer?.paused ? 0.55 : 1 }}><Face size={size} paint={paint} {...shown} /></View>;
@@ -19,13 +37,13 @@ export function ClockDrawing({ look, size, paint, ...shown }: Shown & { look: Cl
 type FaceProps = Shown & { size: number; paint: Paints };
 
 /** The dial itself, in a box of 100. `minutes`: numbers for setting a timer. */
-export function DialParts({ paint, now, share = 0, minutes, plate, ink, rim = true }: { paint: Paints; now?: number; share?: number; minutes?: boolean; plate: string; ink: string; rim?: boolean }) {
+export function DialParts({ paint, now, share = 0, from = 0, minutes, plate, ink, rim = true }: { paint: Paints; now?: number; share?: number; /** Where the slice starts, in degrees. */ from?: number; minutes?: boolean; plate: string; ink: string; rim?: boolean }) {
   const at = now === undefined ? null : hands(now);
   const { lettering } = useLook();
   return (
     <>
       <Circle cx={50} cy={50} r={48} fill={plate} stroke={rim ? paint.strong : 'none'} strokeWidth={3} />
-      {share > 0 ? <Path d={slice(share, 50, 43)} fill={paint.fill} /> : null}
+      {share > 0 ? <Path d={slice(share, 50, 43)} fill={paint.fill} transform={`rotate(${from} 50 50)`} /> : null}
       {Array.from({ length: 12 }, (_, i) => <Line key={i} x1={50} y1={minutes ? 5 : 7} x2={50} y2={i % 3 ? (minutes ? 8 : 10) : minutes ? 9 : 13} stroke={ink} strokeWidth={i % 3 ? 1.2 : 2.2} strokeLinecap="round" transform={`rotate(${i * 30} 50 50)`} />)}
       {minutes ? Array.from({ length: 12 }, (_, i) => {
         const [n, a] = [(i + 1) * 5, ((i + 1) * Math.PI) / 6];
