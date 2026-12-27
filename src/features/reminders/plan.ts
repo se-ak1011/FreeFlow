@@ -3,6 +3,7 @@ import type { Business, HouseEvent, HouseholdNote, MoneyItem, Task } from '../..
 import { activeOnes, businessEntries } from '../business/calendar.ts';
 import { redOn } from '../business/limits.ts';
 import { entriesBetween, onDay, type Entry } from '../calendar/entries.ts';
+import type { Person } from '../profile/about.ts';
 
 /** What someone chose for one event or task, instead of the usual. */
 export type Own =
@@ -38,7 +39,9 @@ const ahead = 30;
 export const aDay = 24 * 60;
 /** Days before, a reminder comes when there is time to do something about it. */
 export const dayTime = '18:00';
-const longest = 7;
+const longest = 14;
+/** How many days before a partner's birthday this phone says so. */
+const presentDays = [14, 3, 1];
 
 /** The days that have to be loaded, from and to. */
 export const reach = (today: string): [string, string] => [today, addDays(today, ahead + longest)];
@@ -63,7 +66,7 @@ function summary(entries: Entry[], day: string, show: boolean, soon: string[] = 
   if (!list.length && !soon.length) return null;
   if (!show) {
     const of = (...kinds: Entry['source']['kind'][]) => list.filter((e) => kinds.includes(e.source.kind)).length;
-    return joined([...count(of('event'), 'event'), ...count(of('task', 'reminder', 'todo') + soon.length, 'to-do'), ...count(of('money'), 'payment')]);
+    return joined([...count(of('event', 'birthday'), 'event'), ...count(of('task', 'reminder', 'todo') + soon.length, 'to-do'), ...count(of('money'), 'payment')]);
   }
   const start = (e: Entry) => (e.from === day && e.time ? e.time.slice(0, 5) : '');
   const lines = [...[...list].sort((a, b) => (start(a) || '99').localeCompare(start(b) || '99')).map((e) => [start(e), nameOf(e)].filter(Boolean).join(' ')), ...soon];
@@ -71,7 +74,7 @@ function summary(entries: Entry[], day: string, show: boolean, soon: string[] = 
 }
 
 /** Everything this phone should say in the coming weeks, soonest first. */
-export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; businesses?: Business[] }, me: string, settings: ReminderSettings, now: number): Reminder[] {
+export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; businesses?: Business[]; people?: Person[] }, me: string, settings: ReminderSettings, now: number): Reminder[] {
   if (!settings.on) return [];
   const { before, morning, evening, show, own, quiet } = settings;
   const today = toDay(new Date(now));
@@ -89,6 +92,10 @@ export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes
   const todos = activeOnes(all).flatMap((b) => b.business_tasks.filter((t) => !t.completed_at));
   for (const entry of entries) {
     const { source, from: day } = entry;
+    // In time for a present. Your own needs no reminder.
+    if (source.kind === 'birthday' && source.id !== me) {
+      for (const days of presentDays) add(`birthday:${source.id}:${day}:${days}`, moment(addDays(day, -days), evening ?? dayTime), show ? entry.title : 'Something is coming up', days === 1 ? 'Tomorrow' : `In ${days} days. Flow has ideas if you’d like some.`, '/calendar');
+    }
     if (source.kind !== 'event') continue;
     const title = nameOf(entry);
     const { id, start_time, place } = source.event;

@@ -14,6 +14,8 @@ import { checkInStatus, stageOf } from '@/features/us/status';
 import { useAction } from '@/lib/data';
 import { addDays, toDay, today } from '@/lib/dates';
 import type { Goal } from '@/lib/types';
+import { filledIn } from '@/features/profile/about';
+import { useAbout } from '@/features/profile/api';
 import { useBridges, useCheckIns, useGoals, useProfiles, useSubmissions } from './data';
 
 export function BridgeCard() {
@@ -57,11 +59,13 @@ export function CheckInCard() {
 export function ProfilesCard() {
   const { me } = useCouple();
   const mine = useProfiles().data?.find((p) => p.user_id === me.id);
-  const filled = profileFields.filter((f) => mine?.[f.key]).length;
+  const about = filledIn(useAbout(me.id));
+  const filled = about.done + profileFields.filter((f) => mine?.[f.key]).length;
+  const total = about.total + profileFields.length;
   return (
     <BoardCard title="Profiles" icon="users" tone="lilac" href="/us/profiles">
-      <T kind="small">{filled < profileFields.length ? `Yours: ${filled} of ${profileFields.length} parts` : 'Yours is complete'}</T>
-      <Progress done={filled} total={profileFields.length} tone="lilac" />
+      <T kind="small">{filled < total ? `Yours: ${filled} of ${total} parts` : 'Yours is complete'}</T>
+      <Progress done={filled} total={total} tone="lilac" />
     </BoardCard>
   );
 }

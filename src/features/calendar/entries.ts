@@ -2,6 +2,7 @@ import { addDays, dayLabel, daysBetween, fromDay } from '../../lib/dates.ts';
 import type { BusinessTask, EventTag, HouseEvent, HouseholdNote, MoneyItem, Task } from '../../lib/types.ts';
 import { onBackground, type Mode } from '../../theme.ts';
 import { paymentDates } from '../money/schedule.ts';
+import { birthdaysBetween, type Person } from '../profile/about.ts';
 
 /** Colours that stay apart, also for people who see colour differently. */
 export const tagColors = [
@@ -22,7 +23,7 @@ export interface Entry {
   tag?: EventTag;
   /** From the calendar of the businesses. */
   business?: boolean;
-  source: { kind: 'event'; event: HouseEvent } | { kind: 'task'; task: Task } | { kind: 'reminder'; note: HouseholdNote } | { kind: 'money'; item: MoneyItem } | { kind: 'todo'; todo: BusinessTask };
+  source: { kind: 'event'; event: HouseEvent } | { kind: 'task'; task: Task } | { kind: 'reminder'; note: HouseholdNote } | { kind: 'money'; item: MoneyItem } | { kind: 'todo'; todo: BusinessTask } | { kind: 'birthday'; id: string; turns: number | null };
 }
 
 /** Postgres returns 'HH:MM:SS'; the app shows 'HH:MM'. */
@@ -30,7 +31,7 @@ export const eventTime = (event: Pick<HouseEvent, 'start_time' | 'end_time'>) =>
   event.start_time ? event.start_time.slice(0, 5) + (event.end_time ? ` to ${event.end_time.slice(0, 5)}` : '') : '';
 
 /** Everything on these days, in the order of the day. `plain` is the colour of events without a tag. */
-export function entriesBetween(all: { events: HouseEvent[]; tags: EventTag[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; /** Of businesses, which are the tags then. */ todos?: BusinessTask[] }, from: string, to: string, plain: string, hidden: string[] = [], mode: Mode = 'light'): Entry[] {
+export function entriesBetween(all: { events: HouseEvent[]; tags: EventTag[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; /** Of businesses, which are the tags then. */ todos?: BusinessTask[]; /** From your profiles. */ people?: Person[] }, from: string, to: string, plain: string, hidden: string[] = [], mode: Mode = 'light'): Entry[] {
   const kinds = kindColors[mode];
   const shows = (id: string) => !hidden.includes(id);
   const entries: Entry[] = [];
@@ -46,6 +47,11 @@ export function entriesBetween(all: { events: HouseEvent[]; tags: EventTag[]; ta
       });
     }
   }
+  // An event someone made for it themselves is enough.
+  for (const { person, day, turns } of birthdaysBetween(all.people ?? [], from, to)) {
+    if (entries.some((e) => e.from === day && /birthday/i.test(e.title))) continue;
+    entries.push({ key: `birthday${person.id}${day}`, from: day, to: day, title: `${person.name} birthday`, color: plain, person: null, time: '', source: { kind: 'birthday', id: person.id, turns } });
+  }
   const single = (day: string | null, entry: Pick<Entry, 'key' | 'title' | 'person' | 'source' | 'color' | 'tag'>) => {
     if (day && day >= from && day <= to) entries.push({ ...entry, from: day, to: day, time: '' });
   };
@@ -60,7 +66,7 @@ export function entriesBetween(all: { events: HouseEvent[]; tags: EventTag[]; ta
     const tag = all.tags.find((t) => t.id === todo.business_id);
     if (shows(todo.business_id)) single(todo.due_on, { key: todo.id, title: todo.title, person: null, color: tag ? fillOf(tag.color, mode) : plain, tag, source: { kind: 'todo', todo } });
   }
-  const rank = { event: 0, reminder: 1, task: 2, todo: 2, money: 3 };
+  const rank = { birthday: 0, event: 0, reminder: 1, task: 2, todo: 2, money: 3 };
   return entries.sort((a, b) => a.from.localeCompare(b.from) || rank[a.source.kind] - rank[b.source.kind] || a.time.localeCompare(b.time) || a.title.localeCompare(b.title));
 }
 

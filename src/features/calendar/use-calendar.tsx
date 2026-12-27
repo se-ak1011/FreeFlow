@@ -4,6 +4,8 @@ import { Screen, useAccent, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useEvents, useEventTags, useHouseholdNotes, useMoney, useOpenTasks } from '@/features/dashboard/data';
 import { NoteSheet, TaskSheet } from '@/features/home/parts';
+import { useBirthdays } from '@/features/profile/api';
+import { BirthdaySheet } from '@/features/profile/birthday';
 import type { EventTag } from '@/lib/types';
 import { entriesBetween, type Entry } from './entries';
 import { EventSheet, newEvent, type EventDraft } from './sheets';
@@ -30,11 +32,12 @@ export function useCalendar(year?: string): CalendarOf {
   const tasks = useOpenTasks();
   const notes = useHouseholdNotes();
   const money = useMoney();
+  const people = useBirthdays();
   const [editing, setEditing] = useState<EventDraft | null>(null);
   const [opened, setOpened] = useState<Entry['source'] | null>(null);
   const hidden = settings.style.calendar?.hidden ?? hiddenAtFirst;
   const between = (from: string, to: string) => entriesBetween({
-    events: events.data ?? [], tags: tags.data ?? [], tasks: tasks.data ?? [], notes: notes.data ?? [], money: settings.money ? money.data ?? [] : [],
+    events: events.data ?? [], tags: tags.data ?? [], tasks: tasks.data ?? [], notes: notes.data ?? [], money: settings.money ? money.data ?? [] : [], people,
   }, from, to, accent.strong, hidden, mode);
   const open = ({ source }: Entry) => {
     if (source.kind === 'event') setEditing(source.event);
@@ -45,6 +48,7 @@ export function useCalendar(year?: string): CalendarOf {
     <>
       {editing ? <EventSheet initial={editing} onClose={() => setEditing(null)} /> : null}
       {opened?.kind === 'task' ? <TaskSheet initial={opened.task} onClose={() => setOpened(null)} /> : null}
+      {opened?.kind === 'birthday' ? <BirthdaySheet id={opened.id} onPlan={(event) => { setOpened(null); setEditing(event); }} onClose={() => setOpened(null)} /> : null}
       {opened?.kind === 'reminder' ? <NoteSheet initial={opened.note} onClose={() => setOpened(null)} /> : null}
     </>
   );

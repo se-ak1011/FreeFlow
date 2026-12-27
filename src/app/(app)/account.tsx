@@ -1,10 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Button, Card, FitTitle, Icon, IconButton, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
-import { deleteAccount, leaveRelationship, rename, setCheckInRhythm, setPassword, signOut } from '@/features/account/api';
+import { deleteAccount, leaveRelationship, setCheckInRhythm, setPassword, signOut } from '@/features/account/api';
 import { EnterCode, Invite } from '@/features/account/connect';
 import { useTour } from '@/features/tour/tour';
 import { useCouple, useSession, useSettings } from '@/features/account/session';
@@ -26,8 +27,6 @@ export default function Account() {
   const styles = useStyles();
   const { session } = useSession();
   const { me, partner, relationship } = useCouple();
-  const [name, setName] = useState(me.display_name);
-  const [renaming, setRenaming] = useState(false);
   const [password, setNew] = useState<string | null>(null);
   const [privacy, setPrivacy] = useState(false);
   const { act, busy } = useAction();
@@ -52,10 +51,6 @@ export default function Account() {
       : 'Everything in Household, Us and Money will be deleted, and so will shared businesses, because nobody else is connected. Your Me space is not affected.',
     partner ? 'Disconnect' : 'Leave', () => act(() => leaveRelationship(!partner, me.id)));
 
-  const saveName = async () => {
-    if (await act(() => rename(me.id, name.trim()))) setRenaming(false);
-  };
-
   // Without the old one, which may be forgotten. So the phone checks that it is you.
   const savePassword = async () => {
     if (!await isOwner('Choose a new password') || !await act(() => setPassword(password!))) return;
@@ -75,7 +70,7 @@ export default function Account() {
           <T kind="small" color="#FFFFFF">{partner ? `Connected with ${partner.display_name}` : 'Not connected yet'}</T>
           <T kind="small" size={12.5} color="#FFFFFF" numberOfLines={1}>{session?.user.email}</T>
         </View>
-        <IconButton name="edit-2" label="Change your name" color="#FFFFFF" onPress={() => { setName(me.display_name); setRenaming(true); }} />
+        <IconButton name="edit-2" label="Edit your profile" color="#FFFFFF" onPress={() => router.push('/about')} />
       </View>
 
       <List>
@@ -120,7 +115,7 @@ export default function Account() {
           <Row icon="lock" title="What stays private" onPress={() => { tick(); setPrivacy(!privacy); }} right={<Icon name={privacy ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />} />
           {privacy ? (
             <View style={{ paddingBottom: space.m, gap: space.s }}>
-              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy, or what you wrote for a bridge. A low energy or flare tag shows only when you put one on, and a surprise in a to-do only once it’s earned.</T>
+              <T kind="small">{partner?.display_name ?? 'Your partner'} can never open your journal, reflections, insights, private notes, or energy, or what you wrote for a bridge. A low energy or flare tag shows only when you put one on, and a surprise in a to-do only once it’s earned. What you start is visible until you press Stop, and that you don’t enjoy something stays yours.</T>
               <T kind="small">Flow is the helper you can talk to from every page, and the one behind the bridge, insights, receipts, thinking savings targets through and planning a business. When you ask it something, the text or photo it needs, and in a talk what you let it look at and what it remembers for you, is sent to a service outside the app, Anthropic, to be answered. For a business it can also search the internet, and is told to leave names and amounts out of that. That happens only when you press the button, and each screen says what is sent.</T>
             </View>
           ) : null}
@@ -139,12 +134,6 @@ export default function Account() {
           <T>You don’t need the old one. Your phone may ask for your fingerprint, face or code first.</T>
           <Field label="New password" hint="At least 8 characters." value={password} onChangeText={setNew} secureTextEntry autoComplete="new-password" />
           <Button label="Save password" busy={busy} disabled={password.length < 8} onPress={() => void savePassword()} />
-        </Sheet>
-      ) : null}
-      {renaming ? (
-        <Sheet title="Your name" onClose={() => setRenaming(false)}>
-          <Field label="Name" value={name} onChangeText={setName} maxLength={60} autoFocus />
-          <Button label="Save name" busy={busy} disabled={!name.trim() || name.trim() === me.display_name} onPress={() => void saveName()} />
         </Sheet>
       ) : null}
     </Screen>

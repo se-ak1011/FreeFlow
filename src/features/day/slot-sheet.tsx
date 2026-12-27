@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Chips, Sheet, TimeField } from '@/components/forms';
 import { Button, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { StartButton } from '@/features/busy/provider';
 import { useTickTodo } from '@/features/business/todos';
 import { useFinishTask } from '@/features/home/finish';
 import { TaskSheet } from '@/features/home/parts';
@@ -42,9 +43,11 @@ export function SlotSheet({ slot, day, all, onClose }: { slot: Slot; day: string
   const task = slot.kind === 'task' ? all.tasks.find((t) => t.id === slot.id) : undefined;
   const want = slot.kind === 'want';
   if (editing && task) return <TaskSheet initial={task} onClose={onClose} />;
+  const item = all.startable(slot);
   const on = all.isToday ? 'today' : 'this day';
   return (
     <Sheet title={slot.title} onClose={onClose}>
+      {item ? <StartButton item={item} onDone={onClose} /> : null}
       {slot.kind === 'routine' ? <T kind="small">{slot.moved && !mark?.at ? 'Moved a little to make room for something else.' + (slot.outside ? ' There was nothing free between the times you gave it.' : '') : `This only changes ${on}. The routine stays as it is.`}</T> : null}
       {slot.kind === 'task' || slot.kind === 'todo' ? <T kind="small">{mark?.at ? 'You chose this time.' : 'It’s here because there is room. Give it a time if you like.'}</T> : null}
       <TimeField label={`Time ${on}`} value={at} onChange={setAt} />

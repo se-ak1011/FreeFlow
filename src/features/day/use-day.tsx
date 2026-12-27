@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { useBusinessCalendar } from '@/features/business/use-calendar';
@@ -11,21 +10,15 @@ import { useDays } from '@/features/energy/api';
 import { leftToday } from '@/features/energy/plan';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { today } from '@/lib/dates';
+import type { Startable } from '@/features/busy/api';
+import { useBusy } from '@/features/busy/provider';
+import { marksWith, reallyWas } from '@/features/busy/busy';
+import { useBirthdays } from '@/features/profile/api';
 import { useMeals } from '@/features/meals/api';
 import { withMeal } from '@/features/meals/plan';
 import { useMarks, useRoutine, useWants } from './api';
-import { lengthOf, planDay, type Fixed, type Loose, type Minute } from './plan';
-
-const minuteNow = (): Minute => new Date().getHours() * 60 + new Date().getMinutes();
-/** The time of day in minutes. Only changes once a minute. */
-export function useMinute(): Minute {
-  const [minute, setMinute] = useState(minuteNow);
-  useEffect(() => {
-    const timer = setInterval(() => setMinute(minuteNow()), 5000);
-    return () => clearInterval(timer);
-  }, []);
-  return minute;
-}
+import { useMinute } from './minute';
+import { lengthOf, planDay, taskLength, type Fixed, type Loose, type Minute, type Slot } from './plan';
 
 /** So many tasks are enough for a day. Less when you said your energy is low. */
 const enough = 4;
@@ -60,11 +53,13 @@ export function useDay(day: string, stretch: Stretch | null = null) {
   const ownerOf = useOwnerOf();
   const energy = useDays().data?.find((d) => d.day === day);
   const isToday = day === today();
+  const busy = useBusy();
+  const people = useBirthdays();
 
-  const home = onDay(entriesBetween({ events: events.data ?? [], tags: tags.data ?? [], tasks: [], notes: notes.data ?? [], money: [] }, day, day, accents.calendar.strong, [], mode), day);
+  const home = onDay(entriesBetween({ events: events.data ?? [], tags: tags.data ?? [], tasks: [], notes: notes.data ?? [], money: [], people }, day, day, accents.calendar.strong, [], mode), day);
   const atWork = settings.business ? onDay(work.between(day, day), day).filter((e) => e.source.kind === 'event') : [];
   const known = marks.data ?? [];
-  const entries = new Map<string, { entry: Entry; open: () => void; /** To make it longer: nothing for what isn't yours. */ ends?: { kind: Fixed['kind']; id: string; repeats: boolean } }>();
+  const entries = new Map<string, { entry: Entry; open: () => void; /** Of the event, whichever day it is. */ id: string; /** To make it longer: nothing for what isn't yours. */ ends?: { kind: Fixed['kind']; id: string; repeats: boolean } }>();
   const fixed: Fixed[] = [];
   const allDay: { key: string; title: string; color: string; person: string | null; kind: Fixed['kind']; open: () => void }[] = [];
   const add = (kind: Fixed['kind'], open: (entry: Entry) => void) => (entry: Entry) => {
@@ -75,11 +70,14 @@ export function useDay(day: string, stretch: Stretch | null = null) {
     // Something over several days has its time on the first.
     if (!event?.start_time || entry.from !== day) return allDay.push({ key: entry.key, title: entry.title, color: entry.color, person, kind, open: () => open(entry) });
     const goesOn = entry.to > day;
-    entries.set(entry.key, { entry, open: () => open(entry), ends: theirs || goesOn ? undefined : { kind, id: event.id, repeats: event.repeats !== 'once' } });
+    entries.set(entry.key, { id: event.id, entry, open: () => open(entry), ends: theirs || goesOn ? undefined : { kind, id: event.id, repeats: event.repeats !== 'once' } });
     const block = lengthOf(event.start_time, event.end_time);
     // One time of something that repeats can take longer than the others.
     const minutes = known.find((m) => m.item_id === event.id)?.minutes;
-    const to = stretch?.id === entry.key ? stretch.to : goesOn ? 24 * 60 : minutes ? block.from + minutes : block.to;
+    const was = reallyWas(busy.all, event.id, day, isToday ? minute : null);
+    const planned = goesOn ? 24 * 60 : minutes ? block.from + minutes : block.to;
+    // Someone who is still at the dentist makes the rest of the day move along, and so does being out early.
+    const to = stretch?.id === entry.key ? stretch.to : !was ? planned : was.running ? Math.max(planned, was.to) : Math.max(block.from + 5, was.to);
     return fixed.push({ id: entry.key, title: entry.title, color: entry.color, person, kind, shared: kind === 'event' && !entry.person, from: block.from, to });
   };
   home.forEach(add('event', calendar.open));
@@ -93,10 +91,19 @@ export function useDay(day: string, stretch: Stretch | null = null) {
   ].sort(byUrgency);
   const most = isToday && settings.energy && energy?.level ? Math.min(enough, leftToday(energy)) : enough;
   const asked = (wants.data ?? []).filter((w) => w.day === day);
-  const plan = planDay({ day, now: isToday ? minute : null, fixed, routine: (routine.data ?? []).map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: known, wants: asked, loose, partner: partner?.id, most, mostTheirs: enough });
+  const plan = planDay({ day, now: isToday ? minute : null, fixed, routine: (routine.data ?? []).map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: marksWith(known, busy.all, day, isToday ? minute : null, routine.data ?? [], taskLength), wants: asked, loose, partner: partner?.id, most, mostTheirs: enough });
+  /** What Start needs to know about something of today that is yours to do. Nothing for the rest. */
+  const startable = (slot: Slot): Startable | null => {
+    if (!isToday || slot.done || slot.kind === 'want' || (slot.person && slot.person !== me.id)) return null;
+    const loose = slot.kind === 'task' || slot.kind === 'todo';
+    // An appointment ends when it ends. The rest takes as long as it takes from now on.
+    const minutes = loose ? undefined : slot.kind === 'routine' ? slot.to - slot.from : slot.to - minute;
+    return { kind: slot.kind, item_id: entries.get(slot.id)?.id ?? slot.id, title: slot.title, minutes: minutes && minutes > 0 ? minutes : undefined };
+  };
   return {
-    ...plan, minute: isToday ? minute : null, isToday, allDay, entries, loose, marks: known, routine: routine.data ?? [],
+    ...plan, startable, minute: isToday ? minute : null, isToday, allDay, entries, loose, marks: known, routine: routine.data ?? [],
     tasks: tasks.data ?? [], todos, /** What the kids asked for and nobody answered. */ asked: asked.filter((w) => !w.answer),
+    /** What somebody is doing right now, by what it is about. */ running: [busy.mine, busy.theirs].flatMap((a) => (isToday && a?.item_id ? [a.item_id] : [])),
     /** Fewer tasks because of low energy. */ gentle: most < enough,
     loads: [events, tags, tasks, notes, routine, marks, wants], calendar,
     sheets: <>{calendar.sheets}{work.sheets}</>,

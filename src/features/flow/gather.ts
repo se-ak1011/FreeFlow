@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { activities } from '@/features/busy/api';
 import { businesses } from '@/features/business/api';
 import { routine, wants } from '@/features/day/api';
 import { energyDays } from '@/features/energy/api';
@@ -8,6 +9,7 @@ import { journalEntries, reflections } from '@/features/me/api';
 import { moneyItems, moneyPots } from '@/features/money/api';
 import { meals } from '@/features/meals/api';
 import { quickNotes } from '@/features/notes/api';
+import { abouts } from '@/features/profile/api';
 import { checkIns, goals, suggestions } from '@/features/us/api';
 import { addDays, today } from '@/lib/dates';
 import { run, supabase } from '@/lib/supabase';
@@ -21,9 +23,9 @@ export async function gather(on: Look[], me: string, usesEnergy: boolean): Promi
   const now = today();
   await Promise.all([
     memories().then((all) => { seen.memory = all; }),
-    on.includes('home') && Promise.all([openTasks(), shoppingLists(), householdNotes(), eventsBetween(addDays(now, -7), addDays(now, 120)), routine(), completedTasks(), meals()])
-      .then(([tasks, lists, notes, events, items, all, eaten]) => { seen.home = { tasks, finished: all.filter((t) => t.completed_at! >= addDays(now, -14)), lists, notes, events, routine: items, meals: eaten }; }),
-    on.includes('us') && Promise.all([goals(), checkIns(), suggestions()]).then(([list, last, ideas]) => { seen.us = { goals: list, checkIns: last, suggestions: ideas }; }),
+    on.includes('home') && Promise.all([openTasks(), shoppingLists(), householdNotes(), eventsBetween(addDays(now, -7), addDays(now, 120)), routine(), completedTasks(), meals(), activities()])
+      .then(([tasks, lists, notes, events, items, all, eaten, busy]) => { seen.home = { tasks, finished: all.filter((t) => t.completed_at! >= addDays(now, -14)), lists, notes, events, routine: items, meals: eaten, busy }; }),
+    on.includes('us') && Promise.all([goals(), checkIns(), suggestions(), abouts()]).then(([list, last, ideas, who]) => { seen.us = { abouts: who, goals: list, checkIns: last, suggestions: ideas }; }),
     on.includes('money') && Promise.all([moneyItems(), moneyPots(), businesses()]).then(([items, pots, list]) => { seen.money = { items, pots, businesses: list }; }),
     on.includes('business') && businesses().then((list) => { seen.business = { businesses: list, me }; }),
     on.includes('kids') && Promise.all([children(), jobs(), wishes(), wants(), balances()])

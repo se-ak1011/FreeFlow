@@ -6,6 +6,8 @@ import { Group, Segments } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Button, Card, Icon, IconButton, Inline, List, Row, Screen, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { BusyCard, FreeSheet } from '@/features/busy/card';
+import { useBusy } from '@/features/busy/provider';
 import { Asked } from '@/features/day/asked';
 import { saveEnd, saveMark } from '@/features/day/api';
 import { freeTime, onlyFor, toTime, type Minute, type Slot } from '@/features/day/plan';
@@ -32,6 +34,8 @@ export default function DayPage() {
   const tickSlot = useTickSlot(day, all);
   const { act, busy } = useAction();
   const [open, setOpen] = useState<Slot | null>(null);
+  const [free, setFree] = useState(false);
+  const busyNow = useBusy();
   if (!relationshipId) return <Redirect href="/account" />;
   const { minute } = all;
   const slots = onlyFor(all.slots, person);
@@ -52,6 +56,7 @@ export default function DayPage() {
     <>
       <Screen title={dayLabel(day)} audience={inline ? undefined : partner ? `You and ${partner.display_name} share the routine and appointments` : 'Shared once your partner joins'} loads={all.loads}
         action={<View style={{ flexDirection: 'row', alignItems: 'center' }}><IconButton name="chevron-left" label="The day before" onPress={() => move(-1)} />{inline ? <T kind="label">{dayLabel(day)}</T> : null}<IconButton name="chevron-right" label="The day after" onPress={() => move(1)} /></View>}>
+        {inline || !all.isToday ? null : <BusyCard />}
         {options ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
         {all.isToday ? null : <Button small kind="plain" label="Back to today" onPress={() => setDay(today())} />}
         {all.asked.length ? <Card style={{ gap: space.l }}>{all.asked.map((w) => <Asked key={w.id} want={w} items={children} slots={slots} after={minute ?? 0} />)}</Card> : null}
@@ -71,10 +76,12 @@ export default function DayPage() {
             <List>{skipped.map((s) => <Row key={s.id} title={s.title} onPress={busy ? undefined : () => void act(() => saveMark(relationshipId, { day, item_id: s.id, at: null, state: null }))} right={<T kind="small" strong color={accent.strong}>Put back</T>} />)}</List>
           </Group>
         ) : null}
+        {all.isToday && !busyNow.mine ? <Button kind="soft" icon="play" label="Start something else" onPress={() => setFree(true)} /> : null}
         <Button kind="soft" icon="repeat" label="What comes back every day" onPress={() => router.push('/routine')} />
         <Button kind="soft" icon="plus" label="Add an appointment" onPress={() => all.calendar.add(day)} />
       </Screen>
       {open ? <SlotSheet key={open.id} slot={open} day={day} all={all} onClose={() => setOpen(null)} /> : null}
+      {free ? <FreeSheet onClose={() => setFree(false)} /> : null}
       {all.sheets}
     </>
   );

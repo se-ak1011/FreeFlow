@@ -515,6 +515,32 @@ select is((select count(*) from events where title = 'Date night'), 0::bigint, '
 select is((select count(*) from suggestion_notes), 3::bigint, 'what they said stays');
 delete from suggestions;
 
+-- What someone is doing, and who they are ------------------------------------------------
+select pg_temp.become('a');
+insert into tasks (relationship_id, title) select id, 'Ring the bank' from ids where key = 'rel';
+insert into activities (relationship_id, kind, item_id, title, day) select i.id, 'task', t.id, t.title, current_date from ids i, tasks t where i.key = 'rel' and t.title = 'Ring the bank';
+select throws_ok($$ insert into activities (relationship_id, kind, title, day) select id, 'free', 'Two things', current_date from ids where key = 'rel' $$, '23505', null, 'nobody does two things at once');
+insert into about_me (photo_path, birthday, hobbies) values ('00000000-0000-0000-0000-00000000000a/face.jpg', '--02-29', 'Pottery');
+select throws_ok($$ update about_me set birthday = '1990-13-40' $$, '23514', null, 'a birthday is a day');
+select throws_ok($$ update about_me set photo_path = '00000000-0000-0000-0000-00000000000b/face.jpg' $$, 'not_your_file', 'nobody uses a photo of somebody else');
+select pg_temp.become('b');
+select results_eq($$ select title from activities where ended_at is null $$, $$ values ('Ring the bank') $$, 'the partner sees what someone is busy with');
+select results_eq($$ select hobbies from about_me $$, $$ values ('Pottery') $$, 'and reads their profile');
+update activities set ended_at = now();
+delete from activities;
+update about_me set hobbies = 'Nothing';
+delete from about_me;
+select throws_ok($$ insert into activities (relationship_id, person_id, kind, title, day) select id, '00000000-0000-0000-0000-00000000000a', 'free', 'x', current_date from ids where key = 'rel' $$, '42501', null, 'nobody starts something for the other');
+select throws_ok($$ insert into about_me (user_id, job) values ('00000000-0000-0000-0000-00000000000a', 'x') $$, '42501', null, 'or writes their profile');
+select pg_temp.become('a');
+select is((select count(*) from activities where ended_at is null) + (select count(*) from about_me where hobbies = 'Pottery'), 2::bigint, 'the partner changes neither');
+select pg_temp.become('c');
+select is((select count(*) from activities) + (select count(*) from about_me), 0::bigint, 'strangers see neither');
+select pg_temp.become('b');
+update tasks set completed_at = now(), completed_by = '00000000-0000-0000-0000-00000000000b' where title = 'Ring the bank';
+select is((select count(*) from activities where ended_at is null), 0::bigint, 'what is ticked off is over, whoever did it');
+delete from tasks where title = 'Ring the bank';
+
 select pg_temp.become('b');
 select leave_relationship();
 select is((select count(*) from tasks) + (select count(*) from interpretations) + (select count(*) from check_ins) + (select count(*) from quick_notes)
@@ -524,6 +550,9 @@ select ok(not is_our_channel((select 'couple:' || id from ids where key = 'rel')
 select is((select count(*) from communication_profiles), 0::bigint, 'and to the former partner''s profile');
 select pg_temp.become('a');
 select is((select count(*) from profiles), 1::bigint, 'the former partner''s profile is no longer readable');
+select pg_temp.become('b');
+select is((select count(*) from about_me) + (select count(*) from activities), 0::bigint, 'nor who they are or what they are doing');
+select pg_temp.become('a');
 update ids set code = (select code from create_invitation()) where key = 'rel';
 select pg_temp.become('c');
 select throws_ok($$ select accept_invitation((select code from ids where key = 'rel')) $$, 'relationship_closed', 'a new partner cannot join an old shared history');
@@ -535,7 +564,7 @@ select pg_temp.become('a');
 select delete_my_account();
 reset role;
 select is((select count(*) from auth.users where email = 'alice@example.com'), 0::bigint, 'account is deleted');
-select is((select count(*) from journal_entries) + (select count(*) from flow_memory), 0::bigint, 'with its private content');
+select is((select count(*) from journal_entries) + (select count(*) from flow_memory) + (select count(*) from about_me) + (select count(*) from activities), 0::bigint, 'with its private content');
 select is((select count(*) from tasks), 2::bigint, 'shared household data stays for the partner');
 select results_eq($$ select body from quick_notes $$, $$ values ('Alice shared note') $$, 'shared quick notes stay, private ones are gone');
 select results_eq($$ select id from locked_notes $$, $$ select id from ids where key = 'wifi' $$, 'so with locked ones');

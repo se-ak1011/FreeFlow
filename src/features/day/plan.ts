@@ -26,7 +26,7 @@ export interface Slot extends Block {
 export interface DayPlan { slots: Slot[]; /** What didn't fit. */ later: Loose[] }
 
 /** Tasks don't say how long they take. */
-const taskLength = 30;
+export const taskLength = 30;
 /** Room to breathe between two of them. */
 const rest = 30;
 const [firstTask, lastTask] = [9 * 60, 20 * 60];

@@ -26,9 +26,9 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
   const { act } = useAction();
   const { source } = entry;
   const detail = source.kind === 'money' ? `${source.item.direction === 'in' ? '+' : '-'}${pounds(source.item.amount)}`
-    : source.kind === 'event' ? [entry.time, spanLabel(entry), entry.tag?.name].filter(Boolean).join(', ') : source.kind === 'todo' ? entry.tag?.name ?? '' : '';
+    : source.kind === 'event' ? [entry.time, spanLabel(entry), entry.tag?.name].filter(Boolean).join(', ') : source.kind === 'todo' ? entry.tag?.name ?? '' : source.kind === 'birthday' && source.turns ? `Turns ${source.turns}` : '';
   const place = source.kind === 'event' ? source.event.place : '';
-  const icon: IconName | null = source.kind === 'money' ? 'credit-card' : source.kind === 'event' && source.event.repeats !== 'once' ? 'repeat' : source.kind === 'reminder' ? 'bell' : null;
+  const icon: IconName | null = source.kind === 'money' ? 'credit-card' : source.kind === 'event' && source.event.repeats !== 'once' ? 'repeat' : source.kind === 'reminder' ? 'bell' : source.kind === 'birthday' ? 'gift' : null;
   const finishTask = useFinishTask();
   const tickTodo = useTickTodo();
   const ownerOf = useOwnerOf();

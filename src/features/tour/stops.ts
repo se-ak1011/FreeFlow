@@ -21,7 +21,7 @@ export function stops({ tabs, place, start, partner, flow }: { tabs: Pick<Tab, '
   const home = '/home' as const;
   return [
     { path: home, title: 'Hello, and welcome', text: 'Shall we take a quick look around, so you know where everything is?' },
-    { path: home, spot: 'today', title: 'Your day', text: `What’s on today, in order.${partner ? ` See everybody’s day, only yours, or ${partner}’s.` : ''} Tap “Today” for the whole day.` },
+    { path: home, spot: 'today', title: 'Your day', text: `What’s on today, in order.${partner ? ` See everybody’s day, only yours, or ${partner}’s.` : ''} Press the play sign when you start something, so ${partner ?? 'your partner'} knows you’re busy. Tap “Today” for the whole day.` },
     { path: home, spot: 'spaces', title: start === 'cards' ? 'Your own mix' : 'Your spaces', text: `${start === 'cards' ? 'Cards from every space, in the order you like.' : 'Tap one to unfold it right here.'} When something can’t wait, its card glows red. So if you’re half asleep: go for the glow.` },
     { path: home, spot: 'bar', title: 'Getting around', text: place === 'menu' ? 'This button opens the menu with every space.' : place === 'home' || place === 'grouped' ? 'Home is always here. The other buttons hold the spaces that belong together.' : 'Every space has its own button here.' },
     { path: home, spot: 'note', title: 'Something on your mind?', text: 'Press + on almost any page and write it down, or say it. You can sort it out later.' },

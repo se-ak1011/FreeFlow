@@ -1,12 +1,13 @@
 import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, type ReactNode } from 'react';
 import { Appearance, Platform } from 'react-native';
 import { LookContext } from '@/components/look';
 import { AccentProvider, Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
 import { accountGone, useCouple, useCoupleQuery } from '@/features/account/session';
+import { BusyProvider } from '@/features/busy/provider';
 import { BusinessChoice } from '@/features/business/choice';
 import { Ringing } from '@/features/clock/ringing';
 import { FlowButton } from '@/features/flow/chat';
@@ -49,12 +50,13 @@ export default function AppLayout() {
     headerShown: true, title: '', headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' as const,
     headerStyle: { backgroundColor: home.page }, contentStyle: { backgroundColor: home.page }, headerTintColor: home.strong,
   };
+  const MayBeBusy = relationship ? BusyProvider : Fragment;
   const pages = (
     <LookContext value={look}>
       <AccentProvider value={home}><BusinessChoice><TourProvider>
         <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <NavigationBar style={mode === 'dark' ? 'light' : 'dark'} />
-        <FinishTasks><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: home.page } }}>
+        <FinishTasks><MayBeBusy><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: home.page } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="account" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Settings</T> }} />
           <Stack.Screen name="notes" options={plainHeader} />
@@ -65,8 +67,9 @@ export default function AppLayout() {
           <Stack.Screen name="reminders" options={plainHeader} />
           <Stack.Screen name="papers" options={plainHeader} />
           <Stack.Screen name="kids-setup" options={plainHeader} />
+          <Stack.Screen name="about" options={plainHeader} />
           <Stack.Screen name="look" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Make it yours</T> }} />
-        </Stack></FinishTasks>
+        </Stack></MayBeBusy></FinishTasks>
         <QuickNoteButton />
         {relationship ? <FlowButton /> : null}
         <Ringing />

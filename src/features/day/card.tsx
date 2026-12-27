@@ -7,6 +7,7 @@ import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { usePin } from '@/components/pinned';
 import { Button, Card, Icon, T, useAccent, useLook } from '@/components/ui';
+import { StartButton, useBusy } from '@/features/busy/provider';
 import { today } from '@/lib/dates';
 import { space } from '@/theme';
 import { onlyFor, partOf, parts, toTime, type Slot } from './plan';
@@ -32,16 +33,23 @@ export function DayCard() {
   const all = useDay(today());
   const day = { ...all, slots: onlyFor(all.slots, person), allDay: onlyFor(all.allDay, person) };
   const tickSlot = useTickSlot(today(), all);
+  const busy = useBusy();
   // Everything someone has to do themselves, also what didn't fit in the day.
   const own = person ? all.loose.filter((l) => l.person === person && !all.marks.some((m) => m.item_id === l.id && m.state === 'skipped')) : [];
   const now = day.minute ?? 0;
-  const next = day.slots.find((s) => !s.done && s.to > now);
+  const ahead = day.slots.filter((s) => !s.done && s.to > now);
+  // Something of your own within the hour goes first: it can be started with one press.
+  const mine = busy.mine ? undefined : ahead.find((s) => s.from <= now + 60 && all.startable(s));
+  const next = mine ?? ahead[0];
+  const ready = mine && all.startable(mine);
   const loading = day.loads.some((l) => l.isPending);
   const empty = !loading && !day.routine.length;
   const { open: whole, go: open, all: page } = useWayIn('/day');
   const box = usePin(whole, { title: 'Today', icon: 'sun', color: accent.strong, glaze: accent.glaze, fold: open });
   return (
     <View ref={box} collapsable={false}><Card style={{ gap: space.s }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+      {ready ? <View style={{ marginLeft: -8 }}><StartButton small item={ready} /></View> : null}
       <Press accessibilityRole="button" accessibilityLabel={whole ? 'Fold up your day' : 'Unfold your day'} accessibilityState={{ expanded: whole }} aria-expanded={whole} onPress={open} style={styles.head}>
         <View style={{ flex: 1 }}>
           <T kind="heading" size={19} accessibilityRole="none">Today</T>
@@ -50,6 +58,7 @@ export function DayCard() {
         {day.asked.length ? <View style={[styles.asked, { backgroundColor: accent.soft }]}><Icon name="smile" size={14} color={accent.strong} /><T kind="small" size={13} color={accent.strong}>{`${day.asked.length} asked`}</T></View> : null}
         <Icon name={whole ? 'chevron-up' : 'chevron-down'} size={19} color={accent.strong} />
       </Press>
+      </View>
       {whole ? page : <>
       {options ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
       {day.allDay.length ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
@@ -92,7 +101,7 @@ export function DayCard() {
 }
 
 const useStyles = themed(() => ({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 },
+  head: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 },
   asked: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 28, paddingHorizontal: 10, borderRadius: 14 },
   columns: { flexDirection: 'row', gap: 4 },
   column: { flex: 1, minWidth: 0, gap: 7, padding: 7, borderRadius: 14 },

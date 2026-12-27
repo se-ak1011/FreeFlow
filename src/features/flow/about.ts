@@ -1,8 +1,10 @@
 import { addDays, dayLabel, fromDay, today } from '../../lib/dates.ts';
 import { pounds, sum } from '../../lib/money.ts';
-import type { Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, Meal, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Suggestion, Task } from '../../lib/types.ts';
+import type { AboutMe, Activity, Business, CheckIn, Child, EnergyDay, FlowAnswer, FlowMemory, FlowPage, Goal, HouseEvent, HouseholdNote, JournalEntry, KidJob, KidWant, KidWish, Meal, MoneyItem, PersonalSettings, Pot, QuickNote, Reflection, RoutineItem, ShoppingList, Suggestion, Task } from '../../lib/types.ts';
+import { clockOf } from '../busy/busy.ts';
 import { businessMoney } from '../business/household.ts';
 import { taxPot } from '../business/tax.ts';
+import { aboutFields, birthdayText } from '../profile/about.ts';
 import { eventTime } from '../calendar/entries.ts';
 import { levels } from '../energy/plan.ts';
 import { inOrder } from '../home/inside.ts';
@@ -17,7 +19,7 @@ import { daysLabel, kindNames, refsOf, type Step } from './steps.ts';
 /** What someone can let Flow look at. `quiet`: off until they switch it on. */
 export const looks = [
   { value: 'home', label: 'Household and calendar', named: 'the household and calendar' },
-  { value: 'us', label: 'Goals and suggestions', named: 'goals, agreements and suggestions' },
+  { value: 'us', label: 'Profiles, goals and suggestions', named: 'profiles, goals, agreements and suggestions' },
   { value: 'money', label: 'Money', named: 'money' },
   { value: 'business', label: 'Business', named: 'businesses' },
   { value: 'kids', label: 'Kids', named: 'the kids', quiet: true },
@@ -34,8 +36,8 @@ export const looksOn = (settings: Uses): Look[] => looksFor(settings).filter((l)
 export interface Seen {
   /** What someone asked Flow to remember. */
   memory?: FlowMemory[];
-  home?: { tasks: Task[]; /** Ticked off lately. */ finished: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[]; meals: Meal[] };
-  us?: { goals: Goal[]; checkIns: CheckIn[]; suggestions: Suggestion[] };
+  home?: { tasks: Task[]; /** Ticked off lately. */ finished: Task[]; lists: ShoppingList[]; notes: HouseholdNote[]; events: HouseEvent[]; routine: RoutineItem[]; meals: Meal[]; /** Started lately. */ busy: Activity[] };
+  us?: { abouts: AboutMe[]; goals: Goal[]; checkIns: CheckIn[]; suggestions: Suggestion[] };
   money?: { items: MoneyItem[]; pots: Pot[]; businesses: Business[] };
   business?: { businesses: Business[]; me: string };
   kids?: { children: Child[]; jobs: KidJob[]; wishes: KidWish[]; wants: KidWant[]; balances: { child_id: string; points: number }[] };
@@ -50,6 +52,7 @@ const words = (...parts: (string | false | null | undefined)[]) => parts.filter(
 /** The app in words, as Flow gets it. `nameOf` gives "You" for the reader. */
 export function describe(seen: Seen, who: { me: string; partner: string | null; page: string; clock: string; off: string[] }, nameOf: (id: string) => string, now = today()): string {
   const person = (id: string | null) => (id ? `for ${nameOf(id) === 'You' ? who.me : nameOf(id)}` : '');
+  const name = (id: string) => (nameOf(id) === 'You' ? who.me : nameOf(id));
   const [before, soon] = [addDays(now, -7), addDays(now, 120)];
   const names = new Map([...refsOf(seen, now)].map(([ref, t]) => [t.row.id, `[${ref}] `]));
   const ref = (id: string) => names.get(id) ?? '';
@@ -68,6 +71,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
   parts.push('', ...list(`What ${who.me} asked you to remember`, (seen.memory ?? []).map((m) => `${ref(m.id)}${m.body}`), 60));
   if (home) {
     parts.push('', '== Household and calendar ==',
+      ...home.busy.filter((a) => !a.ended_at).map((a) => `${name(a.person_id)} is busy right now with: ${short(a.title, 120)}, since ${clockOf(a.started_at)}.`),
       ...list('Open to-dos', home.tasks.map((t) => words(ref(t.id) + short(t.title, 150), person(t.assigned_to), t.due_on && `due ${t.due_on}`, { red: 'urgent', orange: 'soon', green: '' }[urgencyNow(timed(t), now)], t.event?.title && `before ${short(t.event.title, 80)}`)
         + (t.steps.length ? `. Tasks inside: ${inOrder(t.steps).slice(0, 15).map((s) => `${ref(s.id)}${short(s.title, 80)}${s.done_at ? ' (done)' : ''}`).join('; ')}` : ''))),
       ...list('Ticked off in the last two weeks', home.finished.map((t) => words(short(t.title, 100), t.completed_at?.slice(0, 10), t.outcome && `how it went: ${short(t.outcome, 120)}`)), 20),
@@ -81,6 +85,10 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
   if (us) {
     const me = (id: string) => nameOf(id) === 'You';
     const live = us.suggestions.filter((s) => isLive(ideaStage(s, me(s.asked_by) ? s.asked_by : '', now)));
+    for (const a of us.abouts) {
+      const lines = [a.birthday && `birthday: ${birthdayText(a.birthday)}`, ...aboutFields.map((f) => a[f.key] && `${f.flow}: ${short(a[f.key], 400)}`), a.breaks.length > 0 && `small things to enjoy: ${short(a.breaks.join(', '), 300)}`].filter((l): l is string => Boolean(l));
+      if (lines.length) parts.push('', ...list(`Profile ${name(a.user_id)} wrote`, lines));
+    }
     parts.push('', '== Us ==', us.checkIns[0] ? `Last check-in: ${us.checkIns[0].created_at.slice(0, 10)}.` : 'No check-ins yet.',
       ...list('Goals and agreements', us.goals.filter((g) => g.status === 'active').map((g) => `${words(`${g.kind}: ${short(g.title, 120)}`, g.target_on && `by ${g.target_on}`)}${g.goal_commitments.some((c) => !c.done_at) ? `. Still to do: ${g.goal_commitments.filter((c) => !c.done_at).map((c) => words(short(c.body, 120), person(c.assigned_to))).join('; ')}` : ''}`), 20),
       ...list('Suggestions between them', live.map((s) => words(short(s.title, 120), s.day ?? 'any time', s.starts?.slice(0, 5), s.state === 'yes' ? 'both said yes' : `waiting for ${me(s.asked_by) ? who.partner : who.me} to answer`, ...s.suggestion_notes.slice(-2).map((n) => short(saidText(n, me(n.author_id) ? who.me : nameOf(n.author_id), now), 160)))), 15));
@@ -128,7 +136,7 @@ export const pagesOf: Record<FlowPage, { href: string; name: string }> = {
   home: { href: '/home', name: 'Home' }, day: { href: '/day', name: 'Today' }, routine: { href: '/routine', name: 'Every day' }, household: { href: '/household', name: 'Household' },
   tasks: { href: '/household/tasks', name: 'To-do list' }, shopping: { href: '/household/shopping', name: 'Shopping' }, meals: { href: '/household/meals', name: 'Meals' }, calendar: { href: '/calendar', name: 'Calendar' }, us: { href: '/us', name: 'Us' },
   suggestions: { href: '/us/suggestions', name: 'Suggestions' }, bridge: { href: '/us/bridges', name: 'Bridge' }, help: { href: '/us/help', name: 'Get help' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
-  goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Communication profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },
+  goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },
   me: { href: '/me', name: 'Me' }, journal: { href: '/me/journal', name: 'Journal' }, reflections: { href: '/me/reflections', name: 'Reflections' }, insights: { href: '/me/insights', name: 'Insights' },
   business: { href: '/business', name: 'Business' }, business_calendar: { href: '/business/calendar', name: 'Business calendar' }, tax: { href: '/tax', name: 'Tax pot' }, clock: { href: '/clock', name: 'Clock' },
   reminders: { href: '/reminders', name: 'Reminders' }, notes: { href: '/notes', name: 'Quick notes' }, locked_notes: { href: '/locked', name: 'Locked notes' }, kids: { href: '/kids', name: 'Kids' },

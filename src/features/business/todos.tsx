@@ -4,6 +4,7 @@ import { UrgencyDot, urgencyWords } from '@/components/badge';
 import { Item } from '@/components/board';
 import { Chips, DateField, Field, Sheet } from '@/components/forms';
 import { Button, T } from '@/components/ui';
+import { StartButton } from '@/features/busy/provider';
 import { UrgencyPicker } from '@/features/home/finish';
 import { byUrgency } from '@/features/home/limits';
 import { dueText } from '@/features/home/parts';
@@ -58,6 +59,7 @@ export function TodoSheet({ initial, onClose }: { initial: TodoDraft; onClose: (
   if (owner) return <LookSheet title={title} owner={owner} onClose={onClose} lines={[['When', due_on && dueText(due_on)], ['How urgent', urgencyWords[todoUrgency(todo)]], ['For', initial.id && (initial as BusinessTask).event?.title], ['Notes', description]]} />;
   return (
     <Sheet title={id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
+      {id && todo === initial ? <StartButton item={{ kind: 'todo', item_id: id, title }} onDone={onClose} /> : null}
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTodo({ ...todo, title: v })} maxLength={200} />
       <Chips label="How long may it take?" options={options} value={length} onChange={choose} />
       {length === 'date' ? <DateField label="Which day?" value={due_on} onChange={(day) => setTodo({ ...todo, due_on: day, limit_from: today() })} /> : null}

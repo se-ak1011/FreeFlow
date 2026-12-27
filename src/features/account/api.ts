@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { removeBusinessFiles } from '@/features/business/api';
+import { forgetFace } from '@/features/profile/api';
 import { removePhotos } from '@/lib/photos';
 import { forgetRewards } from '@/features/home/rewards';
 import { run, supabase } from '@/lib/supabase';
@@ -67,12 +68,10 @@ export async function deleteAccount(alone: boolean, me: string, backgrounds: str
   await removeFiles(alone ? 'all' : 'private');
   await removePhotos('backgrounds', backgrounds);
   await forgetRewards();
+  await forgetFace(me);
   await run(supabase.rpc('delete_my_account'));
   await supabase.auth.signOut({ scope: 'local' });
 }
-
-export const rename = (id: string, display_name: string) =>
-  run(supabase.from('profiles').update({ display_name }).eq('id', id));
 
 export const createInvitation = () => run(supabase.rpc('create_invitation')) as Promise<Invitation>;
 export const acceptInvitation = (code: string) => run(supabase.rpc('accept_invitation', { invite_code: code }));

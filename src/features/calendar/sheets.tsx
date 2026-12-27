@@ -8,18 +8,24 @@ import { Button, Card, Icon, IconButton, T, useAccent, useLook } from '@/compone
 import { NoteField } from '@/components/voice';
 import { useCouple } from '@/features/account/session';
 import { deleteBusinessEvent, saveBusinessEvent } from '@/features/business/api';
+import { StartButton } from '@/features/busy/provider';
+import { lengthOf } from '@/features/day/plan';
+import { useMinute } from '@/features/day/minute';
+import { FlowChat } from '@/features/flow/chat';
+import { ideaStarters, isOccasion } from '@/features/profile/about';
 import { useEventTags } from '@/features/dashboard/data';
 import { addTag, deleteEvent, deleteTag, saveEvent, updateTag, type Draft } from '@/features/home/api';
 import { useSheet } from '@/features/home/parts';
 import { EventReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
+import { today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { tick } from '@/lib/haptics';
 import type { Business, EventTag, HouseEvent } from '@/lib/types';
 import { radius, space } from '@/theme';
 import { PlaceField } from './directions';
 import { usePreparing } from './preparing';
-import { fillOf, starterTags, tagColors } from './entries';
+import { entriesBetween, fillOf, starterTags, tagColors } from './entries';
 
 const repeatOptions = [{ value: 'once', label: 'Just once' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }] as const;
 
@@ -31,10 +37,16 @@ export const newEvent = (day: string): EventDraft => ({
 /** `businesses`: for an event of one of these, which then stands in `tag_id`. */
 export function EventSheet({ initial, businesses, onClose }: { initial: EventDraft; businesses?: Business[]; onClose: () => void }) {
   const colors = useColors();
-  const { people, relationshipId } = useCouple();
-  const [event, setEvent] = useState({
+  const { people, relationshipId, me, settings } = useCouple();
+  const [opened] = useState({
     ...initial, start_time: initial.start_time?.slice(0, 5) ?? null, end_time: initial.end_time?.slice(0, 5) ?? null,
   });
+  const [event, setEvent] = useState(opened);
+  const [asking, setAsking] = useState(false);
+  const minute = useMinute();
+  // Something of today that is yours can be started from here, as long as nothing was changed.
+  const now = initial.id && event === opened && (!event.assigned_to || event.assigned_to === me.id) && entriesBetween({ events: [initial as HouseEvent], tags: [], tasks: [], notes: [], money: [] }, today(), today(), '').length > 0;
+  const left = event.start_time ? lengthOf(event.start_time, event.end_time).to - minute : 0;
   const { busy, submit, askDelete } = useSheet(onClose);
   const wrongEnd = Boolean(event.start_time && event.end_time && event.end_time < event.start_time);
   const wrongDay = Boolean(event.end_date && event.end_date < event.event_date);
@@ -54,9 +66,11 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
     await reminder.save(saved);
   };
   const more = [event.end_date, event.repeats !== 'once', event.description || event.voice_path, reminder.own].filter(Boolean).length;
+  if (asking) return <FlowChat path="/calendar" first={ideaStarters(`for “${event.title.trim()}”`)} onClose={onClose} />;
   if (preparing.sheet) return preparing.sheet;
   return (
     <Sheet title={id ? 'Edit event' : 'New event'} onClose={onClose}>
+      {now ? <StartButton item={{ kind: businesses ? 'work' : 'event', item_id: initial.id!, title: initial.title, minutes: left > 0 ? left : undefined }} onDone={onClose} /> : null}
       <Field label="What’s happening?" value={event.title} onChangeText={(v) => setEvent({ ...event, title: v })} maxLength={200} />
       {!businesses ? <TagPicker value={event.tag_id} onChange={(tag_id) => setEvent((e) => ({ ...e, tag_id }))} />
         : businesses.length > 1 ? <Chips label="Which business?" options={businesses.map((b) => ({ value: b.id, label: b.name }))} value={event.tag_id ?? ''} onChange={(tag_id) => setEvent({ ...event, tag_id })} /> : null}
@@ -68,6 +82,7 @@ export function EventSheet({ initial, businesses, onClose }: { initial: EventDra
       {wrongEnd ? <T kind="small" color={colors.danger}>The end time is before the start.</T> : null}
       <PlaceField value={event.place} onChange={(place) => setEvent({ ...event, place })} />
       {businesses ? null : <Chips label="Who is it for?" options={people} value={event.assigned_to} onChange={(v) => setEvent({ ...event, assigned_to: v })} />}
+      {id && !businesses && event === opened && !settings.style.flow?.off && isOccasion(event.title) ? <Button kind="soft" icon="gift" label="Ideas with Flow" onPress={() => setAsking(true)} /> : null}
       {preparing.fields}
       <More label={more ? `More options (${more} used)` : 'More: reminder, notes, several days, repeats'}>
         <EventReminder own={reminder.own} onChange={reminder.change} timed={Boolean(event.start_time)} />

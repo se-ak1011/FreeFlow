@@ -184,6 +184,8 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   day?: 'me' | 'partner';
   /** Whether they had the walk through the app. */
   toured?: boolean;
+  /** What they don't enjoy doing, so that something nice comes with it. Theirs alone. */
+  dull?: string[];
   /** The order of the tabs, if someone changed it. */
   tabOrder?: Area[];
   /** How this person looks at the calendar, also on its `card` and in the `menu`, and what they leave out of it. */

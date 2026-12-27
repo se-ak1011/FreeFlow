@@ -5,6 +5,7 @@ import { Chips, DateField, Field, Sheet } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { Button, Checkbox, Icon, Row, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { StartButton } from '@/features/busy/provider';
 import { useMarkSeen } from '@/features/news/api';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
@@ -33,12 +34,12 @@ const Assigned = ({ to, children }: { to: string | null; children: ReactNode }) 
 
 export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const colors = useColors();
-  const { nameOf } = useCouple();
+  const { nameOf, me } = useCouple();
   const finish = useFinishTask();
   const row = (
     <Row title={task.title} onPress={onEdit}
       detail={[nameOf(task.assigned_to), howFar(task.steps), task.event && `for ${task.event.title}`, task.due_on ? dueText(task.due_on).replace(/^./, (c) => c.toLowerCase()) : null].filter(Boolean).join(', ')}
-      right={<Assigned to={task.assigned_to}><UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} ring={task.steps.length ? <Ring {...partOf(task.steps)} /> : undefined} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
+      right={<Assigned to={task.assigned_to}>{!task.assigned_to || task.assigned_to === me.id ? <StartButton small item={{ kind: 'task', item_id: task.id, title: task.title }} /> : null}<UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} ring={task.steps.length ? <Ring {...partOf(task.steps)} /> : undefined} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
   );
   return task.steps.length ? <View>{row}<Steps task={task} /></View> : row;
 }
@@ -148,6 +149,7 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
   };
   return (
     <Sheet title={initial.id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
+      {id && task === initial && !typed && (!assigned_to || assigned_to === me.id) ? <StartButton item={{ kind: 'task', item_id: id, title: initial.title }} onDone={onClose} /> : null}
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTask({ ...task, title: v })} maxLength={200} />
       <StepFields steps={steps} onChange={setSteps} onType={setTyped} />
       <Chips label="Who is it for?" options={people} value={assigned_to} onChange={(v) => setTask({ ...task, assigned_to: v })} />

@@ -9,7 +9,7 @@ import { AccentContext, LookContext, useColors } from '@/components/look';
 import { Burst, Press } from '@/components/motion';
 import { Button, Icon, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
-import { useMinute } from '@/features/day/use-day';
+import { useMinute } from '@/features/day/minute';
 import { success, tick } from '@/lib/haptics';
 import { usePhoto } from '@/lib/photos';
 import type { Child, KidItem, PersonalSettings } from '@/lib/types';

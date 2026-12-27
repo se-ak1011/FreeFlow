@@ -14,6 +14,8 @@ import { PileCard } from '@/features/dashboard/pile-card';
 import { BridgeCard, CheckInCard, GoalsCard } from '@/features/dashboard/us-cards';
 import { ClockCard } from '@/features/clock/card';
 import { WeekCard } from '@/features/calendar/week-card';
+import { BusyCard } from '@/features/busy/card';
+import { BirthdaySoon } from '@/features/profile/birthday';
 import { DayCard } from '@/features/day/card';
 import { useDays, useToday } from '@/features/energy/api';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
@@ -43,7 +45,9 @@ function Start({ notes }: { notes: boolean }) {
   const { arrange, page } = useStart(notes);
   return (
     <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+      <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
+      <BirthdaySoon />
       <PartnerTag />
       <NewsCard />
       <View ref={useSpot('spaces')} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
@@ -81,7 +85,9 @@ function OwnMix() {
   }, quiet ? 'energy' : undefined);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={loads}>
+      <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
+      <BirthdaySoon />
       <PartnerTag />
       <NewsCard />
       <View ref={useSpot('spaces')} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>

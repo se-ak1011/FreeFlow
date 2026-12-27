@@ -5,6 +5,20 @@ import type { Area, Style, Tone, Urgency } from '../theme.ts';
 // Row shapes for the tables in supabase/migrations.
 
 export interface Profile { id: string; display_name: string }
+/** Who someone is, in their own words. Both read it, and only they write it. */
+export interface AboutMe {
+  user_id: string; photo_path: string | null;
+  /** 1990-05-14, or --05-14 without the year. Empty if they don't say. */
+  birthday: string;
+  bio: string; job: string; hobbies: string; loves: string; food: string; avoid: string; sizes: string; wishes: string;
+  /** Small things they enjoy while they wait for something. */
+  breaks: string[];
+}
+/** Something someone started. It goes on until `ended_at`. */
+export interface Activity {
+  id: string; person_id: string; kind: 'event' | 'work' | 'routine' | 'task' | 'todo' | 'free'; item_id: string | null; title: string;
+  day: string; started_at: string; /** When it was meant to be over. */ ends_about: string | null; ended_at: string | null;
+}
 export interface Relationship { id: string; check_in_every_days: number; closed: boolean }
 export interface Invitation { id: string; code: string; expires_at: string; accepted_at: string | null }
 

@@ -58,7 +58,7 @@ export function CalendarPage({ title, audience, action, root, calendar, view = '
             : view === 'month' ? <MonthView month={month} selected={day} entries={between(`${month}-01`, addDays(`${addMonths(month, 1)}-01`, -1))} onSelect={(d) => { tick(); setDay(d); }} />
             : <YearView year={year} onMonth={(m) => { tick(); setDay(m === today().slice(0, 7) ? today() : `${m}-01`); remember({ view: 'month' }); }}
                 // What comes back every week or month would fill the whole year.
-                entries={between(`${year}-01-01`, `${year}-12-31`).filter((e) => e.source.kind === 'todo' || (e.source.kind === 'event' && (e.source.event.repeats === 'once' || e.source.event.repeats === 'yearly')))} />}
+                entries={between(`${year}-01-01`, `${year}-12-31`).filter((e) => e.source.kind === 'todo' || e.source.kind === 'birthday' || (e.source.kind === 'event' && (e.source.event.repeats === 'once' || e.source.event.repeats === 'yearly')))} />}
           {atNow ? null : <Button small kind="plain" label="Back to today" onPress={() => setDay(today())} />}
           {events.isPending ? <T kind="small" style={{ textAlign: 'center' }}>Loading {year}…</T> : null}
         </Card>

@@ -66,7 +66,7 @@ export async function deleteEntry(entry: BusinessEntry) {
 
 /** Puts a logo on a business, or takes it off with null. */
 export async function setLogo({ id, logo_path }: Pick<Business, 'id' | 'logo_path'>, logo: ImagePickerAsset | null) {
-  const next = logo && await uploadPhoto('receipts', id, logo, true);
+  const next = logo && await uploadPhoto('receipts', id, logo, 'logo');
   await run(supabase.from('businesses').update({ logo_path: next }).eq('id', id));
   if (logo_path) await removePhotos('receipts', [logo_path]).catch(() => {});
 }

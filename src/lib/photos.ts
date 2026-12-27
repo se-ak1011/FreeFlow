@@ -3,12 +3,12 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { run, supabase } from './supabase';
 
-export type Bucket = 'receipts' | 'backgrounds' | 'voice' | 'kids' | 'rewards';
+export type Bucket = 'receipts' | 'backgrounds' | 'voice' | 'kids' | 'rewards' | 'people';
 
-/** Lets someone take or choose a photo. Null when they change their mind. */
-export async function pickPhoto(from: 'camera' | 'library'): Promise<ImagePicker.ImagePickerAsset | null> {
+/** Lets someone take or choose a photo, and cut a `square` out of it. Null when they change their mind. */
+export async function pickPhoto(from: 'camera' | 'library', square = false): Promise<ImagePicker.ImagePickerAsset | null> {
   if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new Error('camera_denied');
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, ...(square && { allowsEditing: true, aspect: [1, 1] }) };
   const result = await (from === 'camera' ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options));
   return result.canceled ? null : result.assets[0];
 }
@@ -22,9 +22,10 @@ export async function pickPhotos(): Promise<ImagePicker.ImagePickerAsset[]> {
 /** A name nobody can guess. */
 export const newPath = (folder: string, ending: string) => `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}.${ending}`;
 
-/** Stores a photo as a JPEG that is large enough to read but quick to load, in `folder`, and returns its path. A `logo` is small and may be see-through. */
-export async function uploadPhoto(bucket: Bucket, folder: string, photo: ImagePicker.ImagePickerAsset, logo = false): Promise<string> {
-  const longest = logo ? 512 : 1800;
+/** Stores a photo as a JPEG that is large enough to read but quick to load, in `folder`, and returns its path. A `logo` is small and may be see-through, and a `face` is only small. */
+export async function uploadPhoto(bucket: Bucket, folder: string, photo: ImagePicker.ImagePickerAsset, small?: 'logo' | 'face'): Promise<string> {
+  const logo = small === 'logo';
+  const longest = small ? 512 : 1800;
   const image = ImageManipulator.manipulate(photo.uri);
   if (Math.max(photo.width, photo.height) > longest) image.resize(photo.width > photo.height ? { width: longest } : { height: longest });
   const { uri } = await (await image.renderAsync()).saveAsync(logo ? { format: SaveFormat.PNG } : { format: SaveFormat.JPEG, compress: 0.75 });

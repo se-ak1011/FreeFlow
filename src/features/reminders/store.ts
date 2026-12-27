@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { useCouple } from '@/features/account/session';
 import { businesses } from '@/features/business/api';
 import { canChange } from '@/features/business/whose';
+import { useBirthdays } from '@/features/profile/api';
 import { eventsBetween, householdNotes, openTasks } from '@/features/home/api';
 import { moneyItems } from '@/features/money/api';
 import { addDays, today } from '@/lib/dates';
@@ -70,6 +71,8 @@ export function ReminderKeeper() {
   const events = useQuery({ queryKey: ['events', 'reminders', from], queryFn: () => eventsBetween(addDays(from, -1), to), enabled }).data;
   const tasks = useQuery({ queryKey: ['tasks', 'open'], queryFn: openTasks, enabled }).data;
   const notes = useQuery({ queryKey: ['notes'], queryFn: householdNotes, enabled }).data;
+  const people = useBirthdays();
+  const told = people.map((p) => p.name + p.birthday).join();
   const money = useQuery({ queryKey: ['money'], queryFn: moneyItems, enabled: enabled && usesMoney }).data;
   const work = useQuery({ queryKey: ['businesses'], queryFn: businesses, enabled: enabled && usesBusiness }).data;
   useEffect(() => { load(me.id).catch(() => {}); }, [me.id]);
@@ -78,13 +81,14 @@ export function ReminderKeeper() {
     if (!ready) return;
     if (settings.on && !(events && tasks && notes && (money || !usesMoney) && (work || !usesBusiness))) return;
     const plan = () => {
-      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? (work ?? []).filter((b) => canChange(b, me.id)) : [] }, me.id, settings, Date.now());
+      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? (work ?? []).filter((b) => canChange(b, me.id)) : [], people }, me.id, settings, Date.now());
       put({ coming });
       keep(coming);
     };
     plan();
     const listener = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
     return () => listener.remove();
-  }, [ready, settings, events, tasks, notes, money, usesMoney, work, usesBusiness, me.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `told` is what is in `people`, which is made anew each time
+  }, [told, ready, settings, events, tasks, notes, money, usesMoney, work, usesBusiness, me.id]);
   return null;
 }

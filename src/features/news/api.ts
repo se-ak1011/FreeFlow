@@ -20,7 +20,7 @@ type Seen = { item_id: string; seen_at: string };
 const key = ['seen'];
 const poll = 45_000;
 
-const useSeen = () => useLive(key, () => run(supabase.from('seen').select('item_id, seen_at').gte('seen_at', addDays(today(), -30)).returns<Seen[]>()));
+export const useSeen = () => useLive(key, () => run(supabase.from('seen').select('item_id, seen_at').gte('seen_at', addDays(today(), -30)).returns<Seen[]>()));
 
 /** What your partner did or added since you last looked. Asked again now and then while the app is open. */
 export function useNews() {
