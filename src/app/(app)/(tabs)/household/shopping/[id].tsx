@@ -25,7 +25,7 @@ export function ShoppingList({ id }: { id: string }) {
   const { act, busy } = useAction();
 
   const add = async () => {
-    if (name.trim() && (await act(() => saveItem(relationshipId, { list_id: id, name: name.trim(), quantity: '' })))) setName('');
+    if (name.trim() && (await act(() => saveItem(relationshipId, { list_id: id, name: name.trim(), quantity: '' })))) setName((now) => (now === name ? '' : now)); // Keeps what is already being typed next.
   };
   const row = (item: ShoppingItem) => {
     const done = Boolean(item.purchased_at);

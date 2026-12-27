@@ -53,14 +53,14 @@ export function Timeline({ slots, all, held, onOpen, onTick, onAdd, onStretch, o
           const slim = columns > 1 && low;
           const who = s.child ? children.find((c) => c.id === s.child)?.name : s.forKids && children.length ? 'The kids' : null;
           const time = `${toTime(s.from)} to ${toTime(s.to)}`;
-          const said = [running ? 'busy with it now' : null, low ? toTime(s.from) : time, who, s.clash ? `at the same time as ${s.clash}` : s.outside ? 'outside its usual times' : s.kind === 'routine' && s.moved ? 'moved today' : (s.kind === 'task' || s.kind === 'todo') && !s.moved ? 'fits here' : null].filter(Boolean).join(', ');
+          const said = [running ? 'busy with it now' : null, low ? toTime(s.from) : time, who, s.clash ? `at the same time as ${s.clash}` : s.outside ? 'outside its usual times' : s.kind === 'routine' && s.moved ? 'moved today' : (s.kind === 'task' || s.kind === 'todo') && !s.moved && !low ? 'fits here' : null].filter(Boolean).join(', ');
           const ends = all.entries.get(s.id)?.ends;
           return (
             <View key={s.id} testID={`slot ${s.title}`} style={[styles.slot, { top: top + 1, height: tall - 2, left: `${(column / columns) * 100}%`, width: `${100 / columns}%`, borderLeftColor: colorOf(s) }, { backgroundColor: accent.soft }, (held === s.id || running) && { borderColor: accent.strong, zIndex: 2 }]}>
               <View style={[styles.inside, (over || s.done) && { opacity: 0.6 }]}>
                 <Press accessibilityRole="button" accessibilityLabel={`${toTime(s.from)} ${s.title}`} onPress={() => { tick(); onOpen(s); }} style={{ flex: 1, minWidth: 0, alignSelf: 'stretch', justifyContent: tall > 80 || (low && !slim) ? 'flex-start' : 'center', ...(low && !slim && { flexDirection: 'row', alignItems: 'center', gap: 8 }) }}>
                   <T kind="label" size={slim ? 13 : 14.5} numberOfLines={low && !slim ? 1 : 2} style={[{ flexShrink: 1 }, s.done && { textDecorationLine: 'line-through' }]}>{s.title}</T>
-                  {slim ? null : <T kind="small" size={12.5} numberOfLines={low ? 1 : 2} color={s.clash ? colors.danger : undefined} style={low && { flexShrink: 1 }}>{said}</T>}
+                  {slim ? null : <T kind="small" size={12.5} numberOfLines={low ? 1 : 2} color={s.clash ? colors.danger : undefined} style={low && { flexShrink: 1000 }}>{said}</T>}
                 </Press>
                 {s.urgency && !slim ? <UrgencyDot value={s.urgency} /> : null}
                 {s.person ? <Avatar id={s.person} size={slim ? 18 : 22} /> : null}
