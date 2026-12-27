@@ -26,7 +26,7 @@ export function TasksCard({ own }: { own?: boolean }) {
   const [note, setNote] = useState<NoteDraft | null>(null);
   const lines = [
     ...all.filter((t) => !own || !t.assigned_to || t.assigned_to === me.id).map((t) => ({ due: t.due_on, urgency: urgencyNow(timed(t)), line: (
-      <Item key={t.id} title={t.title} detail={[howFar(t.steps), t.due_on && dueText(t.due_on)].filter(Boolean).join(', ') || undefined} onPress={() => setTask(t)}
+      <Item key={t.id} title={t.title} detail={[howFar(t.steps), t.due_on && dueText(t.due_on)].filter(Boolean).join(', ').replace(', Due', ', due').replace(', Over', ', over') || undefined} onPress={() => setTask(t)}
         check={`Complete ${t.title}`} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={urgencyNow(timed(t))} /></View>{t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
     ) })),
     ...reminders.map((n) => ({ due: n.remind_on, urgency: urgencyNow({ due_on: n.remind_on, limit_from: null, start_urgency: 'green' }), line: (
