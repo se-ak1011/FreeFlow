@@ -92,7 +92,7 @@ export function IncomeCard({ business }: { business: Business }) {
   const income = business.business_entries.filter((e) => e.direction === 'in');
   const [entry, setEntry] = useState<EntryDraft | null>(null);
   return (
-    <BoardCard title="Money in" icon="arrow-down-left" tone="periwinkle" addLabel="New income" onAdd={owner ? undefined : () => setEntry(newIncome(business))}>
+    <BoardCard title="Incoming" icon="arrow-down-left" tone="periwinkle" addLabel="New income" onAdd={owner ? undefined : () => setEntry(newIncome(business))}>
       <Few items={income} max={5}>
         {(e) => <Item key={e.id} title={e.title} detail={`${pounds(e.amount)}, ${e.paid ? dayLabel(e.happened_on) : 'not paid yet'}`} onPress={() => setEntry(e)} />}
       </Few>

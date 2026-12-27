@@ -99,14 +99,14 @@ export function EntrySheet({ initial, note, onClose }: { initial: EntryDraft; no
   if (owner) {
     return (
       <LookSheet title={entry.title} owner={owner} onClose={onClose} lines={[
-        [income ? 'Money in' : 'Expense', pounds(entry.amount)], ['Date', dayLabel(entry.happened_on)], [income ? 'Paid' : 'What it was', income ? (entry.paid ? 'Yes' : 'Not yet') : expenseCategories.find((c) => c.value === entry.category)?.label],
+        [income ? 'Incoming' : 'Expense', pounds(entry.amount)], ['Date', dayLabel(entry.happened_on)], [income ? 'Paid' : 'What it was', income ? (entry.paid ? 'Yes' : 'Not yet') : expenseCategories.find((c) => c.value === entry.category)?.label],
         [income ? 'Put aside for tax' : 'May be claimed', pounds(income ? setAside(entry.amount, entry.tax_rate) : claimable(entry))]]}>
         {receipt_path ? <Receipt path={receipt_path} style={styles.photo} contain /> : null}
       </LookSheet>
     );
   }
   return (
-    <Sheet title={income ? 'Money in' : id ? 'Expense' : 'New expense'} onClose={cancel}>
+    <Sheet title={income ? 'Incoming' : id ? 'Expense' : 'New expense'} onClose={cancel}>
       {receipt_path ? <Receipt path={receipt_path} style={styles.photo} contain /> : null}
       {note ? <T kind="small">{note}</T> : null}
       <Field label={income ? 'Who paid you?' : 'Where did you buy it?'} value={entry.title} onChangeText={(title) => setEntry({ ...entry, title })} maxLength={200} />

@@ -113,7 +113,7 @@ export function ideas(items: MoneyItem[], pots: Pot[], now: string): Idea[] {
   const into = pots.reduce((all, p) => all + p.monthly, 0);
   const list: Idea[] = [];
   const has = (kind: string) => pots.some((p) => p.kind === kind);
-  if (incoming && outgoing > incoming) list.push({ id: 'short', title: `${rounded(outgoing - incoming)} short each month`, text: 'More goes out than comes in. Subscriptions are the quickest to stop, and energy, phone and insurance are worth comparing.', link: 'https://www.moneyhelper.org.uk/en/everyday-money/budgeting/beginners-guide-to-managing-your-money' });
+  if (incoming && outgoing > incoming) list.push({ id: 'short', title: `${rounded(outgoing - incoming)} short each month`, text: 'Outgoing is more than incoming. Subscriptions are the quickest to stop, and energy, phone and insurance are worth comparing.', link: 'https://www.moneyhelper.org.uk/en/everyday-money/budgeting/beginners-guide-to-managing-your-money' });
   for (const debt of pots.filter((p) => p.kind === 'debt' && p.balance && p.growth >= 8)) {
     list.push({ id: `debt-${debt.id}`, title: `Pay off ${debt.title} first`, text: `At ${debt.growth}% it costs about ${rounded((debt.balance * debt.growth) / 100)} a year. Few investments can be expected to beat that.`, link: 'https://www.moneyhelper.org.uk/en/money-troubles/dealing-with-debt/help-if-youre-struggling-with-debt' });
   }

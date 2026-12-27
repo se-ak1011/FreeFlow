@@ -6,6 +6,8 @@ import { Chips, Field, Group, Segments, SwitchRow } from '@/components/forms';
 import { LookContext, themed, useColors } from '@/components/look';
 import { Moving, Press, Waves } from '@/components/motion';
 import { Lock } from '@/components/premium';
+import { ClockLooks } from '@/features/clock/live';
+import { ShopChoice } from '@/features/fridge/choice';
 import { moveTab } from '@/components/tabs';
 import { useMyTabs } from '@/features/kids/use-tabs';
 import { Button, Card, Icon, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
@@ -414,6 +416,8 @@ function Shapes() {
     <>
       <HomeLooks />
       <TabPlaces />
+      <Group title="Clock"><ClockLooks titled /></Group>
+      <ShopChoice />
       {shapes.map(({ key, label }) => (
         <Group key={key} title={label}>
           <Tiles<string> name={label} options={styleOptions[key]} value={settings.style[key] ?? standardStyle[key]} draw={(value) => <Sketch of={key} value={value} />}

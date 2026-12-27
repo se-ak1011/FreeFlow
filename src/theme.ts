@@ -24,6 +24,12 @@ export const urgencies = [
 ] as const;
 export type Urgency = (typeof urgencies)[number]['value'];
 
+/** The light on what can't wait: warm gold, that stands out among the purples without sounding an alarm. The card itself has `line` and `halo`, what it is about inside the card the lighter `inner` and `tint`. */
+export const glow = {
+  dark: { line: '#FFC94D', halo: '0 0 18px rgba(255, 201, 77, 0.5)', inner: 'rgba(255, 233, 176, 0.55)', tint: 'rgba(255, 226, 150, 0.14)' },
+  light: { line: '#D99A00', halo: '0 0 18px rgba(217, 154, 0, 0.5)', inner: 'rgba(217, 154, 0, 0.45)', tint: 'rgba(255, 209, 92, 0.32)' },
+};
+
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 36 };
 export const radius = { s: 12, m: 22, pill: 999 };
 

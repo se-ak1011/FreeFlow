@@ -19,7 +19,7 @@ How the app looks:
 | Dark: the purples on black | Every other palette, and making one's own |
 | Light: the same purples on pearl | Every other lettering |
 
-Whole parts of the app that will be paid: Business, Tax pot, and in Money the pages Future and Generational. What there is now, comes in and goes out stays free, and so do savings targets where they show elsewhere.
+Whole parts of the app that will be paid: Business, Tax pot, and in Money the pages Future and Generational. Current, incoming and outgoing stay free, and so do savings targets where they show elsewhere.
 
 The clock is free with hands or digits. Sand and cuckoo are premium. Filling the fridge by hand, and the shopping list, are free.
 

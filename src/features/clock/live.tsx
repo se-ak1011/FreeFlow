@@ -121,7 +121,7 @@ function AlarmsSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Which clock someone likes to look at. */
-export function ClockLooks() {
+export function ClockLooks({ titled }: { /** It has a title above it already. */ titled?: boolean }) {
   const { settings, change } = useSettings();
   const accent = useAccent();
   const colors = useColors();
@@ -129,7 +129,7 @@ export function ClockLooks() {
   const chosen = lookOf(settings.style.clock);
   return (
     <View style={{ gap: space.s }}>
-      <T kind="small">Your clock</T>
+      {titled ? null : <T kind="small">Your clock</T>}
       <View accessibilityRole="radiogroup" accessibilityLabel="Your clock" style={{ flexDirection: 'row', gap: 6 }}>
         {clockLooks.map((l) => (
           <Press key={l.value} accessibilityRole="radio" accessibilityLabel={l.label} accessibilityState={{ checked: l.value === chosen }} aria-checked={l.value === chosen}

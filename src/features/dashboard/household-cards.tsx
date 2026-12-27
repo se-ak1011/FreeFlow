@@ -31,14 +31,15 @@ export function TasksCard({ own }: { own?: boolean }) {
   const [note, setNote] = useState<NoteDraft | null>(null);
   const now = today();
   // What your partner took on lights up on their phone.
-  const urgent = all.some((t) => (!t.assigned_to || t.assigned_to === me.id) && urgencyNow(timed(t)) === 'red') || reminders.some((n) => n.remind_on && n.remind_on <= now);
+  const mine = (t: { assigned_to: string | null }) => !t.assigned_to || t.assigned_to === me.id;
+  const urgent = all.some((t) => mine(t) && urgencyNow(timed(t)) === 'red') || reminders.some((n) => n.remind_on && n.remind_on <= now);
   const lines = [
     ...all.filter((t) => !own || !t.assigned_to || t.assigned_to === me.id).map((t) => ({ due: t.due_on, urgency: urgencyNow(timed(t)), line: (
-      <Item key={t.id} title={t.title} detail={howFar(t.steps) || undefined} below={<DueChip tight item={{ ...t, kind: 'task' }} />} onPress={() => setTask(t)}
+      <Item key={t.id} lit={mine(t) && urgencyNow(timed(t)) === 'red'} title={t.title} detail={howFar(t.steps) || undefined} below={<DueChip tight item={{ ...t, kind: 'task' }} />} onPress={() => setTask(t)}
         check={`Complete ${t.title}`} ring={t.steps.length ? <Ring {...partOf(t.steps)} size={26} /> : undefined} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={urgencyNow(timed(t))} /></View>{t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
     ) })),
     ...reminders.map((n) => ({ due: n.remind_on, urgency: urgencyNow({ due_on: n.remind_on, limit_from: null, start_urgency: 'green' }), line: (
-      <Item key={n.id} title={n.title} detail={dueText(n.remind_on!)} onPress={() => setNote(n)}
+      <Item key={n.id} lit={Boolean(n.remind_on && n.remind_on <= now)} title={n.title} detail={dueText(n.remind_on!)} onPress={() => setNote(n)}
         check={`Finish ${n.title}`} onCheck={() => act(() => setReminderDone(n.id, true))} end={<Icon name="bell" size={13} color={colors.muted} />} />
     ) })),
   ].sort(byUrgency);

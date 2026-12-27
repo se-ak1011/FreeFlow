@@ -31,7 +31,7 @@ export const openTodos = (list: Business[]) => list.filter((b) => b.stage !== 'p
 export function TodoLine({ todo, business, onPress }: { todo: BusinessTask; /** Said when there are more of them. */ business?: Business; onPress: () => void }) {
   const locked = useOwnerOf()(todo.business_id);
   return (
-    <Item title={todo.title} detail={[business?.name, todo.event && `For ${todo.event.title}`, locked && todo.due_on ? dueText(todo.due_on) : null].filter(Boolean).join(', ') || undefined} onPress={onPress} below={locked ? null : <DueChip tight item={{ ...todo, kind: 'todo' }} />}
+    <Item lit={!locked && todoUrgency(todo) === 'red'} title={todo.title} detail={[business?.name, todo.event && `For ${todo.event.title}`, locked && todo.due_on ? dueText(todo.due_on) : null].filter(Boolean).join(', ') || undefined} onPress={onPress} below={locked ? null : <DueChip tight item={{ ...todo, kind: 'todo' }} />}
       start={business?.logo_path ? <Logo business={business} size={22} /> : undefined}
       check={`Complete ${todo.title}`} onCheck={locked ? undefined : () => tickTodo(todo.id, true)} end={<View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={todoUrgency(todo)} /></View>} />
   );

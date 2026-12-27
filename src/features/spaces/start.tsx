@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { rows } from '@/components/arrange';
-import { Halo, haloGlow, Marker, UrgencyDot } from '@/components/badge';
+import { Halo, useHalo, Marker, UrgencyDot } from '@/components/badge';
 import { Lock, premiumSpaces } from '@/components/premium';
 import { Depth, usePin } from '@/components/pinned';
 import { useLayout, type Widget } from '@/components/layout';
@@ -15,7 +15,7 @@ import { ClockCard, useClockSummary } from '@/features/clock/card';
 import { LiveClock } from '@/features/clock/live';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { useMyTabs } from '@/features/kids/use-tabs';
-import { MoneyNow } from '@/features/money/current';
+import { MoneySoon } from '@/features/money/current';
 import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
 import { tick } from '@/lib/haptics';
@@ -50,7 +50,7 @@ function Board({ cards, widgets, notes }: { cards: Placed[]; widgets: Record<str
   // One at a time, so that the page stays calm. What someone chose to have open stays open.
   const toggle = (id: string) => { tick(); setOpen((now) => (now.includes(id) ? now.filter((o) => o !== id) : [...now.filter(stays), id])); };
   const [setting, setSetting] = useState(false);
-  const face = (id: string, half?: boolean) => (id === 'calendar' ? <SmallCalendar /> : id === 'money' ? <MoneyNow wide={!half} /> : id === 'clock' ? <LiveClock size={half ? 116 : 124} wide={!half} setting={setting} onSetting={setSetting} /> : undefined);
+  const face = (id: string, half?: boolean) => (id === 'calendar' ? <SmallCalendar /> : id === 'money' ? <MoneySoon wide={!half} /> : id === 'clock' ? <LiveClock size={half ? 116 : 124} wide={!half} setting={setting} onSetting={setSetting} /> : undefined);
   const card = (c: Placed, half?: boolean) => {
     const widget = widgets[c.id];
     if (c.id === 'piles' && !c.folded) return <Animated.View key={c.id} layout={slide}>{(widget.node as (chart: string) => ReactNode)(c.chart ?? 'ring')}</Animated.View>;
@@ -94,12 +94,13 @@ function Line(props: Props) {
   const colors = useColors();
   const { accents, cards, corner, pad } = useLook();
   const tone = useTone(card);
+  const halo = useHalo();
   const accent = { ...(card.id in accents ? accents[card.id as SpaceId] : accents.home), ...tone };
   const [used, setUsed] = useState(open);
   const box = usePin(open, { title: widget.title, icon: widget.icon, color: tone.strong, glaze: tone.glaze, fold: onPress });
   const content = typeof widget.node === 'function' ? <Bare value>{widget.node(card.chart ?? 'ring')}</Bare> : widget.node;
   return (
-    <Animated.View ref={box} layout={slide} style={[styles.line, !open && !face && styles.grow, half && styles.grow, { borderRadius: corner }, cards === 'colour' ? tone.glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: tone.soft }, dot?.level === 'red' && { boxShadow: haloGlow }]}>
+    <Animated.View ref={box} layout={slide} style={[styles.line, !open && !face && styles.grow, half && styles.grow, { borderRadius: corner }, cards === 'colour' ? tone.glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: tone.soft }, dot?.level === 'red' && halo]}>
       <Press accessibilityRole="button" accessibilityLabel={said(props)} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => { setUsed(true); onPress(); }}
         style={[styles.head, !open && !face && styles.grow, face ? styles.low : null, half && { gap: 8 }, { paddingHorizontal: pad + 4 }]}>
         <Icon name={widget.icon} size={half ? 18 : 22} color={tone.strong} />
@@ -128,11 +129,12 @@ function Note(props: Props) {
   const { card, widget, summary, onPress, dot } = props;
   const { mode, colors } = useLook();
   const tone = useTone(card);
+  const halo = useHalo();
   const [paper, ink] = mode === 'dark' ? [tone.strong, '#1A1129'] : [tone.soft, colors.ink];
   const tilt = tilts[[...card.id].reduce((n, l) => n + l.charCodeAt(0), 0) % tilts.length];
   return (
     <Animated.View layout={slide} entering={FadeIn.duration(200)} style={[styles.grow, { transform: [{ rotate: `${tilt}deg` }] }]}>
-      <Press accessibilityRole="button" accessibilityLabel={said({ ...props, open: false })} accessibilityState={{ expanded: false }} aria-expanded={false} onPress={onPress} style={[styles.note, { backgroundColor: paper }, dot?.level === 'red' && { boxShadow: haloGlow }]}>
+      <Press accessibilityRole="button" accessibilityLabel={said({ ...props, open: false })} accessibilityState={{ expanded: false }} aria-expanded={false} onPress={onPress} style={[styles.note, { backgroundColor: paper }, dot?.level === 'red' && halo]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T kind="heading" size={20} color={ink} accessibilityRole="none" numberOfLines={1} style={{ flex: 1 }}>{widget.title}</T>
           {premiumSpaces.includes(card.id) ? <Lock color={ink} /> : null}

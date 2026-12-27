@@ -10,7 +10,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, with
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/lib/errors';
 import { success, tick } from '@/lib/haptics';
-import { lift, radius, space, type Tone } from '@/theme';
+import { glow, lift, radius, space, type Tone } from '@/theme';
 import { fitWords } from './fit';
 import { AccentContext, useAccent, useLook, themed, useColors } from './look';
 import { PinScroll } from './pinned';
@@ -91,6 +91,9 @@ export const Icon = ({ name, size = 20, color }: { name: IconName; size?: number
   const colors = useColors();
   return <Feather name={name} size={size} color={color ?? colors.ink} />;
 };
+
+/** How something that can't wait lights up inside a card or list: lighter than the light around the card itself. */
+export const useLit = (): ViewStyle => { const { inner, tint } = glow[useLook().mode]; return { backgroundColor: tint, borderColor: inner, borderWidth: 1, borderRadius: 12, marginHorizontal: -7, paddingHorizontal: 6, marginVertical: 2 }; };
 
 /** Who can see what is on this screen. Shown under every title. */
 function Audience({ of, locked, color }: { of: 'both' | 'me' | string; locked: boolean; color: string }) {
@@ -264,7 +267,7 @@ export function IconButton({ name, label, onPress, color }: { name: IconName; la
 }
 
 /** A tappable line in a list. Put several inside a <List>. */
-export function Row({ title, lines, detail, icon, tone, danger, onPress, href, right, done, below, apart }: {
+export function Row({ title, lines, detail, icon, tone, danger, onPress, href, right, done, below, apart, lit }: {
   title: string;
   /** For things that can't be undone. */
   danger?: boolean;
@@ -282,7 +285,10 @@ export function Row({ title, lines, detail, icon, tone, danger, onPress, href, r
   below?: ReactNode;
   /** Something else to tap, under the text. */
   apart?: ReactNode;
+  /** It can't wait. */
+  lit?: boolean;
 }) {
+  const light = useLit();
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
@@ -303,7 +309,7 @@ export function Row({ title, lines, detail, icon, tone, danger, onPress, href, r
   if (!press) return <View style={styles.row}>{content}</View>;
   if (apart) {
     return (
-      <View style={styles.row}>
+      <View testID={lit ? 'lit' : undefined} style={[styles.row, lit && light]}>
         <View style={styles.fill}>
           <Pressable accessibilityRole="button" onPress={press} style={({ pressed }) => pressed && { opacity: 0.6 }}>
             <T kind="label" numberOfLines={lines} style={done ? styles.done : null}>{title}</T>

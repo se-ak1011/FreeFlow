@@ -9,7 +9,7 @@ import { Lock } from '@/components/premium';
 import { Depth, usePin } from '@/components/pinned';
 import { Press } from '@/components/motion';
 import type { PageKey } from '@/components/templates';
-import { Bare, Button, Icon, Seen, T, useAccent } from '@/components/ui';
+import { Bare, Button, Icon, Seen, T, useAccent, useLit } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { Picker } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
@@ -94,6 +94,7 @@ function Lines({ page, widgets, notes = {} }: { page: PageKey; widgets: Record<s
 function Line({ widget, note, urgent, whole, premium }: { widget: Widget; /** Wears a tiny lock. */ premium?: boolean; note?: string; urgent?: boolean; /** Its page, for a card that is only the way there. */ whole?: string }) {
   const colors = useColors();
   const accent = useAccent();
+  const light = useLit();
   const [open, setOpen] = useState(false);
   // Stays there once it has been open, so that closing it doesn't lose half a sentence.
   const [used, setUsed] = useState(false);
@@ -104,7 +105,7 @@ function Line({ widget, note, urgent, whole, premium }: { widget: Widget; /** We
   return (
     <View ref={box} collapsable={false} style={[styles.line, { borderColor: colors.line }]}>
       <Press accessibilityRole="button" accessibilityLabel={`${open ? 'Fold up' : 'Unfold'} ${widget.title}`} accessibilityState={{ expanded: open }} aria-expanded={open}
-        onPress={() => { tick(); setUsed(true); setOpen(!open); }} style={styles.head}>
+        onPress={() => { tick(); setUsed(true); setOpen(!open); }} testID={urgent ? 'lit' : undefined} style={[styles.head, urgent && light]}>
         <Icon name={widget.icon} size={18} color={accent.strong} />
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}><T style={{ flexShrink: 1 }}>{widget.title}</T>{premium ? <Lock /> : null}</View>
         {urgent ? <UrgencyDot value="red" size={13} /> : null}

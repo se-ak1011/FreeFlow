@@ -3,11 +3,11 @@ import { createContext, use, useState, type ComponentType, type ReactNode } from
 import { Pressable, TextInput, View } from 'react-native';
 import { tick } from '@/lib/haptics';
 import { radius, space, type Tone } from '@/theme';
-import { Halo, haloGlow } from './badge';
+import { Halo, useHalo } from './badge';
 import { themed, useColors } from './look';
 import { Moving } from './motion';
 import { usePin } from './pinned';
-import { Bare, Button, Checkbox, FitTitle, Icon, Inline, type IconName, T, useAccent, useLook } from './ui';
+import { Bare, Button, Checkbox, FitTitle, Icon, Inline, type IconName, T, useAccent, useLit, useLook } from './ui';
 
 /** The colour someone gave a card, instead of its own. */
 export const CardTone = createContext<Tone | undefined>(undefined);
@@ -37,6 +37,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
   children: ReactNode;
 }) {
   const colors = useColors();
+  const halo = useHalo();
   const styles = useStyles();
   const { tones, cards, corner, pad } = useLook();
   const Page = use(Wholes)[typeof href === 'string' ? href : ''];
@@ -71,7 +72,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
     </>
   );
   return (
-    <View ref={box} collapsable={false} style={[styles.card, { borderRadius: corner, padding: pad }, cards === 'colour' ? glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: soft }, urgent && { boxShadow: haloGlow }]}>
+    <View ref={box} collapsable={false} style={[styles.card, { borderRadius: corner, padding: pad }, cards === 'colour' ? glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: soft }, urgent && halo]}>
       <View style={styles.head}>
         {href
           ? <Pressable accessibilityRole="button" accessibilityLabel={goLabel} accessibilityState={Page && { expanded: whole }} aria-expanded={Page && whole} hitSlop={6} onPress={go} style={styles.title}>{head}</Pressable>
@@ -90,10 +91,12 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
 }
 
 /** A line on a card: a tick in front if it can be ticked, and an amount or initial at the end. */
-export function Item({ title, detail, below, done, check, onCheck, asks, ring, onPress, start, end }: {
+export function Item({ title, detail, below, lit, done, check, onCheck, asks, ring, onPress, start, end }: {
   title: string; detail?: string; done?: boolean;
   /** Something else to tap, under the words. Apart from them, so that neither gets the other's taps. */
   below?: ReactNode;
+  /** It can't wait. */
+  lit?: boolean;
   /** What ticking it does, in words. */
   check?: string;
   onCheck?: () => unknown;
@@ -108,6 +111,7 @@ export function Item({ title, detail, below, done, check, onCheck, asks, ring, o
 }) {
   const colors = useColors();
   const styles = useStyles();
+  const light = useLit();
   const text = (
     <View style={[styles.text, below ? { flex: undefined } : null]}>
       {start}
@@ -121,7 +125,7 @@ export function Item({ title, detail, below, done, check, onCheck, asks, ring, o
   const words = onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [!below && { flex: 1 }, pressed && { opacity: 0.6 }]}>{text}</Pressable> : text;
   return (
     <Moving>
-      <View style={styles.item}>
+      <View testID={lit ? 'lit' : undefined} style={[styles.item, lit && light]}>
         {onCheck ? <Checkbox small asks={asks} ring={ring} checked={Boolean(done)} label={check!} onPress={onCheck} /> : null}
         {below ? <View style={{ flex: 1 }}>{words}{below}</View> : words}
       </View>

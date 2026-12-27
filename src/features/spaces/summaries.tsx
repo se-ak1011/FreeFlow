@@ -11,14 +11,13 @@ import { useCalendar } from '@/features/calendar/use-calendar';
 import { activeOnes, businessEntries } from '@/features/business/calendar';
 import { taxPot } from '@/features/business/tax';
 import { openTodos } from '@/features/business/todos';
-import { useBusinesses, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
+import { useBusinesses, useCheckIns, useGoals, useLists, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
 import { useToday } from '@/features/energy/api';
 import { levels } from '@/features/energy/plan';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { useChildren, useKidsWaiting } from '@/features/kids/api';
 import { moods } from '@/features/me/content';
-import { useMoneyNow } from '@/features/money/current';
-import { monthRange, paymentsBetween } from '@/features/money/schedule';
+import { useMoneyNow, useNextBills } from '@/features/money/current';
 import { checkInStatus } from '@/features/us/status';
 import { addDays, dayLabel, stampLabel, today } from '@/lib/dates';
 import { pounds, sum } from '@/lib/money';
@@ -53,9 +52,9 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const kids = (useChildren().data ?? []).map((c) => c.name).join(' and ');
   const waiting = useKidsWaiting().count;
 
-  const { current, incoming, outgoing } = useMoneyNow();
-  const next = paymentsBetween((useMoney().data ?? []).filter((i) => i.direction === 'out'), addDays(now, 1), monthRange(now.slice(0, 7))[1])[0];
-  const moneyLine = [current === null ? '' : `${pounds(current)} now`, incoming ? `${pounds(incoming)} incoming` : '', outgoing ? `${pounds(outgoing)} outgoing` : ''].filter(Boolean).join(', ');
+  const { current } = useMoneyNow();
+  const next = useNextBills()[0];
+  const moneyLine = [current === null ? '' : `${pounds(current)} now`, next ? `${next.item.title} ${dayLabel(next.day)}` : ''].filter(Boolean).join(', ');
 
   const felt = (useReflections().data ?? []).find((r) => r.mood);
   const day = useToday();
@@ -91,8 +90,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
       mini: null,
     },
     money: {
-      detail: moneyLine || 'What there is, comes in and goes out',
-      lines: moneyLine ? [{ text: moneyLine }, ...(next ? [{ text: `${next.item.title}, ${dayLabel(next.day)}` }] : [])] : [],
+      detail: moneyLine || 'Current, incoming and outgoing',
+      lines: moneyLine ? [{ text: moneyLine }] : [],
       mini: null,
     },
     me: {

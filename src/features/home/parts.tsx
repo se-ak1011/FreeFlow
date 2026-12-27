@@ -34,7 +34,7 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const { nameOf, me } = useCouple();
   const finish = useFinishTask();
   const row = (
-    <Row title={task.title} onPress={onEdit}
+    <Row title={task.title} onPress={onEdit} lit={(!task.assigned_to || task.assigned_to === me.id) && urgencyNow(timed(task)) === 'red'}
       detail={[nameOf(task.assigned_to), howFar(task.steps), task.event && `for ${task.event.title}`].filter(Boolean).join(', ')}
       apart={<DueChip item={{ ...task, kind: 'task' }} />}
       right={<Assigned to={task.assigned_to}>{!task.assigned_to || task.assigned_to === me.id ? <StartButton small item={{ kind: 'task', item_id: task.id, title: task.title }} /> : null}<UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} ring={task.steps.length ? <Ring {...partOf(task.steps)} /> : undefined} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />

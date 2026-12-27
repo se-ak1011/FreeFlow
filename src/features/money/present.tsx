@@ -61,16 +61,16 @@ export function usePresentMoney(): { widgets: Record<string, Widget>; sheet: Rea
           <IconButton name="chevron-right" label="Next month" onPress={() => setMonth(addMonths(month, 1))} />
         </View>
         <View style={styles.totals}>
-          {thisMonth ? <View style={{ flex: 1 }}><MoneyNow wide /></View> : <><Total label="Incoming" amount={incoming} /><Total label="Outgoing" amount={outgoing} /></>}
+          {thisMonth ? <View style={{ flex: 1 }}><MoneyNow /></View> : <><Total label="Incoming" amount={incoming} /><Total label="Outgoing" amount={outgoing} /></>}
         </View>
-        {incoming ? <Progress done={outgoing} total={incoming} tone="violet" label={`${Math.round((outgoing / incoming) * 100)}% of the income of this month goes out`} /> : null}
+        {incoming ? <Progress done={outgoing} total={incoming} tone="violet" label={`${Math.round((outgoing / incoming) * 100)}% of this month’s incoming is outgoing`} /> : null}
         <T kind="small" style={{ textAlign: 'center' }}>
-          {!items.length && !work.incoming && !work.outgoing ? 'Add what comes in and goes out below, and this adds it up for you.'
-            : thisMonth ? `${ahead.incoming || ahead.outgoing ? 'Incoming and outgoing are what is still to come.' : 'Nothing more to come this month.'} All of this month: ${pounds(incoming)} in, ${pounds(outgoing)} out.`
+          {!items.length && !work.incoming && !work.outgoing ? 'Add your incoming and outgoing below, and this adds it up for you.'
+            : thisMonth ? `${ahead.incoming || ahead.outgoing ? 'Incoming and outgoing are what is still to come.' : 'Nothing more to come this month.'} All of this month: ${pounds(incoming)} incoming, ${pounds(outgoing)} outgoing.`
             : `Planned for ${monthLabel(month)}.`}
         </T>
         {work.incoming || work.outgoing ? (
-          <T kind="small" style={{ textAlign: 'center' }}>{`Your businesses are in this: ${pounds(work.incoming)} in and ${pounds(work.outgoing)} out.${work.tax ? ` ${pounds(work.tax)} of it is for the tax.` : ''}`}</T>
+          <T kind="small" style={{ textAlign: 'center' }}>{`Your businesses are in this: ${pounds(work.incoming)} incoming and ${pounds(work.outgoing)} outgoing.${work.tax ? ` ${pounds(work.tax)} of it is for the tax.` : ''}`}</T>
         ) : null}
       </Card>
     ) },

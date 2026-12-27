@@ -54,7 +54,7 @@ export function useBusinessWidgets(): Widgets {
     plan: { title: 'Plan and research', icon: 'map', node: <PlanCard key={business.id} business={business} />, full: true },
     calendar: { title: 'Calendar', icon: 'calendar', node: <BusinessWeek />, full: true },
     todos: { title: 'To do', icon: 'check-square', node: <TodosCard key={business.id} business={business} /> },
-    income: { title: 'Money in', icon: 'arrow-down-left', node: <IncomeCard key={business.id} business={business} /> },
+    income: { title: 'Incoming', icon: 'arrow-down-left', node: <IncomeCard key={business.id} business={business} /> },
     photos: { title: 'Photos and notes', icon: 'image', node: <PhotosCard key={business.id} business={business} />, full: true },
   } : {};
 }

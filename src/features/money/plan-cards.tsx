@@ -161,7 +161,7 @@ export function EnoughCard() {
             <Disclaimer>If you use about 4% of invested money a year, it has often lasted thirty years or more, because the rest keeps growing. The lower the share, the safer. Before tax, in today’s money, and without a State Pension, which would lower what you need.</Disclaimer>
           </More>
         </>
-      ) : <T kind="small">Add what goes out under Present, and this works out how much money would keep it going.</T>}
+      ) : <T kind="small">Add your outgoing money under Present, and this works out how much money would keep it going.</T>}
     </Card>
   );
 }

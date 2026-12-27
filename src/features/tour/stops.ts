@@ -10,7 +10,7 @@ const inside: Record<Exclude<Area, 'home'>, string> = {
   us: 'Suggest something nice, get help with a hard talk, check in with each other and keep your goals.',
   kids: 'See what your child sees right now, and answer what they ask for.',
   calendar: 'Everything with a date, by week, month or year. Tags give it colours.',
-  money: 'What comes in and goes out, what you save for, and what you leave to your family.',
+  money: 'What’s current, incoming and outgoing, what you save for, and what you leave to your family.',
   me: 'How you feel, your journal and your energy. Only you can see this.',
   business: 'Your ideas and businesses, with their own to-dos and calendar.',
   tax: 'What to put aside for tax, and a safe place for receipts.',
@@ -22,7 +22,7 @@ export function stops({ tabs, place, start, partner, flow }: { tabs: Pick<Tab, '
   return [
     { path: home, title: 'Hello, and welcome', text: 'Shall we take a quick look around, so you know where everything is?' },
     { path: home, spot: 'today', title: 'Your day', text: `What’s on today, in order.${partner ? ` See everybody’s day, only yours, or ${partner}’s.` : ''} Press the play sign when you start something, so ${partner ?? 'your partner'} knows you’re busy. Tap “Today” for the whole day.` },
-    { path: home, spot: 'spaces', title: start === 'cards' ? 'Your own mix' : 'Your spaces', text: `${start === 'cards' ? 'Cards from every space, in the order you like.' : 'Tap one to unfold it right here.'} When something can’t wait, its card glows red. So if you’re half asleep: go for the glow.` },
+    { path: home, spot: 'spaces', title: start === 'cards' ? 'Your own mix' : 'Your spaces', text: `${start === 'cards' ? 'Cards from every space, in the order you like.' : 'Tap one to unfold it right here.'} When something can’t wait, its card glows gold, and so does what it’s about inside. So if you’re half asleep: go for the glow.` },
     { path: home, spot: 'bar', title: 'Getting around', text: place === 'menu' ? 'This button opens the menu with every space.' : place === 'home' || place === 'grouped' ? 'Home is always here. The other buttons hold the spaces that belong together.' : 'Every space has its own button here.' },
     { path: home, spot: 'note', title: 'Something on your mind?', text: 'Press + on almost any page and write it down, or say it. You can sort it out later.' },
     ...(partner ? [{ path: home, spot: 'sticky' as const, title: 'Sticky notes', text: `Stick a note on ${partner}’s Home: a date night, a walk, or just something nice. Once it’s answered, swipe it away and it’s gone.` }] : []),
