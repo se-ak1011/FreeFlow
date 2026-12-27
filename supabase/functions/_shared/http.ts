@@ -59,6 +59,22 @@ export async function claimRequest(caller: Caller, feature: string, extra = 0): 
   if (!data) throw new AppError('daily_limit', 429);
 }
 
+/** The talk that an answer belongs to, for functions that are talked with. */
+const Talk = z.object({ talk: z.object({ id: z.uuid(), ask: z.string().min(1).max(60) }) });
+
+/** Puts an answer away in the caller's own talk, so that it is there if the app was closed meanwhile. The app takes it out. */
+async function putAway(body: unknown, caller: Caller, answer: object): Promise<void> {
+  const { data } = Talk.safeParse(body);
+  if (!data) return;
+  // Not if they asked something else since.
+  const { error } = await caller.admin.from('flow_talks').update({ answer: { id: data.talk.ask, ...answer } })
+    .eq('id', data.talk.id).eq('user_id', caller.userId).eq('asked->>id', data.talk.ask).abortSignal(AbortSignal.timeout(5000));
+  if (error) console.error('Answer not put away', error.code);
+}
+
+/** Lets work go on when the phone that asked has gone. */
+const goOn = (work: Promise<unknown>) => (globalThis as { EdgeRuntime?: { waitUntil: (work: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil(work);
+
 /** Wraps a function with CORS, authentication, input validation and error mapping. */
 export function serve<T extends z.ZodType>(
   schema: T,
@@ -69,9 +85,18 @@ export function serve<T extends z.ZodType>(
     if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
     try {
       const caller = await identify(req);
-      const input = schema.safeParse(await req.json().catch(() => null));
+      const body = await req.json().catch(() => null);
+      const input = schema.safeParse(body);
       if (!input.success) throw new AppError('invalid_input', 400);
-      return reply(await handler(input.data, caller));
+      const work = handler(input.data, caller).then(async (said) => {
+        await putAway(body, caller, { said });
+        return said;
+      }, async (error) => {
+        await putAway(body, caller, { error: error instanceof AppError ? error.code : 'internal' });
+        throw error;
+      });
+      goOn(work.catch(() => {}));
+      return reply(await work);
     } catch (error) {
       if (error instanceof AppError) return reply({ error: error.code }, error.status);
       // Log the failure only: request bodies hold private relationship content.

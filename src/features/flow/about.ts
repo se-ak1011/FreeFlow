@@ -151,7 +151,7 @@ export function leadsTo(open: FlowPage | null, path: string, { money, business }
   return page;
 }
 
-export type Said = { from: 'me'; text: string } | { from: 'flow'; answer: FlowAnswer; steps: Step[]; /** How many couldn't be made sense of. */ lost: number };
+export type Said = { from: 'me'; text: string } | { from: 'flow'; answer: FlowAnswer; steps: Step[]; /** How many couldn't be made sense of. */ lost: number; at?: string; /** The answer came while they were gone, so nothing was done by itself. */ away?: boolean };
 const did = { add: 'added', change: 'changed', done: 'ticked off', remove: 'deleted' } as const;
 /** What was really done, in words. */
 export const doneWords = (steps: Step[]) => steps.filter((s) => s.state === 'done').map((s) => `${s.title}: ${did[s.does]}`);

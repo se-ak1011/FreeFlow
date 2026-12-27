@@ -1,5 +1,5 @@
 // Thinking a savings target through, before or instead of saving for it. Flow asks and suggests; it changes nothing itself.
-// The app works out the numbers and sends them along, so that Flow never has to do sums. Nothing is stored.
+// The app works out the numbers and sends them along, so that Flow never has to do sums. Only the answer is stored, in their own talk.
 import { z } from 'zod';
 import { ask, material, PRINCIPLES } from '../_shared/claude.ts';
 import { claimRequest, serve } from '../_shared/http.ts';

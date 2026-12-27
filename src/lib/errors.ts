@@ -33,6 +33,7 @@ const messages: Record<string, string> = {
   ai_not_configured: 'Flow isn’t set up yet. Its key is missing on the server.',
   ai_busy: 'Flow is busy right now. Try again in a minute.',
   ai_unavailable: 'Flow couldn’t answer this time. Your text is still here, so try again.',
+  answer_lost: 'The answer got lost on the way. Try again.',
   ai_declined: 'Flow can’t help with this text. If someone is at risk, contact local emergency services or a crisis line.',
   daily_limit: 'You have reached today’s limit for Flow. It frees up again over the next 24 hours.',
   not_ready: 'Both of you need to share your answers first.',

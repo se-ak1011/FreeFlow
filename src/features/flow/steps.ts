@@ -10,7 +10,7 @@ export const kindNames: Record<Kind, string> = { task: 'To-do', step: 'Task', su
 const tables: Record<Kind, string> = { task: 'tasks', step: 'task_steps', suggestion: 'suggestions', event: 'events', shopping: 'shopping_items', reminder: 'household_notes', note: 'quick_notes', todo: 'business_tasks', routine: 'routine_items', meal: 'meals', memory: 'flow_memory' };
 
 /** What Flow can point at, and what it can be added to. */
-type Target =
+export type Target =
   | { kind: 'task'; row: Task } | { kind: 'step'; row: TaskStep & { task_id: string } } | { kind: 'event'; row: HouseEvent } | { kind: 'shopping'; row: ShoppingItem } | { kind: 'reminder'; row: HouseholdNote }
   | { kind: 'todo'; row: BusinessTask } | { kind: 'routine'; row: RoutineItem } | { kind: 'meal'; row: Meal } | { kind: 'memory'; row: FlowMemory }
   | { kind: 'list'; row: ShoppingList } | { kind: 'business'; row: Business };

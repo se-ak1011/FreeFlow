@@ -73,7 +73,7 @@ export function describeBusiness(b: Business, may: Use[], on: PlanPart | null, n
 /** Something to keep, with how it was before, so that it can go back. */
 export interface Keep { page: PageDraft; state: 'open' | 'done'; made?: string; before: PageDraft | null }
 /** One thing said, with what the app made of what Flow offers. */
-export type ConsultTurn = { from: 'me'; text: string } | { from: 'flow'; said: Consult; keep: Keep[]; steps: Step[] };
+export type ConsultTurn = { from: 'me'; text: string } | { from: 'flow'; said: Consult; keep: Keep[]; steps: Step[]; at?: string };
 
 /** What Flow offers to keep. Pages it found earlier in the talk go with research that is only written down now. */
 export function keepsFrom(said: Consult, before: ConsultTurn[], business: Business): Keep[] {

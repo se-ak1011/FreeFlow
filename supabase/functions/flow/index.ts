@@ -1,6 +1,6 @@
 // Talking with Flow about anything in the app, from any page.
 // The app gathers what the reader lets Flow look at, all of it things they can open themselves, and sends it along.
-// It also carries out the actions, as the reader. Nothing is stored here.
+// It also carries out the actions, as the reader. The only thing stored is the answer, in their own talk, for if they left meanwhile.
 import { z } from 'zod';
 import { ask, material, PRINCIPLES } from '../_shared/claude.ts';
 import { claimRequest, serve } from '../_shared/http.ts';

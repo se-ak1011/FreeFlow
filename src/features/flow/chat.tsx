@@ -1,5 +1,4 @@
 import { useSpot } from '@/features/tour/spots';
-import { useQuery } from '@tanstack/react-query';
 import { router, usePathname, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -18,14 +17,17 @@ import { useBusinessChoice } from '@/features/business/choice';
 import { ConsultSheet } from '@/features/business/consult-sheet';
 import { canChange } from '@/features/business/whose';
 import { noteSize, useCorner } from '@/features/notes/quick-note';
-import { queryClient, useAction } from '@/lib/data';
+import { useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
+import type { FlowAnswer } from '@/lib/types';
 import { space } from '@/theme';
 import { describe, doneWords, leadsTo, looksFor, looksOn, pageAt, spoken, type Look, type Said } from './about';
 import { doStep, forget, gather, undoStep, useMemories } from './gather';
 import { Octopus } from './octopus';
 import { Bubble, StepRow } from './parts';
-import { refsOf, stepFrom, type Step } from './steps';
+import { refsOf, stepFrom, type Step, type Target } from './steps';
+import { useTalk } from './talks';
+import { Failed, Talks } from './talks-list';
 
 const size = 44;
 
@@ -75,53 +77,52 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
   const accent = useAccent();
   const { me, partner, relationshipId, nameOf } = useCouple();
   const { settings, change } = useSettings();
-  // Kept until the app closes, and nowhere else.
-  const key = ['flow-chat', me.id];
-  const turns = useQuery<Said[]>({ queryKey: key, queryFn: () => [], enabled: false, initialData: [], staleTime: Infinity, gcTime: Infinity }).data;
-  const keep = (list: Said[]) => queryClient.setQueryData<Said[]>(key, list);
   const [text, setText] = useState('');
-  /** What was just said, while Flow thinks. */
-  const [asked, setAsked] = useState('');
   /** Something was said since this opened. */
   const [begun, setBegun] = useState(false);
-  const asking = useAction();
   const doing = useAction();
   const memory = useMemories().data ?? [];
   const page = pageAt(path);
   const premium = usePremium().flow;
   const on = looksOn(settings);
-  const last = turns.at(-1);
-  const flow = last?.from === 'flow' ? last : null;
-  const lead = flow ? leadsTo(flow.answer.open, path, settings) : null;
-
-  const say = async (words: string) => {
-    if (!words.trim()) return;
-    setAsked(words.trim());
-    setBegun(true);
-    const next: Said[] = [...turns, { from: 'me', text: words.trim() }];
-    if (await asking.act(async () => {
+  const talk = useTalk<Said, FlowAnswer>({
+    topic: { kind: 'flow' },
+    ask: async (next) => {
       const off = looksFor(settings).filter((l) => !on.includes(l.value)).map((l) => l.named);
       const seen = await gather(on, me.id, settings.energy);
       const about = describe(seen, {
         me: me.display_name, partner: partner?.display_name ?? null, page, off, clock: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
       }, nameOf);
-      const answer = await talkToFlow({ about, turns: spoken(next) });
-      const refs = refsOf(seen);
+      return { keep: Object.fromEntries(refsOf(seen)), call: (at) => talkToFlow({ talk: at, about, turns: spoken(next) }) };
+    },
+    hear: async (answer, _, keep, away) => {
+      const refs = new Map(Object.entries(keep as Record<string, Target>));
       const ids = { me: me.id, partner: partner && { id: partner.id, name: partner.display_name }, relationshipId };
       const steps = answer.actions.slice(0, 30).flatMap((a) => stepFrom(a, refs, ids) ?? []);
-      // One after the other, so that what is asked first is there first.
-      for (const [i, step] of steps.entries()) if (step.now) steps[i] = await attempt(() => doStep(step, relationshipId), step);
-      keep([...next, { from: 'flow', answer, steps, lost: Math.min(30, answer.actions.length) - steps.length }]);
+      const waits = away && steps.some((s) => s.now);
+      // One after the other, so that what is asked first is there first. After a while away, things may be different, so then they wait for a tap.
+      if (!away) for (const [i, step] of steps.entries()) if (step.now) steps[i] = await attempt(() => doStep(step, relationshipId), step);
       if (steps.some((s) => s.state === 'done')) success();
-    })) setText('');
-    setAsked('');
+      return { from: 'flow', answer, steps, lost: Math.min(30, answer.actions.length) - steps.length, at: new Date().toISOString(), ...(waits && { away: true }) };
+    },
+  });
+  const { turns, asked, busy } = talk;
+  const last = turns.at(-1);
+  const flow = last?.from === 'flow' ? last : null;
+  const lead = flow ? leadsTo(flow.answer.open, path, settings) : null;
+
+  const say = (words: string) => {
+    if (!words.trim()) return;
+    setBegun(true);
+    setText('');
+    void talk.say(words);
   };
   const again = async (index: number, change: (step: Step) => Promise<Step>) => {
     if (!flow) return;
-    let next = flow.steps[index];
-    if (!await doing.act(async () => { next = await change(next); })) return;
-    success();
-    keep([...turns.slice(0, -1), { ...flow, steps: flow.steps.map((s, i) => (i === index ? next : s)) }]);
+    if (await doing.act(async () => {
+      const next = await change(flow.steps[index]);
+      await talk.change(turns.length - 1, { ...flow, steps: flow.steps.map((s, i) => (i === index ? next : s)) });
+    })) success();
   };
   const look = (values: Look[]) => void change({ style: { ...settings.style, flow: { ...settings.style.flow, looks: values } } });
   const allowed = (
@@ -130,17 +131,19 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
       <T kind="small">{`Your private space is your journal, feelings, energy and notes. ${partner?.display_name ?? 'Your partner'} never sees what you say here. Flow can never open your locked notes.`}</T>
     </View>
   );
-  const said = asking.busy ? turns : turns.slice(0, -2);
-  const question = asking.busy ? asked : turns.at(-2)?.from === 'me' ? (turns.at(-2) as { text: string }).text : '';
+  const said = asked ? turns : turns.slice(0, -2);
+  const before = turns.at(-2);
+  const question = asked ? asked.text : before?.from === 'me' ? before.text : '';
   return (
     <Sheet title="Flow" onClose={onClose}>
-      {said.length ? <More label="Earlier"><View style={{ gap: space.s }}>{said.map((t, i) => <Line key={i} turn={t} name={me.display_name} />)}</View></More> : null}
+      {said.length ? <More label="Earlier in this chat"><View style={{ gap: space.s }}>{said.map((t, i) => <Line key={i} turn={t} name={me.display_name} />)}</View></More> : null}
       {question ? <View style={{ alignSelf: 'flex-end', maxWidth: '88%' }}><Bubble text={question} /></View> : null}
-      {asking.busy ? <T kind="small" accessibilityLiveRegion="polite">{`Flow is thinking. ${thinking}`}</T> : flow ? (
+      {talk.loading ? <T kind="small">Opening your chat…</T> : asked?.error ? <Failed error={asked.error} onAgain={() => say(asked.text)} /> : busy ? <T kind="small" accessibilityLiveRegion="polite">{`Flow is thinking. ${thinking} You can close this, the answer will be here.`}</T> : flow ? (
         <View style={{ gap: space.m }} accessibilityLiveRegion="polite">
           <Safety text={flow.answer.safety} />
           <T>{flow.answer.reply}</T>
-          {flow.steps.map((s, i) => <StepRow key={i} step={s} busy={doing.busy} onDo={() => void again(i, (step) => doStep(step, relationshipId))} onUndo={() => void again(i, undoStep)} />)}
+          {flow.away && flow.steps.some((s) => s.now && s.state === 'open') ? <T kind="small">You were away when this came, so nothing is done yet. Tap what you still want.</T> : null}
+          {flow.steps.map((s, i) => <StepRow key={i} step={s} at={flow.at} busy={doing.busy} onDo={() => void again(i, (step) => doStep(step, relationshipId))} onUndo={() => void again(i, undoStep)} />)}
           {flow.lost ? <T kind="small">{`${flow.lost === 1 ? 'One thing' : `${flow.lost} things`} couldn’t be done. Try saying it another way, or do it on the page itself.`}</T> : null}
           {lead ? <Button small kind="soft" icon="arrow-right" label={`Open ${lead.name}`} onPress={() => { onClose(); router.push(lead.href as Href, { withAnchor: true }); }} /> : null}
         </View>
@@ -150,14 +153,14 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
           <View style={{ flex: 1 }}><T color={colors.ink}>{`Hi ${me.display_name}! Ask me anything, or tell me what to add, move or tick off. You’re on ${page}.`}</T></View>
         </View>
       )}
-      {asking.busy ? null : (
+      {busy || talk.loading ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => void say(s)} />)}
+          {(first && !begun ? first : flow ? flow.answer.next.slice(0, 3) : [...(starters[page] ?? []), ...usual].slice(0, 4)).map((s) => <Button key={s} small kind="soft" label={s} onPress={() => say(s)} />)}
         </View>
       )}
-      {hat && !asking.busy ? <Button small premium kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}
-      <NoteField label={flow ? 'Say something back' : 'What’s on your mind?'} value={asking.busy ? '' : text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!asking.busy} />
-      <Button premium={premium} label={asking.busy ? 'Thinking…' : 'Send'} busy={asking.busy} disabled={!text.trim()} onPress={() => void say(text)} />
+      {hat && !busy ? <Button small premium kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}
+      <NoteField label={flow ? 'Say something back' : 'What’s on your mind?'} value={text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!busy} />
+      <Button premium={premium} label={busy ? 'Thinking…' : 'Send'} busy={busy} disabled={!text.trim() || talk.loading} onPress={() => say(text)} />
       {turns.length ? <More label="What Flow can look at">{allowed}</More> : <View style={{ gap: space.s }}><T kind="label">What Flow can look at</T>{allowed}</View>}
       {memory.length ? (
         <More label={`What Flow remembers (${memory.length})`}>
@@ -173,7 +176,7 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
         </More>
       ) : null}
       <FlowNote>When you send something, Flow gets your words, what you allow and what it remembers, from this app only. It does what you ask for, and you can undo it.</FlowNote>
-      {turns.length && !asking.busy ? <Button small kind="plain" label="Start again" onPress={() => keep([])} /> : null}
+      <Talks talk={talk} />
     </Sheet>
   );
 }

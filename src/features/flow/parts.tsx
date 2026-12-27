@@ -6,13 +6,14 @@ import { Button, Icon, T, useAccent } from '@/components/ui';
 import { space, type Urgency } from '@/theme';
 import { canUndo } from './gather';
 import type { Step } from './steps';
+import { tooLate } from './talk';
 
 const verbs = { add: 'Add', change: 'Change', done: 'Tick off', remove: 'Delete' } as const;
 const icons = { add: 'plus', change: 'edit-2', done: 'check', remove: 'trash-2' } as const;
 const past = { add: 'Added', change: 'Changed', done: 'Ticked off', remove: 'Deleted' } as const;
 
 /** Something Flow did, with a way back, or something it offers. */
-export function StepRow({ step, busy, onDo, onUndo }: { step: Step; busy: boolean; onDo: () => void; onUndo: () => void }) {
+export function StepRow({ step, at, busy, onDo, onUndo }: { step: Step; /** When Flow came with it. */ at?: string; busy: boolean; onDo: () => void; onUndo: () => void }) {
   const accent = useAccent();
   const colors = useColors();
   const { does, kind, title, detail, state, values } = step;
@@ -29,7 +30,7 @@ export function StepRow({ step, busy, onDo, onUndo }: { step: Step; busy: boolea
         {state === 'failed' ? <T kind="small" color={colors.danger}>That didn’t work.</T> : null}
       </View>
       {!done ? <Button small icon={icons[does]} label={state === 'failed' ? 'Try again' : verb} name={`${verb} ${title}`} disabled={busy} onPress={onDo} />
-        : canUndo(step) ? <Button small kind="plain" label="Undo" name={`Undo ${title}`} disabled={busy} onPress={onUndo} /> : null}
+        : canUndo(step) && !tooLate(at) ? <Button small kind="plain" label="Undo" name={`Undo ${title}`} disabled={busy} onPress={onUndo} /> : null}
     </View>
   );
 }

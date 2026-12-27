@@ -1,5 +1,5 @@
 // Flow as a business consultant: planning a business together, part by part, and finding things out for it on the web.
-// The app sends the business in words. Photos are opened here as the caller, so the vault's own rules decide. Nothing is stored.
+// The app sends the business in words. Photos are opened here as the caller, so the vault's own rules decide. Only the answer is stored, in their own talk.
 import type Anthropic from '@anthropic-ai/sdk';
 import { encodeBase64 } from '@std/encoding/base64';
 import { z } from 'zod';

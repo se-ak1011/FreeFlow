@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { FlowNote, Safety, thinking } from '@/components/ai';
@@ -9,11 +8,15 @@ import { Button, Icon, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { thinkThrough } from '@/features/ai/api';
 import { businessMoney } from '@/features/business/household';
+import { Bubble } from '@/features/flow/parts';
+import { useTalk } from '@/features/flow/talks';
+import { Failed, Talks } from '@/features/flow/talks-list';
 import { useBusinessMoney, useMoney, usePots } from '@/features/dashboard/data';
-import { queryClient, useAction } from '@/lib/data';
+import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { success } from '@/lib/haptics';
 import { pounds } from '@/lib/money';
+import type { Thought } from '@/lib/types';
 import { space } from '@/theme';
 import { changePlan } from './api';
 import { monthRange } from './schedule';
@@ -22,36 +25,36 @@ import { changesFrom, numbers, refFor, spoken, type Turn } from './think';
 
 /** Talking a target through with Flow. Without an id: which of them comes first. */
 export function ThinkSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { me, nameOf } = useCouple();
-  const items = useMoney().data ?? [];
-  const pots = usePots().data ?? [];
+  const { nameOf } = useCouple();
+  const money = useMoney().data;
+  const targets = usePots().data;
+  const items = money ?? [];
+  const pots = targets ?? [];
   const business = businessMoney(useBusinessMoney(), ...monthRange(today().slice(0, 7)));
   const pot = pots.find((p) => p.id === id);
-  // Kept until the app closes, so that a wrong tap loses nothing. It goes nowhere else.
-  const key = ['thinking', me.id, id ?? 'all'];
-  const turns = useQuery<Turn[]>({ queryKey: key, queryFn: () => [], enabled: false, initialData: [], staleTime: Infinity, gcTime: Infinity }).data;
-  const keep = (list: Turn[]) => queryClient.setQueryData<Turn[]>(key, list);
   const [text, setText] = useState('');
-  const asking = useAction();
   const changing = useAction();
+  const talk = useTalk<Turn, Thought>({
+    topic: { kind: 'target', pot_id: id }, ready: Boolean(money && targets),
+    ask: async (next) => ({ call: (at) => thinkThrough({ talk: at, numbers: numbers({ items, pots, business }, nameOf, today()), about: refFor(pots, id), turns: spoken(next) }) }),
+    hear: (thought) => ({ from: 'flow', thought, changes: changesFrom(thought.suggestion, items, pots, today()) }),
+  });
+  const { turns, asked, busy } = talk;
   const last = turns.at(-1);
   const flow = last?.from === 'flow' ? last : null;
 
-  const say = (words: string) => asking.act(async () => {
-    const next: Turn[] = words.trim() ? [...turns, { from: 'me', text: words.trim() }] : turns;
-    const thought = await thinkThrough({ numbers: numbers({ items, pots, business }, nameOf, today()), about: refFor(pots, id), turns: spoken(next) });
-    keep([...next, { from: 'flow', thought, changes: changesFrom(thought.suggestion, items, pots, today()) }]);
+  const say = (words: string) => {
     setText('');
-  });
+    void talk.say(words);
+  };
   const accept = async () => {
-    if (!flow || !await changing.act(() => changePlan(flow.changes))) return;
+    if (!flow || !await changing.act(async () => { await changePlan(flow.changes); await talk.change(turns.length - 1, { ...flow, taken: true }); })) return;
     success();
-    keep([...turns.slice(0, -1), { ...flow, taken: true }]);
   };
   const free = leftOver(items, pots, today());
   return (
     <Sheet title={pot ? pot.title : 'What comes first?'} onClose={onClose}>
-      {flow ? (
+      {talk.loading ? <T kind="small">Opening your chat…</T> : flow ? (
         <>
           {turns.length > 1 ? <More label="What we said before"><View style={{ gap: space.s }}>{turns.slice(0, -1).map((t, i) => <Said key={i} turn={t} />)}</View></More> : null}
           <Safety text={flow.thought.safety} />
@@ -59,21 +62,23 @@ export function ThinkSheet({ id, onClose }: { id: string | null; onClose: () => 
             <T>{flow.thought.reply}</T>
             {flow.thought.question ? <T kind="label" size={17}>{flow.thought.question}</T> : null}
           </View>
-          {flow.changes.length ? <Suggestion turn={flow} busy={changing.busy || asking.busy} onAccept={() => void accept()} onKeep={() => void say('I’d rather keep it as it is.')} /> : null}
-          {flow.taken ? <Button label="Close" kind="soft" onPress={onClose} /> : asking.busy ? null : (
+          {flow.changes.length ? <Suggestion turn={flow} busy={changing.busy || busy} onAccept={() => void accept()} onKeep={() => say('I’d rather keep it as it is.')} /> : null}
+          {flow.taken ? <Button label="Close" kind="soft" onPress={onClose} /> : busy || asked ? null : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              {flow.thought.answers.map((a) => <Button key={a} small kind="soft" label={a} onPress={() => void say(a)} />)}
+              {flow.thought.answers.map((a) => <Button key={a} small kind="soft" label={a} onPress={() => say(a)} />)}
             </View>
           )}
         </>
       ) : (
         <T>{pot ? `${pounds(pot.target ?? 0)}. ${targetText(pot, free, today())}` : `${pounds(free)} a month is left over for new things. Flow looks at all your targets and helps you put them in order.`}</T>
       )}
+      {asked?.text ? <View style={{ alignSelf: 'flex-end', maxWidth: '88%' }}><Bubble text={asked.text} /></View> : null}
+      {asked?.error ? <Failed error={asked.error} onAgain={() => say(asked.text)} /> : null}
       <Field label={flow ? (flow.thought.question ? 'Or in your own words' : 'Say something back (optional)') : pot ? 'What do you want it for? (optional)' : 'What matters most right now? (optional)'}
-        multiline value={text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!asking.busy} />
-      <Button premium label={asking.busy ? 'Thinking…' : flow ? 'Send' : 'Think it through with Flow'} kind={flow?.taken ? 'soft' : 'solid'} busy={asking.busy} disabled={Boolean(flow) && !text.trim()} onPress={() => void say(text)} />
-      <FlowNote>{asking.busy ? thinking : 'Sends your targets, what you have and owe, and your monthly totals to Flow, not your separate bills. Flow can’t move or spend money. Food for thought, not financial advice.'}</FlowNote>
-      {turns.length && !asking.busy ? <Button small kind="plain" label="Start again" onPress={() => keep([])} /> : null}
+        multiline value={text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!busy} />
+      <Button premium label={busy ? 'Thinking…' : flow ? 'Send' : 'Think it through with Flow'} kind={flow?.taken ? 'soft' : 'solid'} busy={busy} disabled={talk.loading || (Boolean(flow) && !text.trim())} onPress={() => say(text)} />
+      <FlowNote>{busy ? `${thinking} You can close this, the answer will be here.` : 'Sends your targets, what you have and owe, and your monthly totals to Flow, not your separate bills. Flow can’t move or spend money. Food for thought, not financial advice.'}</FlowNote>
+      <Talks talk={talk} />
     </Sheet>
   );
 }
