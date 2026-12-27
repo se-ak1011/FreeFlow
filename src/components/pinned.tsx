@@ -9,7 +9,7 @@ import { Icon, T, type IconName } from './ui';
 
 type Box = ComponentRef<typeof View>;
 /** What is unfolded, and how to fold it. */
-interface Pin { id: string; title: string; icon: IconName; color: string; glaze: Shine; depth: number; fold: () => void }
+interface Pin { id: string; title: string; icon: IconName; color: string; glaze: Shine; depth: number; fold: () => void; /** Go there when it unfolds. */ seek?: boolean }
 interface Kept { pin: Pin; box: RefObject<Box | null>; top: number; height: number }
 interface Pins { set: (pin: Pin, box: RefObject<Box | null>) => void; drop: (id: string) => void }
 
@@ -21,12 +21,12 @@ const bar = 50;
 let count = 0;
 
 /** For something that is unfolded: its title stays at the top of the page while you are in it. Goes on the view around all of it. */
-export function usePin(open: boolean, { title, icon, color, glaze, fold }: Omit<Pin, 'id' | 'depth'>) {
+export function usePin(open: boolean, { title, icon, color, glaze, fold, seek }: Omit<Pin, 'id' | 'depth'>) {
   const pins = use(PinsContext);
   const depth = use(Depth);
   const [id] = useState(() => `pin${count++}`);
   const box = useRef<Box>(null);
-  useEffect(() => { if (open) pins?.set({ id, title, icon, color, glaze, depth, fold }, box); else pins?.drop(id); });
+  useEffect(() => { if (open) pins?.set({ id, title, icon, color, glaze, depth, fold, seek }, box); else pins?.drop(id); });
   useEffect(() => () => pins?.drop(id), [pins, id]);
   return box;
 }
@@ -57,7 +57,7 @@ export function PinScroll({ children, style, ...props }: ScrollViewProps) {
   }, [look]);
 
   const pins = useMemo<Pins>(() => ({
-    set: (pin, box) => { const known = kept.current.get(pin.id); kept.current.set(pin.id, { top: 0, height: 0, ...known, pin, box }); if (!known) measure(); },
+    set: (pin, box) => { const known = kept.current.get(pin.id); kept.current.set(pin.id, { top: 0, height: 0, ...known, pin, box }); if (!known) { measure(); if (pin.seek) setTimeout(() => { if (content.current) box.current?.measureLayout(content.current, (_x, top) => scroll.current?.scrollTo({ y: Math.max(0, top - 2 * bar), animated: true }), () => {}); }, 120); } },
     drop: (id) => { if (kept.current.delete(id)) look(); },
   }), [measure, look]);
 

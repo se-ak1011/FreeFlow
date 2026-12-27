@@ -92,10 +92,14 @@ export function cardsFor(kind: 'couple' | 'solo' | 'housemates', layouts: Partia
   return layouts;
 }
 
-/** The colour each card has of its own, for drawings of a page. */
+/** The colour each card has of its own on Home, for drawings of a page. A space has its own colour, see `spaces` in the theme. */
 export const cardTones: Record<string, Tone> = {
-  tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac', kids: 'lilac', photos: 'lilac', plan: 'plum', meals: 'plum',
-  events: 'periwinkle', income: 'periwinkle', bridge: 'periwinkle', business: 'aubergine', suggestions: 'aubergine', insights: 'aubergine', ideas: 'aubergine',
-  household: 'violet', calendar: 'periwinkle', us: 'plum', me: 'lilac', tax: 'indigo',
-  notes: 'plum', checkin: 'plum', money: 'indigo', codes: 'indigo', clock: 'lilac', journal: 'indigo', pots: 'indigo', split: 'plum',
+  tasks: 'violet', todos: 'violet', goals: 'violet', where: 'violet', targets: 'violet', shopping: 'lilac', profiles: 'lilac', children: 'lilac', photos: 'lilac', plan: 'plum', meals: 'plum',
+  events: 'periwinkle', income: 'periwinkle', bridge: 'periwinkle', suggestions: 'aubergine', insights: 'aubergine', ideas: 'aubergine',
+  notes: 'plum', checkin: 'plum', codes: 'indigo', clock: 'lilac', journal: 'indigo', pots: 'indigo', split: 'plum',
+};
+
+/** Which space a card comes from, for its colour in someone's own mix on Home. */
+export const cardSpaces: Record<string, Area> = {
+  tasks: 'household', shopping: 'household', events: 'calendar', mood: 'me', journal: 'me', energy: 'me', checkin: 'us', suggestions: 'us', bridge: 'us', goals: 'us',
 };

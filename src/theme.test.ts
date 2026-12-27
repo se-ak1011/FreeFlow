@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contrast, hueOf, makeLook, ownPalette, palettes, plain, readOwn, readyMade, strengths, styleOptions, turnHue, urgencies, type Paint } from './theme.ts';
-import { cardTones } from './components/templates.ts';
 
 test('a full turn comes back to the same colour', () => {
   assert.equal(turnHue('#6C39BD', 0), '#6C39BD');
@@ -79,9 +78,10 @@ test('ready-made styles only use things that exist', () => {
   }
 });
 
-test('a space has the colour of its card on Home, in every palette', () => {
-  for (const palette of palettes) for (const mode of ['dark', 'light'] as const) {
-    const { accents, tones } = makeLook({ palette: palette.value, style: { mode } });
-    for (const area of ['household', 'calendar', 'us', 'money', 'me', 'business', 'tax'] as const) assert.equal(accents[area].strong, tones[cardTones[area]].strong, `${palette.value} ${mode} ${area}`);
+test('every space has a colour of its own, in every palette', () => {
+  const areas = ['household', 'calendar', 'us', 'money', 'me', 'kids', 'business', 'tax'] as const;
+  for (const palette of [...palettes.map((p) => p.value), 'own:300,300,300,100', 'own:10,20,30,60']) for (const mode of ['dark', 'light'] as const) {
+    const { accents } = makeLook({ palette, style: { mode } });
+    for (const key of ['fill', 'strong'] as const) assert.equal(new Set(areas.map((a) => accents[a][key])).size, areas.length, `${palette} ${mode} ${key}`);
   }
 });

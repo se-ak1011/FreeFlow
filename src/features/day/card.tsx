@@ -10,11 +10,17 @@ import { Button, Card, Icon, T, useAccent, useLook } from '@/components/ui';
 import { StartButton, useBusy } from '@/features/busy/provider';
 import { fromDay, today } from '@/lib/dates';
 import { onBackground, space } from '@/theme';
+import { useSettings } from '@/features/account/session';
+import { Ahead } from '@/features/calendar/ahead';
+import { spaceOfSlot } from '@/features/spaces/of';
 import { Arch } from './arch';
 import { onlyFor, partOf, parts, toTime, type Slot } from './plan';
 import { stretches } from './sky';
 import { useTickSlot } from './slot-sheet';
 import { useDay, useWhose } from './use-day';
+
+/** What can be at the top of Home: today, or two weeks. */
+const tops = [{ value: 'arch', label: 'Arch' }, { value: 'road', label: 'Road' }, { value: 'wheel', label: 'Wheel' }, { value: 'wall', label: 'Wall' }] as const;
 
 /** So many lines in each part of the day. The rest is on the page. */
 const most = 3;
@@ -29,7 +35,11 @@ export function useSlotColor() {
 export function DayCard() {
   const styles = useStyles();
   const accent = useAccent();
-  const colorOf = useSlotColor();
+  const { start, accents } = useLook();
+  const { settings, change } = useSettings();
+  const top = tops.find((t) => t.value === settings.style.top)?.value ?? 'arch';
+  // In one picture with the spaces there is only room for the arch itself.
+  const tight = start === 'picture';
   const { whose, person, choose, options } = useWhose();
   const all = useDay(today());
   const day = { ...all, slots: onlyFor(all.slots, person), allDay: onlyFor(all.allDay, person) };
@@ -55,23 +65,25 @@ export function DayCard() {
       <Press accessibilityRole="button" accessibilityLabel={whole ? 'Fold up your day' : 'Unfold your day'} accessibilityState={{ expanded: whole }} aria-expanded={whole} onPress={open} style={styles.head}>
         <View style={{ flex: 1 }}>
           <T kind="heading" size={19} accessibilityRole="none">Today</T>
-          <T kind="small" size={13.5} numberOfLines={1}>{whole && next ? `${when}: ${next.title}` : fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</T>
+          <T kind="small" size={13.5} numberOfLines={1}>{(whole || top !== 'arch') && next ? `${when}: ${next.title}` : fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</T>
         </View>
         {day.asked.length ? <View style={[styles.asked, { backgroundColor: accent.soft }]}><Icon name="smile" size={14} color={accent.strong} /><T kind="small" size={13} color={accent.strong}>{`${day.asked.length} asked`}</T></View> : null}
         <Icon name={whole ? 'chevron-up' : 'chevron-down'} size={19} color={accent.strong} />
       </Press>
       </View>
       {whole ? page : <>
-      {options ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
-      {day.allDay.length ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
-      <Pressable accessibilityRole="none" accessible={false} onPress={open}>
+      <Segments name="What to see at the top" options={tops} value={top} onChange={(value) => void change({ style: { ...settings.style, top: value } })} />
+      {top === 'arch' ? null : <Ahead picture={top} />}
+      {options && !tight && top === 'arch' ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
+      {day.allDay.length && top === 'arch' ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
+      {top !== 'arch' ? null : <Pressable accessibilityRole="none" accessible={false} onPress={open}>
       <Arch minute={now} slots={day.slots} middle={next ? (
         <>
           <T kind="small" size={13} color="#FFFFFF">{when}</T>
           <T kind="heading" size={18} color="#FFFFFF" accessibilityRole="none" numberOfLines={2} style={{ textAlign: 'center', paddingHorizontal: 6 }}>{next.title}</T>
         </>
       ) : <T kind="small" size={14} color="#FFFFFF" style={{ paddingBottom: 6 }}>{loading ? 'One moment…' : 'Nothing else planned'}</T>}>
-      <View style={styles.columns}>
+      {tight ? null : <View style={styles.columns}>
         {parts.map((part) => {
           const slots = day.slots.filter((s) => partOf(s.from) === part.id);
           const here = partOf(now) === part.id;
@@ -83,7 +95,7 @@ export function DayCard() {
               style={[styles.column, here && { backgroundColor: 'rgba(255, 255, 255, 0.13)' }]}>
               <T kind="small" size={12.5} strong color={stretches.find((s) => s.id === part.id)!.light}>{part.label}</T>
               {shown.map((s) => (
-                <View key={s.id} style={[styles.slot, { borderLeftColor: onBackground(colorOf(s), 'dark') }, (s.done || s.to <= now) && { opacity: 0.6 }]}>
+                <View key={s.id} style={[styles.slot, { borderLeftColor: onBackground(accents[spaceOfSlot(s)].strong, 'dark') }, (s.done || s.to <= now) && { opacity: 0.6 }]}>
                   <T kind="small" size={11.5} color="#FFFFFF">{toTime(s.from)}</T>
                   <T kind="small" size={13} color="#FFFFFF" numberOfLines={2} style={s.done ? { textDecorationLine: 'line-through' } : null}>{s.title}</T>
                 </View>
@@ -93,10 +105,10 @@ export function DayCard() {
             </View>
           );
         })}
-      </View>
+      </View>}
       </Arch>
-      </Pressable>
-      {person ? (
+      </Pressable>}
+      {person && !tight && top === 'arch' ? (
         <View style={{ gap: 2 }}>
           <T kind="small" size={12.5} strong color={accent.strong}>{whose === 'me' ? 'For you to do' : `For ${options!.at(-1)!.label} to do`}</T>
           <Few items={own}>{(l) => (
@@ -105,7 +117,7 @@ export function DayCard() {
           {own.length || loading ? null : <T kind="small" size={13}>Nothing. Enjoy it!</T>}
         </View>
       ) : null}
-      {empty ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
+      {empty && top === 'arch' ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
       </>}
     </Card></View>
   );

@@ -29,7 +29,7 @@ const pages: Record<PileArea, Href> = { household: '/household', us: '/us', mone
 export function PileCard({ chart }: { chart: ChartStyle }) {
   const colors = useColors();
   const { me, partner, settings, couple } = useCouple();
-  const { planColors } = useLook();
+  const { accents } = useLook();
   const { act } = useAction();
   const finishTask = useFinishTask();
   const [area, setArea] = useState<PileArea | null>(null);
@@ -41,10 +41,10 @@ export function PileCard({ chart }: { chart: ChartStyle }) {
   }, me.id);
   const late = waiting.filter((w) => w.late).length;
   const areas = [
-    { key: 'household' as const, label: 'Household', ...planColors.done },
-    { key: 'us' as const, label: couple ? 'Us' : 'Goals', ...planColors.todo },
-    { key: 'money' as const, label: 'Money', ...planColors.today },
-    ...(settings.business ? [{ key: 'business' as const, label: 'Business', ...planColors.overdue }] : []),
+    { key: 'household' as const, label: 'Household', fill: accents.household.wave, faded: accents.household.soft },
+    { key: 'us' as const, label: couple ? 'Us' : 'Goals', fill: accents.us.wave, faded: accents.us.soft },
+    { key: 'money' as const, label: 'Money', fill: accents.money.wave, faded: accents.money.soft },
+    ...(settings.business ? [{ key: 'business' as const, label: 'Business', fill: accents.business.wave, faded: accents.business.soft }] : []),
   ];
   const chosen = areas.find((a) => a.key === area);
   const shown = waiting.filter((w) => w.area === chosen?.key);

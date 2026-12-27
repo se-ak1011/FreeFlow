@@ -1,6 +1,6 @@
 import { createContext, use } from 'react';
 import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
-import { makeLook, type Accent, type Colors } from '@/theme';
+import { makeLook, type Accent, type Area, type Colors, type Look, type Tone } from '@/theme';
 
 const defaultLook = makeLook();
 
@@ -23,4 +23,11 @@ export function themed<S extends Record<string, ViewStyle | TextStyle | ImageSty
     if (!sheet) sheets.set(colors, sheet = StyleSheet.create(make(colors)) as S);
     return sheet;
   };
+}
+
+/** The colours of something on a card: what someone chose for it, else those of the space it is in or, on Home, comes from, else its own. */
+export function useTint(): (own: Tone | undefined, chosen?: Tone, from?: string) => Accent | Look['tones'][Tone] {
+  const accent = useAccent();
+  const { tones, accents } = useLook();
+  return (own, chosen, from = '') => (chosen && tones[chosen]) || (accent.area !== 'home' ? accent : from in accents && from !== 'home' ? accents[from as Area] : (own && tones[own]) || accent);
 }

@@ -29,15 +29,18 @@ export function UrgencyDot({ value, size = 11 }: { value: Urgency; size?: number
 
 /** The light around a card with something urgent on it, for the card itself. `Halo` goes inside it, last. */
 export const useHalo = () => ({ boxShadow: glow[useLook().mode].halo });
-/** An outline that slowly breathes, so that even half asleep you see where to go. It stands still for who has motion switched off. */
-export function Halo({ radius }: { radius: number }) {
-  const { line } = glow[useLook().mode];
+/** Slowly breathes, so that even half asleep you see where to go. It stands still for who has motion switched off. */
+export function useBreath() {
   const light = useSharedValue(1);
   useEffect(() => {
     light.set(withRepeat(withTiming(0.4, { duration: 1700 }), -1, true));
     return () => cancelAnimation(light);
   }, [light]);
-  const style = useAnimatedStyle(() => ({ opacity: light.value }));
+  return useAnimatedStyle(() => ({ opacity: light.value }));
+}
+export function Halo({ radius }: { radius: number }) {
+  const { line } = glow[useLook().mode];
+  const style = useBreath();
   return <Animated.View testID="halo" aria-hidden style={[{ position: 'absolute', inset: 0, borderRadius: radius, borderWidth: 2.5, borderColor: line, pointerEvents: 'none' }, style]} />;
 }
 

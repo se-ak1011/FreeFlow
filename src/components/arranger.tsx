@@ -9,9 +9,9 @@ import { arrangeAll, move, rows, type Arrangement } from './arrange';
 import { chartStyles } from './chart';
 import { Group } from './forms';
 import type { Widget } from './layout';
-import { themed, useColors } from './look';
+import { themed, useColors, useTint } from './look';
 import { Moving, Press } from './motion';
-import { cardTones, follows, fromTemplate, pageTemplates, type PageKey } from './templates';
+import { cardSpaces, cardTones, follows, fromTemplate, pageTemplates, type PageKey } from './templates';
 import { Button, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 type Widgets = Record<string, Widget | false>;
@@ -102,9 +102,7 @@ export function Arranger({ area, widgets, start, narrow, onSave, onClose }: {
 }
 
 function useCardColour(card: Placed) {
-  const { tones } = useLook();
-  const accent = useAccent();
-  return tones[(card.tone ?? cardTones[card.id]) as Tone] ?? accent;
+  return useTint()(cardTones[card.id], card.tone, cardSpaces[card.id] ?? card.id);
 }
 
 function Tile({ card, widget, on, onPress }: { card: Placed; widget: Widget; on: boolean; onPress: () => void }) {

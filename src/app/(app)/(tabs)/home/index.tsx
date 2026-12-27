@@ -39,12 +39,12 @@ function greeting() {
 /** Every space on a line or a note, or your own mix of cards from all of them. */
 export default function HomeDashboard() {
   const { start } = useLook();
-  return <Wholes value={wholes}>{start === 'cards' ? <OwnMix /> : <Start notes={start === 'notes'} />}</Wholes>;
+  return <Wholes value={wholes}>{start === 'cards' ? <OwnMix /> : <Start way={start} />}</Wholes>;
 }
 
-function Start({ notes }: { notes: boolean }) {
+function Start({ way }: { way: 'picture' | 'lines' | 'notes' }) {
   const { me } = useCouple();
-  const { arrange, page } = useStart(notes);
+  const { arrange, page } = useStart(way);
   return (
     <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
       <UpdateCard />

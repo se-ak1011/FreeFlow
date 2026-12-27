@@ -4,7 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { tick } from '@/lib/haptics';
 import { radius, space, type Tone } from '@/theme';
 import { Halo, useHalo } from './badge';
-import { themed, useColors } from './look';
+import { themed, useColors, useTint } from './look';
 import { Moving } from './motion';
 import { usePin } from './pinned';
 import { Bare, Button, Checkbox, FitTitle, Icon, Inline, type IconName, T, useAccent, useLit, useLook } from './ui';
@@ -39,7 +39,8 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
   const colors = useColors();
   const halo = useHalo();
   const styles = useStyles();
-  const { tones, cards, corner, pad } = useLook();
+  const { cards, corner, pad } = useLook();
+  const tint = useTint();
   const Page = use(Wholes)[typeof href === 'string' ? href : ''];
   const here = useState(false);
   const { whole, toggle } = use(Grown) ?? { whole: here[0], toggle: () => here[1](!here[0]) };
@@ -47,7 +48,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
   const go = Page ? () => { tick(); toggle(); } : onOpen ?? (() => router.push(href!, { withAnchor: true }));
   const goLabel = Page ? `${all ? 'Show less of' : 'Unfold all of'} ${title.toLowerCase()}` : `Open ${title.toLowerCase()}`;
   const chosen = use(CardTone);
-  const { strong, soft, solid, glaze } = tones[chosen ?? tone] ?? tones[tone];
+  const { strong, soft, solid, glaze } = tint(tone, chosen, typeof href === 'string' ? href.split('/')[1] : undefined);
   const bare = use(Bare);
   const box = usePin(Boolean(all) && !bare, { title, icon, color: strong, glaze, fold: toggle });
   if (bare) {

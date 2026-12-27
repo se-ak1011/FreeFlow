@@ -23,7 +23,7 @@ export interface CalendarOf {
 }
 
 /** Everything there is on a range of days in `year`, and the sheets to change it. */
-export function useCalendar(year?: string): CalendarOf {
+export function useCalendar(year?: string, /** Also what someone leaves out of their calendar. */ all = false): CalendarOf {
   const { settings } = useCouple();
   const accent = useAccent();
   const { mode } = useLook();
@@ -35,7 +35,7 @@ export function useCalendar(year?: string): CalendarOf {
   const people = useBirthdays();
   const [editing, setEditing] = useState<EventDraft | null>(null);
   const [opened, setOpened] = useState<Entry['source'] | null>(null);
-  const hidden = settings.style.calendar?.hidden ?? hiddenAtFirst;
+  const hidden = all ? [] : settings.style.calendar?.hidden ?? hiddenAtFirst;
   const between = (from: string, to: string) => entriesBetween({
     events: events.data ?? [], tags: tags.data ?? [], tasks: tasks.data ?? [], notes: notes.data ?? [], money: settings.money ? money.data ?? [] : [], people,
   }, from, to, accent.strong, hidden, mode);

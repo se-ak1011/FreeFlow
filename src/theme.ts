@@ -37,18 +37,6 @@ export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | '
 
 /** Everything that takes its colour from the palette, in the original purple on a light background. Other palettes turn the hue. */
 const pastel = {
-  /** Each area has the shade of its card on Home (`cardTones`), so that a space looks the same everywhere. */
-  accents: {
-    home: { area: 'home' as Area, strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
-    household: { area: 'household' as Area, strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
-    us: { area: 'us' as Area, strong: '#6E2F80', soft: '#E8D0F1', page: '#FBF6FD', wave: '#9455A7' },
-    money: { area: 'money' as Area, strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
-    me: { area: 'me' as Area, strong: '#733FA0', soft: '#EFE1FD', page: '#FCF8FF', wave: '#A070CB' },
-    calendar: { area: 'calendar' as Area, strong: '#5044B4', soft: '#D8D5FD', page: '#F7F6FF', wave: '#7F74DB' },
-    business: { area: 'business' as Area, strong: '#451A5E', soft: '#D9C7EC', page: '#FAF6FD', wave: '#6F4489' },
-    tax: { area: 'tax' as Area, strong: '#51409F', soft: '#D9D1F8', page: '#F7F5FF', wave: '#7763C8' },
-    kids: { area: 'kids' as Area, strong: '#733FA0', soft: '#EFE1FD', page: '#FCF8FF', wave: '#A070CB' },
-  },
   /** For cards and rows. `strong` is readable as text on `soft` and behind white icons. */
   tones: {
     violet: { strong: '#6C39BD', soft: '#E6D9FC' },
@@ -69,21 +57,21 @@ const pastel = {
   },
 };
 type Accents = { [A in Area]: { area: Area; strong: string; soft: string; page: string; wave: string } };
-type Paints = Omit<typeof pastel, 'accents'> & { accents: Accents };
+type Paints = typeof pastel;
+
+/** Every space has a colour of its own, so that you see at once what something belongs to. `hue` and `light` are for the original purple. */
+const spaces: Record<Area, { hue: number; vivid: number; light: number }> = {
+  home: { hue: 304, vivid: 1.05, light: 0.55 }, household: { hue: 304, vivid: 1.05, light: 0.55 }, calendar: { hue: 268, vivid: 1, light: 0.5 },
+  us: { hue: 358, vivid: 0.85, light: 0.56 }, money: { hue: 168, vivid: 0.75, light: 0.48 }, me: { hue: 54, vivid: 0.85, light: 0.56 }, kids: { hue: 224, vivid: 0.8, light: 0.57 },
+  business: { hue: 328, vivid: 1, light: 0.45 }, tax: { hue: 312, vivid: 0.55, light: 0.36 },
+};
+const shadesOf = {
+  light: { strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
+  dark: { strong: '#C3A3FF', soft: '#241640', page: '#000000', wave: '#8E5BEA' },
+};
 
 /** The same colours for a black background: light and vivid for words, deep behind white text. None of them glow like neon. */
 const night: Paints = {
-  accents: {
-    home: { area: 'home', strong: '#C3A3FF', soft: '#241640', page: '#000000', wave: '#8E5BEA' },
-    household: { area: 'household', strong: '#C3A3FF', soft: '#241640', page: '#000000', wave: '#8E5BEA' },
-    us: { area: 'us', strong: '#E0A0F2', soft: '#33153D', page: '#000000', wave: '#B255CC' },
-    money: { area: 'money', strong: '#B6A8FF', soft: '#1F1947', page: '#000000', wave: '#7A66EE' },
-    me: { area: 'me', strong: '#D0A6FF', soft: '#2A1744', page: '#000000', wave: '#9F5FDC' },
-    calendar: { area: 'calendar', strong: '#A9B0FF', soft: '#1A1C48', page: '#000000', wave: '#6A70F0' },
-    business: { area: 'business', strong: '#D3A5EE', soft: '#2C163B', page: '#000000', wave: '#9A55C4' },
-    tax: { area: 'tax', strong: '#B6A8FF', soft: '#1F1947', page: '#000000', wave: '#7A66EE' },
-    kids: { area: 'kids', strong: '#D0A6FF', soft: '#2A1744', page: '#000000', wave: '#9F5FDC' },
-  },
   tones: {
     violet: { strong: '#C3A3FF', soft: '#241640' },
     lilac: { strong: '#D0A6FF', soft: '#2A1744' },
@@ -175,7 +163,7 @@ export type Lettering = (typeof letterings)[number];
 export const styleOptions = {
   mode: [{ value: 'dark', label: 'Black' }, { value: 'light', label: 'Light' }],
   tabs: [{ value: 'home', label: 'Home in the middle' }, { value: 'all', label: 'All tabs' }, { value: 'grouped', label: 'Grouped' }, { value: 'left', label: 'Left side' }, { value: 'right', label: 'Right side' }, { value: 'menu', label: 'Menu' }],
-  start: [{ value: 'lines', label: 'Folded cards' }, { value: 'notes', label: 'Sticky notes' }, { value: 'cards', label: 'Your own mix' }],
+  start: [{ value: 'picture', label: 'One picture' }, { value: 'lines', label: 'Folded cards' }, { value: 'notes', label: 'Sticky notes' }, { value: 'cards', label: 'Your own mix' }],
   header: [{ value: 'waves', label: 'Moving waves' }, { value: 'still', label: 'Still waves' }, { value: 'straight', label: 'Straight' }, { value: 'light', label: 'No colour' }],
   cards: [{ value: 'colour', label: 'Coloured' }, { value: 'white', label: 'Plain' }, { value: 'outline', label: 'Outlined' }],
   corners: [{ value: 'square', label: 'Square' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }, { value: 'extra', label: 'Extra round' }],
@@ -198,6 +186,8 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   calendar?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; menu?: 'week' | 'month' | 'pictures'; /** Which drawing of two weeks. */ picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** The same for the calendar of the businesses. */
   work?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
+  /** Which drawing is at the top of Home. */
+  top?: 'arch' | 'road' | 'wheel' | 'wall';
   /** Which clock they look at, and whether they shop from a list or from the fridge. */
   clock?: 'analog' | 'digital' | 'sand' | 'cuckoo'; shop?: 'list' | 'fridge';
   /** Whether tabs have their name under the icon. They do unless this is false. */
@@ -206,7 +196,7 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   flow?: { off?: boolean; looks?: string[]; /** What Flow may use as a business consultant. */ consult?: string[] };
 };
 
-export const standardStyle = { mode: 'dark', tabs: 'home', start: 'lines', header: 'light', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
+export const standardStyle = { mode: 'dark', tabs: 'home', start: 'picture', header: 'light', cards: 'colour', corners: 'round', spacing: 'normal', text: 'normal' } as const;
 
 /** Where the tabs are. Earlier versions saved `bottom` for what was the usual place then, which now is the one with Home in the middle. */
 export const placeOf = (style: Style) => styleOptions.tabs.find((t) => t.value === style.tabs)?.value ?? standardStyle.tabs;
@@ -293,7 +283,6 @@ function eachColor<T>(value: T, change: (hex: string) => string): T {
 
 /** Which of the three colours of a recipe each thing gets. */
 const colourOf: Record<string, 0 | 1 | 2> = {
-  home: 0, household: 0, us: 2, money: 1, me: 2, calendar: 1, business: 0, tax: 1, kids: 2,
   violet: 0, periwinkle: 1, plum: 2, lilac: 2, indigo: 1, aubergine: 0,
   done: 0, todo: 2, today: 1, overdue: 0,
 };
@@ -302,9 +291,38 @@ function mix({ hues, strength }: Recipe, base: Paints): Paints {
   const group = <G extends object>(values: G) =>
     Object.fromEntries(Object.entries(values).map(([k, v]) => [k, eachColor(v, (hex) => paint(hex, hues[colourOf[k]], strength))])) as G;
   return {
-    accents: group(base.accents), tones: group(base.tones), planColors: group(base.planColors),
+    tones: group(base.tones), planColors: group(base.planColors),
     people: base.people.map((p, i) => eachColor(p, (hex) => paint(hex, hues[i], strength))),
   };
+}
+
+const apart = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+/** The hue of every space. Three have the colours of the recipe, as far as those differ, and the others lie as far from all of them as they can. */
+function huesOf(recipe?: Recipe, turn = 0): Record<Area, number> {
+  const areas = Object.keys(spaces) as Area[];
+  if (!recipe) return Object.fromEntries(areas.map((a) => [a, (spaces[a].hue + turn + 360) % 360])) as Record<Area, number>;
+  const [first, second, third] = recipe.hues;
+  const chosen: Partial<Record<Area, number>> = { home: first, household: first };
+  const used = () => Object.values(chosen) as number[];
+  for (const [area, hue] of [['calendar', second], ['us', third]] as const) if (used().every((h) => apart(h, hue) >= 28)) chosen[area] = hue;
+  for (const area of ['calendar', 'us', 'money', 'me', 'kids', 'business'] as const) {
+    chosen[area] ??= Array.from({ length: 72 }, (_, i) => i * 5).reduce((best, hue) => (Math.min(...used().map((h) => apart(h, hue))) > Math.min(...used().map((h) => apart(h, best))) ? hue : best), 0);
+  }
+  return { ...chosen, tax: chosen.business! - 18 } as Record<Area, number>;
+}
+function accentsOf(mode: Mode, recipe?: Recipe, turn?: number): Accents {
+  const hues = huesOf(recipe, turn);
+  // Even in a quiet palette they have to differ.
+  const strength = Math.max(0.5, recipe?.strength ?? 1);
+  const shades = shadesOf[mode];
+  return Object.fromEntries((Object.keys(spaces) as Area[]).map((area) => {
+    const { vivid, light } = spaces[area];
+    const of = (hex: string) => paint(hex, hues[area], vivid * strength);
+    return [area, {
+      area, soft: of(shades.soft), page: of(shades.page),
+      strong: mode === 'dark' ? of(shades.strong) : at(of(shades.strong), 0.46 + (light - 0.52) * 0.5), wave: mode === 'dark' ? at(of(shades.wave), light) : of(shades.wave),
+    }];
+  })) as Accents;
 }
 
 const white = '#FFFFFF';
@@ -335,7 +353,7 @@ const glazeOf = (soft: string) => `linear-gradient(160deg, ${at(soft, toOklch(so
 const pearlOf = (soft: string) => `linear-gradient(160deg, ${at(soft, 0.985, 0.35)} 0%, ${at(soft, toOklch(soft).L + 0.035, 0.85)} 50%, ${soft} 100%)`;
 
 /** What follows from the colours of a palette. */
-function finish({ accents, tones, people, planColors }: Paints, mode: Mode) {
+function finish({ tones, people, planColors }: Paints, accents: Accents, mode: Mode) {
   const dark = mode === 'dark';
   const fillOf = ({ strong, wave }: { strong: string; wave?: string }) => (dark ? nudge(wave ?? at(strong, 0.6, 1.5), -0.01, (c) => contrast(c, white) >= 5.2) : strong);
   /** A bit of light over buttons, headers and cards. */
@@ -359,7 +377,7 @@ export function makeLook({ palette = 'purple', lettering = 'handwritten', work_l
   const recipe = readOwn(palette) ?? known?.recipe;
   const mode: Mode = style.mode === 'light' ? 'light' : 'dark';
   const base = mode === 'dark' ? night : pastel;
-  const paints = finish(recipe ? mix(recipe, base) : known?.turn ? eachColor(base, (hex) => turnHue(hex, known.turn!)) : base, mode);
+  const paints = finish(recipe ? mix(recipe, base) : known?.turn ? eachColor(base, (hex) => turnHue(hex, known.turn!)) : base, accentsOf(mode, recipe, known?.turn), mode);
   const size = textSizes[style.text!] ?? textSizes[standardStyle.text];
   const find = (value?: string) => letterings.find((l) => l.value === value);
   const letters = (text: Lettering, titles: Lettering = text): Lettering => ({

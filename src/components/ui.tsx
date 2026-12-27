@@ -12,7 +12,7 @@ import { errorMessage } from '@/lib/errors';
 import { success, tick } from '@/lib/haptics';
 import { glow, lift, radius, space, type Tone } from '@/theme';
 import { fitWords } from './fit';
-import { AccentContext, useAccent, useLook, themed, useColors } from './look';
+import { AccentContext, useAccent, useLook, themed, useColors, useTint } from './look';
 import { PinScroll } from './pinned';
 import { Burst, Press, Waves } from './motion';
 
@@ -292,8 +292,8 @@ export function Row({ title, lines, detail, icon, tone, danger, onPress, href, r
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
-  const { tones } = useLook();
-  const tint = danger ? { strong: colors.danger, soft: colors.dangerSoft } : tone ? tones[tone] : accent;
+  const paint = useTint();
+  const tint = danger ? { strong: colors.danger, soft: colors.dangerSoft } : tone ? paint(tone) : accent;
   const press = onPress ?? (href ? () => router.push(href) : undefined);
   const content = (
     <>
@@ -376,7 +376,7 @@ export function Checkbox({ checked, label, onPress, small, asks, ring }: {
 
 export function Progress({ done, total, tone, label = `${done} of ${total} done` }: { done: number; total: number; tone: Tone; label?: string }) {
   const styles = useStyles();
-  const { strong } = useLook().tones[tone];
+  const { strong } = useTint()(tone);
   const width = useSharedValue(0);
   const share = total ? Math.min(1, done / total) : 0;
   useEffect(() => { width.set(withDelay(150, withTiming(share, { duration: 700 }))); }, [share, width]);

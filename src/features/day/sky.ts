@@ -26,3 +26,13 @@ export const archTall = 41;
 export const archLine = (from: number, to: number) => Array.from({ length: 25 }, (_, i) => onArch(from + ((to - from) * i) / 24)).map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join('');
 export const stretches = [{ id: 'morning', from: 0, to: along(12 * 60), light: '#FFC7A8' }, { id: 'afternoon', from: along(12 * 60), to: along(17 * 60), light: '#FFE9B8' }, { id: 'evening', from: along(17 * 60), to: 1, light: '#C3AEFF' }] as const;
 export const lightAt = (minute: Minute) => stretches.find((s) => s.id === partOf(minute))!.light;
+/** Places on the arch for things that come after each other, moved apart until none covers another. */
+export function beside(places: number[], room = 0.058): number[] {
+  const step = Math.min(room, places.length > 1 ? 1 / (places.length - 1) : room);
+  const order = places.map((_, i) => i).sort((a, b) => places[a] - places[b]);
+  const result = [...places];
+  order.forEach((i, n) => { if (n) result[i] = Math.max(result[i], result[order[n - 1]] + step); });
+  let most = 1;
+  for (const i of [...order].reverse()) { result[i] = Math.min(result[i], most); most = result[i] - step; }
+  return result.map((r) => Math.max(0, r));
+}

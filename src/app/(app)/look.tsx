@@ -347,7 +347,7 @@ function Tiles<V extends string>({ name, options, value, onChange, draw }: { nam
 }
 
 const starts: Record<NonNullable<Style['start']>, string> = {
-  lines: 'Every space on one line. Tap one to unfold it.', notes: 'Every space on a sticky note. Tap one to unfold it.', cards: 'The cards you choose yourself, from every space.',
+  picture: 'Your day, and every space around it in its own colour. Tap one to unfold it.', lines: 'Every space on one line. Tap one to unfold it.', notes: 'Every space on a sticky note. Tap one to unfold it.', cards: 'The cards you choose yourself, from every space.',
 };
 
 /** Little drawings of what Home can look like. */
@@ -355,6 +355,7 @@ function HomeSketch({ value }: { value: NonNullable<Style['start']> }) {
   const styles = useStyles();
   const { strong, soft } = useAccent();
   const box = (key: number, style: ViewStyle) => <View key={key} style={[{ backgroundColor: key % 2 ? soft : strong, borderRadius: 3 }, style]} />;
+  if (value === 'picture') return <View style={[styles.home, { alignItems: 'center', justifyContent: 'center', gap: 1 }]}>{[2, 3, 2].map((n, r) => <View key={r} style={{ flexDirection: 'row', gap: 2 }}>{Array.from({ length: n }, (_, i) => box(r + i, { width: 15, height: 15, borderRadius: 5 }))}</View>)}</View>;
   if (value === 'lines') return <View style={[styles.home, { gap: 3 }]}>{[0, 1, 2, 3].map((i) => box(i, { flex: 1 }))}</View>;
   return (
     <View style={[styles.home, { flexDirection: 'row', gap: 4 }]}>

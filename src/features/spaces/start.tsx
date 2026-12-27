@@ -6,7 +6,7 @@ import { Halo, useHalo, Marker, UrgencyDot } from '@/components/badge';
 import { Lock, premiumSpaces } from '@/components/premium';
 import { Depth, usePin } from '@/components/pinned';
 import { useLayout, type Widget } from '@/components/layout';
-import { useColors } from '@/components/look';
+import { useColors, useTint } from '@/components/look';
 import { Press } from '@/components/motion';
 import { cardTones } from '@/components/templates';
 import { AccentProvider, Bare, Icon, Seen, T, useLook } from '@/components/ui';
@@ -20,12 +20,17 @@ import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
 import { tick } from '@/lib/haptics';
 import type { Placed } from '@/lib/types';
-import { space } from '@/theme';
+import { space, type Accent } from '@/theme';
+import { Comb } from './comb-view';
+import { Hands, Sign } from './minis';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
 import { OpenPage, unfolded } from './unfolded';
 
+/** One honeycomb, lines or sticky notes. */
+type Way = 'picture' | 'lines' | 'notes';
+
 /** Home as a menu: every space on one line or note that unfolds where it is. Together they fill the screen. */
-export function useStart(notes: boolean) {
+export function useStart(way: Way) {
   const widgets: Record<string, Widget> = {
     piles: { title: 'My chart', icon: 'pie-chart', full: true, node: (chart) => <PileCard chart={chart} /> },
     clock: { title: 'Clock', icon: 'clock', full: true, colour: true, node: <Bare value><ClockCard /></Bare> },
@@ -37,13 +42,18 @@ export function useStart(notes: boolean) {
     widgets[area] = { title, icon, full: true, colour: true, node: <><Inside />{area === 'calendar' ? null : <OpenPage area={area} title={title} />}</> };
   }
   // Starts again when someone arranged the page.
-  return useLayout('start', widgets, undefined, (cards) => <Board key={cards.map((c) => c.id + Boolean(c.folded)).join()} cards={cards} widgets={widgets} notes={notes} />);
+  return useLayout('start', widgets, undefined, (cards) => <Board key={cards.map((c) => c.id + Boolean(c.folded)).join()} cards={cards} widgets={widgets} way={way} />);
 }
 
-function Board({ cards, widgets, notes }: { cards: Placed[]; widgets: Record<string, Widget>; notes: boolean }) {
+function Board({ cards, widgets, way }: { cards: Placed[]; widgets: Record<string, Widget>; way: Way }) {
+  const notes = way === 'notes';
   const { gap } = useLook();
+  const paint = usePaint();
+  const { mode } = useLook();
   const { width, fontScale } = useWindowDimensions();
   const summaries: Record<string, Summary | undefined> = { ...useSummaries(), clock: useClockSummary() };
+  // Stays there once it has been open, so that closing it doesn't lose half a sentence.
+  const [used, setUsed] = useState<string[]>([]);
   const dots = useDots();
   const stays = (id: string) => !cards.find((c) => c.id === id)?.folded;
   const [open, setOpen] = useState(cards.filter((c) => !c.folded).map((c) => c.id));
@@ -64,6 +74,24 @@ function Board({ cards, widgets, notes }: { cards: Placed[]; widgets: Record<str
     if (width / fontScale >= 320 && small(cards[i]) && small(cards[i + 1])) drawn.push(<View key="pair" style={{ flexDirection: 'row', gap }}><View style={styles.column}>{card(cards[i], true)}</View><View style={styles.column}>{card(cards[++i], true)}</View></View>);
     else drawn.push(card(cards[i]));
   }
+  if (way === 'picture') {
+    const looks = (id: string): Summary | undefined => (id === 'clock' ? { ...summaries.clock!, glance: { draw: <Hands />, short: summaries.clock!.lines.length ? 'Alarm set' : 'Timers' } } : id === 'notes' ? { detail: '', lines: [], mini: null, glance: { draw: <Sign name="edit-3" />, short: 'Write it down' } } : summaries[id]);
+    const spaces = cards.filter((c) => c.id !== 'piles');
+    return (
+      <View style={{ flexGrow: 1, gap }}>
+        {cards.filter((c) => c.id === 'piles').map((c) => card(c))}
+        <Comb cells={spaces.map((c) => {
+          const props = { card: c, widget: widgets[c.id], summary: looks(c.id), open: open.includes(c.id), onPress: () => { setUsed((now) => [...new Set([...now, c.id])]); if (c.id === 'clock') setSetting(false); toggle(c.id); }, dot: dots[c.id as SpaceId] };
+          return { ...props, id: c.id, title: widgets[c.id].title, label: said(props), fill: c.tone || !own.includes(c.id) ? paint(c).fill : mode === 'dark' ? '#3A3450' : '#5B5373', premium: premiumSpaces.includes(c.id) };
+        })} />
+        {spaces.filter((c) => used.includes(c.id) || open.includes(c.id)).map((c) => (
+          <View key={c.id} style={open.includes(c.id) ? null : { display: 'none' }}>
+            <Line card={c} widget={widgets[c.id]} summary={summaries[c.id]} open={open.includes(c.id)} seek={used.includes(c.id)} onPress={() => toggle(c.id)} dot={dots[c.id as SpaceId]} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   if (!notes) return <View style={{ flexGrow: 1, gap }}>{drawn}</View>;
   return (
     <View style={{ flexGrow: 1, gap: gap + 4 }}>
@@ -79,25 +107,29 @@ function Board({ cards, widgets, notes }: { cards: Placed[]; widgets: Record<str
 
 const slide = LinearTransition.duration(260);
 /** These show what they are about on Home itself, also while they are folded up. */
+/** These belong to no space, so they have no colour of one either. */
+const own = ['clock', 'notes'];
 const faces = ['calendar', 'clock', 'money'];
-interface Props { face?: ReactNode; /** Shares its row with another one. */ half?: boolean; card: Placed; widget: Widget; summary?: Summary; open: boolean; onPress: () => void; dot?: ReturnType<typeof useDots>[SpaceId] }
+interface Props { face?: ReactNode; /** Shares its row with another one. */ half?: boolean; /** The page goes there when it unfolds. */ seek?: boolean; card: Placed; widget: Widget; summary?: Summary; open: boolean; onPress: () => void; dot?: ReturnType<typeof useDots>[SpaceId] }
 
-const useTone = (card: Placed) => {
-  const { tones } = useLook();
-  return tones[card.tone ?? cardTones[card.id] ?? 'violet'] ?? tones.violet;
-};
+/** The colour someone chose for a card, else that of its space. */
+function usePaint() {
+  const tint = useTint();
+  return (card: Placed) => tint(cardTones[card.id] ?? 'violet', card.tone, card.id);
+}
+const useTone = (card: Placed) => usePaint()(card);
 const said = ({ widget, summary, open, dot }: Props) => `${open ? 'Fold up' : 'Unfold'} ${widget.title}${summary ? `: ${summary.detail}` : ''}${dot ? `, ${dot.count} ${dot.level === 'red' ? 'urgent' : 'for you'}` : ''}`;
 
 /** A space on one line, which grows as tall as the screen has room for. */
 function Line(props: Props) {
-  const { card, widget, summary, open, onPress, dot, face, half } = props;
+  const { card, widget, summary, open, onPress, dot, face, half, seek } = props;
   const colors = useColors();
   const { accents, cards, corner, pad } = useLook();
   const tone = useTone(card);
   const halo = useHalo();
-  const accent = { ...(card.id in accents ? accents[card.id as SpaceId] : accents.home), ...tone };
+  const accent = { ...(card.id in accents ? accents[card.id as SpaceId] : accents.home), ...tone } as Accent;
   const [used, setUsed] = useState(open);
-  const box = usePin(open, { title: widget.title, icon: widget.icon, color: tone.strong, glaze: tone.glaze, fold: onPress });
+  const box = usePin(open, { title: widget.title, icon: widget.icon, color: tone.strong, glaze: tone.glaze, fold: onPress, seek });
   const content = typeof widget.node === 'function' ? <Bare value>{widget.node(card.chart ?? 'ring')}</Bare> : widget.node;
   return (
     <Animated.View ref={box} layout={slide} style={[styles.line, !open && !face && styles.grow, half && styles.grow, { borderRadius: corner }, cards === 'colour' ? tone.glaze : { backgroundColor: colors.surface }, cards === 'outline' && { borderWidth: 2, borderColor: tone.soft }, dot?.level === 'red' && halo]}>

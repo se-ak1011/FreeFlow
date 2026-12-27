@@ -3,14 +3,15 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSettings } from '@/features/account/session';
 import { success, tick } from '@/lib/haptics';
 import type { ChartStyle, PersonalSettings, Placed } from '@/lib/types';
-import { space, type Tone } from '@/theme';
+import { space } from '@/theme';
 import { rows } from './arrange';
 import { Arranger } from './arranger';
 import { CardTone, Grown } from './board';
+import { useTint } from './look';
 import { Press } from './motion';
 import { railWidth } from './tab-bar';
 import { renew } from './renew';
-import { cardTones, pageTemplates, type PageKey } from './templates';
+import { cardSpaces, cardTones, pageTemplates, type PageKey } from './templates';
 import { Card, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 /** A card that people can put on a page. */
@@ -56,7 +57,7 @@ export function useLayout(area: PageKey, widgets: Record<string, Widget | false>
         <CardTone value={card.tone}>{typeof widget.node === 'function' ? widget.node(card.chart ?? 'ring') : widget.node}</CardTone>
       </Grown>
     );
-    return <View key={card.id}>{card.folded || (quiet && card.id !== quiet) ? <Folded widget={widget} tone={card.tone ?? cardTones[card.id]}>{node}</Folded> : node}</View>;
+    return <View key={card.id}>{card.folded || (quiet && card.id !== quiet) ? <Folded widget={widget} card={card}>{node}</Folded> : node}</View>;
   };
   return {
     arrange: <ArrangeButton onPress={() => { tick(); setArranging(true); }} />,
@@ -86,11 +87,10 @@ function ArrangeButton({ onPress }: { onPress: () => void }) {
 }
 
 /** Only the title of a card, until someone wants to see the rest. */
-function Folded({ widget, tone, children }: { widget: Widget; tone?: Tone; children: ReactNode }) {
-  const accent = useAccent();
-  const { corner, pad, tones } = useLook();
+function Folded({ widget, card, children }: { widget: Widget; card: Placed; children: ReactNode }) {
+  const { corner, pad } = useLook();
   const [open, setOpen] = useState(false);
-  const colour = tone && tones[tone] ? tones[tone] : accent;
+  const colour = useTint()(cardTones[card.id], card.tone, cardSpaces[card.id] ?? card.id);
   return (
     <View style={{ gap: 4 }}>
       <Press accessibilityRole="button" accessibilityLabel={`${open ? 'Fold up' : 'Unfold'} ${widget.title}`} accessibilityState={{ expanded: open }} onPress={() => { tick(); setOpen(!open); }}
