@@ -1,30 +1,35 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
-import { AppError } from './http.ts';
+import { AppError, asAdmin } from './http.ts';
 
 const DEFAULT_MODEL = 'claude-opus-5-6';
 
 /** One Claude call that returns data matching `schema`. */
 export async function ask<T extends z.ZodType>(options: {
+  /** What it is for, in the list of costs. */
+  feature: string;
   system: string;
   input: string | Anthropic.Beta.BetaContentBlockParam[];
   schema: T;
   /** Low answers sooner, for talking back and forth. */
   effort?: 'low' | 'medium';
+  /** For talking back and forth: the instructions are kept for a few minutes, so that the next message costs less. */
+  talk?: boolean;
 }): Promise<z.infer<T>> {
   if (!Deno.env.get('ANTHROPIC_API_KEY')) throw new AppError('ai_not_configured', 503);
   // Edge Functions must answer within 150 s, so leave room for one retry.
   const client = new Anthropic({ timeout: 70_000, maxRetries: 1 });
+  const format = betaZodOutputFormat(options.schema);
 
   let response;
   try {
-    response = await client.beta.messages.parse({
+    response = await client.beta.messages.create({
       model: Deno.env.get('ANTHROPIC_MODEL') || DEFAULT_MODEL,
       max_tokens: 16_000,
-      system: options.system,
+      system: options.talk ? remembered(options.system) : options.system,
       messages: [{ role: 'user', content: options.input }],
-      output_config: { effort: options.effort ?? 'medium', format: betaZodOutputFormat(options.schema) },
+      output_config: { effort: options.effort ?? 'medium', format },
       // If a safety classifier declines, retry on the fallback Anthropic picks for that category.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
@@ -33,12 +38,41 @@ export async function ask<T extends z.ZodType>(options: {
     throw explained(error);
   }
 
+  await countCost(options.feature, response);
+  return read(response, format);
+}
+
+/** The answer in a response, or an error that the app knows how to explain. */
+function read<T>(response: Anthropic.Beta.BetaMessage, format: { parse: (text: string) => T }): T {
   if (response.stop_reason === 'refusal') throw new AppError('ai_declined', 422);
-  if (response.stop_reason !== 'end_turn' || !response.parsed_output) {
+  // With searches in between, the answer is the last text.
+  const text = response.content.findLast((block) => block.type === 'text')?.text;
+  if (response.stop_reason !== 'end_turn' || !text) {
     console.error('Unusable Claude response', response.stop_reason);
     throw new AppError('ai_unavailable', 502);
   }
-  return response.parsed_output;
+  try {
+    return format.parse(text);
+  } catch {
+    console.error('Claude response does not fit');
+    throw new AppError('ai_unavailable', 502);
+  }
+}
+
+const remembered = (text: string): Anthropic.Beta.BetaTextBlockParam[] => [{ type: 'text', text, cache_control: { type: 'ephemeral' } }];
+
+/** Notes how much one call used, to work out prices. Never whose it was or what it was about. An answer never fails over it. */
+async function countCost(feature: string, { model, usage }: Anthropic.Beta.BetaMessage): Promise<void> {
+  try {
+    const { error } = await asAdmin().from('ai_costs').insert({
+      feature, model, input_tokens: usage.input_tokens, output_tokens: usage.output_tokens,
+      cache_read_tokens: usage.cache_read_input_tokens ?? 0, cache_write_tokens: usage.cache_creation_input_tokens ?? 0,
+      searches: usage.server_tool_use?.web_search_requests ?? 0,
+    }).abortSignal(AbortSignal.timeout(3000));
+    if (error) console.error('Cost not counted', error.code);
+  } catch {
+    console.error('Cost not counted');
+  }
 }
 
 /** What went wrong with a call, in a way the app knows how to explain. */
@@ -60,6 +94,7 @@ export interface Source { title: string; url: string }
 
 /** Like `ask`, but Claude may search the web first. Also returns every page the searches came up with. */
 export async function askWithWeb<T extends z.ZodType>(options: {
+  feature: string;
   system: string;
   input: Anthropic.Beta.BetaContentBlockParam[];
   schema: T;
@@ -78,7 +113,7 @@ export async function askWithWeb<T extends z.ZodType>(options: {
       response = await client.beta.messages.create({
         model: Deno.env.get('ANTHROPIC_MODEL') || DEFAULT_MODEL,
         max_tokens: 16_000,
-        system: options.system,
+        system: remembered(options.system),
         messages,
         // Called directly: that is quicker than having code filter the results, and there is a time limit.
         tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: options.searches, allowed_callers: ['direct'], user_location: { type: 'approximate', country: 'GB' } }],
@@ -89,27 +124,16 @@ export async function askWithWeb<T extends z.ZodType>(options: {
     } catch (error) {
       throw explained(error);
     }
+    await countCost(options.feature, response);
     for (const block of response.content) {
       if (block.type === 'web_search_tool_result' && Array.isArray(block.content)) for (const { url, title } of block.content) found.set(url, { url, title });
     }
-    if (response.stop_reason === 'refusal') throw new AppError('ai_declined', 422);
     if (response.stop_reason === 'pause_turn' && Date.now() < until - 10_000) {
       // A long search goes on where it was when it gets its own words back.
       messages.push({ role: 'assistant', content: response.content });
       continue;
     }
-    // With searches in between, the answer is the last text.
-    const text = response.content.findLast((block) => block.type === 'text')?.text;
-    if (response.stop_reason !== 'end_turn' || !text) {
-      console.error('Unusable Claude response', response.stop_reason);
-      throw new AppError('ai_unavailable', 502);
-    }
-    try {
-      return { answer: format.parse(text), found: [...found.values()] };
-    } catch {
-      console.error('Claude response does not fit');
-      throw new AppError('ai_unavailable', 502);
-    }
+    return { answer: read(response, format), found: [...found.values()] };
   }
 }
 

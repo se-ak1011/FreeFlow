@@ -131,7 +131,7 @@ serve(Input, async ({ bridge_id }, caller: Caller) => {
 
   // From here on a failure looks the same as a bridge that was stopped: not finished, for whatever reason.
   try {
-    const screening = ask({ system: SCREEN, schema: Screening, input });
+    const screening = ask({ feature: 'bridge_screen', system: SCREEN, schema: Screening, input });
     if (first) {
       const { concerns } = await screening;
       if (concerns.length) return await stop(concerns);
@@ -139,6 +139,7 @@ serve(Input, async ({ bridge_id }, caller: Caller) => {
       return {};
     }
     const [read, drafted] = await Promise.allSettled([screening, ask({
+      feature: 'bridge',
       system: BRIDGE,
       schema: Bridge,
       input: [input, material('profile_of_A', profileOrGap(A)), material('profile_of_B', profileOrGap(B))].join('\n\n'),

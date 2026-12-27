@@ -23,3 +23,11 @@ Layouts are still to be divided. `included` in `src/theme.ts` says what is free.
 Always free, whatever else changes: the safety check of a bridge, the notes with support, and the helplines.
 
 Still open: whether the three letterings that are easy to read stay free as a need rather than a taste, how many bridges are free each month, prices, and how many free tries there are.
+
+## What it costs
+
+Every call to Claude is counted in `ai_costs`: which feature, how much it read and wrote, and the day. Not whose it was, and nothing of what was said. `select * from ai_cost_report` gives the calls and dollars per day and feature. One finished bridge is one `bridge` call and usually two `bridge_screen` calls. How many requests a person makes is in `ai_requests`.
+
+First guesses, to be replaced by what the counter says: a finished bridge 10 to 15 cents, a message to Flow 4 to 8 cents, the business consultant 5 to 15 cents, up to 50 with photos and the internet.
+
+To be tested, not decided: a free plan (about 10 bridges a month for the two of them, about 20 messages to Flow each, about 5 a day with energy management on), a paid plan with bridge and Flow, and one with the business consultant as well. The safety check of a bridge, the notes with support and the helplines never count towards a limit.

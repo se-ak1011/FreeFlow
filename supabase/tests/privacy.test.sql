@@ -597,6 +597,17 @@ select is((select count(*) from tasks), 2::bigint, 'shared household data stays 
 select results_eq($$ select body from quick_notes $$, $$ values ('Alice shared note') $$, 'shared quick notes stay, private ones are gone');
 select results_eq($$ select id from locked_notes $$, $$ select id from ids where key = 'wifi' $$, 'so with locked ones');
 
+-- What calls cost: for nobody who uses the app, and without a word on whose they were
+select is((select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_name = 'ai_costs'),
+  'id,day,feature,model,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,searches', 'costs say nothing about a person');
+insert into ai_costs (feature, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, searches) values
+  ('flow', 'claude-opus-5-6', 1000, 500, 10000, 2000, 0), ('flow', 'claude-opus-5-6', 0, 0, 0, 0, 2);
+select results_eq($$ select calls, dollars from ai_cost_report where feature = 'flow' $$, $$ values (2::bigint, 0.0460) $$, 'the report adds them up');
+select pg_temp.become('b');
+select throws_ok($$ select * from ai_costs $$, '42501', null, 'costs are not for users');
+select throws_ok($$ select * from ai_cost_report $$, '42501', null, 'nor is the report');
+reset role;
+
 -- Usage limit
 select ok(claim_ai_request('00000000-0000-0000-0000-00000000000b', 'x', 1), 'first request is allowed');
 select ok(not claim_ai_request('00000000-0000-0000-0000-00000000000b', 'x', 1), 'then the limit applies');

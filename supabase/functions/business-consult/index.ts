@@ -77,7 +77,7 @@ You can't look anything up on the internet now, because the reader switched that
     { type: 'text', text: material('the_business', about), cache_control: { type: 'ephemeral' } },
     { type: 'text', text: material('conversation', turns.map((t) => `${t.from === 'me' ? 'Reader' : 'You'}: ${t.text}`).join('\n\n')) },
   ];
-  const { answer, found } = web ? await askWithWeb({ system, input, schema: Answer, searches: 4 }) : { answer: await ask({ system, input, schema: Answer, effort: 'low' }), found: [] };
+  const { answer, found } = web ? await askWithWeb({ feature: 'business_consult_web', system, input, schema: Answer, searches: 4 }) : { answer: await ask({ feature: 'business_consult', talk: true, system, input, schema: Answer, effort: 'low' }), found: [] };
   const { used, ...rest } = answer;
   // Only pages that a search really came up with can become links.
   return { ...rest, sources: found.filter((s) => used.includes(s.url) && s.url.startsWith('https://')).slice(0, 6).map(({ title, url }) => ({ title: title.slice(0, 200), url })) };

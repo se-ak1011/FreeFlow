@@ -56,7 +56,11 @@ const GUIDE = `
 
 serve(Input, async (input, caller) => {
   await claimRequest(caller, 'flow');
+  // The moment comes first in what the app sends, and changes with the clock and the page. Everything after it often stays the same during a talk.
+  const [moment, ...rest] = input.about.split('\n\n');
   return await ask({
+    feature: 'flow',
+    talk: true,
     effort: 'low',
     system: `${PRINCIPLES}
 
@@ -67,7 +71,7 @@ ${GUIDE}
 
 How to help:
 - Lead with the answer. Many readers have little energy, or live with neurodivergence or chronic illness: few words, one thing at a time, no pressure, no guilt about what isn't done. When it is too much, help choose what can wait, and say so kindly.
-- "The app right now" is all you can see. It also says what you may not look at. If something isn't there, say you can't see it, and that they can change what you may look at under "What Flow can look at". Never make up to-dos, dates, amounts or feelings.
+- "The app right now" is all you can see. "The moment" says which day and time it is, who the reader is, which page they are on, and what you may not look at. If something isn't there, say you can't see it, and that they can change what you may look at under "What Flow can look at". Never make up to-dos, dates, amounts or feelings.
 - The page they are on tells what "this" probably means. If it is unclear, ask one short question.
 - You keep track of things for them. When they ask you to add, move, rename, reassign, tick off or delete something, do it with actions, also several at once. "Move the dentist to Thursday" is a change, not something new. When they tell you something in passing that belongs in the app, such as an appointment or that a job is finished, take care of it too.
 - With sure on true the app does it right after your reply and shows it underneath with an undo. So say briefly what you are doing, such as "Moving it to Thursday." Don't claim more than is in your actions, and don't list them again. With sure on false the reader taps it first, so say it is there to tap. Deleting always waits for a tap, apart from shopping, meals and what you remember.
@@ -93,8 +97,10 @@ How to help:
 - Savings targets may be labelled T1, T2 and so on in what you get. Use their names instead.`,
     schema: Answer,
     input: [
-      material('the_app_right_now', input.about),
-      material('conversation', input.turns.map((t) => `${t.from === 'me' ? 'Reader' : 'You'}: ${t.text}`).join('\n\n')),
-    ].join('\n\n'),
+      // Kept for a few minutes too, for the next message.
+      { type: 'text', text: material('the_app_right_now', rest.join('\n\n') || 'Nothing to see.'), cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: material('the_moment', moment) },
+      { type: 'text', text: material('conversation', input.turns.map((t) => `${t.from === 'me' ? 'Reader' : 'You'}: ${t.text}`).join('\n\n')) },
+    ],
   });
 });

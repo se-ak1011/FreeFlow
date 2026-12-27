@@ -31,6 +31,8 @@ serve(Input, async (input, caller) => {
   await claimRequest(caller, 'money_think');
   const topic = input.about ? `They want to think about ${input.about}.` : 'They want to know which of their targets should come first.';
   return await ask({
+    feature: 'money_think',
+    talk: true,
     system: `${PRINCIPLES}
 
 Your task: help the reader think a savings target through, like a sensible friend at the kitchen table. ${topic} The goal is a decision they are at peace with, not saving as much as possible.

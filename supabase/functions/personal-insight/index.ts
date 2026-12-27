@@ -57,6 +57,7 @@ serve(Input, async (input, { db, admin, userId }) => {
 
   await claimRequest({ db, admin, userId }, 'personal_insight');
   const insight = await ask({
+    feature: 'personal_insight',
     system: `${PRINCIPLES}\n\nYour task: support one person's private self-reflection. You are not a therapist and do not act as one. You hear only one side, so do not judge or explain the absent partner; stay with the reader's own experience, needs and choices.`,
     schema: Insight,
     input: [
