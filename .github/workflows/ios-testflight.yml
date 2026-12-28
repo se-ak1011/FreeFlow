@@ -66,7 +66,7 @@ jobs:
           if eas build --platform ios --profile production --non-interactive --no-wait --auto-submit > "$log" 2>&1; then
             grep -o 'https://expo.dev/[^ ]*' "$log" | sort -u
           else
-            grep -iE 'error|fail|unable|invalid|denied|missing|must' "$log" || true
+            grep -iE 'error|fail|unable|invalid|denied|missing|must|plan|used|limit|quota|reset' "$log" || true
             echo "::error::Starting the build failed"
             exit 1
           fi
