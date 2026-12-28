@@ -77,7 +77,7 @@ export function Arranger({ page, widgets, start, narrow, onSave, onClose }: {
               </View>
             </Group>
           ) : null}
-          {shown.length ? (
+          {shown.length && page !== 'start' ? (
             <Group title="All cards at once">
               <View style={styles.wrap}>
                 {everything.filter((t) => t.value === 'focus' || t.value === 'open' || !shown.every((c) => full(c.id))).map((t) => <Pill key={t.value} icon={t.icon} label={t.label} onPress={() => set(arrangeAll(cards, t.value, seen))} />)}
@@ -103,7 +103,7 @@ export function Arranger({ page, widgets, start, narrow, onSave, onClose }: {
           </Group>
         </ScrollView>
         {card ? (
-          <Tools key={card.id} card={card} widget={widgets[card.id] as Widget} first={at === 0} last={at === shown.length - 1} fixedWidth={narrow || full(card.id)} bottom={insets.bottom}
+          <Tools key={card.id} card={card} widget={widgets[card.id] as Widget} first={at === 0} last={at === shown.length - 1} fixedWidth={narrow || full(card.id)} foldable={page !== 'start'} bottom={insets.bottom}
             onMove={(step) => { setPicked(card.id); set(move(cards, card.id, step, seen)); }}
             onChange={(values) => { setPicked(card.id); set(cards.map((c) => (c.id === card.id ? { ...c, ...values } : c))); }}
             onRemove={() => { setPicked((shown[at + 1] ?? shown[at - 1])?.id); set(cards.filter((c) => c.id !== card.id)); }} />
@@ -137,8 +137,8 @@ function Tile({ card, widget, on, onPress }: { card: Placed; widget: Widget; on:
   );
 }
 
-function Tools({ card, widget, first, last, fixedWidth, bottom, onMove, onChange, onRemove }: {
-  card: Placed; widget: Widget; first: boolean; last: boolean; fixedWidth: boolean; bottom: number;
+function Tools({ card, widget, first, last, fixedWidth, foldable, bottom, onMove, onChange, onRemove }: {
+  card: Placed; widget: Widget; first: boolean; last: boolean; fixedWidth: boolean; /** On Home every space is a tile already. */ foldable: boolean; bottom: number;
   onMove: (step: -1 | 1) => void; onChange: (values: Partial<Placed>) => void; onRemove: () => void;
 }) {
   const colors = useColors();
@@ -158,7 +158,7 @@ function Tools({ card, widget, first, last, fixedWidth, bottom, onMove, onChange
         <Tool icon="arrow-up" text="Up" label={`Move ${title} up`} disabled={first} onPress={() => onMove(-1)} />
         <Tool icon="arrow-down" text="Down" label={`Move ${title} down`} disabled={last} onPress={() => onMove(1)} />
         {fixedWidth ? null : <Tool icon={card.wide ? 'columns' : 'square'} text={card.wide ? 'Half' : 'Full'} label={`Make ${title} ${card.wide ? 'half' : 'full'} width`} onPress={() => onChange({ wide: !card.wide })} />}
-        <Tool icon={card.folded ? 'maximize-2' : 'minimize-2'} text={card.folded ? 'Unfold' : 'Fold'} label={`${card.folded ? 'Unfold' : 'Fold'} ${title}`} onPress={() => onChange({ folded: !card.folded })} />
+        {foldable ? <Tool icon={card.folded ? 'maximize-2' : 'minimize-2'} text={card.folded ? 'Unfold' : 'Fold'} label={`${card.folded ? 'Unfold' : 'Fold'} ${title}`} onPress={() => onChange({ folded: !card.folded })} /> : null}
         <Tool icon="trash-2" text="Take off" label={`Take ${title} off`} onPress={onRemove} />
       </View>
       {typeof widget.node === 'function' ? (
