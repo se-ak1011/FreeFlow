@@ -139,7 +139,7 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** The same for the calendar of the businesses. */
   work?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** How Home is laid out. */
-  top?: 'horizon' | 'tiles' | 'now';
+  top?: 'horizon' | 'tiles' | 'now' | 'rings';
   /** Which parts of life are left out of the day on Home. */
   rings?: Area[];
   /** Which clock they look at, and whether they shop from a list or from the fridge. */

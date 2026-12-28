@@ -41,12 +41,61 @@ export function ahead(today: Slot[], tomorrow: Slot[], now: Minute): { dots: Dot
 /** What lights up: the first thing still to come. Only what is going on now is left? Then that. `dots` start with the soonest. */
 export const nextOf = (dots: Dot[]): Dot | undefined => dots.find((d) => d.away > 0) ?? dots[0];
 
+/** Degrees from twelve o'clock. */
+export const degreesOf = (minute: number) => (((minute % round) + round) % round) / 2;
 export const onRing = (degrees: number, r: number, middle: number): [number, number] => {
   const a = (degrees * Math.PI) / 180;
   return [middle + r * Math.sin(a), middle - r * Math.cos(a)];
 };
-/** Part of a circle. */
+/** Part of a circle, also to write along. In the lower half words go the other way, or they would be upside down. */
 export function bend(from: number, to: number, r: number, middle: number): string {
   const [[x, y], [a, b]] = [onRing(from, r, middle), onRing(to, r, middle)];
   return `M${x.toFixed(2)} ${y.toFixed(2)}A${r.toFixed(2)} ${r.toFixed(2)} 0 ${Math.abs(to - from) > 180 ? 1 : 0} ${to > from ? 1 : 0} ${a.toFixed(2)} ${b.toFixed(2)}`;
+}
+/** Whether words that start here, and take so many degrees, are in the lower half. */
+export const low = (from: number, wide: number) => { const at = (from + wide / 2) % 360; return at > 90 && at < 270; };
+
+/** A name on as many lines as it needs, and no more than there are. What still doesn't fit is cut off. */
+export function fold(title: string, room: number, each: number, most: number): string[] {
+  const letters = Math.floor(room / each);
+  if (most < 2 || title.length <= letters) return [cut(title, room, each)].filter(Boolean);
+  const end = title.lastIndexOf(' ', letters);
+  if (end < 1) return [cut(title, room, each)].filter(Boolean);
+  return [title.slice(0, end), cut(title.slice(end + 1), room, each)].filter(Boolean);
+}
+
+/** As much of a name as there is room for, or nothing if that says too little. `each`: the width of a letter. */
+export function cut(title: string, room: number, each: number): string {
+  const most = Math.floor(room / each);
+  if (title.length <= most) return title;
+  return most < 4 ? '' : `${title.slice(0, most - 1).trimEnd()}…`;
+}
+
+/** Where a badge covers nothing: at the top if it can. `taken` are stretches of the ring, in degrees. */
+export function freeSpot(taken: { from: number; to: number }[], wide: number): number {
+  const clear = (at: number) => !taken.some((t) => [-360, 0, 360].some((k) => t.from + k < at + wide / 2 && t.to + k > at - wide / 2));
+  return [0, 180, 270, 90, 30, 330, 150, 210, 60, 300, 120, 240].find(clear) ?? 0;
+}
+
+/** The rings with the space there is. One with nothing on it is only a line, so that the others are wide enough to read. From the middle outwards, each with its middle line. */
+export function sizes(busy: boolean[], size: number) {
+  const outer = size / 2 - 17;
+  const [gap, thin] = [2.5, 11];
+  const wide = busy.filter(Boolean).length;
+  const band = wide ? Math.min(54, (outer - size * 0.118 - (busy.length - wide) * (thin + gap)) / wide - gap) : 0;
+  const bands = busy.map((b) => (b ? band : wide ? thin : Math.min(24, (outer - size * 0.118) / busy.length - gap)));
+  let edge = outer;
+  const radii = [...bands].reverse().map((b) => { const r = edge - b / 2; edge -= b + gap; return r; }).reverse();
+  return { bands, radii, outer, inner: edge };
+}
+
+/** Places on a ring for things that come after each other, moved apart until none covers another. */
+export function beside(places: number[], room: number): number[] {
+  const step = Math.min(room, places.length > 1 ? 1 / (places.length - 1) : room);
+  const order = places.map((_, i) => i).sort((a, b) => places[a] - places[b]);
+  const result = [...places];
+  order.forEach((i, n) => { if (n) result[i] = Math.max(result[i], result[order[n - 1]] + step); });
+  let most = 1;
+  for (const i of [...order].reverse()) { result[i] = Math.min(result[i], most); most = result[i] - step; }
+  return result.map((r) => Math.max(0, r));
 }

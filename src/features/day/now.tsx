@@ -89,7 +89,7 @@ export function useMoment(all: Day, onOpen: () => void) {
   const freeSays = !free ? 'A full day' : free.from <= minute ? (free.open ? 'Free from now on' : `Free until ${toTime(free.to)}`) : free.open ? `Free from ${toTime(free.from)}` : `Free from ${toTime(free.from)} to ${toTime(free.to)}`;
 
   return {
-    parts, about, minute, caption, title, says, press, label, buttons, open, done, canTick, add, look, pick,
+    parts, shown: view.shown, about: parts.find((p) => p.key === about?.key), minute, caption, title, says, press, label, buttons, open, done, canTick, add, look, pick,
     free: free ? { from: free.from, says: freeSays } : { from: minute, says: freeSays }, fits,
     openLoose: (item: Slot | Loose) => { const p = found.find((f) => f.dot.slot.id === item.id); open(p ? p.dot : { slot: { ...item, from: free?.from ?? minute, to: (free?.from ?? minute) + 30, done: false }, day: 0 }); },
     /** Only what is about one space, for a moment. */

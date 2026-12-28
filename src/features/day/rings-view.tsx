@@ -1,0 +1,143 @@
+import { router, type Href } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import Svg, { Circle, Defs, Line, Path, Text as SvgText, TextPath } from 'react-native-svg';
+import { useBreath } from '@/components/badge';
+import { Press } from '@/components/motion';
+import { Icon, T, useLook } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { hands } from '@/features/clock/dial';
+import { useNow } from '@/features/clock/store';
+import { useBridges, useCheckIns, useSubmissions, useSuggestions } from '@/features/dashboard/data';
+import { bridgeStage } from '@/features/us/bridge';
+import { ideaStage } from '@/features/us/ideas';
+import { checkInStatus, stageOf } from '@/features/us/status';
+import { tick } from '@/lib/haptics';
+import { over } from '@/theme';
+import type { Moment } from './now';
+import { toTime } from './plan';
+import { bend, beside, degreesOf, fold, freeSpot, low, onRing, ringOf, round, sizes } from './rings';
+import { said, sign } from './track';
+
+/** What waits for this person between the two of them: it makes the ring of Us pulse. */
+function usePending(): { label: string; href: Href } | null {
+  const { me, partner, partnerName, couple, relationship } = useCouple();
+  const [checkIns, submissions, bridges, ideas] = [useCheckIns().data, useSubmissions().data, useBridges().data ?? [], useSuggestions().data ?? []];
+  if (!couple || !partner || !checkIns || !submissions) return null;
+  const turn = (href: Href) => ({ label: 'Your turn', href });
+  if (checkIns[0] && stageOf(checkIns[0].id, submissions, me.id) === 'answer') return turn(`/us/check-ins/${checkIns[0].id}`);
+  const bridge = bridges.find((b) => bridgeStage(b, me.id) === 'write');
+  if (bridge) return turn(`/us/bridges/${bridge.id}`);
+  if (ideas.some((s) => ideaStage(s, me.id) === 'answer')) return turn('/us/suggestions');
+  return checkInStatus(checkIns, submissions, me.id, partnerName, relationship?.check_in_every_days ?? 14).due ? { label: 'Check-in', href: '/us/check-ins' } : null;
+}
+
+/** The next twelve hours on a clock with a ring for each part of life. The long line is now, and what is still to come lies at its time with its name. */
+export function RingClock({ of, size }: { of: Moment; size: number }) {
+  const { accents, colors, lettering } = useLook();
+  const { me, couple } = useCouple();
+  const time = hands(useNow(false));
+  const breath = useBreath();
+  const waits = usePending();
+  const { shown, minute } = of;
+  const pending = shown.includes('us') ? waits : null;
+  const middle = size / 2;
+  const on = shown.map((ring) => of.parts.filter((p) => ringOf(p.dot.slot, me.id, couple) === ring));
+  const { bands, radii, outer, inner } = sizes(shown.map((ring, i) => on[i].length > 0 || (ring === 'us' && pending !== null)), size);
+  const now = degreesOf(minute);
+  const next = of.pick ? undefined : of.about;
+  const large = (key: string) => key === (of.pick ?? next?.key);
+  const hand = (degrees: number, from: number, to: number) => { const [[x1, y1], [x2, y2]] = [onRing(degrees, from, middle), onRing(degrees, to, middle)]; return { x1, y1, x2, y2 }; };
+  const laid = shown.map((ring, i) => {
+    const [r, band, parts] = [radii[i], bands[i], on[i]];
+    /** Degrees for each pixel along this ring. */
+    const k = 180 / Math.PI / r;
+    const bubble = Math.min(34, band - 4);
+    /** What it is about now is a little bigger. */
+    const big = Math.min(bubble * 1.2, band + 2);
+    const font = (band >= 34 ? 12.5 : 11.5) * lettering.bodyScale;
+    const each = font * 0.56;
+    // Not further than just before the hand, or it would seem to be now.
+    const last = 1 - ((bubble / 2 + 3) * k) / 360;
+    const at = beside(parts.map((p) => p.dot.away / round), ((bubble + 2) * k) / 360).map((p) => now + Math.min(p, last) * 360);
+    return {
+      ring, r, k, band, bubble, big, font, accent: accents[ring], dots: parts.map((part, n) => {
+        const from = at[n] + ((large(part.key) ? big : bubble) / 2 + 3) * k;
+        const to = (at[n + 1] ?? now + 360) - ((parts[n + 1] && large(parts[n + 1].key) ? big : bubble) / 2 + 3) * k;
+        const lines = fold(part.dot.slot.title, Math.min((to - from) / k, r * 2.6), each, band >= 2.1 * font ? 2 : 1);
+        const wides = lines.map((l) => l.length * each * k);
+        const wide = Math.max(0, ...wides);
+        const down = low(from, wide);
+        return { part, at: at[n], wide, words: lines.map((text, l) => {
+          // Two lines lie on both sides of the middle of the ring. In the lower half the first one is on the inside.
+          const off = lines.length > 1 ? (l ? -0.56 : 0.56) * font : 0;
+          const end = 25;
+          return { text, dim: part.dim, id: `${ring}${n}${l}`, d: down ? bend(from + wides[l], from - end, r + font * 0.35 - off, middle) : bend(from, from + wides[l] + end, r - font * 0.35 + off, middle) };
+        }) };
+      }),
+    };
+  });
+  const words = laid.flatMap((l) => l.dots.flatMap((d) => d.words.map((w) => ({ ...w, font: l.font }))));
+  const us = laid.find((l) => l.ring === 'us');
+  const badge = us && pending ? { ...pending, r: us.r, wide: pending.label.length * 7.2 + 22, at: 0 } : null;
+  if (us && badge) badge.at = freeSpot([...us.dots.map((d) => ({ from: (d.at % 360) - (us.bubble / 2) * us.k, to: (d.at % 360) + (us.bubble / 2 + 3) * us.k + d.wide })), { from: now - 4, to: now + 4 }], badge.wide * us.k);
+  const put = (degrees: number, r: number, wide: number, tall: number) => { const [x, y] = onRing(degrees, r, middle); return { position: 'absolute' as const, left: x - wide / 2, top: y - tall / 2, width: wide, height: tall }; };
+  /** An empty place on a ring is a time to add something. */
+  const touch = (e: { nativeEvent: object }) => {
+    const { locationX, locationY, offsetX, offsetY } = e.nativeEvent as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number };
+    const [dx, dy] = [(locationX ?? offsetX ?? 0) - middle, (locationY ?? offsetY ?? 0) - middle];
+    const r = Math.hypot(dx, dy);
+    if (r < inner || r > outer + 4) return;
+    of.add(((((Math.atan2(dx, -dy) * 180) / Math.PI - now + 720) % 360) / 360) * round);
+  };
+  return (
+    <View testID="day" style={{ width: size, height: size }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={middle} cy={middle} r={middle - 0.6} fill={colors.surface} stroke={colors.line} strokeWidth={1} />
+        {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 4.5, middle - 2.5)} stroke={colors.ink} strokeOpacity={0.3} strokeWidth={1} /> : null))}
+        {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9.5, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 12.5 : 10.5} fontFamily={i % 3 === 2 ? lettering.strong : lettering.body} fill={i % 3 === 2 ? colors.ink : colors.muted} textAnchor="middle">{i + 1}</SvgText>; })}
+        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={over(colors.surface, l.accent.rim, 0.2)} strokeWidth={l.band} />)}
+        {/* A fine line around each says whose it is. */}
+        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.rim} strokeWidth={1.1} />)}
+        {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={accents.home.fill} strokeOpacity={0.26} strokeWidth={l.band} /> : null; })}
+      </Svg>
+      {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.accent.rim}38`, pointerEvents: 'none' }, breath]} /> : null}
+      <Pressable testID="touch" accessibilityRole="button" accessibilityLabel="Add to your day" style={StyleSheet.absoluteFill} onPress={touch} />
+      {/* A drawing of its own for every arrangement: on Android, words stay where they were when only their line moves. */}
+      <Svg key={words.map((w) => w.d + w.text).join()} width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>{words.map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
+        {words.map((w) => <SvgText key={w.id} fontSize={w.font} fontFamily={lettering.strong} fill={colors.ink} fillOpacity={w.dim ? 0.3 : 1}><TextPath href={`#${w.id}`}>{w.text}</TextPath></SvgText>)}
+      </Svg>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Line {...hand(time.minute, inner, middle - 17)} stroke={colors.ink} strokeOpacity={0.35} strokeWidth={1.5} strokeLinecap="round" />
+        <Line {...hand(time.hour, inner - 2, outer)} stroke={colors.ink} strokeWidth={2.8} strokeLinecap="round" />
+      </Svg>
+      <Press accessibilityRole="button" accessibilityLabel={of.label} onPress={of.press} style={[styles.center, { position: 'absolute', left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }]}>
+        <T strong size={Math.min(26, inner * 0.56)} color={colors.ink} allowFontScaling={false}>{toTime(minute)}</T>
+      </Press>
+      {laid.flatMap((l) => l.dots.map(({ part, at }) => {
+        const now_ = part === next;
+        const wide = large(part.key) ? l.big : l.bubble;
+        const its = accents[part.area];
+        return (
+          <Press key={part.key} testID="piece" accessibilityRole="button" accessibilityLabel={said(part, now_)} accessibilityState={{ selected: part.lit }} hitSlop={8} onPress={() => of.look(part.lit ? null : part.key)}
+            style={[put(at, l.r, wide, wide), styles.center, { borderRadius: 99, borderWidth: part.lit ? 2 : 1.2, backgroundColor: now_ ? accents.home.fill : accents.home.page, borderColor: part.lit ? colors.ink : now_ ? accents.home.fill : its.rim, opacity: part.dim ? 0.35 : 1 }, part.dot.day === 1 && !now_ && styles.tomorrow]}>
+            <Icon name={sign(part)} size={wide * 0.54} color={now_ ? accents.home.on : its.strong} />
+          </Press>
+        );
+      }))}
+      {badge ? (
+        <Press accessibilityRole="button" accessibilityLabel={`Us: ${badge.label}`} hitSlop={10} onPress={() => { tick(); router.push(badge.href); }}
+          style={[put(badge.at, badge.r, badge.wide, 24), styles.center, { borderRadius: 12, backgroundColor: accents.home.fill }]}>
+          <T kind="small" strong size={12.5} color={accents.home.on} numberOfLines={1} allowFontScaling={false}>{badge.label}</T>
+        </Press>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { alignItems: 'center', justifyContent: 'center' },
+  /** So that it is clear which ones are today. */
+  tomorrow: { borderStyle: 'dashed' },
+});

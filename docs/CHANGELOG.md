@@ -5,7 +5,7 @@ Adding an entry here and pushing it also builds the app for both phones (`.githu
 ## 28 December 2026: a calmer look, and Home you can do everything from
 
 - Three new colours, each dark or light: Graphite, Aubergine and Espresso. Matt and quiet, with one colour for what matters now.
-- Three layouts for Home: Horizon, Tiles and Just now. Each shows what's next, your day and every space on one screen.
+- Four layouts for Home: Horizon, Tiles, Just now and Rings, the clock with your spaces around it. Each shows what's next, your day and every space on one screen.
 - Do it all from Home. Tap a free time or press + and type or say what it is: a to-do, an appointment, shopping or money.
 - To-dos no longer need a time. Leave it out and your day finds a gap, for the business ones too.
 - Everything you can make your own is behind the three lines at the top of the page. Make it yours has the colours, Home and fonts.

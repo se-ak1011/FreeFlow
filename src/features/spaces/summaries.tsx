@@ -16,18 +16,19 @@ import { useBusinesses, useCheckIns, useGoals, useLists, useOpenTasks, useReflec
 import { useToday } from '@/features/energy/api';
 import { levels } from '@/features/energy/plan';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
-import { useChildren, useKidsWaiting } from '@/features/kids/api';
+import { useChildren, useKidBalances, useKidsWaiting, useKidWishes } from '@/features/kids/api';
 import { useOnline } from '@/features/kids/watching';
 import { moods } from '@/features/me/content';
 import { useMoneyNow, useNextBills } from '@/features/money/current';
 import { checkInStatus } from '@/features/us/status';
 import { addDays, dayLabel, stampLabel, today, timeNow } from '@/lib/dates';
 import { pounds, sum } from '@/lib/money';
+import { Around, Battery, Days, Face, Jar, Sign, Star } from './minis';
 import { type Area, type Urgency } from '@/theme';
 
 export type SpaceId = Exclude<Area, 'home'>;
 /** What is going on in a space: one line, a few more for a note, and a tiny drawing. */
-export interface Summary { detail: string; lines: { text: string; dot?: Urgency }[]; mini?: ReactNode; /** For its tile on Home: a word or two. */ short?: string }
+export interface Summary { detail: string; lines: { text: string; dot?: Urgency }[]; mini?: ReactNode; /** For its tile on Home: a word or two. */ short?: string; /** For its cell around the rings. */ draw?: ReactNode }
 
 const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 
@@ -59,7 +60,11 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const waiting = useKidsWaiting().count;
 
 
-  const { current } = useMoneyNow();
+  const [balances, wishes] = [useKidBalances().data ?? [], useKidWishes().data ?? []];
+  // The one who is closest to something they save for.
+  const near = Math.max(0, ...wishes.filter((w) => w.cost && !w.got_at).map((w) => (balances.find((b) => b.child_id === w.child_id)?.points ?? 0) / w.cost!));
+
+  const { current, incoming, outgoing } = useMoneyNow();
   const next = useNextBills()[0];
   const moneyLine = [current === null ? '' : `${pounds(current)} now`, next ? `${next.item.title} ${dayLabel(next.day)}` : ''].filter(Boolean).join(', ');
 
@@ -83,48 +88,56 @@ export function useSummaries(): Record<SpaceId, Summary> {
       lines: [...tasks.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...(toBuy ? [{ text: `${toBuy} to buy` }] : [])],
       mini: <Dots of={tasks} />,
       short: tasks.length ? `${tasks.length} to do` : toBuy ? `${toBuy} to buy` : 'All done',
+      draw: <Around of={tasks} />,
     },
     calendar: {
       detail: entries[0] ? say(entries[0]) : 'Nothing planned this week',
       lines: entries.slice(0, 3).map((e) => ({ text: say(e) })),
       mini: <View style={styles.week} aria-hidden>{week.map((d) => <Bar key={d} colors={[...new Set(onDay(entries, d).map(colorOf))].slice(0, 3)} />)}</View>,
       short: onToday ? `${onToday} today` : entries[0] ? dayLabel(entries[0].from) : 'Free week',
+      draw: <Days of={week.map((d) => onDay(entries, d).length)} />,
     },
     us: {
       detail: partner ? status.title : goals[0]?.title ?? 'Ideas, goals and a hard talk',
       lines: [...(partner ? [{ text: status.title }] : []), ...goals.slice(0, 2).map((g) => ({ text: g.title }))],
       mini: partner ? <View style={{ flexDirection: 'row' }} aria-hidden><Avatar id={me.id} size={24} /><View style={{ marginLeft: -7 }}><Avatar id={partner.id} size={24} /></View></View> : null,
       short: !partner ? (goals.length ? count(goals.length, 'goal') : 'Ideas') : status.due ? 'Check-in' : { 'Your check-in is open': 'Your turn', 'Your answers are in': 'Waiting' }[status.title] ?? 'Up to date',
+      draw: partner ? <View style={{ flexDirection: 'row', marginVertical: 5 }} aria-hidden><Avatar id={me.id} size={32} /><View style={{ marginLeft: -11 }}><Avatar id={partner.id} size={32} /></View></View> : <Sign name="heart" />,
     },
     kids: {
       detail: [here ? `${here} ${here.includes(' and ') ? 'are' : 'is'} online` : '', waiting ? `${count(waiting, 'request')} waiting for you` : ''].filter(Boolean).join(', ') || kids,
       lines: [{ text: here ? `${here} online` : kids }, ...(waiting ? [{ text: `${count(waiting, 'request')} waiting for you` }] : [])],
       mini: null,
       short: waiting ? count(waiting, 'request') : here ? 'Online' : kids,
+      draw: <Star share={near} />,
     },
     money: {
       detail: moneyLine || 'Current, incoming and outgoing',
       lines: moneyLine ? [{ text: moneyLine }] : [],
       mini: null,
       short: current === null ? 'Fill it in' : pounds(Math.round(current)),
+      draw: <Jar now={current} bills={outgoing} full={Math.max((current ?? 0) + incoming, outgoing)} />,
     },
     me: {
       detail: energy ? `${energy.label} energy today` : mood && felt ? `${mood.label}, ${stampLabel(felt.created_at).toLowerCase()}` : 'How do you feel?',
       lines: [...(energy ? [{ text: `${energy.label} energy today` }] : []), { text: mood && felt ? `${mood.label}, ${stampLabel(felt.created_at).toLowerCase()}` : 'How do you feel?' }],
       mini: <Skull mood={felt?.mood ?? 3} size={27} color={accents.me.strong} behind={accents.me.soft} />,
       short: energy ? energy.label : mood?.label ?? 'How are you?',
+      draw: energy ? <Battery level={energy.value} /> : <Face mood={felt?.mood ?? 3} behind={accents.me.piece} />,
     },
     business: {
       detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : planned[0] ? say(planned[0]) : count(open.length, 'to-do')) : planned[0] ? say(planned[0]) : 'Nothing to do', owed ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
       lines: [...open.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...planned.slice(0, 1).map((e) => ({ text: say(e) })), ...(owed ? [{ text: `${pounds(owed)} to come in` }] : [])],
       mini: <Dots of={open} />,
       short: open.length ? `${open.length} to do` : businesses.length ? 'All done' : 'Your ideas',
+      draw: businesses.length ? <Around of={open} /> : <Sign name="briefcase" />,
     },
     tax: {
       detail: review ? `${count(review, 'receipt')} to check` : `${pounds(sum(pots.map((p) => p.pot)))} to put aside`,
       lines: [{ text: `${pounds(sum(pots.map((p) => p.pot)))} to put aside` }, ...(review ? [{ text: `${count(review, 'receipt')} to check` }] : [])],
       mini: null,
       short: review ? `${review} to check` : pounds(Math.round(sum(pots.map((p) => p.pot)))),
+      draw: <Sign name="percent" />,
     },
   };
 }

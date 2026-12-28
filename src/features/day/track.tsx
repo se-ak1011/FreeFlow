@@ -37,8 +37,8 @@ function useTouch({ parts, pick, look, add }: Moment, placeAt: (x: number, y: nu
   return { slide, touch, press };
 }
 
-const said = (p: Part, next: boolean) => `${p.dot.day ? 'Tomorrow ' : ''}${toTime(p.dot.slot.from)} ${p.dot.slot.title}, ${names[p.area]}${next ? ', next' : ''}`;
-const sign = (p: Part) => signOf({ title: p.dot.slot.title, source: { kind: kindOf[p.dot.slot.kind] } as never });
+export const said = (p: Part, next: boolean) => `${p.dot.day ? 'Tomorrow ' : ''}${toTime(p.dot.slot.from)} ${p.dot.slot.title}, ${names[p.area]}${next ? ', next' : ''}`;
+export const sign = (p: Part) => signOf({ title: p.dot.slot.title, source: { kind: kindOf[p.dot.slot.kind] } as never });
 /** The hour hand is a little after the start, so that it is clear where the day comes from. */
 const lead = 26;
 const degreesOf = (away: number) => -90 + (180 * (away + lead)) / (round + lead);

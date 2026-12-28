@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { BoardCard, Item } from '@/components/board';
 import { Chips, Group, Segments } from '@/components/forms';
 import { themed } from '@/components/look';
@@ -87,12 +87,14 @@ function Colours() {
 function HomeSketch({ value }: { value: Top }) {
   const { accents, colors } = useLook();
   const { fill, piece } = accents.home;
+  const ring = (r: number, color: string, wide: number) => <Circle key={r} cx={32} cy={36} r={r} fill="none" stroke={color} strokeWidth={wide} />;
   const box = (x: number, y: number, width: number, height: number, color = piece, r = 2.5) => <Rect key={`${x} ${y}`} {...{ x, y, width, height }} rx={r} fill={color} />;
   const arc = (a: number, b: number, color: string) => <Path key={a} transform="translate(32 27)" d={shapeOf(a, b, 15, 23, 0)} fill={color} />;
   return (
     <Svg width={64} height={72}>
       {value === 'horizon' ? [arc(-90, 90, piece), arc(-78, -50, fill), arc(-12, 14, accents.us.rim), arc(46, 70, accents.kids.rim), box(24, 21, 16, 4, fill), box(6, 33, 52, 3, colors.muted, 1.5), box(6, 40, 40, 3, piece, 1.5), ...[0, 1, 2, 3].flatMap((i) => [box(6 + i * 13.5, 49, 11.5, 9), box(6 + i * 13.5, 60, 11.5, 9)])] : null}
       {value === 'tiles' ? [box(5, 3, 54, 18), box(9, 7, 22, 4, colors.muted, 2), box(43, 9, 12, 6, fill, 3), box(5, 23.5, 25.7, 21), box(33.3, 23.5, 25.7, 21), box(5, 47, 16.3, 11), box(23.8, 47, 16.3, 11), box(42.7, 47, 16.3, 11), box(5, 60.5, 35, 9), box(42.7, 60.5, 16.3, 9)] : null}
+      {value === 'rings' ? [ring(19, piece, 5), ring(12, piece, 5), <Path key="way" transform="translate(32 36)" d={shapeOf(-20, 50, 16.5, 21.5, 0)} fill={fill} />, <Circle key="dot" cx={24} cy={27} r={2.6} fill={accents.us.rim} />, ...[-1, 1].flatMap((s) => [-27, -9, 9, 27].map((x) => <Circle key={`${s} ${x}`} cx={32 + x * 0.95} cy={36 + s * (Math.abs(x) > 20 ? 21 : 29)} r={5} fill={piece} />))] : null}
       {value === 'now' ? [box(5, 5, 12, 3, fill, 1.5), box(5, 11, 42, 8, colors.ink), box(5, 22, 30, 8, colors.ink), box(5, 34, 16, 6, fill, 3), box(5, 45, 54, 5, piece), ...[0, 1].flatMap((i) => [box(5 + i * 29, 55, 24, 3, colors.muted, 1.5), box(5 + i * 29, 63, 24, 3, colors.muted, 1.5)])] : null}
     </Svg>
   );
@@ -109,7 +111,7 @@ function HomeLayout() {
       <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Home">
         {tops.map((t) => (
           <Press key={t.value} accessibilityRole="radio" accessibilityLabel={t.label} accessibilityState={{ checked: t.value === top }} aria-checked={t.value === top} onPress={() => { tick(); void change({ style: { ...settings.style, top: t.value, start: 'picture' } }); }}
-            style={[styles.option, t.value === top && { borderColor: accent.strong }]}>
+            style={[styles.option, { flexBasis: '42%' }, t.value === top && { borderColor: accent.strong }]}>
             <HomeSketch value={t.value} />
             <T kind="label" size={13.5} style={{ textAlign: 'center' }}>{t.label}</T>
           </Press>
