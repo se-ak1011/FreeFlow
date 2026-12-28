@@ -55,8 +55,8 @@ export function Week({ calendar, href, of, menu, onPage, onYear }: {
             return (
               <Pressable key={d} accessibilityRole="button" accessibilityLabel={`${dayLabel(d)}, ${onDay(entries, d).length} planned`} accessibilityState={{ selected: on }} onPress={() => setDay(d)}
                 style={[styles.day, on && accent.solid]}>
-                <T kind="small" size={11} color={on ? '#FFFFFF' : colors.muted}>{fromDay(d).toLocaleDateString('en-GB', { weekday: 'short' })}</T>
-                <T kind="label" color={on ? '#FFFFFF' : colors.ink}>{Number(d.slice(8))}</T>
+                <T kind="small" size={11} color={on ? accent.on : colors.muted}>{fromDay(d).toLocaleDateString('en-GB', { weekday: 'short' })}</T>
+                <T kind="label" color={on ? accent.on : colors.ink}>{Number(d.slice(8))}</T>
                 <View style={styles.dots}>{onDay(entries, d).slice(0, 3).map((e) => <View key={e.key} style={[styles.dot, { backgroundColor: e.color }, on && styles.ringed]} />)}</View>
               </Pressable>
             );

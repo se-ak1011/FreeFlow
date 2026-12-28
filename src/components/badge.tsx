@@ -55,7 +55,7 @@ export function Marker({ dot, style }: { dot?: Dot; style?: ViewStyle }) {
   const { colors, accents } = useLook();
   if (!dot) return null;
   const fill = { new: accents.home.fill, orange: '#F0913A', red: '#CF2A27' }[dot.level];
-  const text = dot.level === 'orange' ? '#1B0D05' : '#FFFFFF';
+  const text = dot.level === 'orange' ? '#1B0D05' : dot.level === 'new' ? accents.home.on : '#FFFFFF';
   return (
     <Animated.View entering={ZoomIn.duration(250)} aria-hidden style={[{ position: 'absolute', minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, borderWidth: 1.5, borderColor: colors.surface }, style]}>
       <Text allowFontScaling={false} style={{ color: text, fontSize: 10, lineHeight: 13, fontWeight: '700' }}>{dot.count > 9 ? '9+' : dot.count}</Text>

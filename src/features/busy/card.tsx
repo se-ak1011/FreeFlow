@@ -21,13 +21,13 @@ import { useBusy } from './provider';
 
 const minute = 60_000;
 
-/** What each of you is doing right now, if you said so. Nothing otherwise. `onRing`: what is yours is in the middle of the ring already. */
-export function BusyCard({ onRing }: { onRing?: boolean }) {
-  const { mine, theirs } = useBusy();
-  return <>{theirs ? <Theirs activity={theirs} /> : null}{mine && !onRing ? <Mine key={mine.id} activity={mine} /> : null}</>;
+/** What the other one is doing right now, if they said so. What you do yourself is in the middle of Home already. */
+export function BusyCard() {
+  const { theirs } = useBusy();
+  return theirs ? <Theirs activity={theirs} /> : null;
 }
 
-/** The same, for who wants more than to stop. */
+/** What you are doing yourself, for who wants more than to stop. */
 export function BusySheet({ activity, onClose }: { activity: Activity; onClose: () => void }) {
   return <Sheet title="Right now" onClose={onClose}><Mine activity={activity} /></Sheet>;
 }

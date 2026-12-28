@@ -51,16 +51,17 @@ export default function Account() {
           {partner ? <View style={{ marginLeft: -16 }}><Avatar id={partner.id} size={60} ring={colors.surface} /></View> : null}
         </View>
         <View style={{ flex: 1 }}>
-          <FitTitle key={me.display_name} title={me.display_name} size={22} color="#FFFFFF" />
-          <T kind="small" color="#FFFFFF">{partner ? `Connected with ${partner.display_name}` : kind === 'solo' ? 'Just you' : 'Not connected yet'}</T>
-          <T kind="small" size={12.5} color="#FFFFFF" numberOfLines={1}>{session?.user.email}</T>
+          <FitTitle key={me.display_name} title={me.display_name} size={22} color={accent.on} />
+          <T kind="small" color={accent.on}>{partner ? `Connected with ${partner.display_name}` : kind === 'solo' ? 'Just you' : 'Not connected yet'}</T>
+          <T kind="small" size={12.5} color={accent.on} numberOfLines={1}>{session?.user.email}</T>
         </View>
-        <IconButton name="edit-2" label="Edit your profile" color="#FFFFFF" onPress={() => router.push('/about')} />
+        <IconButton name="edit-2" label="Edit your profile" color={accent.on} onPress={() => router.push('/about')} />
       </View>
 
       <List>
-        <Row icon="droplet" title="Make it yours" detail="How everything looks and works" href="/look"
+        <Row icon="droplet" title="Make it yours" detail="Colours, Home and fonts" href="/look"
           right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.calendar, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
+        <Row icon="toggle-left" title="How it works" detail="What you use, mornings and reminders" href="/habits" />
         {relationship ? <Row icon="map" title="Show me around" detail="A short walk through the app" onPress={startTour} /> : null}
         {relationship ? <Row icon="smile" title="Kids" detail="Their own space, behind a PIN" href="/kids-setup" /> : null}
       </List>

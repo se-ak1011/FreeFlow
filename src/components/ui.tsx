@@ -193,7 +193,6 @@ export function Screen({ title, note, premium, audience, locked = audience === '
         {hero ? (
           <View onLayout={(e) => setHead(e.nativeEvent.layout.height)}>
             <View style={[styles.hero, { backgroundColor: accent.deep }, header === 'straight' && styles.heroStraight]}>
-              {accent.deep === accent.wash ? null : <View style={[styles.heroShine, { backgroundImage: `linear-gradient(180deg, ${accent.deep}, ${accent.wash})` }]} />}
               <View style={styles.heroInner}>{heading}</View>
             </View>
             {header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}
@@ -248,7 +247,7 @@ export function Button({ label, name = label, onPress, kind = 'solid', icon, bus
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
-  const color = { solid: '#FFFFFF', soft: accent.strong, plain: accent.strong, danger: colors.danger }[kind];
+  const color = { solid: accent.on, soft: accent.strong, plain: accent.strong, danger: colors.danger }[kind];
   const background = { solid: accent.solid, soft: { backgroundColor: accent.soft }, plain: null, danger: null }[kind];
   const off = busy || disabled;
   return (
@@ -382,7 +381,7 @@ export function Checkbox({ checked, label, onPress, small, asks, ring }: {
       hitSlop={small ? 6 : 0} style={[styles.checkHit, small && styles.checkHitSmall, Boolean(ring) && { marginLeft: 0 }]}>
       <Burst count={ticks} colors={Object.values(planColors).map((c) => c.fill)} />
       {ring && !on ? ring : <Animated.View style={[styles.check, small && styles.checkSmall, { borderColor: accent.strong }, on && accent.solid, on && { borderColor: accent.fill }, bounce]}>
-        {on ? <Icon name="check" size={small ? 14 : 16} color="#FFFFFF" /> : null}
+        {on ? <Icon name="check" size={small ? 14 : 16} color={accent.on} /> : null}
       </Animated.View>}
     </Pressable>
   );
@@ -433,7 +432,6 @@ const useStyles = themed((colors) => ({
   tall: { flexGrow: 1 },
   hero: { paddingTop: space.l, paddingBottom: space.s, marginTop: -600, borderTopWidth: 0 },
   heroInner: { marginTop: 600, width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: space.l },
-  heroShine: { position: 'absolute', top: 600, left: 0, right: 0, bottom: 0 },
   heroStraight: { paddingBottom: space.l },
   page: { paddingTop: space.s, paddingBottom: 112, width: '100%', maxWidth: 680, alignSelf: 'center' },
   fit: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },

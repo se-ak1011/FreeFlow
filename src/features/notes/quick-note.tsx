@@ -79,7 +79,7 @@ export function useCorner() {
   const { tabs } = useLook();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const path = usePathname();
-  const hidden = path === '/account' || path === '/look' || path === '/kids-setup' || path === '/locked' || path === '/wallet' || path === '/clock' || path === '/reminders';
+  const hidden = path === '/account' || path === '/look' || path === '/personal' || path === '/habits' || path === '/kids-setup' || path === '/locked' || path === '/wallet' || path === '/clock' || path === '/reminders';
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     const listeners = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
@@ -104,7 +104,7 @@ function AddSheet({ aim, onClose, onSnap, onNote }: { aim: Aim; onClose: () => v
 /** The + in the corner of every page but the settings, where it would cover things: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
 export function QuickNoteButton() {
   const styles = useStyles();
-  const { tones } = useLook();
+  const { accents } = useLook();
   const spot = useSpot('note');
   const path = usePathname();
   const onNotes = path === '/notes';
@@ -125,8 +125,8 @@ export function QuickNoteButton() {
     <>
       {typing || hidden ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom, right }]}>
-          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Add something" onPress={() => { tick(); setAim({ kind: here ? 'work' : aimOf[path.split('/')[1]] ?? 'todo' }); setOpen('add'); }} style={[styles.button, tones.aubergine.solid]}>
-            <Icon name="plus" size={28} color="#FFFFFF" />
+          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Add something" onPress={() => { tick(); setAim({ kind: here ? 'work' : aimOf[path.split('/')[1]] ?? 'todo' }); setOpen('add'); }} style={[styles.button, accents.home.solid]}>
+            <Icon name="plus" size={28} color={accents.home.on} />
           </Press></View>
         </Animated.View>
       )}

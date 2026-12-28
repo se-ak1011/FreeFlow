@@ -1,20 +1,13 @@
-/** The same in every palette, on a light and on a black background. */
-export const plain = {
-  light: {
-    surface: '#FFFFFF', ink: '#1C1330', muted: '#544E6A', line: 'rgba(52, 28, 100, 0.13)', danger: '#A31F18', dangerSoft: '#FCE4E1',
-    /** A box to type in, on a coloured card. */
-    well: 'rgba(255, 255, 255, 0.75)',
-    /** A switch that is off. */
-    off: '#544E6A',
-    shade: 'rgba(35, 26, 58, 0.45)',
-  },
-  dark: {
-    surface: '#17131F', ink: '#F6F2FC', muted: '#B9B1CA', line: 'rgba(255, 255, 255, 0.16)', danger: '#FF9A90', dangerSoft: '#3A1614',
-    well: 'rgba(255, 255, 255, 0.08)', off: '#4C465C', shade: 'rgba(0, 0, 0, 0.65)',
-  },
-};
-export type Colors = typeof plain.light;
-export type Mode = keyof typeof plain;
+/** Text, lines and surfaces of one palette, on its dark or on its light background. */
+export interface Colors {
+  surface: string; ink: string; muted: string; line: string; danger: string; dangerSoft: string;
+  /** A box to type in, on a coloured card. */
+  well: string;
+  /** A switch that is off. */
+  off: string;
+  shade: string;
+}
+export type Mode = 'light' | 'dark';
 
 /** How urgent something is. `strong` is readable as text on cards, `fill` is for dots. */
 export const urgencies = [
@@ -24,10 +17,10 @@ export const urgencies = [
 ] as const;
 export type Urgency = (typeof urgencies)[number]['value'];
 
-/** The light on what can't wait: warm gold, that stands out among the purples without sounding an alarm. The card itself has `line` and `halo`, what it is about inside the card the lighter `inner` and `tint`. */
+/** The light on what can't wait: warm gold, that stands out without sounding an alarm. The card itself has `line` and `halo`, what it is about inside the card the lighter `inner` and `tint`. */
 export const glow = {
-  dark: { line: '#FFC94D', halo: '0 0 18px rgba(255, 201, 77, 0.5)', inner: 'rgba(255, 233, 176, 0.55)', tint: 'rgba(255, 226, 150, 0.14)' },
-  light: { line: '#D99A00', halo: '0 0 18px rgba(217, 154, 0, 0.5)', inner: 'rgba(217, 154, 0, 0.45)', tint: 'rgba(255, 209, 92, 0.32)' },
+  dark: { line: '#E8BE62', halo: '0 0 0 1px rgba(232, 190, 98, 0.55)', inner: 'rgba(255, 233, 176, 0.55)', tint: 'rgba(255, 226, 150, 0.14)' },
+  light: { line: '#B98500', halo: '0 0 0 1px rgba(185, 133, 0, 0.5)', inner: 'rgba(217, 154, 0, 0.45)', tint: 'rgba(255, 209, 92, 0.32)' },
 };
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 36 };
@@ -35,86 +28,46 @@ export const radius = { s: 12, m: 22, pill: 999 };
 
 export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | 'business' | 'tax' | 'kids';
 
-/** Everything that takes its colour from the palette, in the original purple on a light background. Other palettes turn the hue. */
-const pastel = {
-  /** For cards and rows. `strong` is readable as text on `soft` and behind white icons. */
-  tones: {
-    violet: { strong: '#6C39BD', soft: '#E6D9FC' },
-    lilac: { strong: '#733FA0', soft: '#EFE1FD' },
-    periwinkle: { strong: '#5044B4', soft: '#D8D5FD' },
-    aubergine: { strong: '#451A5E', soft: '#D9C7EC' },
-    plum: { strong: '#6E2F80', soft: '#E8D0F1' },
-    indigo: { strong: '#51409F', soft: '#D9D1F8' },
-  },
-  /** One bubble is light and the other dark, so the two of you are easy to tell apart. */
-  people: [{ background: '#DCC8FF', text: '#451A5E' }, { background: '#5F4BC9', text: '#FFFFFF' }],
-  /** Parts of a chart, in drawing order. They differ in lightness as well as hue; `faded` is for slices that are not selected. */
-  planColors: {
-    done: { fill: '#9A5CE0', faded: '#EADDF9' },
-    todo: { fill: '#D3C2F8', faded: '#F3EDFD' },
-    today: { fill: '#5A48C8', faded: '#D7D2F3' },
-    overdue: { fill: '#451A5E', faded: '#D3C8DA' },
-  },
-};
-type Accents = { [A in Area]: { area: Area; strong: string; soft: string; page: string; wave: string } };
-type Paints = typeof pastel;
+type Space = Exclude<Area, 'home'>;
+/** A palette on one background. Everything is flat and quiet: nearly all of it is `page` and `surface`, and `accent` is the one colour that stands out, for what matters now and for buttons. */
+interface Scheme { page: string; surface: string; ink: string; muted: string; accent: string; /** Words on a button. */ on: string; /** Which space something belongs to. */ spaces: Record<Space, string> }
 
-/** Every space has a colour of its own, so that you see at once what something belongs to. `hue` and `light` are for the original purple. */
-const spaces: Record<Area, { hue: number; vivid: number; light: number }> = {
-  home: { hue: 304, vivid: 1.05, light: 0.55 }, household: { hue: 304, vivid: 1.05, light: 0.55 }, calendar: { hue: 268, vivid: 1, light: 0.5 },
-  us: { hue: 358, vivid: 0.85, light: 0.56 }, money: { hue: 168, vivid: 0.75, light: 0.48 }, me: { hue: 54, vivid: 0.85, light: 0.56 }, kids: { hue: 224, vivid: 0.8, light: 0.57 },
-  business: { hue: 328, vivid: 1, light: 0.45 }, tax: { hue: 88, vivid: 0.7, light: 0.5 },
-};
-const shadesOf = {
-  light: { strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
-  dark: { strong: '#C3A3FF', soft: '#241640', page: '#000000', wave: '#8E5BEA' },
-};
+const inSpaces = (household: string, us: string, me: string, business: string, kids: string, calendar: string, money: string, tax: string): Record<Space, string> => ({ household, us, me, business, kids, calendar, money, tax });
+const grey = (c: string) => inSpaces(c, c, c, c, c, c, c, c);
 
-/** The same colours for a black background: light and vivid for words, deep behind white text. None of them glow like neon. */
-const night: Paints = {
-  tones: {
-    violet: { strong: '#C3A3FF', soft: '#241640' },
-    lilac: { strong: '#D0A6FF', soft: '#2A1744' },
-    periwinkle: { strong: '#A9B0FF', soft: '#1A1C48' },
-    aubergine: { strong: '#D3A5EE', soft: '#2C163B' },
-    plum: { strong: '#E0A0F2', soft: '#33153D' },
-    indigo: { strong: '#B6A8FF', soft: '#1F1947' },
-  },
-  people: [{ background: '#DCC8FF', text: '#451A5E' }, { background: '#5F4BC9', text: '#FFFFFF' }],
-  planColors: {
-    done: { fill: '#B07EFB', faded: '#35225A' },
-    todo: { fill: '#7650B8', faded: '#251A3D' },
-    today: { fill: '#7C8BFF', faded: '#292C5C' },
-    overdue: { fill: '#F0C2FF', faded: '#46304F' },
-  },
-};
-export type Shine = { backgroundColor: string; backgroundImage?: string; borderWidth?: number; borderColor?: string; boxShadow?: string };
-/** On a light page cards lie a little above it. On black their own light does that. */
-export const lift = '0 6px 18px rgba(52, 28, 100, 0.09)';
-/** `strong` is for words and icons, `fill` goes behind white text. `solid` and `glaze` are `fill` and `soft` with a bit of shine. */
-export interface Paint { strong: string; soft: string; fill: string; solid: Shine; glaze: Shine }
-/** `sheet` is for what lies over a page, `deep` for the top of a header and `wash` for its other end. */
-export type Accent = Accents[Area] & Paint & { sheet: string; deep: string; wash: string };
-export type Tone = keyof typeof pastel.tones;
+export type Tone = 'violet' | 'lilac' | 'periwinkle' | 'aubergine' | 'plum' | 'indigo';
+/** The colour a card has of its own: that of a space. */
+const toneOf: Record<Tone, Space> = { violet: 'household', lilac: 'tax', periwinkle: 'calendar', aubergine: 'us', plum: 'business', indigo: 'kids' };
 
 /** Hue angles for the main, second and third colour, and how strong the colours are. */
 export interface Recipe { hues: [number, number, number]; strength: number }
 
-export const palettes: { value: string; label: string; turn?: number; recipe?: Recipe }[] = [
-  { value: 'purple', label: 'Purple', turn: 0 },
-  { value: 'jewels', label: 'Jewels', recipe: { hues: [298, 195, 258], strength: 1.1 } },
-  { value: 'ocean', label: 'Ocean', turn: -58 },
-  { value: 'forest', label: 'Forest', turn: -140 },
-  { value: 'sunset', label: 'Sunset', turn: 95 },
-  { value: 'sage', label: 'Lavender and sage', recipe: { hues: [295, 150, 255], strength: 0.7 } },
-  { value: 'galaxy', label: 'Galaxy', recipe: { hues: [280, 325, 235], strength: 1 } },
-  { value: 'seaside', label: 'Seaside', recipe: { hues: [225, 75, 190], strength: 0.85 } },
-  { value: 'meadow', label: 'Meadow', recipe: { hues: [145, 95, 235], strength: 0.85 } },
-  { value: 'autumn', label: 'Autumn', recipe: { hues: [45, 90, 20], strength: 0.9 } },
-  { value: 'berries', label: 'Berries', recipe: { hues: [5, 310, 270], strength: 0.75 } },
-  { value: 'cocoa', label: 'Cocoa', recipe: { hues: [55, 30, 95], strength: 0.45 } },
-  { value: 'storm', label: 'Storm', recipe: { hues: [255, 200, 295], strength: 0.3 } },
+interface Palette extends Record<Mode, Scheme> { value: string; label: string; about: string; /** To start someone's own from. */ recipe: Recipe; /** Grey on purpose. These are the colours for cards that someone gives one. */ picks?: string[] }
+/** The first is how it is until someone chooses. */
+export const palettes: Palette[] = [
+  {
+    value: 'graphite', label: 'Graphite', about: 'All grey, with one colour for what matters now', recipe: { hues: [299, 255, 340], strength: 0.8 }, picks: ['#A592CC', '#C2A878', '#8FA9C4', '#C79AA6', '#B99BC0', '#8FB09E'],
+    dark: { page: '#161618', surface: '#212124', ink: '#F2F2F3', muted: '#A3A3AA', accent: '#B79CEB', on: '#17141D', spaces: grey('#B9B9C0') },
+    light: { page: '#F3F3F5', surface: '#FFFFFF', ink: '#1B1B1F', muted: '#57575F', accent: '#6A4CAF', on: '#FFFFFF', spaces: grey('#55555E') },
+  },
+  {
+    value: 'aubergine', label: 'Aubergine', about: 'Deep purple with rose gold', recipe: { hues: [310, 285, 10], strength: 0.8 },
+    dark: { page: '#17101E', surface: '#231930', ink: '#F5EFF7', muted: '#B0A1BA', accent: '#D3A594', on: '#21131B', spaces: inSpaces('#A892D0', '#C98AA0', '#D3A594', '#B586B8', '#8E9CC4', '#988FD0', '#9BA59F', '#BDA283') },
+    light: { page: '#F8F4F9', surface: '#FFFFFF', ink: '#2A1B35', muted: '#62536B', accent: '#92503F', on: '#FFFFFF', spaces: inSpaces('#6B4E9E', '#9A4664', '#92503F', '#7F4586', '#4A5C94', '#5A4DA3', '#4F6358', '#79582F') },
+  },
+  {
+    value: 'espresso', label: 'Espresso', about: 'Warm brown with copper', recipe: { hues: [55, 25, 90], strength: 0.7 },
+    dark: { page: '#1A1411', surface: '#271F1A', ink: '#F6EFE8', muted: '#B3A498', accent: '#D19A72', on: '#22150D', spaces: inSpaces('#B59CB0', '#C78880', '#D19A72', '#B58A9A', '#93A6A8', '#9DA5BC', '#9FA886', '#C7AA72') },
+    light: { page: '#F8F4EF', surface: '#FFFFFF', ink: '#2B1F18', muted: '#66564B', accent: '#8E4F28', on: '#FFFFFF', spaces: inSpaces('#754F6D', '#96493F', '#8E4F28', '#83495F', '#45626A', '#4D5B80', '#566238', '#755615') },
+  },
 ];
+export type Shine = { backgroundColor: string; borderWidth?: number; borderColor?: string; boxShadow?: string };
+/** On a light page cards lie a little above it. On a dark one their own light does that. */
+export const lift = '0 3px 12px rgba(30, 24, 36, 0.06)';
+/** `strong` is for words and icons, `soft` for what is behind them. `fill` goes behind words in `on`. `solid` and `glaze` are `fill` and `soft` as a style. */
+export interface Paint { strong: string; soft: string; fill: string; on: string; solid: Shine; glaze: Shine }
+/** `sheet` is for what lies over a page, `deep` for the top of a header, `wash` for its other end and `wave` for a chart. `piece` and `rim` are for something of this space in a drawing of the day. */
+export type Accent = Paint & { area: Area; page: string; sheet: string; deep: string; wash: string; wave: string; piece: string; rim: string };
 
 export const strengths = [
   { value: 0.3, label: 'Whisper' }, { value: 0.6, label: 'Soft' }, { value: 1, label: 'Full' }, { value: 1.25, label: 'Vivid' },
@@ -126,12 +79,9 @@ export function readOwn(palette: string): Recipe | null {
   const n = /^own:(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3})$/.exec(palette)?.slice(1).map(Number);
   return n ? { hues: [n[0] % 360, n[1] % 360, n[2] % 360], strength: Math.min(n[3], 150) / 100 } : null;
 }
-/** The palette as a recipe, to start someone's own from. */
-export const recipeOf = (palette: string): Recipe => {
-  const known = palettes.find((p) => p.value === palette) ?? palettes[0];
-  const turned = (hue: number) => (hue + (known.turn ?? 0) + 360) % 360;
-  return readOwn(palette) ?? known.recipe ?? { hues: [turned(295), turned(282), turned(318)], strength: 1 };
-};
+/** The palette someone has. An earlier version had others: whoever had one of those starts with the first. */
+export const paletteOf = (palette?: string) => palettes.find((p) => p.value === palette);
+export const recipeOf = (palette: string): Recipe => readOwn(palette) ?? (paletteOf(palette) ?? palettes[0]).recipe;
 
 /**
  * `headingLine` and `bodyLine` are line heights. They must not be smaller than the height the font itself asks for
@@ -161,9 +111,9 @@ export type Lettering = (typeof letterings)[number];
 
 /** Choices about shape and space, for the whole app. */
 export const styleOptions = {
-  mode: [{ value: 'dark', label: 'Black' }, { value: 'light', label: 'Light' }],
+  mode: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }],
   tabs: [{ value: 'home', label: 'Home in the middle' }, { value: 'all', label: 'All tabs' }, { value: 'grouped', label: 'Grouped' }, { value: 'left', label: 'Left side' }, { value: 'right', label: 'Right side' }, { value: 'menu', label: 'Menu' }],
-  start: [{ value: 'picture', label: 'One picture' }, { value: 'lines', label: 'Folded cards' }, { value: 'notes', label: 'Sticky notes' }, { value: 'cards', label: 'Your own mix' }],
+  start: [{ value: 'picture', label: 'Your day and every space' }, { value: 'cards', label: 'Your own cards' }],
   header: [{ value: 'waves', label: 'Moving waves' }, { value: 'still', label: 'Still waves' }, { value: 'straight', label: 'Straight' }, { value: 'light', label: 'No colour' }],
   cards: [{ value: 'colour', label: 'Coloured' }, { value: 'white', label: 'Plain' }, { value: 'outline', label: 'Outlined' }],
   corners: [{ value: 'square', label: 'Square' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }, { value: 'extra', label: 'Extra round' }],
@@ -188,12 +138,10 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   calendar?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; menu?: 'week' | 'month' | 'pictures'; /** Which drawing of two weeks. */ picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** The same for the calendar of the businesses. */
   work?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
-  /** Which drawing is at the top of Home. */
-  top?: 'ring' | 'rings' | 'arch' | 'road' | 'wheel' | 'wall';
-  /** Which rings of the clock at the top are away. */
+  /** How Home is laid out. */
+  top?: 'horizon' | 'tiles' | 'now';
+  /** Which parts of life are left out of the day on Home. */
   rings?: Area[];
-  /** Pages that someone arranges card by card, instead of a ready-made one. Those have the button for it. */
-  mine?: string[];
   /** Which clock they look at, and whether they shop from a list or from the fridge. */
   clock?: 'analog' | 'digital' | 'sand' | 'cuckoo'; shop?: 'list' | 'fridge';
   /** Whether tabs have their name under the icon. They do unless this is false. */
@@ -211,24 +159,10 @@ const cornerSizes = { round: 22, extra: 32, soft: 12, square: 3 };
 const spacings = { normal: { gap: 12, pad: 12, page: 16 }, roomy: { gap: 18, pad: 18, page: 22 }, compact: { gap: 7, pad: 9, page: 10 } };
 const textSizes = { normal: 1, small: 0.92, big: 1.1, huge: 1.22 };
 
-/** Part of the free plan: Dark and Light. Everything else in colours and lettering belongs to Premium, see docs/PLANS.md. Nothing is locked yet. */
-export const included = { palette: 'purple', lettering: 'handwritten', work: 'clean' };
-const free = { palette: included.palette, lettering: included.lettering };
+/** Part of the free plan, with every palette. Other lettering, and what someone makes themselves, belongs to Premium, see docs/PLANS.md. Nothing is locked yet. */
+export const included = { lettering: 'handwritten', work: 'clean' };
 
-/** A whole style in one tap. The first two are free. */
-export const readyMade: { label: string; about: string; palette: string; lettering: string; style: Style }[] = [
-  { label: 'Dark', about: 'Purples on black', ...free, style: {} },
-  { label: 'Light', about: 'Purples on pearl', ...free, style: { mode: 'light' } },
-  { label: 'Jewels', about: 'Violet, teal and blue on black', palette: 'jewels', lettering: 'modern', style: { header: 'still', corners: 'extra' } },
-  { label: 'Cosy', about: 'Warm and roomy', palette: 'cocoa', lettering: 'soft', style: { mode: 'light', header: 'still', corners: 'extra', spacing: 'roomy' } },
-  { label: 'Calm', about: 'Quiet, nothing moves', palette: 'storm', lettering: 'lexend', style: { mode: 'light', header: 'light', cards: 'white', corners: 'soft', spacing: 'roomy' } },
-  { label: 'Playful', about: 'Doodles and deep colours', palette: 'galaxy', lettering: 'doodle', style: { header: 'waves', corners: 'extra', titles: 'bubbly' } },
-  { label: 'Tidy', about: 'More on one screen', palette: 'ocean', lettering: 'clean', style: { mode: 'light', header: 'straight', cards: 'outline', corners: 'soft', spacing: 'compact' } },
-  { label: 'Garden', about: 'Fresh and soft', palette: 'sage', lettering: 'comic', style: { mode: 'light', header: 'still' } },
-  { label: 'Magazine', about: 'Bold titles, sharp corners', palette: 'autumn', lettering: 'elegant', style: { mode: 'light', header: 'straight', cards: 'white', corners: 'square' } },
-];
-
-// Turning the hue in OKLCH keeps the perceived lightness, and with it the contrast.
+// In OKLCH another hue keeps the perceived lightness, and with it the contrast.
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toGamma = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 
@@ -261,25 +195,11 @@ function fromOklch(L: number, vivid: number, hue: number) {
   return `#${at(chroma).map((c) => Math.round(255 * toGamma(Math.min(1, Math.max(0, c)))).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 }
 
-export function turnHue(hex: string, degrees: number): string {
-  if (!degrees) return hex;
-  const { L, chroma, hue } = toOklch(hex);
-  return fromOklch(L, chroma, hue + (degrees * Math.PI) / 180);
-}
-
 /** A colour with another hue and strength, but as light or dark as before. */
 export const paint = (hex: string, hue: number, strength: number) => {
   const { L, chroma } = toOklch(hex);
   return fromOklch(L, chroma * strength, (hue * Math.PI) / 180);
 };
-
-/** Somewhere between two colours, over the shorter way around the wheel. */
-export function blend(a: string, b: string, share: number): string {
-  const [x, y] = [toOklch(a), toOklch(b)];
-  const turn = ((((y.hue - x.hue) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
-  const mid = (from: number, to: number) => from + (to - from) * share;
-  return fromOklch(mid(x.L, y.L), mid(x.chroma, y.chroma), x.hue + turn * share);
-}
 
 /** The hue of a colour code such as #4F7CAC, or null if it isn't one. Greys have none either. */
 export function hueOf(code: string): number | null {
@@ -289,58 +209,25 @@ export function hueOf(code: string): number | null {
   return chroma < 0.02 ? null : Math.round((hue * 180) / Math.PI + 360) % 360;
 }
 
-function eachColor<T>(value: T, change: (hex: string) => string): T {
-  if (typeof value === 'string') return (value.startsWith('#') ? change(value) : value) as T;
-  if (Array.isArray(value)) return value.map((v) => eachColor(v, change)) as T;
-  return Object.fromEntries(Object.entries(value as object).map(([k, v]) => [k, eachColor(v, change)])) as T;
-}
-
-/** Which of the three colours of a recipe each thing gets. */
-const colourOf: Record<string, 0 | 1 | 2> = {
-  violet: 0, periwinkle: 1, plum: 2, lilac: 2, indigo: 1, aubergine: 0,
-  done: 0, todo: 2, today: 1, overdue: 0,
-};
-
-function mix({ hues, strength }: Recipe, base: Paints): Paints {
-  const group = <G extends object>(values: G) =>
-    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, eachColor(v, (hex) => paint(hex, hues[colourOf[k]], strength))])) as G;
-  return {
-    tones: group(base.tones), planColors: group(base.planColors),
-    people: base.people.map((p, i) => eachColor(p, (hex) => paint(hex, hues[i], strength))),
-  };
-}
-
 const apart = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
-/** The hue of every space. Three have the colours of the recipe, as far as those differ, and the others lie as far from all of them as they can. */
-function huesOf(recipe?: Recipe, turn = 0): Record<Area, number> {
-  const areas = Object.keys(spaces) as Area[];
-  if (!recipe) return Object.fromEntries(areas.map((a) => [a, (spaces[a].hue + turn + 360) % 360])) as Record<Area, number>;
-  const [first, second, third] = recipe.hues;
-  const chosen: Partial<Record<Area, number>> = { home: first, household: first };
+/** The hue of every space in someone's own palette. Three have the colours of the recipe, as far as those differ, and the others lie as far from all of them as they can. */
+function huesOf([first, second, third]: Recipe['hues']): Record<Space, number> {
+  const chosen: Partial<Record<Space, number>> = { household: first };
   const used = () => Object.values(chosen) as number[];
   for (const [area, hue] of [['calendar', second], ['us', third]] as const) if (used().every((h) => apart(h, hue) >= 28)) chosen[area] = hue;
   for (const area of ['calendar', 'us', 'money', 'me', 'kids', 'business', 'tax'] as const) {
     chosen[area] ??= Array.from({ length: 72 }, (_, i) => i * 5).reduce((best, hue) => (Math.min(...used().map((h) => apart(h, hue))) > Math.min(...used().map((h) => apart(h, best))) ? hue : best), 0);
   }
-  return chosen as Record<Area, number>;
+  return chosen as Record<Space, number>;
 }
-function accentsOf(mode: Mode, recipe?: Recipe, turn?: number): Accents {
-  const hues = huesOf(recipe, turn);
-  // Even in a quiet palette they have to differ.
-  const strength = Math.max(0.5, recipe?.strength ?? 1);
-  const shades = shadesOf[mode];
-  return Object.fromEntries((Object.keys(spaces) as Area[]).map((area) => {
-    const { vivid, light } = spaces[area];
-    const of = (hex: string) => paint(hex, hues[area], vivid * strength);
-    return [area, {
-      area, soft: of(shades.soft), page: of(shades.page),
-      strong: mode === 'dark' ? of(shades.strong) : at(of(shades.strong), 0.46 + (light - 0.52) * 0.5), wave: mode === 'dark' ? at(of(shades.wave), light) : of(shades.wave),
-    }];
-  })) as Accents;
+/** Someone's own colours, on the surfaces of the first palette. */
+function schemeOf({ hues, strength }: Recipe, mode: Mode): Scheme {
+  const [L, own] = mode === 'dark' ? [0.75, 0.115] : [0.47, 0.15];
+  const spaces = Object.fromEntries(Object.entries(huesOf(hues)).map(([area, hue]) => [area, fromOklch(L, own * 0.65 * Math.max(0.5, strength), (hue * Math.PI) / 180)]));
+  return { ...palettes[0][mode], accent: fromOklch(L, own * strength, (hues[0] * Math.PI) / 180), spaces: spaces as Record<Space, string> };
 }
 
 const white = '#FFFFFF';
-const black = '#000000';
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 export const luminance = (hex: string) => channels(hex).map((c) => toLinear(c / 255)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
 /** How well two colours stand apart: 4.5 is enough for text. */
@@ -356,59 +243,79 @@ const nudge = (hex: string, step: number, enough: (hex: string) => boolean) => {
   while (!enough(result) && L > 0.05 && L < 0.98) { L += step; result = at(hex, L); }
   return result;
 };
-/** A colour of someone's calendar or list, light enough to stand out on black. */
-export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudge(hex, 0.02, (c) => contrast(c, plain.dark.surface) >= 5) : hex);
+/** A colour of someone's calendar or list, light enough to stand out on any dark card. */
+export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudge(hex, 0.02, (c) => contrast(c, palettes[2].dark.surface) >= 5) : hex);
 
-/** Light from above: only as bright as white words on it allow. */
-export const shineOf = (fill: string) => `linear-gradient(155deg, ${nudge(at(fill, Math.min(0.62, toOklch(fill).L + 0.07)), -0.01, (c) => contrast(c, white) >= 4.5)} 0%, ${fill} 45%, ${at(fill, toOklch(fill).L - 0.08)} 100%)`;
-/** A cell on Home: a deep, matt breath of its own colour with a quiet line around it, and no shine. All are as dark as each other, so that together they are one colour wheel. `mark` is that colour for what is drawn or written on it. */
-export function gemOf(fill: string, mode: Mode) {
-  const dark = mode === 'dark';
-  const base = at(fill, dark ? 0.285 : 0.925, dark ? 0.42 : 0.3);
-  return { base, rim: at(fill, dark ? 0.52 : 0.66, 0.5), mark: nudge(at(fill, dark ? 0.8 : 0.45, 0.5), dark ? 0.01 : -0.01, (c) => contrast(c, base) >= 5), ink: plain[mode].ink };
-}
-/** Something on the one ring of the day, just as matt. */
-export function pieceOf(fill: string, mode: Mode) {
-  const dark = mode === 'dark';
-  const own = at(fill, dark ? 0.38 : 0.84, dark ? 0.52 : 0.45);
-  return { fill: own, line: at(fill, 0.63, 0.6), ink: dark ? white : at(fill, 0.33, 0.6), mark: nudge(at(fill, dark ? 0.76 : 0.48, 0.58), dark ? 0.01 : -0.01, (c) => contrast(c, dark ? '#111116' : '#E8E5EF') >= 4.6) };
-}
-/** A ring of the wheel, and what lies on it: the same quiet surface for all, with a breath of its own colour. */
-export function jewelOf(fill: string, mode: Mode) {
-  const dark = mode === 'dark';
-  return { ring: at(fill, dark ? 0.2 : 0.24, 0.16), line: at(fill, 0.62, 0.62), ink: at(fill, 0.82, 0.55), /** On a cell, which is light by day. */ mark: at(fill, dark ? 0.78 : 0.47, dark ? 0.7 : 0.9) };
-}
-const glazeOf = (soft: string) => `linear-gradient(160deg, ${at(soft, toOklch(soft).L + 0.055, 1.15)} 0%, ${soft} 42%, ${at(soft, toOklch(soft).L - 0.045)} 100%)`;
+/** Somewhere between two colours, as if one lies over the other. */
+export const over = (under: string, top: string, share: number) => { const [a, b] = [channels(under), channels(top)]; return `#${a.map((c, i) => Math.round(c + (b[i] - c) * share).toString(16).padStart(2, '0')).join('')}`.toUpperCase(); };
 
-/** Mother-of-pearl: almost white where the light falls, and the colour itself at the other end. */
-const pearlOf = (soft: string) => `linear-gradient(160deg, ${at(soft, 0.985, 0.35)} 0%, ${at(soft, toOklch(soft).L + 0.035, 0.85)} 50%, ${soft} 100%)`;
+const kept = new Map<string, ReturnType<typeof paintAll>>();
+/** Everything that follows from a palette. It is made once, because the style sheets are kept by it. */
+function paintsOf(palette: string, mode: Mode) {
+  const key = `${palette} ${mode}`;
+  let paints = kept.get(key);
+  if (!paints) {
+    const own = readOwn(palette);
+    if (kept.size > 40) kept.clear();
+    kept.set(key, paints = paintAll(own ? schemeOf(own, mode) : paletteOf(palette)![mode], mode, own ? undefined : paletteOf(palette)!.picks));
+  }
+  return paints;
+}
 
-/** What follows from the colours of a palette. */
-function finish({ tones, people, planColors }: Paints, accents: Accents, mode: Mode) {
+function paintAll({ page, surface, ink, muted, accent, on, spaces }: Scheme, mode: Mode, picks?: string[]) {
   const dark = mode === 'dark';
-  const fillOf = ({ strong, wave }: { strong: string; wave?: string }) => (dark ? nudge(wave ?? at(strong, 0.6, 1.5), -0.01, (c) => contrast(c, white) >= 6.8) : strong);
-  /** A bit of light over buttons, headers and cards. */
-  const solid = (fill: string) => ({ backgroundColor: fill, backgroundImage: shineOf(fill) });
-  const glaze = (soft: string) => (dark ? { backgroundColor: soft, backgroundImage: glazeOf(soft), borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.1)' } : { backgroundColor: soft, backgroundImage: pearlOf(soft), borderWidth: 1, borderColor: at(soft, toOklch(soft).L - 0.05), boxShadow: lift });
-  const each = <V extends { strong: string; soft: string }, R>(values: Record<string, V>, extra: (v: V) => R) =>
-    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { ...v, ...(dark && { strong: nudge(v.strong, 0.01, (c) => contrast(c, at(v.soft, toOklch(v.soft).L + 0.055, 1.15)) >= 5) }), fill: fillOf(v), solid: solid(fillOf(v)), glaze: glaze(v.soft), ...extra(v) }]));
+  const colors: Colors = dark ? {
+    surface, ink, muted, line: 'rgba(255, 255, 255, 0.1)', danger: '#FF9F95', dangerSoft: over(surface, '#E5342C', 0.2), well: 'rgba(255, 255, 255, 0.07)', off: over(surface, ink, 0.24), shade: 'rgba(0, 0, 0, 0.6)',
+  } : {
+    surface, ink, muted, line: `${ink}20`, danger: '#A31F18', dangerSoft: '#FCE4E1', well: 'rgba(255, 255, 255, 0.75)', off: muted, shade: `${ink}73`,
+  };
+  const step = dark ? 0.01 : -0.01;
+  const readable = (color: string, ...behind: string[]) => nudge(color, step, (c) => behind.every((b) => contrast(c, b) >= 4.7));
+  const sheet = dark ? over(page, surface, 0.6) : page;
+  const words = (color: string) => { const soft = over(surface, color, dark ? 0.13 : 0.11); return { soft, strong: readable(color, soft, surface, page) }; };
+  const glaze = (soft: string): Shine => ({ backgroundColor: soft, borderWidth: 1, borderColor: colors.line, ...(dark ? null : { boxShadow: lift }) });
+  /** Somebody's bubble, a tag or a day: white words on the colour itself. */
+  const paint = (color: string): Paint => {
+    const fill = nudge(dark ? over(page, color, 0.55) : color, -0.01, (c) => contrast(c, white) >= 4.7);
+    const { soft, strong } = words(color);
+    return { soft, strong, fill, on: white, solid: { backgroundColor: fill }, glaze: glaze(soft) };
+  };
+  const space = (area: Area, color: string): Accent => {
+    const { soft, strong } = words(color);
+    return {
+      area, soft, strong, fill: accent, on, solid: { backgroundColor: accent }, glaze: glaze(soft), page, sheet,
+      deep: dark ? over(page, color, 0.2) : strong, wash: dark ? over(page, color, 0.3) : strong, wave: dark ? over(page, color, 0.72) : over(surface, color, 0.8),
+      piece: over(page, color, dark ? 0.32 : 0.24), rim: over(page, color, dark ? 0.72 : 0.7),
+    };
+  };
+  const tones = Object.keys(toneOf) as Tone[];
+  const own = Object.fromEntries(tones.map((t) => [t, paint(spaces[toneOf[t]])])) as Record<Tone, Paint>;
   return {
-    accents: each(accents, (a) => ({ page: dark ? black : at(a.page, 0.972, 0.8), sheet: dark ? at(a.soft, 0.17, 0.35) : a.page, deep: dark ? at(fillOf(a), 0.24, 0.6) : a.strong, wash: dark ? at(fillOf(a), 0.36, 0.7) : a.strong })) as Record<Area, Accent>,
-    tones: each(tones, () => ({})) as Record<Tone, Paint>,
-    people, planColors, mode,
-    colors: plain[mode],
+    colors, mode,
+    accents: { home: space('home', accent), ...Object.fromEntries((Object.keys(spaces) as Space[]).map((a) => [a, space(a, spaces[a])])) } as Record<Area, Accent>,
+    tones: own,
+    /** For a card that someone gives a colour. */
+    picks: picks ? Object.fromEntries(tones.map((t, i) => [t, paint(dark ? picks[i] : at(picks[i], 0.47, 1.2))])) as Record<Tone, Paint> : own,
+    /** One bubble is light and the other dark, so the two of you are easy to tell apart. */
+    people: [{ background: accent, text: on }, { background: dark ? over(surface, ink, 0.2) : over(page, ink, 0.14), text: ink }],
+    /** Parts of a chart, in drawing order. They differ in lightness as well as hue; `faded` is for slices that are not selected. */
+    planColors: Object.fromEntries(Object.entries({ done: accent, todo: over(surface, accent, 0.38), today: over(accent, ink, 0.6), overdue: over(surface, muted, 0.75) }).map(([k, fill]) => [k, { fill, faded: over(surface, fill, 0.3) }])) as Record<'done' | 'todo' | 'today' | 'overdue', { fill: string; faded: string }>,
   };
 }
 
 export interface LookSettings { palette?: string; lettering?: string; work_lettering?: string; style?: Style }
 
+/** The palette and the shapes that go with it. Whoever had a palette from an earlier version starts afresh, also with the shapes: those were made for it. */
+export function settled(palette: string | undefined, style: Style): { palette: string; style: Style } {
+  if (palette && (paletteOf(palette) || readOwn(palette))) return { palette, style };
+  const { header: _header, cards: _cards, corners: _corners, spacing: _spacing, ...rest } = style;
+  return { palette: palettes[0].value, style: rest };
+}
+
 /** One person's version of the app. Unknown names, from a newer version perhaps, fall back to the defaults. */
-export function makeLook({ palette = 'purple', lettering = 'handwritten', work_lettering = 'clean', style = {} }: LookSettings = {}) {
-  const known = palettes.find((p) => p.value === palette);
-  const recipe = readOwn(palette) ?? known?.recipe;
-  const mode: Mode = style.mode === 'light' ? 'light' : 'dark';
-  const base = mode === 'dark' ? night : pastel;
-  const paints = finish(recipe ? mix(recipe, base) : known?.turn ? eachColor(base, (hex) => turnHue(hex, known.turn!)) : base, accentsOf(mode, recipe, known?.turn), mode);
+export function makeLook({ palette: asked, lettering = 'handwritten', work_lettering = 'clean', style: given = {} }: LookSettings = {}) {
+  const { palette, style } = settled(asked, given);
+  const paints = paintsOf(palette, style.mode === 'light' ? 'light' : 'dark');
   const size = textSizes[style.text!] ?? textSizes[standardStyle.text];
   const find = (value?: string) => letterings.find((l) => l.value === value);
   const letters = (text: Lettering, titles: Lettering = text): Lettering => ({
@@ -425,7 +332,7 @@ export function makeLook({ palette = 'purple', lettering = 'handwritten', work_l
     cards: style.cards ?? standardStyle.cards,
     tabs: placeOf(style),
     /** What Home looks like. */
-    start: style.start ?? standardStyle.start,
+    start: style.start === 'cards' ? 'cards' as const : standardStyle.start,
     tabNames: style.tabNames ?? true,
     header: style.header ?? standardStyle.header,
   };

@@ -36,7 +36,7 @@ export function MoodCard() {
         {moods.map((m) => (
           <Press key={m.value} accessibilityRole="radio" accessibilityLabel={m.label} accessibilityState={{ checked: mood === m.value }} aria-checked={mood === m.value}
             style={[styles.mood, mood === m.value ? accent.solid : { backgroundColor: accent.soft }]} onPress={() => { tick(); setMood(mood === m.value ? null : m.value); }}>
-            <Skull mood={m.value} size={34} color={mood === m.value ? '#FFFFFF' : accent.strong} behind={mood === m.value ? accent.fill : accent.soft} />
+            <Skull mood={m.value} size={34} color={mood === m.value ? accent.on : accent.strong} behind={mood === m.value ? accent.fill : accent.soft} />
           </Press>
         ))}
       </View>

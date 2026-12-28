@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
-import { ahead, bend, cut, degreesOf, fold, freeSpot, low, onRing, ringOf, sizes } from './rings.ts';
-import { nextOf, placeAt, type Dot } from './rings.ts';
+import { ahead, nextOf, ringOf, timeAt, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
 
-test('everything has a ring', () => {
+test('everything belongs to a part of life', () => {
   assert.equal(ringOf({ kind: 'event', person: 'a' }, 'a', true), 'me');
   assert.equal(ringOf({ kind: 'event', person: null }, 'a', true), 'us');
   assert.equal(ringOf({ kind: 'event', person: null }, 'a', false), 'household');
@@ -16,7 +15,7 @@ test('everything has a ring', () => {
   assert.equal(ringOf({ kind: 'todo', person: 'a' }, 'a', true), 'business');
 });
 
-test('only the next twelve hours are on the clock', () => {
+test('only the next twelve hours are on Home', () => {
   const day = [slot('over', 480), slot('busy', 590, { to: 640 }), slot('done', 700, { done: true }), slot('lunch', 750), slot('film', 1330)];
   const morning = ahead(day, [slot('early', 400)], 600);
   assert.deepEqual(morning.dots.map((d) => [d.slot.id, d.away]), [['busy', 0], ['lunch', 150]]);
@@ -27,49 +26,6 @@ test('only the next twelve hours are on the clock', () => {
   assert.deepEqual([evening.laterDay, ...evening.later.map((s) => s.id)], [1, 'noon']);
 });
 
-test('a time is where it is on a clock', () => {
-  assert.equal(degreesOf(15 * 60), 90);
-  assert.equal(degreesOf(23 * 60), 330);
-  assert.equal(degreesOf(-60), 330);
-});
-
-test('words are never upside down, and end where the room ends', () => {
-  assert.equal(low(170, 40), true);
-  assert.equal(low(350, 40), false);
-  assert.equal(low(80, 40), true);
-  assert.match(bend(0, 90, 10, 50), /^M50\.00 40\.00A10\.00 10\.00 0 0 1 60\.00 50\.00$/);
-  assert.match(bend(270, 90, 10, 50), / 0 0 0 /);
-  assert.equal(cut('Physio', 60, 6), 'Physio');
-  assert.equal(cut('Breakfast', 36, 6), 'Break…');
-  assert.equal(cut('Breakfast', 18, 6), '');
-  assert.deepEqual(fold('Take the bins out', 72, 6, 2), ['Take the', 'bins out']);
-  assert.deepEqual(fold('Take the bins out', 72, 6, 1), ['Take the bi…']);
-  assert.deepEqual(fold('Dinner', 72, 6, 2), ['Dinner']);
-  assert.deepEqual(fold('Breakfast', 18, 6, 2), []);
-});
-
-test('the badge goes where nothing is', () => {
-  assert.equal(freeSpot([], 40), 0);
-  assert.equal(freeSpot([{ from: 350, to: 372 }], 40), 180);
-});
-
-test('the rings fit on a small phone, with a middle left for the time', () => {
-  for (const size of [290, 340, 400]) for (const count of [1, 2, 3, 4]) {
-    const { bands, radii, inner } = sizes(Array(count).fill(true), size);
-    assert.equal(radii.length, count);
-    assert.ok(bands.every((b) => b > 20) && inner >= size * 0.117);
-    assert.ok(radii.at(-1)! + bands.at(-1)! / 2 <= size / 2 - 16);
-  }
-});
-
-test('a ring with nothing on it leaves its room to the others', () => {
-  const [all, some] = [sizes([true, true, true, true], 400), sizes([false, true, true, false], 400)];
-  assert.ok(some.bands[1] > all.bands[1] * 1.4 && some.bands[0] < 12);
-  // None lies over another.
-  for (let i = 1; i < 4; i++) assert.ok(some.radii[i] - some.bands[i] / 2 > some.radii[i - 1] + some.bands[i - 1] / 2);
-  assert.ok(sizes([false, false, false, false], 400).bands.every((b) => b > 15));
-});
-
 test('what lights up is still to come, or is going on if nothing else is', () => {
   const dots = [0, 0, 25, 90].map((away) => ({ away }) as Dot);
   assert.equal(nextOf(dots), dots[2]);
@@ -77,13 +33,9 @@ test('what lights up is still to come, or is going on if nothing else is', () =>
   assert.equal(nextOf([]), undefined);
 });
 
-test('a touch on a ring is a ring and a time still to come', () => {
-  const { radii, bands } = sizes([true, true, true], 380, 62);
-  const at = (degrees: number, ring: number, now: number) => { const [x, y] = onRing(degrees, radii[ring], 190); return placeAt(x, y, { size: 380, radii, bands, now }); };
-  // Eleven in the morning: three o'clock is this afternoon, ten is tonight.
-  assert.deepEqual(at(90, 1, 660), { ring: 1, day: 0, minute: 15 * 60 });
-  assert.deepEqual(at(300, 2, 660), { ring: 2, day: 0, minute: 22 * 60 });
-  // Eight in the evening: seven is tomorrow morning.
-  assert.deepEqual(at(210, 0, 1200), { ring: 0, day: 1, minute: 7 * 60 });
-  assert.equal(placeAt(190, 190, { size: 380, radii, bands, now: 660 }), null);
+test('a touch on an empty time is on the quarter, and still to come', () => {
+  assert.deepEqual(timeAt(660, 238), { day: 0, minute: 15 * 60 });
+  // Right after now there is no quarter that is over already.
+  assert.deepEqual(timeAt(664, 0), { day: 0, minute: 675 });
+  assert.deepEqual(timeAt(1200, 11 * 60), { day: 1, minute: 7 * 60 });
 });

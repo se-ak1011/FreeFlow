@@ -11,7 +11,8 @@ import { useTint } from './look';
 import { Press } from './motion';
 import { railWidth } from './tab-bar';
 import { renew } from './renew';
-import { cardSpaces, cardTones, pageTemplates, templateOf, type PageKey } from './templates';
+import { Lock } from './premium';
+import { cardSpaces, cardTones, pageTemplates, type PageKey } from './templates';
 import { Card, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 /** A card that people can put on a page. */
@@ -32,7 +33,7 @@ export const cardsOf = (layouts: PersonalSettings['layouts'], area: PageKey): Pl
 
 /**
  * A page made of cards that each person arranges for themselves. Returns the page itself and the button
- * for its header that starts arranging, which is only there for a page of someone's own: the ready-made ones are under Make it yours. `widgets` holds what is possible; at first the page follows its first template.
+ * for its header that starts arranging. `widgets` holds what is possible; at first the page follows its first template.
  * `quiet` folds up every card but that one. `draw` shows the cards in another way than as a page of cards.
  */
 export function useLayout(area: PageKey, widgets: Record<string, Widget | false>, quiet?: string, draw?: (cards: Placed[]) => ReactNode): { arrange: ReactNode; page: ReactNode } {
@@ -60,8 +61,7 @@ export function useLayout(area: PageKey, widgets: Record<string, Widget | false>
     return <View key={card.id}>{card.folded || (quiet && card.id !== quiet) ? <Folded widget={widget} card={card}>{node}</Folded> : node}</View>;
   };
   return {
-    // Someone's own mix on Home is their own by name.
-    arrange: area !== 'home' && templateOf(area, cards, settings.style.mine) ? null : <ArrangeButton onPress={() => { tick(); setArranging(true); }} />,
+    arrange: <ThreeLines onPress={() => { tick(); setArranging(true); }} />,
     page: (
       <>
         {draw ? draw(shown) : rows(shown, (c) => narrow || grown.includes(c.id) || Boolean(c.wide) || Boolean((widgets[c.id] as Widget).full)).map((row) => ('wide' in row ? place(row.wide) : (
@@ -71,18 +71,20 @@ export function useLayout(area: PageKey, widgets: Record<string, Widget | false>
           </View>
         )))}
         {shown.length ? null : <Card><T>Nothing here yet. Tap the three lines at the top to choose your cards.</T></Card>}
-        {arranging ? <Arranger widgets={widgets} start={cards} narrow={narrow} onSave={save} onClose={() => setArranging(false)} /> : null}
+        {arranging ? <Arranger page={area} widgets={widgets} start={cards} narrow={narrow} onSave={save} onClose={() => setArranging(false)} /> : null}
       </>
     ),
   };
 }
 
-function ArrangeButton({ onPress }: { onPress: () => void }) {
+/** At the top of every page: everything someone can make their own. It will belong to Premium. */
+export function ThreeLines({ onPress }: { onPress: () => void }) {
   const accent = useAccent();
   const { header } = useLook();
   return (
-    <Press accessibilityRole="button" accessibilityLabel="Arrange this page" hitSlop={6} onPress={onPress} style={styles.arrange}>
+    <Press accessibilityRole="button" accessibilityLabel="Personalise this page" accessibilityHint="Premium" hitSlop={6} onPress={onPress} style={styles.arrange}>
       <Icon name="sliders" size={20} color={header === 'light' ? accent.strong : '#FFFFFF'} />
+      <View style={{ position: 'absolute', right: 1, top: 6 }}><Lock size={9.5} color={header === 'light' ? accent.strong : '#FFFFFF'} /></View>
     </Press>
   );
 }

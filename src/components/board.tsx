@@ -48,7 +48,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
   const go = Page ? () => { tick(); toggle(); } : onOpen ?? (() => router.push(href!, { withAnchor: true }));
   const goLabel = Page ? `${all ? 'Show less of' : 'Unfold all of'} ${title.toLowerCase()}` : `Open ${title.toLowerCase()}`;
   const chosen = use(CardTone);
-  const { strong, soft, solid, glaze } = tint(tone, chosen, typeof href === 'string' ? href.split('/')[1] : undefined);
+  const { strong, soft, solid, on, glaze } = tint(tone, chosen, typeof href === 'string' ? href.split('/')[1] : undefined);
   const bare = use(Bare);
   const box = usePin(Boolean(all) && !bare, { title, icon, color: strong, glaze, fold: toggle });
   if (bare) {
@@ -81,7 +81,7 @@ export function BoardCard({ title, icon, tone, href, onAdd, addLabel, addsInside
         {onAdd && !all ? (
           <Pressable accessibilityRole="button" accessibilityLabel={addLabel} hitSlop={8} onPress={() => { tick(); onAdd(); }}
             style={({ pressed }) => [styles.add, solid, pressed && { opacity: 0.6 }]}>
-            <Icon name="plus" size={18} color="#FFFFFF" />
+            <Icon name="plus" size={18} color={on} />
           </Pressable>
         ) : null}
       </View>

@@ -161,7 +161,7 @@ function AlarmForm({ alarm, onClose }: { alarm?: Alarm; onClose: () => void }) {
             return (
               <Press key={i} accessibilityRole="checkbox" accessibilityLabel={dayNames[i]} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); setDays(on ? days.filter((d) => d !== i + 1) : [...days, i + 1].sort()); }}
                 style={[styles.day, { borderColor: colors.line }, on && accent.solid, on && { borderColor: accent.fill }]}>
-                <T kind="label" color={on ? '#FFFFFF' : colors.ink}>{l}</T>
+                <T kind="label" color={on ? accent.on : colors.ink}>{l}</T>
               </Press>
             );
           })}

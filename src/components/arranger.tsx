@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
@@ -11,8 +12,9 @@ import { Group } from './forms';
 import type { Widget } from './layout';
 import { themed, useColors, useTint } from './look';
 import { Moving, Press } from './motion';
-import { cardSpaces, cardTones } from './templates';
-import { Button, Icon, T, useAccent, useLook, type IconName } from './ui';
+import { PageDrawing } from './page-drawing';
+import { cardSpaces, cardTones, follows, fromTemplate, pageTemplates, type PageKey } from './templates';
+import { Button, Icon, List, Row, T, useAccent, useLook, type IconName } from './ui';
 
 type Widgets = Record<string, Widget | false>;
 const everything: { value: Arrangement; label: string; icon: IconName }[] = [
@@ -21,13 +23,20 @@ const everything: { value: Arrangement; label: string; icon: IconName }[] = [
 ];
 const charts = chartStyles.flatMap((group) => group.styles);
 
-/** A screen of its own to arrange a page: the page as simple tiles, and tools for the tile you tapped. */
-export function Arranger({ widgets, start, narrow, onSave, onClose }: {
-  widgets: Widgets; start: Placed[]; narrow: boolean; onSave: (cards: Placed[]) => void; onClose: () => void;
+/** What goes for the whole app, on a page of its own. */
+const wider = [
+  { page: 'home', title: 'Home', detail: 'What’s in your day, or your own cards', icon: 'grid' }, { page: 'colours', title: 'Colours', detail: 'Three of your own', icon: 'droplet' },
+  { page: 'shapes', title: 'Shapes', detail: 'Tops, cards, corners and space', icon: 'square' }, { page: 'tabs', title: 'Tabs', detail: 'Where they are, and in which order', icon: 'layout' },
+  { page: 'rest', title: 'Calendar, clock and shopping', detail: 'What they open with', icon: 'clock' },
+] as const;
+
+/** Behind the three lines at the top of a page: its cards as simple tiles, tools for the tile you tapped, and the way to what goes for the whole app. */
+export function Arranger({ page, widgets, start, narrow, onSave, onClose }: {
+  page: PageKey; widgets: Widgets; start: Placed[]; narrow: boolean; onSave: (cards: Placed[]) => void; onClose: () => void;
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { mode } = useLook();
+  const { mode, colors: { line } } = useLook();
   const accent = useAccent();
   const [cards, setCards] = useState(start);
   const seen = (id: string) => Boolean(widgets[id]);
@@ -46,7 +55,7 @@ export function Arranger({ widgets, start, narrow, onSave, onClose }: {
       <View style={[styles.screen, { backgroundColor: accent.page, paddingTop: insets.top }]}>
         <View style={styles.head}>
           <Button small kind="plain" label="Cancel" onPress={onClose} />
-          <T kind="heading" size={18} numberOfLines={1} style={styles.headTitle}>Your layout</T>
+          <T kind="heading" size={18} numberOfLines={1} style={styles.headTitle}>Personalise</T>
           <Button small label="Done" onPress={() => onSave(cards)} />
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
@@ -75,6 +84,23 @@ export function Arranger({ widgets, start, narrow, onSave, onClose }: {
               </View>
             </Group>
           ) : null}
+          <Group title="Or start from">
+            <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel="Start from">
+              {pageTemplates[page].filter((t) => !t.needs || seen(t.needs) || widgets[t.needs]).map((t) => {
+                const on = follows(cards, t, seen, full);
+                return (
+                  <Press key={t.label} accessibilityRole="radio" accessibilityLabel={t.label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { const next = fromTemplate(cards, t); set(next); setPicked(next.find((c) => seen(c.id))?.id); }}
+                    style={[styles.template, { borderColor: on ? accent.strong : line }]}>
+                    <PageDrawing cards={t.cards} />
+                    <T strong={on} size={12.5} style={{ textAlign: 'center' }}>{t.label}</T>
+                  </Press>
+                );
+              })}
+            </View>
+          </Group>
+          <Group title="For the whole app">
+            <List>{wider.map((w) => <Row key={w.page} icon={w.icon} title={w.title} detail={w.detail} onPress={() => { onClose(); router.push(`/personal?page=${w.page}`); }} />)}</List>
+          </Group>
         </ScrollView>
         {card ? (
           <Tools key={card.id} card={card} widget={widgets[card.id] as Widget} first={at === 0} last={at === shown.length - 1} fixedWidth={narrow || full(card.id)} bottom={insets.bottom}
@@ -117,11 +143,11 @@ function Tools({ card, widget, first, last, fixedWidth, bottom, onMove, onChange
 }) {
   const colors = useColors();
   const styles = useStyles();
-  const { tones } = useLook();
+  const { picks } = useLook();
   const accent = useAccent();
   const { title } = widget;
   const colour = useCardColour(card);
-  const choices: { tone?: Tone; name: string }[] = [{ name: 'Its own colour' }, ...(Object.keys(tones) as Tone[]).map((tone, i) => ({ tone, name: `Colour ${i + 1}` }))];
+  const choices: { tone?: Tone; name: string }[] = [{ name: 'Its own colour' }, ...(Object.keys(picks) as Tone[]).map((tone, i) => ({ tone, name: `Colour ${i + 1}` }))];
   return (
     <View style={[styles.tools, { paddingBottom: bottom + space.m }]}>
       <View style={styles.tileHead}>
@@ -146,7 +172,7 @@ function Tools({ card, widget, first, last, fixedWidth, bottom, onMove, onChange
             return (
               <Press key={name} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => onChange({ tone })}
                 style={[styles.tone, { borderColor: on ? colors.ink : 'transparent' }]}>
-                <View style={[styles.toneFill, { backgroundColor: tone ? tones[tone].strong : accent.soft }]}>{tone ? null : <Icon name="rotate-ccw" size={14} />}</View>
+                <View style={[styles.toneFill, { backgroundColor: tone ? picks[tone].strong : accent.soft }]}>{tone ? null : <Icon name="rotate-ccw" size={14} />}</View>
               </Press>
             );
           })}
@@ -176,8 +202,8 @@ function Pill({ icon, label, name = label, on, onPress }: { icon: IconName; labe
   return (
     <Press accessibilityRole={action ? 'button' : 'radio'} accessibilityLabel={name} accessibilityState={action ? undefined : { checked: on }} aria-checked={on}
       onPress={onPress} style={[styles.pill, on ? accent.solid : { backgroundColor: accent.soft }]}>
-      <Icon name={icon} size={15} color={on ? '#FFFFFF' : accent.strong} />
-      <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{label}</T>
+      <Icon name={icon} size={15} color={on ? accent.on : accent.strong} />
+      <T kind="small" color={on ? accent.on : colors.ink}>{label}</T>
     </Press>
   );
 }
@@ -189,6 +215,7 @@ const useStyles = themed((colors) => ({
   content: { padding: space.l, paddingTop: space.s, gap: space.xl, width: '100%', maxWidth: 680, alignSelf: 'center' },
   column: { flex: 1, gap: space.s },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  template: { flexGrow: 1, flexBasis: '28%', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.s, gap: space.s, borderRadius: radius.s, borderWidth: 1.5, backgroundColor: colors.surface },
   tile: { minHeight: 54, justifyContent: 'center', gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: 16, borderWidth: 2.5 },
   tileFolded: { minHeight: 40, paddingVertical: 4 },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },

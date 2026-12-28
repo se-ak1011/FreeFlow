@@ -1,0 +1,314 @@
+import { router } from 'expo-router';
+import { use, useMemo, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Marker } from '@/components/badge';
+import { useWayIn } from '@/components/board';
+import { LookContext } from '@/components/look';
+import { Press } from '@/components/motion';
+import { usePin } from '@/components/pinned';
+import { Lock, usePremium } from '@/components/premium';
+import { Button, Card, Icon, Room, T, useAccent, useLook, type IconName } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { Caption, Fit, MomentButtons, Tick, useMoment, type Moment } from '@/features/day/now';
+import { isLoose } from '@/features/day/pieces';
+import { toTime } from '@/features/day/plan';
+import { topOf, type Top } from '@/features/day/tops';
+import { arcSizes, Horizon, Strip } from '@/features/day/track';
+import { useDay } from '@/features/day/use-day';
+import { kindOf } from '@/features/day/view';
+import { signOf } from '@/features/calendar/picture';
+import { Octopus } from '@/features/flow/octopus';
+import { openDocked, useReading } from '@/features/home/dock';
+import { useMoneyNow, useNextBills } from '@/features/money/current';
+import type { Dot } from '@/features/news/api';
+import { useSpot } from '@/features/tour/spots';
+import { dayLabel, fromDay, today } from '@/lib/dates';
+import { tick } from '@/lib/haptics';
+import { pounds } from '@/lib/money';
+import { glow, space, type Accent, type Area } from '@/theme';
+import { ClockFace, MoneyRing, Sign } from './faces';
+import type { Summary } from './summaries';
+
+export interface Cell { id: string; title: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; open: boolean; onPress: () => void }
+
+const line = 19;
+const round = 42;
+/** These can have the day for themselves for a moment. */
+const canHold = ['household', 'us', 'me', 'business', 'kids', 'calendar'];
+/** These show what they are about themselves, and come after the people. */
+const things = ['calendar', 'clock', 'money', 'tax', 'notes'];
+
+/** Home in one picture: what matters now, the day around it and every space. It is made for the room there is, so on most phones nothing has to scroll. `above`: how tall what comes before it is. */
+export function HomeView(props: { cells: Cell[]; above: number; busy: boolean }) {
+  const look = useLook();
+  // Small words are clearer in printed letters. Whoever chose those has their own.
+  const plain = useMemo(() => (look.lettering.style === 'hand' ? { ...look, lettering: look.workLettering } : look), [look]);
+  return <LookContext value={plain}><Whole {...props} /></LookContext>;
+}
+
+interface Layout { of: Moment; cells: Cell[]; width: number; room: number; hold: (cell: Cell) => (() => void) | undefined; sticky: ReactNode; flow: ReactNode }
+
+function Whole({ cells, above, busy }: { cells: Cell[]; above: number; /** Something is unfolded under it, so the page scrolls. */ busy: boolean }) {
+  const { gap, colors } = useLook();
+  const accent = useAccent();
+  const room = use(Room);
+  const [width, setWidth] = useState(0);
+  const { partner, couple, settings } = useCouple();
+  const locked = usePremium().flow;
+  const all = useDay(today());
+  const { open: whole, go, all: day } = useWayIn('/day');
+  const of = useMoment(all, go);
+  const box = usePin(whole, { title: 'Today', icon: 'sun', color: accent.strong, glaze: accent.glaze, fold: go, seek: true });
+  const inside = !busy && !whole;
+  useReading(!inside);
+  const empty = !all.loads.some((l) => l.isPending) && !all.routine.length;
+  const allDay = all.allDay.length ? `All day: ${all.allDay.map((e) => e.title).join(', ')}` : '';
+  const dock = (what: 'flow' | 'sticky') => () => { tick(); openDocked(what); };
+  const Way = ways[topOf(settings.style.top)];
+  const props: Layout = {
+    of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0),
+    hold: (cell) => (canHold.includes(cell.id) ? () => of.hold(cell.id as Area) : undefined),
+    sticky: couple && partner ? <Round spot="sticky" label={inside ? `Sticky note for ${partner.display_name}` : 'Write a sticky note'} onPress={dock('sticky')}><Icon name="edit-3" size={18} color={accent.strong} /></Round> : null,
+    flow: settings.style.flow?.off ? null : <Round spot="flow" label={inside ? 'Talk to Flow' : 'Ask Flow'} onPress={dock('flow')} locked={locked}><Octopus size={27} color={accent.strong} eyes={colors.surface} /></Round>,
+  };
+  return (
+    <View style={{ gap }}>
+      <View testID="picture" style={{ gap: space.s, minHeight: 440, alignSelf: 'center', width: '100%', maxWidth: 560 }} onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
+        {width > 0 && room > 0 ? <Way {...props} /> : null}
+        {allDay ? <T kind="small" size={13} numberOfLines={1} style={{ height: line, lineHeight: line }}>{allDay}</T> : null}
+        {empty ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
+      </View>
+      {of.sheets}
+      {whole ? (
+        <View ref={box} collapsable={false}>
+          <Card>
+            <Press accessibilityRole="button" accessibilityLabel="Fold up today" aria-expanded onPress={go} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
+              <T kind="heading" size={19} accessibilityRole="none" style={{ flex: 1 }}>Today</T>
+              <Icon name="chevron-up" size={19} color={accent.strong} />
+            </Press>
+            {day}
+          </Card>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Half a ring with what matters now in it, what comes next by name, and the spaces. */
+function HorizonHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
+  const { accents, colors } = useLook();
+  const gap = 8;
+  const rows = rowsOf(cells);
+  const arc = arcSizes(width).height;
+  const lines = 39;
+  const least = 72;
+  const left = room - arc - 2 * space.m - rows.length * (least + gap) + gap;
+  const count = Math.max(2, Math.min(5, Math.floor(left / lines)));
+  const next = of.parts.filter((p) => p !== of.about && !(p.dim && !of.pick)).slice(0, count);
+  const tall = Math.max(least, Math.min(96, least + (left - count * lines) / rows.length));
+  const spare = Math.max(0, room - arc - 2 * space.m - rows.length * (tall + gap) + gap - count * lines);
+  return (
+    <View style={{ gap: space.m, paddingTop: Math.floor(spare * 0.4) }}>
+      <Spot name="today">
+        <Horizon of={of} width={width} />
+        <View style={{ position: 'absolute', left: 0, top: 0 }}>{sticky}</View>
+        <View style={{ position: 'absolute', right: 0, top: 0 }}>{flow}</View>
+      </Spot>
+      <View testID="next" style={{ minHeight: count * lines, marginBottom: Math.floor(spare * 0.3) }}>
+        {next.map((p, i) => (
+          <View key={p.key} style={[styles.next, { height: lines, borderColor: colors.line, borderTopWidth: i ? 1 : 0 }]}>
+            <Press accessibilityRole="button" accessibilityLabel={`Open ${p.dot.slot.title}`} onPress={() => of.open(p.dot)} style={styles.word}>
+              <T size={13} color={colors.muted} allowFontScaling={false} style={{ width: 42 }}>{toTime(p.dot.slot.from)}</T>
+              <View style={[styles.mark, { borderColor: accents[p.area].rim, backgroundColor: isLoose(p.dot.slot) ? undefined : accents[p.area].rim }]} />
+              <Icon name={signOf({ title: p.dot.slot.title, source: { kind: kindOf[p.dot.slot.kind] } as never })} size={15} color={accents[p.area].strong} />
+              <T size={14.5} numberOfLines={1} style={{ flex: 1 }}>{p.dot.slot.title}</T>
+            </Press>
+            {of.canTick(p.dot) ? <Tick label={p.dot.slot.title} color={accents.home.rim} onPress={() => of.done(p.dot.slot)} /> : null}
+          </View>
+        ))}
+        {next.length ? null : <T kind="small" style={{ paddingVertical: space.s, textAlign: 'center' }}>{of.free.says}. Enjoy it, or tap the arc to add something.</T>}
+      </View>
+      <View style={{ gap }}>
+        {rows.map((row) => <View key={row[0].id} style={{ flexDirection: 'row', gap }}>{row.map((c) => <Small key={c.id} cell={c} height={tall} onHold={hold(c)} />)}</View>)}
+      </View>
+    </View>
+  );
+}
+
+/** At most five next to each other: the people, and then the things. */
+function rowsOf(cells: Cell[]): Cell[][] {
+  const groups = [cells.filter((c) => !things.includes(c.id)), cells.filter((c) => things.includes(c.id))].filter((g) => g.length);
+  // Little enough for one row is one row.
+  if (cells.length <= 5) return [cells];
+  return groups.flatMap((g) => (g.length > 5 ? [g.slice(0, Math.ceil(g.length / 2)), g.slice(Math.ceil(g.length / 2))] : [g]));
+}
+
+function Small({ cell, height, onHold }: { cell: Cell; height: number; onHold?: () => void }) {
+  const { colors } = useLook();
+  const [width, setWidth] = useState(70);
+  const says = cell.summary?.short ?? '';
+  const fits = (text: string, most: number, each: number) => Math.min(most, (width - 8) / (text.length * each));
+  return (
+    <Tile cell={cell} onHold={onHold} style={{ flex: 1, height, alignItems: 'center', justifyContent: 'center', gap: 1 }} onWidth={setWidth}>
+      <View style={{ height: 24, marginBottom: 3, justifyContent: 'center' }}><Sign id={cell.id} icon={cell.icon} accent={cell.accent} ink={colors.ink} size={21} /></View>
+      <T strong size={fits(cell.title, 12.5, 0.58)} numberOfLines={1} allowFontScaling={false}>{cell.title}</T>
+      <T size={Math.max(9.5, fits(says, 11, 0.53))} color={colors.muted} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 3 }}>{says}</T>
+    </Tile>
+  );
+}
+
+/** Everything on tiles, the most important the largest. */
+function TilesHome({ of, cells, room, hold, sticky, flow }: Layout) {
+  const { colors } = useLook();
+  const gap = 9;
+  const [calendar, money, clock] = ['calendar', 'money', 'clock'].map((id) => cells.find((c) => c.id === id));
+  const others = cells.filter((c) => c !== calendar && c !== money && c !== clock);
+  const each = others.length === 4 ? 2 : others.length === 5 ? 2 : 3;
+  const rows = others.length ? [others.slice(0, each), others.slice(each, each + 3), others.slice(each + 3, each + 6)].filter((r) => r.length) : [];
+  const big = [calendar, money].filter((c): c is Cell => Boolean(c));
+  // What there is, shared by how much each has to say.
+  const parts = 1.45 + (big.length ? 1.55 : 0) + rows.length * 0.85 + 0.95;
+  const free = room - (rows.length + 1 + (big.length ? 1 : 0)) * gap;
+  const unit = Math.max(82, Math.min(118, free / parts));
+  const bill = useNextBills()[0];
+  const { current } = useMoneyNow();
+  const amount = current === null ? '£' : pounds(Math.round(current));
+  const ring = Math.min(98, unit * 1.05);
+  const fit = of.fits.slice(0, 1);
+  return (
+    <View style={{ gap }}>
+      <Spot name="today">
+        <View style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.line, padding: 14, paddingBottom: 6, minHeight: unit * 1.45, justifyContent: 'space-between' }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+            <Press accessibilityRole="button" accessibilityLabel={of.label} onPress={of.press} style={{ flex: 1 }}>
+              <Caption of={of} />
+              <T strong size={of.title.length > 16 ? 19 : 23} numberOfLines={2} allowFontScaling={false} style={{ lineHeight: of.title.length > 16 ? 23 : 28 }}>{of.title}</T>
+              {of.says ? <T size={13} color={colors.muted} numberOfLines={1}>{of.says}</T> : null}
+            </Press>
+            <MomentButtons of={of} most={1} />
+          </View>
+          <Strip of={of} height={16} />
+        </View>
+      </Spot>
+      {big.length ? (
+        <View style={{ flexDirection: 'row', gap }}>
+          {calendar ? (
+            <Tile cell={calendar} onHold={hold(calendar)} style={{ flex: 1, minHeight: unit * 1.55, padding: 14 }}>
+              <T strong size={11} color={calendar.accent.strong} allowFontScaling={false} style={{ letterSpacing: 1, textTransform: 'uppercase' }}>{fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long' })}</T>
+              <T size={38} allowFontScaling={false} style={{ lineHeight: 45 }}>{fromDay(today()).getDate()}</T>
+              <View style={{ marginTop: 'auto', gap: 2 }}>{(calendar.summary?.lines.length ? calendar.summary.lines : [{ text: 'Nothing this week' }]).slice(0, 2).map((l, i) => <T key={i} size={12.5} color={i ? colors.muted : colors.ink} numberOfLines={1}>{l.text}</T>)}</View>
+            </Tile>
+          ) : null}
+          {money ? (
+            <Tile cell={money} style={{ flex: 1, minHeight: unit * 1.55, padding: 10, alignItems: 'center', justifyContent: 'space-evenly' }}>
+              <View style={{ width: ring, height: ring, alignItems: 'center', justifyContent: 'center' }}>
+                <MoneyRing size={ring} width={8} accent={money.accent} />
+                <T strong size={Math.min(17, (ring - 26) / (amount.length * 0.58))} numberOfLines={1} allowFontScaling={false}>{amount}</T>
+                <T size={11} color={colors.muted} allowFontScaling={false}>now</T>
+              </View>
+              <T size={12} color={colors.muted} numberOfLines={1}>{bill ? `${bill.item.title}, ${dayLabel(bill.day).replace(/^To/, 'to')}` : 'No bills soon'}</T>
+            </Tile>
+          ) : null}
+        </View>
+      ) : null}
+      {rows.map((row) => (
+        <View key={row[0].id} style={{ flexDirection: 'row', gap }}>
+          {row.map((c) => (
+            <Tile key={c.id} cell={c} onHold={hold(c)} style={{ flex: 1, minHeight: unit * 0.85, paddingHorizontal: 12, paddingVertical: 9, justifyContent: 'space-between' }}>
+              <Sign id={c.id} icon={c.icon} accent={c.accent} ink={colors.ink} size={19} />
+              <View><T strong size={14} numberOfLines={1} allowFontScaling={false}>{c.title}</T><T size={12} color={colors.muted} numberOfLines={1} allowFontScaling={false}>{c.summary?.short ?? ''}</T></View>
+            </Tile>
+          ))}
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', gap }}>
+        <View testID="fits" style={[styles.tile, { flex: 1, minHeight: unit * 0.95, backgroundColor: colors.surface, borderColor: colors.line, paddingHorizontal: 14, justifyContent: 'center' }]}>
+          <T size={12.5} color={colors.muted} numberOfLines={1}>{fit.length ? `${of.free.says}. Fits in:` : `${of.free.says}.`}</T>
+          {fit.map((item) => <Fit key={item.id} of={of} item={item} />)}
+        </View>
+        {clock ? <Tile cell={clock} style={{ width: unit * 0.95, minHeight: unit * 0.95, alignItems: 'center', justifyContent: 'center' }}><ClockFace size={unit * 0.66} color={clock.accent.strong} ink={colors.ink} /></Tile> : null}
+        {sticky || flow ? <View style={{ justifyContent: 'space-evenly' }}>{sticky}{flow}</View> : null}
+      </View>
+    </View>
+  );
+}
+
+/** One thing, in letters that can be read from across the room. */
+function NowHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
+  const { colors } = useLook();
+  const rows = Math.ceil(cells.length / 2);
+  const small = room < 540;
+  const wide = width - round - space.s;
+  const words = of.title.split(' ');
+  const size = Math.min(small ? 38 : 52, wide / (Math.max(...words.map((w) => w.length)) * 0.57), of.title.length > 24 ? 34 : 60);
+  const top = 16 + size * 1.12 * (of.title.length * size * 0.54 > wide ? 2 : 1) + 24 + 54;
+  const strip = 26 + 12 + 17;
+  const left = room - top - strip - space.l * 2;
+  const each = Math.max(42, Math.min(66, left / rows));
+  const spare = Math.max(0, left - each * rows);
+  return (
+    <View style={{ gap: space.l, paddingTop: Math.floor(spare * 0.35) }}>
+      <Spot name="today">
+        <View style={{ flexDirection: 'row', gap: space.s, marginBottom: Math.floor(spare * 0.3) + space.l }}>
+          <View style={{ flex: 1 }}>
+            <Press accessibilityRole="button" accessibilityLabel={of.label} onPress={of.press}>
+              <Caption of={of} size={12.5} />
+              <T strong size={size} color={colors.ink} numberOfLines={2} allowFontScaling={false} style={{ lineHeight: size * 1.12, letterSpacing: -size * 0.02, marginLeft: -1 }}>{of.title}</T>
+              <T size={14} color={colors.muted} numberOfLines={1} style={{ marginTop: 3 }}>{[of.says, of.pick ? '' : of.free.says].filter(Boolean).join('. ')}</T>
+            </Press>
+            <View style={{ marginTop: space.m }}><MomentButtons of={of} large /></View>
+          </View>
+          <View style={{ gap: space.s }}>{sticky}{flow}</View>
+        </View>
+        <Strip of={of} height={26} hours />
+      </Spot>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 }}>
+        {cells.map((c) => (
+          <Tile key={c.id} bare cell={c} onHold={hold(c)} style={{ width: (width - 18) / 2, height: each, flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+            <View style={{ width: 24, alignItems: 'center' }}><Sign id={c.id} icon={c.icon} accent={c.accent} ink={colors.ink} /></View>
+            <View style={{ flex: 1 }}>
+              <T strong size={14.5} numberOfLines={1} allowFontScaling={false}>{c.title}</T>
+              <T size={12} color={colors.muted} numberOfLines={1} allowFontScaling={false}>{c.summary?.short ?? ''}</T>
+            </View>
+          </Tile>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const ways: Record<Top, (props: Layout) => ReactNode> = { horizon: HorizonHome, tiles: TilesHome, now: NowHome };
+
+/** A space, whatever it looks like: what can't wait has a gold line. */
+function Tile({ cell, bare, style, onHold, onWidth, children }: { cell: Cell; /** Only a line above it. */ bare?: boolean; style: ViewStyle; onHold?: () => void; onWidth?: (width: number) => void; children: ReactNode }) {
+  const { colors, mode } = useLook();
+  const urgent = cell.dot?.level === 'red';
+  return (
+    <Press accessibilityRole="button" accessibilityLabel={cell.label} accessibilityState={{ expanded: cell.open }} aria-expanded={cell.open} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} onLayout={onWidth && ((e) => onWidth(e.nativeEvent.layout.width))}
+      style={[bare ? { borderTopWidth: urgent ? 1.6 : 1, borderColor: colors.line } : [styles.tile, { backgroundColor: colors.surface, borderColor: colors.line }], cell.open && { borderColor: cell.accent.strong }, urgent && !cell.open && { borderColor: glow[mode].line }, style]}>
+      {children}
+      {cell.premium ? <View pointerEvents="none" style={bare ? { alignSelf: 'center' } : { position: 'absolute', right: 8, bottom: 8 }}><Lock size={9.5} color={colors.muted} /></View> : null}
+      <Marker dot={cell.dot} style={bare ? { position: 'relative' } : { position: 'absolute', right: 4, top: 4 }} />
+    </Press>
+  );
+}
+
+/** A quiet round button. The walk through the app points at some of them. */
+function Round({ spot, label, locked, onPress, children }: { spot: 'flow' | 'sticky'; label: string; locked?: boolean; onPress: () => void; children: ReactNode }) {
+  const { colors } = useLook();
+  return (
+    <View ref={useSpot(spot)} collapsable={false}>
+      <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={3} onPress={onPress} style={[styles.round, { backgroundColor: colors.surface, borderColor: colors.line }]}>{children}</Press>
+      {locked ? <View pointerEvents="none" style={{ position: 'absolute', right: -1, top: -1 }}><Lock size={10} color={colors.muted} /></View> : null}
+    </View>
+  );
+}
+const Spot = ({ name, children }: { name: 'today'; children: ReactNode }) => <View ref={useSpot(name)} collapsable={false}>{children}</View>;
+
+const styles = StyleSheet.create({
+  tile: { borderRadius: 14, borderWidth: 1 },
+  round: { width: round, height: round, borderRadius: round / 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  next: { flexDirection: 'row', alignItems: 'center' },
+  word: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, height: '100%' },
+  mark: { width: 4, height: 19, borderRadius: 2, borderWidth: 1 },
+});

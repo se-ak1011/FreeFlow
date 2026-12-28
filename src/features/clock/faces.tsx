@@ -60,9 +60,8 @@ export function DialParts({ paint, now, share = 0, from = 0, minutes, plate, ink
   );
 }
 function usePlate() {
-  const { mode } = useLook();
   const colors = useColors();
-  return { plate: mode === 'dark' ? '#0C0914' : '#FFFFFF', ink: colors.ink };
+  return { plate: colors.well, ink: colors.ink };
 }
 
 function Analog({ size, paint, now, timer }: FaceProps) {

@@ -44,7 +44,7 @@ export default function Reflections() {
       {draft ? (
         <Sheet title={reflectionKinds.find((k) => k.value === draft.kind)!.label} onClose={() => setDraft(null)}>
           <Field label={reflectionKinds.find((k) => k.value === draft.kind)!.prompt} multiline value={draft.body} onChangeText={(body) => setDraft({ ...draft, body })} maxLength={10000} style={{ minHeight: 160 }} />
-          <Chips label="Your mood (optional)" options={moods.map((m) => ({ ...m, picture: <Skull mood={m.value} size={22} color={m.value === draft.mood ? '#FFFFFF' : undefined} behind={m.value === draft.mood ? accent.fill : undefined} /> }))} value={draft.mood ?? 0} onChange={(mood) => setDraft({ ...draft, mood: mood === draft.mood ? null : mood })} />
+          <Chips label="Your mood (optional)" options={moods.map((m) => ({ ...m, picture: <Skull mood={m.value} size={22} color={m.value === draft.mood ? accent.on : undefined} behind={m.value === draft.mood ? accent.fill : undefined} /> }))} value={draft.mood ?? 0} onChange={(mood) => setDraft({ ...draft, mood: mood === draft.mood ? null : mood })} />
           <Button label="Save reflection" busy={busy} disabled={!draft.body.trim()} onPress={() => finish(() => saveReflection({ ...draft, body: draft.body.trim() }))} />
           {draft.id ? <Button label="Delete" kind="danger" onPress={() => confirm('Delete this reflection?', 'This can’t be undone.', 'Delete', () => void finish(() => deleteReflection(draft.id!)))} /> : null}
         </Sheet>

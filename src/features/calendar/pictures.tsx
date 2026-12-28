@@ -19,7 +19,6 @@ import { EntryRow } from './views';
 export interface Look { fill: string; ink: string }
 interface Drawn {
   width: number; days: string[]; /** What is on each of the days. */ on: Entry[][]; look: (e: Entry) => Look; next?: Entry;
-  /** On Home, where there is less room. */ tight?: boolean;
   /** The day that is unfolded. */ day: string | null; onDay: (day: string) => void; list: (day: string) => ReactNode;
 }
 
@@ -31,9 +30,8 @@ const at = (entry: Entry) => entry.time.slice(0, 5);
 const some = (list: Entry[], max: number) => (list.length > max ? { shown: list.slice(0, max - 1), more: list.length - max + 1 } : { shown: list, more: 0 });
 
 /** Two weeks at a glance: as a road, a wheel or a wall. Tap a day to see what is on it. */
-export function Pictures({ calendar, picture, onPicture, day, onDay: choose, tight, paint }: {
+export function Pictures({ calendar, picture, onPicture, day, onDay: choose }: {
   calendar: CalendarOf; picture: Picture; onPicture?: (picture: Picture) => void; day: string; onDay: (day: string) => void;
-  /** Smaller, and what is on a day unfolds underneath. */ tight?: boolean; /** Colours of its own, instead of those of the tags. */ paint?: (e: Entry) => Look;
 }) {
   const { tones, mode } = useLook();
   const [width, setWidth] = useState(0);
@@ -42,22 +40,20 @@ export function Pictures({ calendar, picture, onPicture, day, onDay: choose, tig
   const days = fortnightOf(day, now);
   const entries = calendar.between(days[0], days[length - 1]);
   const look = (e: Entry): Look => {
-    if (paint) return paint(e);
     const tone = tones[toneOf(e, calendar.tags)];
-    return quiet(e) ? { fill: tone.soft, ink: tone.strong } : { fill: tone.fill, ink: '#FFFFFF' };
+    return quiet(e) ? { fill: tone.soft, ink: tone.strong } : { fill: tone.fill, ink: tone.on };
   };
-  const press = (d: string) => { tick(); if (tight || picture !== 'wheel') setUnfolded(unfolded === d ? null : d); choose(d); };
-  const list = (d: string) => <DayList day={d} entries={onDay(entries, d)} calendar={calendar} onClose={picture === 'wheel' && !tight ? undefined : () => setUnfolded(null)} />;
+  const press = (d: string) => { tick(); if (picture !== 'wheel') setUnfolded(unfolded === d ? null : d); choose(d); };
+  const list = (d: string) => <DayList day={d} entries={onDay(entries, d)} calendar={calendar} onClose={picture === 'wheel' ? undefined : () => setUnfolded(null)} />;
   const drawn: Drawn = {
-    width: tight && picture === 'wheel' ? Math.min(width, 292) : width, tight, days, on: days.map((d) => aheadFirst(onDay(entries, d), d, now, timeNow())), look, next: nextUp(entries, days[0], now, timeNow()), onDay: press, list,
-    day: picture === 'wheel' && !tight ? day : unfolded && days.includes(unfolded) ? unfolded : null,
+    width, days, on: days.map((d) => aheadFirst(onDay(entries, d), d, now, timeNow())), look, next: nextUp(entries, days[0], now, timeNow()), onDay: press, list,
+    day: picture === 'wheel' ? day : unfolded && days.includes(unfolded) ? unfolded : null,
   };
   const Drawing = { road: Road, wheel: Wheel, wall: Wall }[picture];
   return (
     <View style={{ gap: space.m }}>
       {onPicture ? <Segments name="Which picture" options={pictures} value={picture} onChange={(value) => { setUnfolded(null); onPicture(value); }} /> : null}
       <View testID="picture" onLayout={(e) => setWidth(Math.min(460, Math.floor(e.nativeEvent.layout.width)))} style={{ alignItems: 'center' }}>{width ? <Drawing key={mode} {...drawn} /> : null}</View>
-      {tight && drawn.day ? list(drawn.day) : null}
     </View>
   );
 }
@@ -89,42 +85,40 @@ function Dot({ entry, look, size, more }: { entry?: Entry; look?: Look; size: nu
 
 /** Where the days are on the road, for a width of 100. */
 const stops = [[25, 25], [72, 46], [50, 65], [22, 75], [16, 92], [38, 104], [64, 105], [84, 114], [80, 131], [58, 139], [34, 139], [15, 147], [22, 162], [52, 166]];
-/** The same with less room: three lanes. */
-const tightStops = [[15, 16], [39, 17], [58, 16], [77, 17], [92, 31], [74, 45], [54, 44], [34, 45], [14, 47], [8, 63], [26, 74], [46, 73], [66, 74], [86, 73]];
 const lineOf = (stops: number[][]) => stops.slice(1).reduce((line, [x, y], i) => {
   const [a, b, d] = [stops[Math.max(0, i - 1)], stops[i], stops[Math.min(stops.length - 1, i + 2)]];
   return `${line}C${b[0] + (x - a[0]) / 6} ${b[1] + (y - a[1]) / 6} ${x - (d[0] - b[0]) / 6} ${y - (d[1] - b[1]) / 6} ${x} ${y}`;
 }, `M${stops[0][0]} ${stops[0][1]}`);
-const roads = { wide: { stops, line: lineOf(stops), tall: 176, big: 46, wide: 8 }, tight: { stops: tightStops, line: lineOf(tightStops), tall: 82, big: 28, wide: 6 } };
+const line = lineOf(stops);
+const roadTall = 176;
 
 /** A road that starts with today, and gets smaller further away. */
-function Road({ width, days, on, look, next, day, onDay: press, list, tight }: Drawn) {
-  const { stops, line, tall: roadTall, big: large, wide } = roads[tight ? 'tight' : 'wide'];
+function Road({ width, days, on, look, next, day, onDay: press, list }: Drawn) {
   const accent = useAccent();
   const colors = useColors();
-  const { mode, corner } = useLook();
+  const { corner } = useLook();
   const [tall, setTall] = useState(0);
   const u = width / 100;
   const open = day ? days.indexOf(day) : -1;
-  const bubble = open < 0 || tight ? 0 : (stops[open][1] + (open ? 6 : 24)) * u;
-  const big = large * u;
-  const first = some(on[0], tight ? 2 : 3);
+  const bubble = open < 0 ? 0 : (stops[open][1] + (open ? 6 : 24)) * u;
+  const big = 46 * u;
+  const first = some(on[0], 3);
   return (
-    <View style={{ width, height: Math.max(roadTall * u, open < 0 || tight ? 0 : bubble + tall + 8) }}>
+    <View style={{ width, height: Math.max(roadTall * u, open < 0 ? 0 : bubble + tall + 8) }}>
       <Svg width={width} height={roadTall * u} viewBox={`0 0 100 ${roadTall}`} style={StyleSheet.absoluteFill}>
-        <Path d={line} fill="none" stroke={mode === 'dark' ? '#2A2338' : accent.soft} strokeWidth={wide} strokeLinecap="round" />
+        <Path d={line} fill="none" stroke={accent.soft} strokeWidth={8} strokeLinecap="round" />
         <Path d={line} fill="none" stroke={accent.strong} strokeOpacity={0.55} strokeWidth={0.7} strokeDasharray="0.6 3" strokeLinecap="round" />
       </Svg>
       <Press accessibilityRole="button" accessibilityLabel={said(days[0], on[0])} accessibilityState={{ expanded: open === 0 }} onPress={() => press(days[0])}
-        style={[styles.middle, tight ? { backgroundColor: mode === 'dark' ? '#2A2338' : colors.surface } : accent.solid, { position: 'absolute', left: stops[0][0] * u - big / 2, top: stops[0][1] * u - big / 2, width: big, height: big, borderRadius: big / 2, borderWidth: 2, borderColor: accent.strong, gap: tight ? 0 : 4 }]}>
-        <T kind="heading" size={tight ? 17 : 21} color={tight ? colors.ink : '#FFFFFF'} accessibilityRole="none" allowFontScaling={false} style={{ paddingHorizontal: 5 }}>{dayLabel(days[0])}</T>
+        style={[styles.middle, accent.solid, { position: 'absolute', left: stops[0][0] * u - big / 2, top: stops[0][1] * u - big / 2, width: big, height: big, borderRadius: big / 2, borderWidth: 2, borderColor: accent.strong, gap: 4 }]}>
+        <T kind="heading" size={21} color={accent.on} accessibilityRole="none" allowFontScaling={false} style={{ paddingHorizontal: 5 }}>{dayLabel(days[0])}</T>
         <View style={{ flexDirection: 'row', gap: 3 }}>
-          {first.shown.map((e) => <Dot key={e.key} entry={e} look={look(e)} size={(tight ? 9 : 12) * u} />)}
-          {first.more ? <Dot more={first.more} size={(tight ? 9 : 12) * u} /> : null}
+          {first.shown.map((e) => <Dot key={e.key} entry={e} look={look(e)} size={12 * u} />)}
+          {first.more ? <Dot more={first.more} size={12 * u} /> : null}
         </View>
-        {tight && on[0].length ? null : <T kind="small" size={12} color={tight ? colors.muted : '#FFFFFF'} allowFontScaling={false}>{on[0].length ? `${on[0].length} planned` : 'free'}</T>}
+        <T kind="small" size={12} color={accent.on} allowFontScaling={false}>{on[0].length ? `${on[0].length} planned` : 'free'}</T>
       </Press>
-      {next && !tight ? (
+      {next ? (
         <View style={{ position: 'absolute', left: 52 * u, top: 5 * u, width: 47 * u }}>
           <T kind="small" size={12}>Next up</T>
           <T strong size={15} numberOfLines={2}>{next.title}</T>
@@ -134,11 +128,11 @@ function Road({ width, days, on, look, next, day, onDay: press, list, tight }: D
       {days.slice(1).map((d, j) => {
         const i = j + 1;
         const [x, y] = [stops[i][0] * u, stops[i][1] * u];
-        const { shown, more } = some(on[i], tight ? 2 : 3);
+        const { shown, more } = some(on[i], 3);
         const count = shown.length + (more ? 1 : 0);
-        const size = (tight ? (count > 1 ? 9 : 10.5) : (count > 1 ? 11.5 : 15) * (1 - i * 0.018)) * u;
+        const size = (count > 1 ? 11.5 : 15) * (1 - i * 0.018) * u;
         const step = size * 0.82;
-        const box = Math.max(tight ? 18 * u : 48, size + step * (count - 1));
+        const box = Math.max(48, size + step * (count - 1));
         const high = Math.max(size, 14);
         return (
           <Press key={d} accessibilityRole="button" accessibilityLabel={said(d, on[i])} accessibilityState={{ expanded: open === i }} onPress={() => press(d)}
@@ -153,8 +147,8 @@ function Road({ width, days, on, look, next, day, onDay: press, list, tight }: D
           </Press>
         );
       })}
-      {day && !tight ? (
-        <View onLayout={(e) => setTall(e.nativeEvent.layout.height)} style={{ position: 'absolute', top: bubble, left: 0, right: 0, padding: space.m, borderRadius: corner, backgroundColor: mode === 'dark' ? '#221C2E' : '#FFFFFF', borderWidth: 1.5, borderColor: accent.strong, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)' }}>{list(day)}</View>
+      {day ? (
+        <View onLayout={(e) => setTall(e.nativeEvent.layout.height)} style={{ position: 'absolute', top: bubble, left: 0, right: 0, padding: space.m, borderRadius: corner, backgroundColor: accent.sheet, borderWidth: 1.5, borderColor: accent.strong, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)' }}>{list(day)}</View>
       ) : null}
     </View>
   );
@@ -176,7 +170,7 @@ const piece = (from: number, to: number, middle: number, gap = 0.5) => {
 const [inner, outer] = [24, 40.3];
 
 /** All days in a circle, with today at the top. The chosen day can be pulled round. */
-function Wheel({ width: size, days, on, look, next, day, onDay: press, list, tight }: Drawn) {
+function Wheel({ width: size, days, on, look, next, day, onDay: press, list }: Drawn) {
   const accent = useAccent();
   const colors = useColors();
   const { mode } = useLook();
@@ -192,7 +186,7 @@ function Wheel({ width: size, days, on, look, next, day, onDay: press, list, tig
     .onStart((e) => { if (held(e.x - e.translationX, e.y - e.translationY)) setTurning(true); })
     .onUpdate((e) => { const i = under(e.x, e.y); if (turning && i !== chosen) press(days[i]); })
     .onFinalize(() => { if (turning) turned(); setTurning(false); });
-  const empty = mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(60, 30, 110, 0.07)';
+  const empty = mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(40, 34, 48, 0.06)';
   const hub = (inner - 2.5) * 2 * u;
   return (
     <View style={{ gap: space.s, alignSelf: 'stretch', alignItems: 'center' }}>
@@ -241,52 +235,19 @@ function Wheel({ width: size, days, on, look, next, day, onDay: press, list, tig
           </View>
         </View>
       </GestureDetector>
-      {tight ? null : <View style={{ alignSelf: 'stretch' }}>{list(days[chosen])}</View>}
+      <View style={{ alignSelf: 'stretch' }}>{list(days[chosen])}</View>
     </View>
   );
 }
 
 /** Every day a tile, which fills up with what is on it. What is on a day unfolds under its row. */
-function Wall(drawn: Drawn) {
-  return drawn.tight ? <LowWall {...drawn} /> : <TallWall {...drawn} />;
-}
-
-/** Two rows of seven days. */
-function LowWall({ width, days, on, look, day, onDay: press }: Drawn) {
-  const accent = useAccent();
-  const colors = useColors();
-  const { mode } = useLook();
-  const gap = 4;
-  const one = (width - 6 * gap) / 7;
-  return (
-    <View style={{ width, flexDirection: 'row', flexWrap: 'wrap', gap }}>
-      {days.map((d, i) => {
-        const { shown, more } = some(on[i], 3);
-        const count = shown.length + (more ? 1 : 0);
-        return (
-          <Press key={d} accessibilityRole="button" accessibilityLabel={said(d, on[i])} accessibilityState={{ expanded: d === day }} onPress={() => press(d)}
-            style={[{ width: one, height: 112, borderRadius: 11, overflow: 'hidden', backgroundColor: mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(60, 30, 110, 0.07)' }, d === day && { borderWidth: 2, borderColor: mode === 'dark' ? '#FFFFFF' : accent.strong }]}>
-            <View style={[{ alignItems: 'center', paddingVertical: 2 }, i === 0 && accent.solid]}>
-              <T kind="small" size={10.5} color={i ? colors.muted : '#FFFFFF'} allowFontScaling={false} style={{ lineHeight: 13 }}>{weekday(d)}</T>
-              <T kind="small" size={14} strong color={i ? colors.ink : '#FFFFFF'} allowFontScaling={false} style={{ lineHeight: 17 }}>{number(d)}</T>
-            </View>
-            {count === 1 ? <View style={{ flex: 0.6 }} /> : null}
-            {shown.map((e) => <View key={e.key} style={[styles.middle, { flex: 1, backgroundColor: look(e).fill, marginTop: 1.5 }]}><Icon name={signOf(e)} size={count === 1 ? 20 : count === 2 ? 17 : 13} color={look(e).ink} /></View>)}
-            {more ? <View style={[styles.middle, { flex: 1, backgroundColor: accent.soft, marginTop: 1.5 }]}><T kind="small" size={11} strong color={accent.strong} allowFontScaling={false}>{`+${more}`}</T></View> : null}
-          </Press>
-        );
-      })}
-    </View>
-  );
-}
-
-function TallWall({ width, days, on, look, day, onDay: press, list }: Drawn) {
+function Wall({ width, days, on, look, day, onDay: press, list }: Drawn) {
   const accent = useAccent();
   const colors = useColors();
   const { mode, corner } = useLook();
   const gap = 6;
   const one = (width - 3 * gap) / 4;
-  const tile = { borderRadius: Math.min(corner, 18), overflow: 'hidden' as const, backgroundColor: mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(60, 30, 110, 0.07)' };
+  const tile = { borderRadius: Math.min(corner, 18), overflow: 'hidden' as const, backgroundColor: mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(40, 34, 48, 0.06)' };
   const ring = (d: string) => (d === day ? { borderWidth: 2, borderColor: mode === 'dark' ? '#FFFFFF' : accent.strong } : null);
   const rows = [[0, 1], [2, 3, 4, 5], [6, 7, 8, 9], [10, 11, 12, 13]];
   const today = some(on[0], 3);

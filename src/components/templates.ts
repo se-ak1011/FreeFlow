@@ -13,15 +13,15 @@ const open = (...ids: string[]): Placed[] => ids.map((id) => ({ id }));
 const wide = (...ids: string[]): Placed[] => ids.map((id) => ({ id, wide: true }));
 const folded = (...ids: string[]): Placed[] => ids.map((id) => ({ id, wide: true, folded: true }));
 
-/** Pages that can be arranged. Money has three. `start` is Home with a line or note for each space, `home` your own mix of cards. */
+/** Pages that can be arranged. Money has three. `start` is Home with every space, `home` your own mix of cards. */
 export type PageKey = Exclude<Area, 'calendar' | 'kids'> | 'future' | 'generations' | 'start';
 
 /** The first of each is how the page is until someone changes it. */
 export const pageTemplates: Record<PageKey, PageTemplate[]> = {
   start: [
-    { label: 'Everything', cards: folded('calendar', 'clock', 'money', 'household', 'us', 'kids', 'me', 'business', 'tax') },
-    { label: 'Me first', cards: folded('me', 'calendar', 'clock', 'money', 'household', 'us', 'kids', 'business', 'tax') },
-    { label: 'With my chart', cards: [{ id: 'piles', chart: 'piles' }, ...folded('calendar', 'clock', 'money', 'household', 'us', 'kids', 'me', 'business', 'tax')] },
+    { label: 'Usual order', cards: open('calendar', 'clock', 'money', 'household', 'us', 'kids', 'me', 'business', 'tax') },
+    { label: 'Me first', cards: open('me', 'calendar', 'clock', 'money', 'household', 'us', 'kids', 'business', 'tax') },
+    { label: 'With my chart', cards: [{ id: 'piles', chart: 'piles' }, ...open('calendar', 'clock', 'money', 'household', 'us', 'kids', 'me', 'business', 'tax')] },
   ],
   home: [
     { label: 'Overview', cards: [{ id: 'piles', chart: 'piles' }, ...open('energy', 'events', 'tasks', 'shopping', 'notes', 'business', 'money', 'checkin', 'mood')] },
@@ -82,11 +82,6 @@ export const fromTemplate = (now: Placed[], template: PageTemplate): Placed[] =>
 export function follows(now: Placed[], template: PageTemplate, seen: (id: string) => boolean, full: (id: string) => boolean): boolean {
   const shape = (cards: Placed[]) => cards.filter((c) => seen(c.id)).map((c) => `${c.id}${c.folded ? ' folded' : ''}${c.wide || full(c.id) ? ' wide' : ''}`).join();
   return shape(now) === shape(template.cards);
-}
-
-/** Which ready-made layout a page has, or nothing if it is someone's own. */
-export function templateOf(page: PageKey, now: Placed[], mine: string[] = []): PageTemplate | undefined {
-  return mine.includes(page) ? undefined : pageTemplates[page].find((t) => follows(now, t, () => true, () => false));
 }
 
 /** Cards that belong to how someone uses the app now, on pages they arranged before that. */

@@ -1,26 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contrast, hueOf, makeLook, ownPalette, palettes, plain, readOwn, readyMade, strengths, styleOptions, turnHue, urgencies, type Paint } from './theme.ts';
+import { contrast, hueOf, makeLook, ownPalette, palettes, readOwn, settled, strengths, urgencies, type Paint } from './theme.ts';
 
-test('a full turn comes back to the same colour', () => {
-  assert.equal(turnHue('#6C39BD', 0), '#6C39BD');
-  assert.equal(turnHue('#6C39BD', 360), '#6C39BD');
-});
-
-const stops = (gradient?: string) => gradient?.match(/#[0-9A-F]{6}/g) ?? [];
 const checkReadable = (palette: string) => {
   for (const mode of ['light', 'dark'] as const) {
     const look = makeLook({ palette, style: { mode } });
     const { surface, ink, muted, danger } = look.colors;
-    const card = (p: Paint) => [p.soft, ...stops(p.glaze.backgroundImage)];
     const pairs = [
       ...Object.values(look.accents).flatMap((a) => [
-        ...[...card(a), a.page, a.sheet, surface].flatMap((behind) => [[a.strong, behind], [ink, behind], [muted, behind]]),
-        ...[a.fill, a.deep, ...stops(a.solid.backgroundImage)].map((behind) => ['#FFFFFF', behind]),
+        ...[a.soft, a.page, a.sheet, surface].flatMap((behind) => [[a.strong, behind], [ink, behind], [muted, behind]]),
+        [a.on, a.fill], ['#FFFFFF', a.deep], [ink, a.piece],
       ]),
-      ...Object.values(look.tones).flatMap((t) => [
-        ...[...card(t), surface].flatMap((behind) => [[t.strong, behind], [muted, behind], [danger, behind]]),
-        ...[t.fill, ...stops(t.solid.backgroundImage)].map((behind) => ['#FFFFFF', behind]),
+      ...[...Object.values(look.tones), ...Object.values(look.picks)].flatMap((t: Paint) => [
+        ...[t.soft, surface].flatMap((behind) => [[t.strong, behind], [muted, behind], [danger, behind]]),
+        [t.on, t.fill],
       ]),
       ...look.people.map((p) => [p.text, p.background]),
     ];
@@ -31,7 +24,7 @@ const checkReadable = (palette: string) => {
 test('urgency tags are readable on black and on light', () => {
   for (const u of urgencies) for (const mode of ['light', 'dark'] as const) {
     assert.ok(contrast(u[mode].strong, u[mode].soft) >= 4.5, `${u.value} ${mode}`);
-    assert.ok(contrast(u[mode].strong, plain[mode].surface) >= 4.5, `${u.value} ${mode} on a card`);
+    for (const p of palettes) assert.ok(contrast(u[mode].strong, p[mode].surface) >= 4.5, `${u.value} ${mode} on a card`);
   }
 });
 
@@ -70,18 +63,22 @@ test('titles can have their own lettering', () => {
   assert.equal(lettering.body, 'Inter_400Regular');
 });
 
-test('ready-made styles only use things that exist', () => {
-  for (const r of readyMade) {
-    assert.ok(palettes.some((p) => p.value === r.palette), r.label);
-    const values = Object.entries(r.style).filter(([k]) => k !== 'titles');
-    for (const [k, v] of values) assert.ok(styleOptions[k as keyof typeof styleOptions].some((o) => o.value === v), `${r.label} ${k}`);
-  }
+test('whoever had an earlier palette starts afresh, with the shapes too, but keeps what is a need or a habit', () => {
+  const style = { mode: 'light', header: 'waves', corners: 'extra', text: 'big', tabs: 'left' } as const;
+  assert.deepEqual(settled('jewels', style), { palette: 'graphite', style: { mode: 'light', text: 'big', tabs: 'left' } });
+  assert.deepEqual(settled('espresso', style), { palette: 'espresso', style });
+  assert.equal(makeLook({ palette: 'purple', style }).corner, makeLook().corner);
 });
 
-test('every space has a colour of its own, in every palette', () => {
+test('the same colours are the same object, because style sheets are kept by them', () => {
+  assert.equal(makeLook({ palette: 'aubergine' }).colors, makeLook({ palette: 'aubergine', style: { text: 'big' } }).colors);
+  assert.notEqual(makeLook({ palette: 'aubergine' }).colors, makeLook({ palette: 'espresso' }).colors);
+});
+
+test('every space has a colour of its own, except where all of them are grey', () => {
   const areas = ['household', 'calendar', 'us', 'money', 'me', 'kids', 'business', 'tax'] as const;
-  for (const palette of [...palettes.map((p) => p.value), 'own:300,300,300,100', 'own:10,20,30,60']) for (const mode of ['dark', 'light'] as const) {
+  for (const palette of ['aubergine', 'espresso', 'own:300,300,300,100', 'own:10,20,30,60']) for (const mode of ['dark', 'light'] as const) {
     const { accents } = makeLook({ palette, style: { mode } });
-    for (const key of ['fill', 'strong'] as const) assert.equal(new Set(areas.map((a) => accents[a][key])).size, areas.length, `${palette} ${mode} ${key}`);
+    for (const key of ['strong', 'rim'] as const) assert.equal(new Set(areas.map((a) => accents[a][key])).size, areas.length, `${palette} ${mode} ${key}`);
   }
 });

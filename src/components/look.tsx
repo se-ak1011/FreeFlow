@@ -28,6 +28,6 @@ export function themed<S extends Record<string, ViewStyle | TextStyle | ImageSty
 /** The colours of something on a card: what someone chose for it, else those of the space it is in or, on Home, comes from, else its own. */
 export function useTint(): (own: Tone | undefined, chosen?: Tone, from?: string) => Accent | Look['tones'][Tone] {
   const accent = useAccent();
-  const { tones, accents } = useLook();
-  return (own, chosen, from = '') => (chosen && tones[chosen]) || (accent.area !== 'home' ? accent : from in accents && from !== 'home' ? accents[from as Area] : (own && tones[own]) || accent);
+  const { picks, tones, accents } = useLook();
+  return (own, chosen, from = '') => (chosen && picks[chosen]) || (accent.area !== 'home' ? accent : from in accents && from !== 'home' ? accents[from as Area] : (own && tones[own]) || accent);
 }

@@ -38,7 +38,7 @@ export function FlowButton() {
   const colors = useColors();
   const spot = useSpot('flow');
   const styles = useStyles();
-  const { tones } = useLook();
+  const { accents } = useLook();
   const { me, settings } = useCouple();
   const { business } = useBusinessChoice();
   const path = usePathname();
@@ -56,10 +56,10 @@ export function FlowButton() {
     <>
       {typing || docked || path === '/locked' || path === '/wallet' ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: bottom + (hidden ? 0 : noteSize + 10), right: right + (noteSize - size) / 2 }]}>
-          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, tones.indigo.solid]}>
-            <Octopus size={29} color="#FFFFFF" eyes="#2A1D63" />
+          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }]}>
+            <Octopus size={29} color={accents.home.strong} eyes={colors.surface} />
           </Press></View>
-          {premium ? <View pointerEvents="none" style={[styles.lock, { backgroundColor: tones.indigo.strong }]}><Lock size={10} color={colors.surface} /></View> : null}
+          {premium ? <View pointerEvents="none" style={[styles.lock, { backgroundColor: colors.surface }]}><Lock size={10} color={colors.muted} /></View> : null}
         </Animated.View>
       )}
       {open === 'talk' ? <FlowChat path={path} onClose={close} onSnap={() => setOpen('snap')} hat={consults ? { name: consults.name, wear: () => setOpen('consult') } : undefined} /> : null}

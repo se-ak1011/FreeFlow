@@ -79,7 +79,7 @@ export function Chips<V extends string | number | boolean | null>({ label, optio
               onPress={() => { tick(); onChange(option.value); }}
               style={[styles.chip, on && accent.solid, on && { borderColor: accent.fill }]}>
               {option.picture}
-              <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{option.label}</T>
+              <T kind="small" color={on ? accent.on : colors.ink}>{option.label}</T>
             </Press>
           );
         })}
@@ -102,7 +102,7 @@ export function Picks<V extends string | number>({ label, options, values, onCha
           return (
             <Press key={String(value)} accessibilityRole="checkbox" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
               onPress={() => { tick(); onChange(on ? values.filter((v) => v !== value) : [...values, value]); }} style={[styles.chip, on && accent.solid, on && { borderColor: accent.fill }]}>
-              <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{name}</T>
+              <T kind="small" color={on ? accent.on : colors.ink}>{name}</T>
             </Press>
           );
         })}
@@ -132,8 +132,8 @@ export function Segments<V extends string | number | boolean>({ label, name = la
           return (
             <Press key={String(option.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); onChange(option.value); }}
               style={[styles.segment, on && accent.solid]}>
-              <T strong={on} size={14} color={on ? '#FFFFFF' : colors.ink} style={{ textAlign: 'center' }}>{option.label}</T>
-              {option.premium ? <Lock corner small color={on ? '#FFFFFF' : undefined} size={10} /> : null}
+              <T strong={on} size={14} color={on ? accent.on : colors.ink} style={{ textAlign: 'center' }}>{option.label}</T>
+              {option.premium ? <Lock corner small color={on ? accent.on : undefined} size={10} /> : null}
             </Press>
           );
         })}
@@ -189,7 +189,7 @@ export function Scale({ label, low, high, value, onChange }: {
           <Press key={n} accessibilityRole="radio" accessibilityLabel={`${label} ${n} of 5`} accessibilityState={{ checked: value === n }} aria-checked={value === n}
             onPress={() => { tick(); onChange(n); }}
             style={[styles.step, value === n && accent.solid, value === n && { borderColor: accent.fill }]}>
-            <T kind="label" color={value === n ? '#FFFFFF' : colors.ink}>{n}</T>
+            <T kind="label" color={value === n ? accent.on : colors.ink}>{n}</T>
           </Press>
         ))}
       </View>
@@ -233,8 +233,8 @@ export function MonthGrid({ month, onMonth, selected, onSelect, marked }: {
               <Pressable key={j} style={styles.day} accessibilityRole="button" onPress={() => onSelect(day)}
                 accessibilityLabel={`${dayLabel(day)}${marked?.has(day) ? ', has events' : ''}`} accessibilityState={{ selected: on }}>
                 <View style={[styles.dayInner, day === now && { backgroundColor: accent.soft }, on && accent.solid]}>
-                  <T kind="small" color={on ? '#FFFFFF' : colors.ink}>{Number(day.slice(8))}</T>
-                  <View style={[styles.mark, marked?.has(day) && { backgroundColor: on ? '#FFFFFF' : accent.strong }]} />
+                  <T kind="small" color={on ? accent.on : colors.ink}>{Number(day.slice(8))}</T>
+                  <View style={[styles.mark, marked?.has(day) && { backgroundColor: on ? accent.on : accent.strong }]} />
                 </View>
               </Pressable>
             );

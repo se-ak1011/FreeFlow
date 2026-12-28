@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg from 'react-native-svg';
 import { Sheet } from '@/components/forms';
-import { useColors, useLook } from '@/components/look';
+import { useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Lock } from '@/components/premium';
 import { Button, Empty, Icon, IconButton, T, useAccent } from '@/components/ui';
@@ -118,7 +118,6 @@ let last = 15;
 function SetTimer({ onClose }: { onClose: () => void }) {
   const accent = useAccent();
   const colors = useColors();
-  const { mode } = useLook();
   const ask = useAsk();
   const [minutes, setMinutes] = useState(last);
   const [more, setMore] = useState(false);
@@ -134,7 +133,7 @@ function SetTimer({ onClose }: { onClose: () => void }) {
       <GestureDetector gesture={Gesture.Exclusive(drag, tap)}>
         <View testID="dial" accessible accessibilityRole="adjustable" accessibilityLabel="Minutes" accessibilityValue={{ min: 1, max: 60, now: minutes, text: `${minutes} minutes` }}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 5 : -5)} style={{ width: size, height: size }}>
-          <Svg width={size} height={size} viewBox="0 0 100 100"><DialParts paint={accent} share={minutes / 60} minutes plate={mode === 'dark' ? '#0C0914' : '#FFFFFF'} ink={colors.ink} /></Svg>
+          <Svg width={size} height={size} viewBox="0 0 100 100"><DialParts paint={accent} share={minutes / 60} minutes plate={colors.well} ink={colors.ink} /></Svg>
           <View pointerEvents="none" style={[styles.middle, { backgroundColor: colors.surface, borderColor: accent.strong }]}><T kind="heading" size={27} allowFontScaling={false}>{String(minutes)}</T><T kind="small" size={11} allowFontScaling={false}>min</T></View>
         </View>
       </GestureDetector>

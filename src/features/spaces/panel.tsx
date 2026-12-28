@@ -28,7 +28,7 @@ export function Panel({ of, shown, onClose }: { of: Opened; /** Closed ones stay
         <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
       </Animated.View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={styles.frame}>
-        <Animated.View entering={SlideInDown.duration(220)} style={[styles.panel, { backgroundColor: mode === 'dark' ? '#121019' : colors.surface, borderColor: colors.line }]}>
+        <Animated.View entering={SlideInDown.duration(220)} style={[styles.panel, { backgroundColor: accent.sheet, borderColor: colors.line }]}>
           <AccentProvider value={accent}>
             <View style={styles.head}>
               <Icon name={icon} size={21} color={accent.strong} />

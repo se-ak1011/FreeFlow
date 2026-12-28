@@ -27,7 +27,7 @@ import { type Area, type Urgency } from '@/theme';
 
 export type SpaceId = Exclude<Area, 'home'>;
 /** What is going on in a space: one line, a few more for a note, and a tiny drawing. */
-export interface Summary { detail: string; lines: { text: string; dot?: Urgency }[]; mini: ReactNode; /** For its cell in the honeycomb: a word or two. */ short?: string }
+export interface Summary { detail: string; lines: { text: string; dot?: Urgency }[]; mini?: ReactNode; /** For its tile on Home: a word or two. */ short?: string }
 
 const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 
@@ -100,7 +100,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
       detail: [here ? `${here} ${here.includes(' and ') ? 'are' : 'is'} online` : '', waiting ? `${count(waiting, 'request')} waiting for you` : ''].filter(Boolean).join(', ') || kids,
       lines: [{ text: here ? `${here} online` : kids }, ...(waiting ? [{ text: `${count(waiting, 'request')} waiting for you` }] : [])],
       mini: null,
-      short: waiting ? `${waiting} waiting` : kids,
+      short: waiting ? count(waiting, 'request') : here ? 'Online' : kids,
     },
     money: {
       detail: moneyLine || 'Current, incoming and outgoing',

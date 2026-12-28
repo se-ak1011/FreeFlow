@@ -177,7 +177,7 @@ function Player({ uri }: { uri: string }) {
   };
   return (
     <Press accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause the voice note' : 'Play the voice note'} onPress={() => void toggle()} style={[styles.player, { backgroundColor: accent.soft }]}>
-      <View style={[styles.play, accent.solid]}><Icon name={status.playing ? 'pause' : 'play'} size={16} color="#FFFFFF" /></View>
+      <View style={[styles.play, accent.solid]}><Icon name={status.playing ? 'pause' : 'play'} size={16} color={accent.on} /></View>
       <View style={[styles.track, { backgroundColor: `${accent.strong}33` }]}><View style={{ height: 5, borderRadius: 3, width: `${total ? Math.min(100, (at / total) * 100) : 0}%`, backgroundColor: accent.strong }} /></View>
       <T kind="small" size={12.5} color={accent.strong}>{clock(status.playing || at ? at : total)}</T>
     </Press>

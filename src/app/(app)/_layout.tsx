@@ -2,7 +2,7 @@ import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useEffect, useMemo, type ReactNode } from 'react';
-import { Appearance, Platform } from 'react-native';
+import { Appearance, Platform, View } from 'react-native';
 import { LookContext } from '@/components/look';
 import { AccentProvider, Button, Screen, T } from '@/components/ui';
 import { signOut } from '@/features/account/api';
@@ -22,6 +22,7 @@ import { TourProvider } from '@/features/tour/tour';
 import { refresh } from '@/lib/data';
 import { errorMessage } from '@/lib/errors';
 import { useOtherPhones } from '@/lib/live';
+import { Lock } from '@/components/premium';
 import { makeLook } from '@/theme';
 
 export const unstable_settings = { initialRouteName: '(tabs)' };
@@ -74,6 +75,8 @@ export default function AppLayout() {
           <Stack.Screen name="papers" options={plainHeader} />
           <Stack.Screen name="kids-setup" options={plainHeader} />
           <Stack.Screen name="about" options={plainHeader} />
+          <Stack.Screen name="personal" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Personalise</T>, headerRight: () => <View style={{ marginRight: 20 }}><Lock color={home.strong} /></View> }} />
+          <Stack.Screen name="habits" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>How it works</T> }} />
           <Stack.Screen name="look" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Make it yours</T> }} />
         </Stack></MayBeBusy></FinishTasks>
         <QuickNoteButton />

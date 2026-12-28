@@ -13,7 +13,7 @@ import { useCouple, useSettings } from './session';
 
 const rhythms = [{ value: 7, label: 'Weekly' }, { value: 14, label: 'Every 2 weeks' }, { value: 30, label: 'Monthly' }];
 
-/** How the app behaves, in Make it yours: what someone uses, and when it says something. */
+/** How the app behaves, in Settings: what someone uses, and when it says something. */
 export function Habits() {
   const { me, partner, relationship, couple } = useCouple();
   const { settings, change } = useSettings();

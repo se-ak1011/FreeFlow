@@ -55,7 +55,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
       <>
         <Press ref={spot} accessibilityRole="button" accessibilityLabel="Open the menu" onPress={() => { tick(); setOpen('menu'); }}
           style={[styles.menuButton, { bottom: insets.bottom + space.l, left: insets.left + space.l, }, accents[current].solid]}>
-          <Icon name="menu" size={26} color="#FFFFFF" />
+          <Icon name="menu" size={26} color={accents.home.on} />
           <Marker dot={together(list.map((t) => t.area))} style={{ top: -3, right: -3 }} />
         </Press>
         {open === 'menu' ? (
@@ -106,7 +106,7 @@ export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: Bo
         {before.map(item)}
         <View style={{ width: each, alignItems: 'center' }}>
           <Press accessibilityRole="tab" accessibilityLabel={said(home.title, dots.home)} accessibilityState={{ selected: current === 'home' }} aria-selected={current === 'home'} onPress={() => go('home')} style={[styles.middle, accents.home.solid]}>
-            <Icon name="home" size={27} color="#FFFFFF" />
+            <Icon name="home" size={27} color={accents.home.on} />
             <Marker dot={dots.home} style={{ top: -3, right: -3 }} />
           </Press>
         </View>

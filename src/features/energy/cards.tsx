@@ -51,7 +51,7 @@ export function EnergyCard({ home }: { home?: boolean }) {
             return (
               <Press key={l.value} accessibilityRole="radio" accessibilityLabel={`${l.label} energy`} accessibilityState={{ checked: on }} aria-checked={on} hitSlop={{ top: 4, bottom: 4 }}
                 onPress={() => { tick(); setSkip(0); void saveDay(() => (on ? { level: null, budget: null } : { level: l.value, budget: l.enough })); }} style={[styles.level, on ? accent.solid : { backgroundColor: accent.soft }]}>
-                <Battery level={l.value} color={on ? '#FFFFFF' : accent.strong} />
+                <Battery level={l.value} color={on ? accent.on : accent.strong} />
               </Press>
             );
           })}

@@ -26,7 +26,7 @@ export function FridgeOffer() {
         <Button small label="Show me the fridge" onPress={() => { tick(); choose('fridge'); }} />
         <Button small kind="soft" label="Just the list" onPress={() => { tick(); choose('list'); }} />
       </View>
-      <T kind="small">You can change this any time in Settings, under Make it yours.</T>
+      <T kind="small">You can change this any time behind the three lines at the top of a page.</T>
     </Card>
   );
 }

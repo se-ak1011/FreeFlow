@@ -64,7 +64,7 @@ export function WeekView({ day, entries, onAdd, onOpen }: { day: string; entries
           <View key={d} style={[styles.weekRow, i > 0 && styles.rule]}>
             <Pressable accessibilityRole="button" disabled={!onAdd} accessibilityLabel={onAdd ? `Add on ${dayLabel(d)}` : dayLabel(d)} onPress={() => onAdd?.(d)} style={styles.weekDay}>
               <T kind="small" size={12} color={isToday ? accent.strong : undefined}>{fromDay(d).toLocaleDateString('en-GB', { weekday: 'short' })}</T>
-              <View style={[styles.number, isToday && accent.solid]}><T kind="label" color={isToday ? '#FFFFFF' : undefined}>{Number(d.slice(8))}</T></View>
+              <View style={[styles.number, isToday && accent.solid]}><T kind="label" color={isToday ? accent.on : undefined}>{Number(d.slice(8))}</T></View>
             </Pressable>
             <View style={styles.weekList}>
               {list.map((e) => <EntryRow key={e.key} entry={e} onOpen={onOpen} />)}
@@ -98,7 +98,7 @@ export function MonthView({ month, selected, entries, onSelect, chosen }: {
               return (
                 <Pressable key={j} accessibilityRole="button" accessibilityLabel={`${dayLabel(d)}${inWords(onDay(entries, d))}`} accessibilityState={{ selected: on }} onPress={() => onSelect(d)}
                   style={[styles.monthDay, on && { backgroundColor: chosen ?? accent.soft }]}>
-                  <View style={[styles.smallNumber, d === now && accent.solid]}><T kind="small" size={13} strong={on || d === now} color={d === now ? '#FFFFFF' : colors.ink}>{Number(d.slice(8))}</T></View>
+                  <View style={[styles.smallNumber, d === now && accent.solid]}><T kind="small" size={13} strong={on || d === now} color={d === now ? accent.on : colors.ink}>{Number(d.slice(8))}</T></View>
                   {rows.slice(0, barsShown).map((row, k) => {
                     const e = row[j];
                     const starts = e && (e.from === d || j === 0 || d.endsWith('-01'));

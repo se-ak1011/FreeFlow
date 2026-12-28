@@ -17,8 +17,8 @@ How the app looks:
 
 | Free | Premium |
 | --- | --- |
-| Dark: the purples on black | Every other palette, and making one's own |
-| Light: the same purples on pearl | Every other lettering, apart from three |
+| Graphite, Aubergine and Espresso, dark and light | Everything behind the three lines at the top of a page: one's own cards, colours, shapes, tabs, and what is in the day |
+| Horizon, Tiles and Just now for Home | Every other lettering, apart from three |
 
 Whole parts of the app that will be paid: Business, Tax pot, and in Money the pages Future and Generational. Current, incoming and outgoing stay free, and so do savings targets where they show elsewhere.
 
@@ -28,7 +28,7 @@ The three letterings that are easy to read (Wide, Distinct and Simple) are free:
 
 Using the app alone or with a friend or housemate, and splitting house bills, is free. So is the wallet.
 
-Layouts are still to be divided. `included` in `src/theme.ts` says what is free.
+`included` in `src/theme.ts` says what is free.
 
 Always free, whatever else changes: the safety check of a bridge, the notes with support, and the helplines.
 

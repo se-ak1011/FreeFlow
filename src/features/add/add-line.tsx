@@ -129,13 +129,13 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
           {added.undo ? <Press accessibilityRole="button" accessibilityLabel="Undo" hitSlop={10} disabled={busy} onPress={() => void undo()}><T kind="small" strong size={13.5} color={accent.strong}>Undo</T></Press> : null}
         </View>
       ) : null}
-      <View style={[styles.field, { borderColor: text ? accent.strong : colors.line, backgroundColor: mode === 'dark' ? '#0F0C18' : colors.surface }]}>
+      <View style={[styles.field, { borderColor: text ? accent.strong : colors.line, backgroundColor: colors.well }]}>
         <Icon name={kinds[kind].icon} size={18} color={accent.strong} />
         <TextInput ref={input} autoFocus={autoFocus} accessibilityLabel="Add anything" placeholder={quiet && !inIt ? `Add to it: ${kinds[kind].hint.toLowerCase()}` : kinds[kind].hint} placeholderTextColor={colors.muted} value={text} onChangeText={setText} onFocus={() => setInIt(true)} maxLength={2000}
           returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => void add()} style={[styles.input, { color: colors.ink, fontFamily: lettering.body, fontSize: 16.5 * lettering.bodyScale }]} />
         {text ? null : <Press accessibilityRole="button" accessibilityLabel="Say it" disabled={say.state !== 'idle'} hitSlop={4} onPress={say.start} style={styles.send}><Icon name="mic" size={19} color={accent.strong} /></Press>}
         <Press accessibilityRole="button" accessibilityLabel="Add it" accessibilityState={{ disabled: !can || busy }} disabled={!can || busy} hitSlop={6} onPress={() => void add()} style={[styles.send, can ? accent.solid : { backgroundColor: accent.soft, opacity: 0.6 }]}>
-          <Icon name="arrow-up" size={20} color={can ? '#FFFFFF' : colors.muted} />
+          <Icon name="arrow-up" size={20} color={can ? accent.on : colors.muted} />
         </Press>
       </View>
       {say.state === 'recording' ? <Listening say={say} /> : null}
@@ -143,8 +143,8 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
         {shown.map((k) => (
           <Press key={k} accessibilityRole="radio" accessibilityLabel={kinds[k].label} accessibilityState={{ checked: k === kind }} aria-checked={k === kind} onPress={() => { tick(); setChosen(k); }}
             style={[styles.chip, k === kind ? [accent.solid, { borderColor: accent.fill }] : { borderColor: colors.line }]}>
-            <Icon name={kinds[k].icon} size={14} color={k === kind ? '#FFFFFF' : colors.muted} />
-            <T kind="small" size={13.5} strong={k === kind} color={k === kind ? '#FFFFFF' : colors.ink}>{kinds[k].label}</T>
+            <Icon name={kinds[k].icon} size={14} color={k === kind ? accent.on : colors.muted} />
+            <T kind="small" size={13.5} strong={k === kind} color={k === kind ? accent.on : colors.ink}>{kinds[k].label}</T>
           </Press>
         ))}
       </ScrollView>
