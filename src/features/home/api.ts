@@ -20,10 +20,10 @@ const saveAs = async (table: string, relationship_id: string, { id, ...values }:
 const remove = (table: string) => (id: string) => run(supabase.from(table).delete().eq('id', id));
 const now = () => new Date().toISOString();
 
-const taskFields = 'id, relationship_id, title, description, assigned_to, due_on, limit_from, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title), steps:task_steps(id, title, place, done_at)';
-/** Open tasks, soonest deadline first. */
+const taskFields = 'id, relationship_id, title, description, assigned_to, due_on, limit_from, let_go, serious, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title), steps:task_steps(id, title, place, done_at)';
+/** Open tasks, soonest deadline first. Without those that were only for a day that is over. */
 export const openTasks = () =>
-  run(supabase.from('tasks').select(taskFields).is('completed_at', null)
+  run(supabase.from('tasks').select(taskFields).is('completed_at', null).or(`let_go.eq.false,due_on.is.null,due_on.gte.${today()}`)
     .order('due_on', { nullsFirst: false }).order('created_at').returns<Task[]>());
 export const completedTasks = () =>
   run(supabase.from('tasks').select(taskFields).not('completed_at', 'is', null)

@@ -11,6 +11,7 @@ import { useBridges } from '@/features/dashboard/data';
 import { useMarkSeen } from '@/features/news/api';
 import { deleteBridge, saveSide } from '@/features/us/api';
 import { bridgeStage } from '@/features/us/bridge';
+import { nudgeSeen } from '@/features/us/use-nudge';
 import { SupportSheet } from '@/features/us/support';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
@@ -26,7 +27,7 @@ export default function BridgeScreen() {
   const [note, setNote] = useState(false);
   const bridge = query.data?.find((b) => b.id === id);
   const finished = Boolean(bridge?.finished_at);
-  useEffect(() => { if (finished) void markSeen([id]); }, [finished, id, markSeen]);
+  useEffect(() => { if (finished) { void markSeen([id]); nudgeSeen(`${id}:read`); } }, [finished, id, markSeen]);
   if (!bridge) return <Screen title="Bridge" loads={[query]}><Empty text="This bridge is no longer here." /></Screen>;
 
   const stage = bridgeStage(bridge, me.id);
@@ -39,7 +40,7 @@ export default function BridgeScreen() {
         {stage === 'waiting' ? (
           <Card tint>
             <T kind="heading">Your side is in</T>
-            <T>The bridge isn’t ready yet. You’ll see it here when it is.</T>
+            <T>The bridge isn’t ready yet. A note on your Home tells you when it is.</T>
             <T kind="small">{partnerName} can see that you’d like to talk about “{bridge.topic}”, but not what you wrote. Flow doesn’t tell either of you what the other has done here.</T>
           </Card>
         ) : null}

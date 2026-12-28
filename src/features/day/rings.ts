@@ -17,16 +17,19 @@ export function ringOf({ kind, person }: Pick<Slot, 'kind' | 'person'>, me: stri
 export interface Dot { slot: Slot; /** Which day it is on: 0 for today, 1 for tomorrow. */ day: 0 | 1; /** Minutes from now, for its place. */ away: number }
 /**
  * What is still to come within twelve hours, so that a place on the clock can only mean one time. After noon that goes on into tomorrow.
- * `later` is what today has beyond that.
+ * It turns with the day: what is further away comes on by itself as soon as it fits. `later` is that, of today, and once nothing of today is left out, of tomorrow.
  */
-export function ahead(today: Slot[], tomorrow: Slot[], now: Minute): { dots: Dot[]; later: Slot[] } {
+export function ahead(today: Slot[], tomorrow: Slot[], now: Minute): { dots: Dot[]; later: Slot[]; /** Which day `later` is of. */ laterDay: 0 | 1 } {
   const open = today.filter((s) => !s.done && s.to > now);
   const fits = (s: Slot) => s.from - now < round;
+  const next = tomorrow.filter((s) => !s.done);
+  const soon = (s: Slot) => s.from + 2 * round - now < round;
   const dots: Dot[] = [
     ...open.filter(fits).map((slot) => ({ slot, day: 0 as const, away: Math.max(0, slot.from - now) })),
-    ...tomorrow.filter((s) => !s.done && s.from + 2 * round - now < round).map((slot) => ({ slot, day: 1 as const, away: slot.from + 2 * round - now })),
+    ...next.filter(soon).map((slot) => ({ slot, day: 1 as const, away: slot.from + 2 * round - now })),
   ].sort((a, b) => a.away - b.away);
-  return { dots, later: open.filter((s) => !fits(s)) };
+  const rest = open.filter((s) => !fits(s));
+  return rest.length ? { dots, later: rest, laterDay: 0 } : { dots, later: next.filter((s) => !soon(s)), laterDay: 1 };
 }
 
 /** What lights up: the first thing still to come. Only what is going on now is left? Then that. `dots` start with the soonest. */

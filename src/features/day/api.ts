@@ -19,6 +19,10 @@ export const useWants = () => useLive(['kid-wants'], wants, poll);
 export const useBusyTimes = (relationshipId: string) => useLive(['busy-times'], () =>
   run(supabase.rpc('busy_times', { rel: relationshipId }).returns<BusyTime[]>()) as Promise<BusyTime[]>, poll);
 
+/** When the first parent got up, for the kids' part of the routine. */
+export const useDayStarted = (relationshipId: string, day: string) => useLive(['day-started', relationshipId, day], () =>
+  run(supabase.rpc('day_started', { rel: relationshipId, on_day: day })) as Promise<string | null>, poll);
+
 export type RoutineDraft = Omit<RoutineItem, 'id'> & { id?: string };
 export const saveRoutine = (relationship_id: string, { id, ...values }: RoutineDraft) =>
   run(id ? supabase.from('routine_items').update(values).eq('id', id) : supabase.from('routine_items').insert({ ...values, relationship_id }));

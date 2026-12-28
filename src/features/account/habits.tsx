@@ -43,6 +43,14 @@ export function Habits() {
           <Segments name="How often do you want to check in?" options={rhythms} value={relationship.check_in_every_days} onChange={(days) => void act(() => setCheckInRhythm(relationship.id, days))} />
         </Group>
       ) : null}
+      {relationship ? (
+        <Group title="Your mornings" note="Up at 9? Then breakfast is at 9, and the rest of your routine follows. Appointments stay where they are.">
+          <List>
+            <SwitchRow icon="sunrise" title="Flow starts the day with you" detail="Asks if you’re up when you open the app" on={settings.style.morning !== 'off'} onChange={(on) => void change({ style: { ...settings.style, morning: on ? undefined : 'off' } })} />
+            <Row icon="moon" title="Sleep schedule" detail={settings.style.sleep ? `${settings.style.sleep.week.bed} to ${settings.style.sleep.week.up} on weekdays` : 'Bedtime, and alarms to wake you'} href="/clock" />
+          </List>
+        </Group>
+      ) : null}
       {relationship || Platform.OS !== 'web' ? (
         <Group title="On this phone">
           <List>

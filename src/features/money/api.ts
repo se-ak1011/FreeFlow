@@ -6,7 +6,7 @@ import { myParts } from './split';
 /** What comes in and goes out, with someone's part of the house bills they split. */
 export async function moneyItems(): Promise<MoneyItem[]> {
   const [items, bills, { data }] = await Promise.all([
-    run(supabase.from('money_items').select('id, direction, title, amount, category, repeats, starts_on, ends_on, paid_by').order('title').returns<MoneyItem[]>()),
+    run(supabase.from('money_items').select('id, direction, title, amount, category, repeats, starts_on, ends_on, paid_by, by_hand, paid_until, paid_on').order('title').returns<MoneyItem[]>()),
     splitBills(), supabase.auth.getSession(),
   ]);
   return [...items, ...(data.session ? myParts(bills, data.session.user.id) : [])];
@@ -25,6 +25,8 @@ export const saveDues = (relationship_id: string, dues: { bill_id: string; due_o
 export type MoneyDraft = Omit<MoneyItem, 'id'> & { id?: string };
 export const saveMoneyItem = (relationship_id: string, { id, ...values }: MoneyDraft) =>
   run(id ? supabase.from('money_items').update(values).eq('id', id) : supabase.from('money_items').insert({ ...values, relationship_id }));
+/** Pays everything of it up to and including `day`, or takes that back. */
+export const savePaid = (id: string, values: Pick<MoneyItem, 'paid_until' | 'paid_on'>) => run(supabase.from('money_items').update(values).eq('id', id).select('id').single());
 export const deleteMoneyItem = (id: string) => run(supabase.from('money_items').delete().eq('id', id));
 
 export const moneyPots = () =>

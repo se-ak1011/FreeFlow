@@ -96,7 +96,7 @@ export function FlowChat({ path, onClose, onSnap, hat, first }: { path: string; 
       const off = looksFor(settings, couple).filter((l) => !on.includes(l.value)).map((l) => l.named);
       const seen = await gather(on, me.id, settings.energy, kind === 'housemates' ? relationshipId : null);
       const about = describe(seen, {
-        me: me.display_name, partner: partner?.display_name ?? null, page, off, kind, own: apart, them: couple && on.includes('us') ? notes : null, clock: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+        me: me.display_name, partner: partner?.display_name ?? null, page, off, kind, own: apart, sleep: settings.style.sleep, them: couple && on.includes('us') ? notes : null, clock: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
       }, nameOf);
       return { keep: Object.fromEntries(refsOf(seen)), call: (at) => talkToFlow({ talk: at, about, turns: spoken(next) }) };
     },

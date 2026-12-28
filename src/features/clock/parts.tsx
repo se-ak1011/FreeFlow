@@ -11,6 +11,7 @@ import { radius, space } from '@/theme';
 import { countdown, daysLabel, inWords, minute, nextRing, timeLeft, timerName, type Alarm, type Timer } from './clock';
 import { useSettings } from '@/features/account/session';
 import { useAsk } from './allowed';
+import { SleepSheet } from './sleep';
 import { lookOf } from './dial';
 import { deleteAlarm, pauseTimer, resumeTimer, saveAlarm, startTimer, stopRing, switchAlarm, useNow } from './store';
 
@@ -130,7 +131,10 @@ export function AlarmRow({ alarm, onEdit }: { alarm: Alarm; onEdit: () => void }
 const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-export function AlarmSheet({ alarm, onClose }: { alarm?: Alarm; onClose: () => void }) {
+/** One that belongs to the sleep schedule is changed there. */
+export const AlarmSheet = (props: { alarm?: Alarm; onClose: () => void }) => (props.alarm?.wake ? <SleepSheet onClose={props.onClose} /> : <AlarmForm {...props} />);
+
+function AlarmForm({ alarm, onClose }: { alarm?: Alarm; onClose: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();

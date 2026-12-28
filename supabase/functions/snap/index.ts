@@ -36,6 +36,7 @@ const Answer = z.object({
     business: z.string().nullable().describe('For a todo, earned or spent, and for an event of a business: its name, exactly as given. Otherwise null.'),
     who: z.enum(['reader', 'partner']).nullable().describe('For income: whose name is on it. Null if there is none.'),
     paid: z.boolean().nullable().describe('For earned: true if the money has arrived, false for an invoice that is still open.'),
+    auto: z.boolean().nullable().describe('For a bill: true if the money is taken by itself, by Direct Debit, standing order or a card on file; false if they have to pay it themselves. Null if it doesn’t say.'),
     share: z.number().nullable().describe('For spent: the percentage, from 0 to 100, that looks like it was for the business.'),
     unsure: z.boolean().describe('For spent: true if anything is unclear, or it may not count as a business expense. Otherwise false.'),
     photo: z.number().nullable().describe('For spent: which photo the receipt is on. The first is 1.'),

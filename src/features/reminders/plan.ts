@@ -3,6 +3,10 @@ import type { Business, HouseEvent, HouseholdNote, MoneyItem, Task, WalletCard }
 import { activeOnes, businessEntries } from '../business/calendar.ts';
 import { redOn } from '../business/limits.ts';
 import { entriesBetween, onDay, type Entry } from '../calendar/entries.ts';
+import { toPay } from '../money/by-hand.ts';
+import { alarmText, isSerious } from '../home/serious.ts';
+import { partOfWeek, type Sleep } from '../day/morning.ts';
+import type { Nudge } from '../us/status.ts';
 import type { Person } from '../profile/about.ts';
 import { warnDays } from '../wallet/cards.ts';
 
@@ -24,13 +28,15 @@ export interface ReminderSettings {
   payments: boolean;
   /** To-dos and events of your businesses. */
   business: boolean;
+  /** A word when it is time for bed, by the sleep schedule. Also comes without the rest. */
+  bed: boolean;
   /** Whether a locked screen shows what it is about. */
   show: boolean;
   /** A day on which nothing comes at all. */
   quiet: string | null;
   own: Record<string, Own>;
 }
-export const usual: ReminderSettings = { on: false, before: [30], morning: '08:30', evening: null, payments: true, business: true, show: true, quiet: null, own: {} };
+export const usual: ReminderSettings = { on: false, before: [30], morning: '08:30', evening: null, payments: true, business: true, bed: false, show: true, quiet: null, own: {} };
 
 export interface Reminder { id: string; at: number; title: string; body: string; url: string }
 
@@ -40,6 +46,8 @@ const ahead = 30;
 export const aDay = 24 * 60;
 /** Days before, a reminder comes when there is time to do something about it. */
 export const dayTime = '18:00';
+/** On the last day itself, while there is still a day to do it in. */
+const seriousTime = '09:30';
 const longest = 14;
 /** How many days before a partner's birthday this phone says so. */
 const presentDays = [14, 3, 1];
@@ -74,11 +82,20 @@ function summary(entries: Entry[], day: string, show: boolean, soon: string[] = 
   return [...lines.slice(0, 5), ...(lines.length > 5 ? [`and ${lines.length - 5} more`] : [])].join('\n');
 }
 
+/** Half an hour before bed, for the coming two weeks. Which night it is goes by the morning after it. */
+const bedtimes = (sleep: Sleep, today: string): Reminder[] => Array.from({ length: longest }, (_, i) => {
+  const day = addDays(today, i);
+  const { bed, up } = sleep[partOfWeek(addDays(day, 1))];
+  // After midnight is still the same night.
+  return { id: `bed:${day}`, at: moment(bed < '12:00' ? addDays(day, 1) : day, bed) - 30 * 60_000, title: 'Time to wind down', body: `Bed at ${bed}, up at ${up}.`, url: '/clock' };
+});
+
 /** Everything this phone should say in the coming weeks, soonest first. */
-export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; businesses?: Business[]; people?: Person[]; cards?: WalletCard[] }, me: string, settings: ReminderSettings, now: number): Reminder[] {
-  if (!settings.on) return [];
+export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; businesses?: Business[]; people?: Person[]; cards?: WalletCard[]; sleep?: Sleep; /** What the partner did that waits for an answer. */ nudge?: Pick<Nudge, 'id' | 'title' | 'text' | 'path'> | null }, me: string, settings: ReminderSettings, now: number): Reminder[] {
   const { before, morning, evening, show, own, quiet } = settings;
   const today = toDay(new Date(now));
+  const bed = settings.bed && data.sleep ? bedtimes(data.sleep, today).filter((r) => r.at > now && toDay(new Date(r.at)) !== quiet) : [];
+  if (!settings.on) return bed;
   const [from, to] = reach(today);
   const out = data.money.filter((m) => m.direction === 'out');
   // What is only the other's stays with them.
@@ -87,8 +104,11 @@ export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes
   const all = data.businesses ?? [];
   const active = settings.business ? activeOnes(all) : [];
   entries.push(...businessEntries(all, active, from, to).map((e) => ({ ...e, business: true })));
-  const list: Reminder[] = [];
+  const list: Reminder[] = [...bed];
   const add = (id: string, at: number, title: string, body: string, url: string) => { if (at > now && toDay(new Date(at)) !== quiet) list.push({ id, at, title, body, url }); };
+
+  // For someone who doesn't open the app much: on the next evenings, until it is answered.
+  if (data.nudge) for (let i = 0; i < 3; i++) add(`nudge:${data.nudge.id}:${addDays(today, i)}`, moment(addDays(today, i), dayTime), show ? data.nudge.title : 'Something is waiting for you', show ? data.nudge.text : 'Only the two of you can see it.', data.nudge.path);
 
   const todos = activeOnes(all).flatMap((b) => b.business_tasks.filter((t) => !t.completed_at));
   for (const entry of entries) {
@@ -118,6 +138,14 @@ export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes
   for (const { id, title, page } of [...data.tasks.map((t) => ({ ...t, page: '/household/tasks' })), ...todos.map((t) => ({ ...t, page: '/business' }))]) {
     const mine = own[id];
     if (mine && 'day' in mine) add(`task:${id}`, moment(mine.day, mine.time), show ? title : 'A reminder you set', 'You asked to be reminded.', page);
+  }
+  // What costs something when it is late is said well before, on the day, and a few days after.
+  for (const { id, title, due_on, page } of [...data.tasks.filter((t) => (!t.assigned_to || t.assigned_to === me) && isSerious(t)).map((t) => ({ ...t, page: '/household/tasks' })), ...todos.filter((t) => active.some((b) => b.id === t.business_id) && isSerious(t)).map((t) => ({ ...t, page: '/business' }))]) {
+    if (due_on) for (const days of [7, 3, 1, 0, -1, -3]) add(`serious:${id}:${due_on}:${days}`, moment(addDays(due_on, -days), days > 0 ? dayTime : seriousTime), show ? title : 'Something can’t wait', alarmText(due_on, addDays(due_on, -days)), page);
+  }
+  // The same for a bill that nobody pays unless they do it themselves. What it costs is never said.
+  for (const { item, day } of settings.payments ? toPay(out, addDays(today, ahead)) : []) {
+    if (!item.paid_by || item.paid_by === me) for (const days of [3, 1, 0, -1, -3]) add(`pay:${item.id}:${day}:${days}`, moment(addDays(day, -days), days > 0 ? dayTime : seriousTime), show ? `Pay ${item.title}` : 'Something can’t wait', alarmText(day, addDays(day, -days)), '/money');
   }
   // Something that runs out, in time to renew it. The other's is up to them.
   for (const card of (data.cards ?? []).filter((c) => c.user_id === me && c.expires_on)) {

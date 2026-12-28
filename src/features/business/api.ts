@@ -9,7 +9,7 @@ import type { Business, BusinessEntry, BusinessPage, BusinessPhoto, BusinessTask
 /** Every business of the two of you, with everything inside. Whose it is decides who can change it. */
 export const businesses = () =>
   run(supabase.from('businesses')
-    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, logo_path, logo_dark, business_photos(id, business_id, path, caption, created_at), business_pages(id, business_id, part, title, body, sources, created_at), business_tasks(id, business_id, title, description, due_on, limit_from, start_urgency, completed_at, event_id, event:business_events(title)), business_events(id, business_id, title, description, event_date, start_time, end_time, end_date, repeats, repeats_until, place), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
+    .select('id, owner_id, relationship_id, name, about, stage, tax_rate, created_by, logo_path, logo_dark, business_photos(id, business_id, path, caption, created_at), business_pages(id, business_id, part, title, body, sources, created_at), business_tasks(id, business_id, title, description, due_on, limit_from, serious, start_urgency, completed_at, event_id, event:business_events(title)), business_events(id, business_id, title, description, event_date, start_time, end_time, end_date, repeats, repeats_until, place), business_entries(id, business_id, direction, title, amount, happened_on, category, paid, tax_rate, business_share, receipt_path, needs_review)')
     .order('created_at')
     .order('created_at', { referencedTable: 'business_tasks' })
     .order('happened_on', { referencedTable: 'business_entries', ascending: false })
@@ -32,8 +32,8 @@ export async function deleteBusiness(business: Business) {
 }
 
 export type TodoDraft = Omit<BusinessTask, 'id' | 'completed_at' | 'event_id' | 'event'> & { id?: string };
-export const saveBusinessTask = async ({ id, title, description, due_on, limit_from, start_urgency, business_id }: TodoDraft) => {
-  const values = { title, description, due_on, limit_from, start_urgency };
+export const saveBusinessTask = async ({ id, title, description, due_on, limit_from, start_urgency, serious, business_id }: TodoDraft) => {
+  const values = { title, description, due_on, limit_from, start_urgency, serious };
   const query = id ? supabase.from('business_tasks').update(values).eq('id', id) : supabase.from('business_tasks').insert({ ...values, business_id });
   return (await run(query.select('id').single<{ id: string }>())).id;
 };

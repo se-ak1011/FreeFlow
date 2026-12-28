@@ -57,7 +57,7 @@ export default function Reminders() {
             <SwitchRow icon="eye" title="Say what it is about" detail={show ? 'Titles show on a locked screen' : 'It only says that there is something'} on={show} onChange={(v) => void changeReminders({ show: v })} />
           </List>
           <Group title="Coming up" note={partner ? `Open the app now and then: that is when this phone hears what ${partner.display_name} added.` : undefined}>
-            {coming.length ? <List>{coming.slice(0, 5).map((r) => <Row key={r.id} title={r.id.startsWith('morning:') ? 'Morning message' : r.id.startsWith('evening:') ? 'Evening message' : r.title} detail={r.body.replaceAll('\n', ', ')} right={<T kind="small">{dayLabel(today()) === stampLabel(new Date(r.at).toISOString()) ? '' : `${stampLabel(new Date(r.at).toISOString())} `}{clockTime(r.at)}</T>} />)}</List>
+            {coming.length ? <List>{coming.slice(0, 5).map((r) => <Row key={r.id} title={r.id.startsWith('morning:') ? 'Morning message' : r.id.startsWith('bed:') ? 'Bedtime' : r.id.startsWith('evening:') ? 'Evening message' : r.title} detail={r.body.replaceAll('\n', ', ')} right={<T kind="small">{dayLabel(today()) === stampLabel(new Date(r.at).toISOString()) ? '' : `${stampLabel(new Date(r.at).toISOString())} `}{clockTime(r.at)}</T>} />)}</List>
               : <Empty text="Nothing planned for the coming month." />}
           </Group>
           <Button kind="soft" icon="bell" label="Try one now" onPress={() => void phone.test().then(() => notify('It comes in 5 seconds. Lock your phone to see it there.')).catch((e) => notify(errorMessage(e)))} />

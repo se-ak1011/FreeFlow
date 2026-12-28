@@ -28,6 +28,7 @@ test('a new limit starts again', () => {
 test('knows which limit was chosen, and says when it changes', () => {
   assert.deepEqual([3, 7].map((d) => limitOf({ ...withLimit(d as 3 | 7, day), start_urgency: 'green' })), [3, 7]);
   assert.equal(limitOf({ due_on: addDays(day, 5), limit_from: day, start_urgency: 'green' }), 'date');
+  assert.deepEqual([day, addDays(day, 1)].map((now) => limitOf({ ...withLimit(0, day), start_urgency: 'red' }, now)), [0, 'date']);
   assert.equal(forecast({ ...withLimit(7, day), start_urgency: 'green' }, day), 'Turns orange Wed 6 May, then red Sun 10 May.');
   assert.equal(forecast({ ...withLimit(3, day), start_urgency: 'red' }, day), 'Stays red until it is done.');
 });

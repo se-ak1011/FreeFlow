@@ -13,7 +13,8 @@ import { pounds } from '@/lib/money';
 import { space } from '@/theme';
 import { setBalance } from './api';
 import { moneyNow, parseBalance } from './now';
-import { paymentsBetween } from './schedule';
+import { toPay } from './by-hand';
+import { paymentsBetween, type Payment } from './schedule';
 
 export function useMoneyNow() {
   const { relationship } = useMine();
@@ -32,11 +33,17 @@ export function MoneyNow() {
   );
 }
 
-/** The next bills, from tomorrow on: what is planned for today counts as paid. */
-export const useNextBills = () => paymentsBetween((useMoney().data ?? []).filter((i) => i.direction === 'out'), addDays(today(), 1), addDays(today(), 31));
+/** The next bills, from tomorrow on: what is planned for today counts as paid. What someone pays themselves is there until they did. */
+export function useNextBills() {
+  const items = useMoney().data ?? [];
+  const to = addDays(today(), 31);
+  return [...paymentsBetween(items.filter((i) => i.direction === 'out' && !i.by_hand), addDays(today(), 1), to), ...toPay(items, to)].sort((a, b) => a.day.localeCompare(b.day));
+}
+const whenOf = ({ item, day }: Payment) => (item.by_hand ? `${day < today() ? 'Was due ' : ''}${day < today() ? dayLabel(day).replace(/^(Yes)/, 'yes') : dayLabel(day)}, to pay yourself` : dayLabel(day));
 
 /** On Home: what there is now, and which bills come next. */
 export function MoneySoon({ wide, max = 3 }: { wide?: boolean; max?: number }) {
+  const colors = useColors();
   const bills = useNextBills().slice(0, max);
   return (
     <View style={wide ? styles.wide : { gap: space.s }}>
@@ -44,12 +51,12 @@ export function MoneySoon({ wide, max = 3 }: { wide?: boolean; max?: number }) {
       <View style={[{ gap: 6 }, wide && { flexGrow: 1, flexBasis: '50%' }]}>
         <T kind="small" size={13}>Coming soon</T>
         {bills.map(({ item, day }) => (
-          <View key={item.id + day} accessible accessibilityLabel={`${item.title}, ${pounds(item.amount)}, ${dayLabel(day)}`}>
+          <View key={item.id + day} accessible accessibilityLabel={`${item.title}, ${pounds(item.amount)}, ${whenOf({ item, day })}`}>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               <T kind="label" size={14} numberOfLines={1} style={{ flex: 1 }}>{item.title}</T>
               <T kind="label" size={14}>{pounds(item.amount)}</T>
             </View>
-            <T kind="small" size={12}>{dayLabel(day)}</T>
+            <T kind="small" size={12} strong={item.by_hand} color={item.by_hand && day <= today() ? colors.danger : undefined}>{whenOf({ item, day })}</T>
           </View>
         ))}
         {bills.length ? null : <T kind="small" size={13}>No bills in the next month.</T>}

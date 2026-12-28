@@ -154,3 +154,10 @@ test('what a housemate only sees themselves goes in their own space', () => {
   assert.equal(step({ does: 'change', ref: 'K1', who: 'partner' }, flat, own), null);
   assert.equal(step({ does: 'done', ref: 'K1', who: 'partner' }, flat, own)?.values.completed_by, 'a');
 });
+
+test('something for tonight is gone when it is missed', () => {
+  const tonight = step({ title: 'Bath', day: now, let_go: true });
+  assert.deepEqual([tonight?.values.let_go, tonight?.detail], [true, 'To-do, only today']);
+  assert.equal(step({ title: 'Bath', clear: ['day'], let_go: true })?.values.let_go, undefined);
+  assert.equal(step({ does: 'change', ref: 'K1', let_go: true })?.values.let_go, true);
+});

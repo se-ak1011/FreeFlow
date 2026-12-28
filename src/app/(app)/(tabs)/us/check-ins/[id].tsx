@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Field, Scale } from '@/components/forms';
 import { useColors } from '@/components/look';
@@ -8,6 +8,7 @@ import { useUnsavedGuard } from '@/components/unsaved';
 import { useCouple } from '@/features/account/session';
 import { checkInResponses, checkIns, deleteCheckIn, goals, saveCheckIn, submissions, type CheckInDraft } from '@/features/us/api';
 import { stageOf } from '@/features/us/status';
+import { nudgeSeen } from '@/features/us/use-nudge';
 import { useAction, useLive } from '@/lib/data';
 import { stampLabel } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
@@ -34,6 +35,7 @@ export default function CheckInScreen() {
   const { act } = useAction();
   const checkIn = all.data?.find((c) => c.id === id);
   const stage = stageOf(id, submitted.data ?? [], me.id);
+  useEffect(() => { if (stage === 'together') nudgeSeen(`${id}:read`); }, [stage, id]);
   const partnerDone = submitted.data?.some((s) => s.activity_id === id && s.user_id !== me.id);
 
   return (
@@ -44,7 +46,7 @@ export default function CheckInScreen() {
         : (
           <>
             {stage === 'waiting' ? (
-              <Card tint><T kind="heading">Your answers are in</T><T>You’ll both see everything once {partnerName} has answered too.</T></Card>
+              <Card tint><T kind="heading">Your answers are in</T><T>You’ll both see everything once {partnerName} has answered too. Until then a note on {partnerName}’s Home says that yours are waiting, and you’ll hear when it’s open.</T></Card>
             ) : null}
             <Review responses={responses.data ?? []} />
           </>

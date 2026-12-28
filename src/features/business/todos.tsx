@@ -8,6 +8,7 @@ import { StartButton } from '@/features/busy/provider';
 import { UrgencyPicker } from '@/features/home/finish';
 import { byUrgency } from '@/features/home/limits';
 import { DueChip, dueText, MoveSheet } from '@/features/home/move';
+import { SeriousRow } from '@/features/home/parts';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { mark, useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
@@ -62,6 +63,7 @@ export function TodoSheet({ initial, onClose }: { initial: TodoDraft; onClose: (
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTodo({ ...todo, title: v })} maxLength={200} />
       <Chips label="How long may it take?" options={options} value={length} onChange={choose} />
       {length === 'date' ? <DateField label="Which day?" value={due_on} onChange={(day) => setTodo({ ...todo, due_on: day, limit_from: today() })} /> : null}
+      <SeriousRow of={todo} onChange={(serious) => setTodo({ ...todo, serious })} />
       <UrgencyPicker always label="How urgent is it now?" words={urgencyWords} value={start_urgency} onChange={(v) => setTodo({ ...todo, start_urgency: v ?? 'green' })} />
       {length === 'date' && !due_on ? null : <T kind="small">{todoForecast(todo)}</T>}
       <Field label="Notes (optional)" value={description} onChangeText={(v) => setTodo({ ...todo, description: v })} maxLength={4000} multiline style={{ minHeight: 76 }} />

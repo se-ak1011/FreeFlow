@@ -1,4 +1,4 @@
-import { usePathname } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -19,6 +19,8 @@ import type { Suggestion } from '@/lib/types';
 import { space } from '@/theme';
 import { answerSuggestion, peelSuggestion } from './api';
 import { hanging, ideaStage, lastWord, settled, whenText } from './ideas';
+import type { Nudge } from './status';
+import { nudgeSeen, putOff, useNudge } from './use-nudge';
 import { SuggestionSheet, SuggestSheet, WordsSheet } from './suggestions';
 
 const size = 44;
@@ -47,16 +49,22 @@ export function Stickies() {
   // What was answered here stays until it is swiped away, and what was swiped away doesn't come back while that is being saved.
   const [answered, setAnswered] = useState<{ of: Suggestion; text: string } | null>(null);
   const [peeled, setPeeled] = useState<string[]>([]);
+  const waiting = useNudge();
   if (!home || !partner) return null;
   const stamp = (s: Suggestion) => `${s.id} ${s.changed_at}`;
   const notes = hanging(all ?? [], me.id).filter((s) => !peeled.includes(stamp(s)) && s.id !== answered?.of.id);
   const top = answered?.of ?? notes[0];
+  const nudge = waiting?.here && !answered ? waiting : null;
   const under = notes.filter((s) => s !== top).slice(0, 2);
   const left = insets.left + space.l + (tabs === 'left' ? railWidth : 0);
   const above = bottom + noteSize + 10 + (settings.style.flow?.off ? 0 : size + 10);
   return (
     <>
-      {top && !typing ? (
+      {nudge && !typing ? (
+        <View pointerEvents="box-none" style={[styles.place, { left, bottom: bottom + noteSize + 22, width: Math.min(300, width - left - right - noteSize - space.m) }]}>
+          <NudgeNote key={nudge.id} nudge={nudge} more={notes.length} />
+        </View>
+      ) : top && !typing ? (
         <View pointerEvents="box-none" style={[styles.place, { left, bottom: bottom + noteSize + 22, width: Math.min(300, width - left - right - noteSize - space.m) }]}>
           {under.map((s, i) => <View key={s.id} aria-hidden style={[styles.note, styles.under, { backgroundColor: paperOf(s.id), transform: [{ rotate: i ? '-4deg' : '3.5deg' }] }]} />)}
           <Sticky key={top.id} note={top} answered={answered?.text} more={notes.length - (answered ? 0 : 1)}
@@ -81,6 +89,24 @@ export function Stickies() {
           onSent={(words) => { setAnswered({ of: open.of, text: `You: ${words}` }); setOpen(null); }} />
       ) : open ? <SuggestionSheet suggestion={open.of} retime={open.how === 'time'} onClose={() => setOpen(null)} /> : null}
     </>
+  );
+}
+
+/** The partner did something that waits for this person. It comes back tomorrow for as long as it does. */
+function NudgeNote({ nudge, more }: { nudge: Nudge; more: number }) {
+  const styles = useStyles();
+  const { ink, papers } = usePapers();
+  const read = nudge.from === 'read';
+  return (
+    <Animated.View entering={FadeIn.duration(250)} testID="nudge" style={[styles.note, { backgroundColor: papers[1], transform: [{ rotate: '-1.2deg' }] }]}>
+      <T kind="small" size={13} strong color={ink} style={{ minHeight: 24 }}>{`${nudge.path.startsWith('/us/bridges') ? 'Bridge' : 'Check-in'}${more ? `, ${more} more under this` : ''}`}</T>
+      <T kind="heading" size={23} color={ink} accessibilityRole="text">{nudge.title}</T>
+      <T size={14.5} color={ink}>{nudge.text}</T>
+      <View style={styles.row}>
+        <Pill dark label={nudge.go} onPress={() => { if (read) nudgeSeen(nudge.id); router.push(nudge.path); }} />
+        <Pill label={read ? 'Got it' : 'Tomorrow'} onPress={() => (read ? nudgeSeen(nudge.id) : putOff(nudge.id))} />
+      </View>
+    </Animated.View>
   );
 }
 

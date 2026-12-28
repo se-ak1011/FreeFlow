@@ -77,7 +77,9 @@ export function stepOf(d: SnapItem, { ids, lists, shops }: { ids: Ids; lists: Sh
       });
     }
     const paid_by = d.kind === 'income' && !ids.own && ids.partner ? (d.who === 'partner' ? ids.partner.id : ids.me) : null;
-    return add(d.kind as Kind, 'money_items', { relationship_id: ids.own ?? ids.relationshipId, direction: d.kind === 'bill' ? 'out' : 'in', title, amount, category: pick(d.category, d.kind === 'bill' ? outCategories : inCategories), repeats: d.repeats ?? 'once', starts_on: d.kind === 'bill' ? day ?? now : real, ends_on: null, paid_by });
+    return add(d.kind as Kind, 'money_items', { relationship_id: ids.own ?? ids.relationshipId, direction: d.kind === 'bill' ? 'out' : 'in', title, amount, category: pick(d.category, d.kind === 'bill' ? outCategories : inCategories), repeats: d.repeats ?? 'once', starts_on: d.kind === 'bill' ? day ?? now : real, ends_on: null, paid_by,
+      // A bill on paper usually waits for someone to pay it. One that comes back mostly goes by itself.
+      ...(d.kind === 'bill' && { by_hand: !(d.auto ?? (d.repeats ?? 'once') !== 'once') }) });
   }
   // The calendar of a business is its own.
   if (d.kind === 'event' && shop) {

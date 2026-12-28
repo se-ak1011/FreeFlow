@@ -3,8 +3,9 @@ import { View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useColors } from '@/components/look';
 import { Button, Icon, T } from '@/components/ui';
-import { useBusyTimes, useMarks, useRoutine, useWants } from '@/features/day/api';
-import { busyOn, routineSlots, toTime, wantSlots, type Minute, type Slot } from '@/features/day/plan';
+import { useBusyTimes, useDayStarted, useMarks, useRoutine, useWants } from '@/features/day/api';
+import { kidsFromWaking } from '@/features/day/morning';
+import { busyOn, routineSlots, toMinute, toTime, wantSlots, type Minute, type Slot } from '@/features/day/plan';
 import { today } from '@/lib/dates';
 import type { Age } from './ages';
 import { headsUp, type HeadsUp } from './heads-up';
@@ -16,7 +17,9 @@ export function useMyDay(childId: string, relationshipId: string): Slot[] {
   const routine = (useRoutine().data ?? []).filter((r) => r.for_kids && (!r.child_id || r.child_id === childId));
   const wants = (useWants().data ?? []).filter((w) => w.child_id === childId && w.day === day);
   const busy = busyOn(useBusyTimes(relationshipId).data ?? [], day);
-  return [...routineSlots(day, routine, useMarks(day).data ?? [], busy, busy), ...wantSlots(wants)].sort((a, b) => a.from - b.from);
+  const marks = useMarks(day).data ?? [];
+  const up = useDayStarted(relationshipId, day).data;
+  return [...routineSlots(day, kidsFromWaking(routine, marks, day, up ? toMinute(up) : null), marks, busy, busy), ...wantSlots(wants)].sort((a, b) => a.from - b.from);
 }
 
 /** Which heads-up there is to show, and a way to say it was seen. */

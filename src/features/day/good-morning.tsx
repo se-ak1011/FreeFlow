@@ -1,0 +1,155 @@
+import { usePathname } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AppState, BackHandler, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Sheet, TimeField } from '@/components/forms';
+import { useColors } from '@/components/look';
+import { usePremium } from '@/components/premium';
+import { Button, T, useAccent, useLook } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { useRings } from '@/features/clock/store';
+import { useSaveDay, useToday } from '@/features/energy/api';
+import { levels, type Level } from '@/features/energy/plan';
+import { FlowChat } from '@/features/flow/chat';
+import { Octopus } from '@/features/flow/octopus';
+import { today } from '@/lib/dates';
+import { success, tick } from '@/lib/haptics';
+import type { Morning } from '@/lib/types';
+import { space } from '@/theme';
+import { useMarks, useRoutine } from './api';
+import { about, firstUp, sleptIn } from './morning';
+import { toMinute, toTime } from './plan';
+import { askLater, callFlow, checkLater, useCalled, useMorning, useSaveMorning } from './use-morning';
+
+const answers: { value: NonNullable<Morning['felt']>; label: string }[] = [{ value: 'good', label: 'Yes, I needed it' }, { value: 'tired', label: 'A bit tired' }, { value: 'poorly', label: 'Not so well' }];
+const feltBy: Record<Level, NonNullable<Morning['felt']>> = { 1: 'poorly', 2: 'tired', 3: 'good', 4: 'good' };
+
+/** The first time someone opens the app in the morning, Flow comes and asks whether the day starts. */
+export function GoodMorning() {
+  const colors = useColors();
+  const accent = useAccent();
+  const insets = useSafeAreaInsets();
+  const { corner } = useLook();
+  const { me, settings } = useCouple();
+  const { waiting, started, usual, minute } = useMorning();
+  const { called, quiet } = useCalled();
+  const save = useSaveMorning();
+  const saveDay = useSaveDay();
+  const energy = useToday();
+  const routine = useRoutine().data ?? [];
+  const marks = useMarks(today()).data ?? [];
+  const ringing = useRings().length > 0;
+  const path = usePathname();
+  const locked = usePremium().flow;
+  // Only when someone opens the app, not in the middle of something.
+  const [fresh, setFresh] = useState(true);
+  const [step, setStep] = useState<'feel' | 'slow' | 'talk' | null>(null);
+  const [since, setSince] = useState<string | null>(null);
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (s) => { if (s === 'active') { setFresh(true); void checkLater(); } });
+    return () => listener.remove();
+  }, []);
+  useEffect(() => { void checkLater(); }, [minute]);
+  const comes = fresh && !quiet && Boolean(settings.style.toured) && path !== '/note' && (routine.length > 0 || Boolean(settings.style.sleep));
+  const asks = waiting && (called || comes);
+  const shown = !ringing && (step !== null || asks);
+  const done = () => { setStep(null); setFresh(false); setSince(null); callFlow(false); };
+  const wait = () => { tick(); void askLater(); done(); };
+  const leave = step ? done : wait;
+  useEffect(() => {
+    if (!shown || step === 'talk') return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { leave(); return true; });
+    return () => back.remove();
+  });
+  if (!shown) return null;
+  if (step === 'talk') return <FlowChat path="/day" first={['I’m not feeling well today', 'Help me keep today small']} onClose={done} />;
+
+  const up = since ? Math.min(minute, toMinute(since)) : minute;
+  const slept = sleptIn(started ? toMinute(started.up) : up, usual);
+  const first = firstUp(routine, marks, today());
+  const start = async () => {
+    success();
+    // How it goes on is known before it is saved.
+    const asksMore = slept > 0 || (settings.energy && !energy?.level);
+    if (asksMore) setStep('feel');
+    if (!await save({ day: today(), up: toTime(up), felt: null })) { setStep(null); return; }
+    if (!asksMore) done();
+  };
+  const feel = (felt: NonNullable<Morning['felt']>, level?: Level) => {
+    tick();
+    if (level) void saveDay(() => ({ level, budget: null }));
+    void save({ day: today(), up: started?.up ?? toTime(up), felt });
+    if (felt === 'good') done(); else setStep('slow');
+  };
+  const say = step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
+    : step === 'feel' ? { title: slept ? 'You slept longer than usual' : 'How much energy is there?', text: slept ? `By ${about(slept)}, and that’s fine. ${settings.energy ? 'How much energy is there?' : 'Are you okay?'}` : 'Then I know what is enough for today.' }
+      : { title: `${minute < 12 * 60 ? 'Morning' : 'Hello'}, ${me.display_name}`, text: `It’s ${toTime(minute)}. Are we starting the day?` };
+  return (
+    <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut.duration(200)} accessibilityViewIsModal testID="good-morning"
+      style={[StyleSheet.absoluteFill, { zIndex: 45, justifyContent: 'flex-end', alignItems: 'center', padding: 14, paddingBottom: insets.bottom + 28, backgroundColor: 'rgba(0, 0, 0, 0.62)' }]}>
+      <Swims><Octopus size={132} color={accent.strong} eyes={colors.surface} /></Swims>
+      <Animated.View key={step ?? 'ask'} entering={FadeInDown.duration(260)} accessibilityRole="alert"
+        style={{ width: '100%', maxWidth: 460, gap: space.m, padding: space.xl, borderRadius: corner, borderWidth: 1.5, borderColor: accent.strong, backgroundColor: colors.surface }}>
+        <T kind="heading" size={27}>{say.title}</T>
+        <T size={17}>{say.text}</T>
+        {step === null ? (
+          <>
+            {first.length ? <T kind="small">{`First ${first.join(', then ')}, whatever the time is.`}</T> : null}
+            {since ? <TimeField label="Up since" value={since} onChange={setSince} /> : null}
+            <Button icon="sunrise" label="Start my day" onPress={() => void start()} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}>
+              <Button small kind="plain" label="Not yet" onPress={wait} />
+              {since ? null : <Button small kind="plain" label="I was up earlier" onPress={() => { tick(); setSince(toTime(Math.floor(Math.max(0, minute - 30) / 5) * 5)); }} />}
+            </View>
+          </>
+        ) : step === 'feel' ? (
+          <>
+            {settings.energy ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{levels.map((l) => <View key={l.value} style={{ flexGrow: 1, flexBasis: '40%' }}><Button kind="soft" label={l.label} onPress={() => feel(feltBy[l.value], l.value)} /></View>)}</View>
+              : answers.map((a) => <Button key={a.value} kind={a.value === 'good' ? 'solid' : 'soft'} label={a.label} onPress={() => feel(a.value)} />)}
+            <Button small kind="plain" label="Skip" onPress={done} />
+            <T kind="small" size={12.5} style={{ textAlign: 'center' }}>Only you can see this.</T>
+          </>
+        ) : (
+          <>
+            <Button label="Okay" onPress={done} />
+            {settings.style.flow?.off ? null : <Button kind="soft" premium={locked} icon="message-circle" label="Talk to Flow" onPress={() => setStep('talk')} />}
+          </>
+        )}
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** Up and down, slowly. */
+function Swims({ children }: { children: ReactNode }) {
+  const y = useSharedValue(30);
+  useEffect(() => { y.set(withSequence(withTiming(-6, { duration: 700 }), withRepeat(withSequence(withTiming(6, { duration: 1600 }), withTiming(-6, { duration: 1600 })), -1))); }, [y]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View aria-hidden style={[{ marginBottom: 10 }, style]}>{children}</Animated.View>;
+}
+
+/** When the day started, to put it right. Before that: a way to start it. */
+export function DayStart() {
+  const { started, waiting, minute } = useMorning();
+  const { couple } = useCouple();
+  const forKids = (useRoutine().data ?? []).some((r) => r.for_kids);
+  const save = useSaveMorning();
+  const [open, setOpen] = useState(false);
+  if (waiting) return <Button small icon="sunrise" label="Start my day" onPress={() => { tick(); callFlow(); }} />;
+  if (!started) return null;
+  const time = started.up.slice(0, 5);
+  return (
+    <>
+      <Button small kind="plain" icon="sunrise" label={`Your day started at ${time}`} onPress={() => { tick(); setOpen(true); }} />
+      {open ? (
+        <Sheet title="When did your day start?" onClose={() => setOpen(false)}>
+          <T kind="small">{`Meals and the rest of your routine move along with it. Appointments stay where they are.${forKids ? ` The kids’ part${couple ? ' follows whichever of you is up first' : ' moves along too'}.` : ''}`}</T>
+          <TimeField label="Up since" value={time} onChange={(up) => { if (up) void save({ ...started, up: toTime(Math.min(minute, toMinute(up))) }); }} />
+          <Button kind="soft" label="I haven’t started yet" onPress={() => { setOpen(false); void askLater(); void save(null); }} />
+          <Button label="Done" onPress={() => setOpen(false)} />
+        </Sheet>
+      ) : null}
+    </>
+  );
+}

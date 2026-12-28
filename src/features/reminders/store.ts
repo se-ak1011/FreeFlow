@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { useCouple } from '@/features/account/session';
 import { businesses } from '@/features/business/api';
 import { canChange } from '@/features/business/whose';
+import { useNudge } from '@/features/us/use-nudge';
 import { useBirthdays } from '@/features/profile/api';
 import { walletCards } from '@/features/wallet/api';
 import { eventsBetween, householdNotes, openTasks } from '@/features/home/api';
@@ -63,7 +64,7 @@ export const forgetReminders = () => { put({ user: null, settings: usual, coming
 
 /** Keeps the phone up to date with what is planned, for as long as the app is open. */
 export function ReminderKeeper() {
-  const { me, settings: { money: usesMoney, business: usesBusiness } } = useCouple();
+  const { me, settings: { money: usesMoney, business: usesBusiness, style: { sleep } } } = useCouple();
   const { user, settings } = useReminders();
   const ready = user === me.id;
   const enabled = ready && settings.on;
@@ -72,6 +73,8 @@ export function ReminderKeeper() {
   const events = useQuery({ queryKey: ['events', 'reminders', from], queryFn: () => eventsBetween(addDays(from, -1), to), enabled }).data;
   const tasks = useQuery({ queryKey: ['tasks', 'open'], queryFn: openTasks, enabled }).data;
   const notes = useQuery({ queryKey: ['notes'], queryFn: householdNotes, enabled }).data;
+  const nudge = useNudge();
+  const waiting = nudge?.from === 'read' ? null : nudge;
   const people = useBirthdays();
   const told = people.map((p) => p.name + p.birthday).join();
   const cards = useQuery({ queryKey: ['wallet'], queryFn: walletCards, enabled }).data;
@@ -83,14 +86,14 @@ export function ReminderKeeper() {
     if (!ready) return;
     if (settings.on && !(events && tasks && notes && cards && (money || !usesMoney) && (work || !usesBusiness))) return;
     const plan = () => {
-      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? (work ?? []).filter((b) => canChange(b, me.id)) : [], people, cards }, me.id, settings, Date.now());
+      const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? (work ?? []).filter((b) => canChange(b, me.id)) : [], people, cards, sleep, nudge: waiting }, me.id, settings, Date.now());
       put({ coming });
       keep(coming);
     };
     plan();
     const listener = AppState.addEventListener('change', (s) => { if (s === 'active') plan(); });
     return () => listener.remove();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `told` is what is in `people`, which is made anew each time
-  }, [told, ready, settings, events, tasks, notes, cards, money, usesMoney, work, usesBusiness, me.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `told` is what is in `people`, which is made anew each time, and so is `waiting`
+  }, [waiting?.id, waiting?.title, told, ready, settings, events, tasks, notes, cards, money, usesMoney, work, usesBusiness, sleep, me.id]);
   return null;
 }

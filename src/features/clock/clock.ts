@@ -11,6 +11,8 @@ export interface Alarm {
   next: number | null;
   /** Asked for a few more minutes. It rings under an id of its own, so that the alarm itself stays as it is. */
   snooze: { id: string; at: number } | null;
+  /** For which mornings of the sleep schedule it is. */
+  wake?: 'week' | 'end';
 }
 export interface Timer {
   id: string;

@@ -178,6 +178,8 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   day?: 'me' | 'partner';
   /** Whether they had the walk through the app. */
   toured?: boolean;
+  /** When someone sleeps, and whether Flow starts the day with them. */
+  sleep?: Record<'week' | 'end', { bed: string; up: string }>; morning?: 'off';
   /** What they don't enjoy doing, so that something nice comes with it. Theirs alone. */
   dull?: string[];
   /** The order of the tabs, if someone changed it. */

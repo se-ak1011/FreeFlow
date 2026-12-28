@@ -20,6 +20,7 @@ import { onlyFor, partOf, parts, toTime, type Slot } from './plan';
 import { stretches } from './sky';
 import { useTickSlot } from './slot-sheet';
 import { useDay, useWhose } from './use-day';
+import { callFlow, useMorning } from './use-morning';
 
 /** So many lines in each part of the day. The rest is on the page. */
 const most = 3;
@@ -44,6 +45,7 @@ export function DayCard() {
   const day = { ...all, slots: onlyFor(all.slots, person), allDay: onlyFor(all.allDay, person) };
   const tickSlot = useTickSlot(today(), all);
   const busy = useBusy();
+  const { waiting } = useMorning();
   // Everything someone has to do themselves, also what didn't fit in the day.
   const own = person ? all.loose.filter((l) => l.person === person && !all.marks.some((m) => m.item_id === l.id && m.state === 'skipped')) : [];
   const now = day.minute ?? 0;
@@ -115,6 +117,7 @@ export function DayCard() {
           {own.length || loading ? null : <T kind="small" size={13}>Nothing. Enjoy it!</T>}
         </View>
       ) : null}
+      {waiting && day.routine.length ? <Button small icon="sunrise" label="Start my day" onPress={() => callFlow()} /> : null}
       {empty && (top === 'arch' || top === 'rings') ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
       </>}
     </Card></View>

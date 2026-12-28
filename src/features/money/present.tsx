@@ -54,7 +54,7 @@ export function usePresentMoney(): { widgets: Record<string, Widget | false>; sh
 
   const line = (item: MoneyItem) => (
     <Item key={item.id} title={item.title} onPress={() => (item.split ? setBill(item.split) : setEditing(item))}
-      detail={`${pounds(item.amount)} ${repeatOptions.find((r) => r.value === item.repeats)!.short}${item.repeats === 'once' ? `, ${dayLabel(item.starts_on)}` : item.starts_on > to ? `, from ${dayLabel(item.starts_on)}` : item.ends_on ? `, until ${dayLabel(item.ends_on)}` : ''}`}
+      detail={`${pounds(item.amount)} ${repeatOptions.find((r) => r.value === item.repeats)!.short}${item.repeats === 'once' ? `, ${dayLabel(item.starts_on)}` : item.starts_on > to ? `, from ${dayLabel(item.starts_on)}` : item.ends_on ? `, until ${dayLabel(item.ends_on)}` : ''}${item.by_hand ? ', you pay it yourself' : ''}`}
       end={item.paid_by ? <Avatar id={item.paid_by} size={22} /> : null} />
   );
 

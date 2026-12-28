@@ -39,6 +39,10 @@ export interface Task {
   due_on: string | null; completed_at: string | null; created_by: string | null; created_at: string;
   /** The day the time limit was set. */
   limit_from: string | null;
+  /** Gone after its day if it wasn't done, instead of staying on the list. */
+  let_go: boolean;
+  /** Whether it costs something when it is late, such as a fine. Null if nobody said. */
+  serious?: boolean | null;
   /** How urgent it was made to begin with. `urgency` is about how it ended. */
   start_urgency: Urgency;
   /** The event it has to be done for. */
@@ -181,6 +185,10 @@ export interface MoneyItem {
   skips?: string[]; split?: string;
   id: string; direction: 'in' | 'out'; title: string; amount: number; category: string; repeats: Repeats;
   starts_on: string; ends_on: string | null; paid_by: string | null;
+  /** Someone has to pay it themselves. The rest goes by itself. */
+  by_hand?: boolean;
+  /** Everything due up to this day is paid, and when the last one was. Only for `by_hand`. */
+  paid_until?: string | null; paid_on?: string | null;
 }
 
 /** Money put away or owed, what goes into it each month and what it should become. `growth` in percent a year. */
@@ -194,7 +202,7 @@ export interface Pot {
 export type Horizon = 'present' | 'future' | 'generations';
 
 export type Stage = 'idea' | 'building' | 'running' | 'paused';
-export interface BusinessTask extends Pick<Task, 'id' | 'title' | 'description' | 'due_on' | 'limit_from' | 'start_urgency' | 'completed_at' | 'event_id' | 'event'> { business_id: string }
+export interface BusinessTask extends Pick<Task, 'id' | 'title' | 'description' | 'due_on' | 'limit_from' | 'start_urgency' | 'serious' | 'completed_at' | 'event_id' | 'event'> { business_id: string }
 export type BusinessEvent = Omit<HouseEvent, 'assigned_to' | 'tag_id' | 'voice_path' | 'created_by' | 'created_at'> & { business_id: string };
 export interface BusinessEntry {
   id: string; business_id: string; direction: 'in' | 'out'; title: string; amount: number; happened_on: string; category: string;
@@ -234,6 +242,9 @@ export interface Placed {
   tone?: Tone;
 }
 
+/** When someone got up, and how they were if they said so. Only they can see it. */
+export interface Morning { day: string; up: string; felt: 'good' | 'tired' | 'poorly' | null }
+
 export interface PersonalSettings {
   palette: string; lettering: string; work_lettering: string; style: Style;
   /** Photos from the first version of this feature, which is off for now. Kept so that deleting an account removes them. */
@@ -269,6 +280,10 @@ export interface FlowAction {
   who: 'reader' | 'partner' | 'both' | null; repeats: EventRepeat | null; urgency: Urgency | null; clear: ('day' | 'time')[];
   /** For a meal: which one, what it takes, and whether it is easy to make. For a task, `items` are the tasks inside it. */
   meal: MealKind | null; items: string[]; easy: boolean | null;
+  /** For a task: missed is missed. */
+  let_go?: boolean | null;
+  /** For a task or todo: late costs something. */
+  serious?: boolean | null;
   /** The reader asked for exactly this. */
   sure: boolean;
 }
@@ -279,6 +294,8 @@ export interface SnapItem {
   kind: 'event' | 'task' | 'bill' | 'income' | 'shopping' | 'todo' | 'earned' | 'spent'; title: string; details: string | null; day: string | null; time: string | null; until: string | null;
   repeats: Repeats | null; amount: number | null; category: string | null; /** The name of the business it is for, if it is. */ business: string | null;
   /** For income: whose it is. */ who: 'reader' | 'partner' | null; /** For what a business earned: whether the money is there. */ paid: boolean | null; /** For what a business bought. */ share: number | null; unsure: boolean; /** Which photo it is on, from 1. */ photo: number | null;
+  /** Of a bill: paid by itself. */
+  auto?: boolean | null;
 }
 export interface SnapReading { what: string; items: SnapItem[]; note: string | null; /** Where it belongs instead. */ open: 'wallet' | 'fridge' | null }
 /** Something Flow keeps in mind for one person. */

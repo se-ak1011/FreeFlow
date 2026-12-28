@@ -20,9 +20,11 @@ test('only the next twelve hours are on the clock', () => {
   const day = [slot('over', 480), slot('busy', 590, { to: 640 }), slot('done', 700, { done: true }), slot('lunch', 750), slot('film', 1330)];
   const morning = ahead(day, [slot('early', 400)], 600);
   assert.deepEqual(morning.dots.map((d) => [d.slot.id, d.away]), [['busy', 0], ['lunch', 150]]);
-  assert.deepEqual(morning.later.map((s) => s.id), ['film']);
+  assert.deepEqual([morning.laterDay, ...morning.later.map((s) => s.id)], [0, 'film']);
   const evening = ahead(day, [slot('early', 400), slot('noon', 720)], 1200);
   assert.deepEqual(evening.dots.map((d) => [d.slot.id, d.day, d.away]), [['film', 0, 130], ['early', 1, 640]]);
+  // Nothing of today is left out any more, so what doesn't fit is of tomorrow.
+  assert.deepEqual([evening.laterDay, ...evening.later.map((s) => s.id)], [1, 'noon']);
 });
 
 test('a time is where it is on a clock', () => {

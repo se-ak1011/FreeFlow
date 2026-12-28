@@ -93,3 +93,12 @@ test('a business reminds too: of what it planned, of what is due, and early of w
   // One you asked for yourself always comes.
   assert.deepEqual(plan({ businesses: [candles] }, { business: false, own: { Website: { day: '2027-01-01', time: '15:00' } } }).map((r) => [r.title, r.url]), [['Website', '/business']]);
 });
+
+test('says when it is time for bed, also without the other reminders', () => {
+  const sleep = { week: { bed: '23:00', up: '07:00' }, end: { bed: '00:30', up: '09:00' } };
+  const now = new Date(2027, 0, 7, 12).getTime(); // a Thursday
+  const list = remindersFrom({ events: [], tasks: [], notes: [], money: [], sleep }, 'me', { ...usual, bed: true }, now);
+  assert.equal(list.length, 14);
+  assert.deepEqual(list.slice(0, 2).map((r) => new Date(r.at).toString().slice(0, 21)), ['Thu Jan 07 2027 22:30', 'Sat Jan 09 2027 00:00']);
+  assert.deepEqual(remindersFrom({ events: [], tasks: [], notes: [], money: [], sleep }, 'me', usual, now), []);
+});

@@ -18,6 +18,7 @@ import { BusyCard } from '@/features/busy/card';
 import { BirthdaySoon } from '@/features/profile/birthday';
 import { DayCard } from '@/features/day/card';
 import { useDays, useToday } from '@/features/energy/api';
+import { SeriousBanner } from '@/features/home/serious-banner';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
 import { isLow } from '@/features/energy/plan';
 import { MoneyGlance } from '@/features/money/glance';
@@ -47,6 +48,7 @@ function Start({ way }: { way: 'picture' | 'lines' | 'notes' }) {
   const { arrange, page } = useStart(way);
   return (
     <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+      <SeriousBanner />
       <UpdateCard />
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
@@ -89,6 +91,7 @@ function OwnMix() {
   }, quiet ? 'energy' : undefined);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={loads}>
+      <SeriousBanner />
       <UpdateCard />
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>

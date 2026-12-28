@@ -11,6 +11,7 @@ import { useBusy } from '@/features/busy/provider';
 import { Asked } from '@/features/day/asked';
 import { saveEnd, saveMark } from '@/features/day/api';
 import { freeTime, onlyFor, toTime, type Minute, type Slot } from '@/features/day/plan';
+import { DayStart } from '@/features/day/good-morning';
 import { SlotSheet, useTickSlot } from '@/features/day/slot-sheet';
 import { Timeline } from '@/features/day/timeline';
 import { useDay, useWhose, type Stretch } from '@/features/day/use-day';
@@ -58,7 +59,7 @@ export default function DayPage() {
         action={<View style={{ flexDirection: 'row', alignItems: 'center' }}><IconButton name="chevron-left" label="The day before" onPress={() => move(-1)} />{inline ? <T kind="label">{dayLabel(day)}</T> : null}<IconButton name="chevron-right" label="The day after" onPress={() => move(1)} /></View>}>
         {inline || !all.isToday ? null : <BusyCard />}
         {options ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
-        {all.isToday ? null : <Button small kind="plain" label="Back to today" onPress={() => setDay(today())} />}
+        {all.isToday ? <DayStart /> : <Button small kind="plain" label="Back to today" onPress={() => setDay(today())} />}
         {all.asked.length ? <Card style={{ gap: space.l }}>{all.asked.map((w) => <Asked key={w.id} want={w} items={children} slots={slots} after={minute ?? 0} />)}</Card> : null}
         {allDay.length ? <List>{allDay.map((e) => <Row key={e.key} icon="sun" title={e.title} detail="All day" onPress={e.open} />)}</List> : null}
         <Card style={{ paddingHorizontal: space.m }}>

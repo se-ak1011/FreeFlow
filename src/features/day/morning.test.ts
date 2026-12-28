@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { DayMark, Morning, RoutineItem } from '../../lib/types.ts';
+import { about, enoughFor, fromWaking, kidsFromWaking, isMorning, sleepAtFirst, sleptIn, usuallyUp } from './morning.ts';
+import { dailyAtFirst } from './routine.ts';
+
+const day = '2026-05-13'; // a Wednesday
+const routine: RoutineItem[] = dailyAtFirst.map((r, i) => ({ ...r, id: String(i) }));
+const times = (up: number | null, marks: DayMark[] = []) => fromWaking(routine, marks, day, up).map((r) => r.starts.slice(0, 5));
+const mark = (item_id: string, more: Partial<DayMark>): DayMark => ({ day, item_id, at: null, minutes: null, state: null, ...more });
+
+test('breakfast comes first, whatever time someone gets up', () => {
+  const usual = ['08:00', '08:30', '12:30', '18:00', '19:30', '20:00'];
+  assert.deepEqual(times(null), usual);
+  assert.deepEqual(times(7 * 60), usual);
+  assert.deepEqual(times(8 * 60 + 28), ['08:30', '09:00', ...usual.slice(2)]);
+  assert.deepEqual(times(9 * 60), ['09:00', '09:30', ...usual.slice(2)]);
+});
+
+test('after a long night the day catches up bit by bit', () => {
+  assert.deepEqual(times(12 * 60), ['12:00', '12:30', '14:35', '18:00', '19:30', '20:00']);
+});
+
+test('what was done stays part of the row, and what was skipped or moved by someone does not move', () => {
+  assert.deepEqual(times(9 * 60, [mark('0', { state: 'done' })]).slice(0, 2), ['09:00', '09:30']);
+  assert.deepEqual(times(9 * 60, [mark('0', { state: 'skipped' })]).slice(0, 2), ['08:00', '09:00']);
+  assert.deepEqual(times(9 * 60, [mark('0', { at: '10:00' })]).slice(0, 2), ['08:00', '10:30']);
+});
+
+test('the times something may move between move along', () => {
+  const [breakfast] = fromWaking(routine, [], day, 11 * 60);
+  assert.deepEqual([breakfast.starts, breakfast.earliest, breakfast.latest], ['11:00', '10:00', '13:00']);
+});
+
+const morning = (on: string, up: string): Morning => ({ day: on, up, felt: null });
+test('learns when someone usually gets up, on weekdays and at the weekend', () => {
+  assert.equal(usuallyUp([], day), null);
+  assert.equal(usuallyUp([], day, sleepAtFirst), 450);
+  const known = [morning('2026-05-12', '08:10'), morning('2026-05-11', '08:00'), morning('2026-05-08', '11:00'), morning('2026-05-09', '10:00')];
+  assert.equal(usuallyUp(known, day, sleepAtFirst), 490);
+  assert.equal(usuallyUp(known, '2026-05-16', sleepAtFirst), 510);
+  assert.equal(usuallyUp([...known, morning(day, '05:00')], day), 490);
+});
+
+test('asks only about a night that was clearly longer', () => {
+  assert.deepEqual([sleptIn(500, null), sleptIn(500, 450), sleptIn(510, 450), sleptIn(400, 450)], [0, 0, 60, 0]);
+  assert.deepEqual([60, 90, 120, 155].map(about), ['about 1 hour', 'about 1½ hours', 'about 2 hours', 'about 2½ hours']);
+  assert.deepEqual([enoughFor('poorly', 4), enoughFor('tired', 4), enoughFor(null, 4)], [1, 2, 4]);
+});
+
+test('knows a morning from the middle of the night', () => {
+  assert.deepEqual([1, 4, 5, 8, 15, 16].map((h) => isMorning(h * 60, null)), [false, false, true, true, true, false]);
+  assert.equal(isMorning(15 * 60, 14 * 60), true);
+});
+
+test('the kids go by themselves, the same on every phone', () => {
+  const kids = routine.map((r, i) => ({ ...r, for_kids: i === 1 || i === 3 }));
+  assert.deepEqual(kidsFromWaking(kids, [], day, 9 * 60).map((r) => r.starts.slice(0, 5)), ['09:00', '18:00']);
+});

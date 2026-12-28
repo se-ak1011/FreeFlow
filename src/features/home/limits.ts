@@ -3,7 +3,7 @@ import type { Task } from '../../lib/types.ts';
 import type { Urgency } from '../../theme.ts';
 
 /** How long a task may take: so many days, until a date, or as long as it likes. */
-export type Limit = 3 | 7 | 'date' | null;
+export type Limit = 0 | 3 | 7 | 'date' | null;
 export type Timed = Pick<Task, 'due_on' | 'limit_from' | 'start_urgency'>;
 
 const rank: Record<Urgency, number> = { red: 0, orange: 1, green: 2 };
@@ -32,13 +32,14 @@ export const higher = (a: Urgency, b: Urgency | null) => (b && rank[b] < rank[a]
 export const byUrgency = <T extends { urgency: Urgency; due: string | null }>(a: T, b: T) =>
   rank[a.urgency] - rank[b.urgency] || (a.due ?? '9999').localeCompare(b.due ?? '9999');
 
-export const limitOf = ({ due_on, limit_from }: Timed): Limit => {
+export const limitOf = ({ due_on, limit_from }: Timed, now = today()): Limit => {
   if (!due_on) return null;
   const days = limit_from ? daysBetween(limit_from, due_on) : 0;
+  if (days === 0) return limit_from && due_on === now ? 0 : 'date';
   return days === 3 || days === 7 ? days : 'date';
 };
 
-export const withLimit = (days: 3 | 7, now = today()) => ({ due_on: addDays(now, days), limit_from: now });
+export const withLimit = (days: 0 | 3 | 7, now = today()) => ({ due_on: addDays(now, days), limit_from: now });
 
 /** When the colour will change, in words. */
 export function forecast(task: Timed, now = today(), turns: Turns = atHome): string {

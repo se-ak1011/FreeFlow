@@ -161,6 +161,7 @@ insert into money_items (relationship_id, direction, title, amount, category, re
 insert into personal_settings (palette) values ('ocean');
 insert into energy_days (day, level, symptoms) values (current_date, 1, '{Pain}');
 insert into energy_plan (day, title) values (current_date, 'Shower');
+insert into mornings (day, up, felt) values (current_date, '09:40', 'poorly');
 insert into energy_tags (kind, message, until) values ('flare', 'Dinner?', current_date);
 insert into event_tags (relationship_id, name, color) select id, 'Health', 'teal' from ids where key = 'rel';
 insert into events (relationship_id, title, event_date, tag_id, repeats) select relationship_id, 'Dentist', '2026-01-01', id, 'yearly' from event_tags where name = 'Health';
@@ -192,6 +193,9 @@ select is((select count(*) from event_tags) + (select count(*) from money_pots) 
 select is((select e.title from tasks t join events e on e.id = t.event_id), 'Camping', 'a task knows the event it is for');
 select is((select count(*) from events e join event_tags t on t.id = e.tag_id), 2::bigint, 'events keep their tag when spaces join');
 select is((select count(*) from energy_days) + (select count(*) from energy_plan), 0::bigint, 'the partner cannot see energy, symptoms or plans');
+select is((select count(*) from mornings), 0::bigint, 'nor when they got up and how they felt');
+select throws_ok($$ insert into mornings (user_id, day, up) values ('00000000-0000-0000-0000-00000000000a', current_date - 1, '07:00') $$, '42501', null, 'nor write that for them');
+select is(day_started((select id from ids where key = 'rel'), current_date), '09:40'::time, 'the kids'' routine follows the parent who is up first');
 select results_eq($$ select message from energy_tags $$, $$ values ('Dinner?') $$, 'but sees a tag that was put on');
 update energy_tags set message = 'changed'; delete from energy_tags;
 select results_eq($$ select message from energy_tags $$, $$ values ('Dinner?') $$, 'and cannot change it');

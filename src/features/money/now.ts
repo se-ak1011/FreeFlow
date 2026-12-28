@@ -2,7 +2,8 @@ import { addDays } from '../../lib/dates.ts';
 import { parseAmount, sum } from '../../lib/money.ts';
 import type { Business, MoneyItem } from '../../lib/types.ts';
 import { businessMoney } from '../business/household.ts';
-import { monthRange, paymentsBetween } from './schedule.ts';
+import { paidBetween, toPay } from './by-hand.ts';
+import { monthRange, paymentsBetween, type Payment } from './schedule.ts';
 
 export interface Balance { balance: number | null; balance_on: string | null }
 
@@ -20,8 +21,12 @@ export function flows(items: MoneyItem[], businesses: Pick<Business, 'business_e
  * `current` is what someone last read in their account, with everything planned since then. Null until they fill that in.
  */
 export function moneyNow({ balance, balance_on }: Balance, items: MoneyItem[], businesses: Pick<Business, 'business_entries'>[], now: string) {
-  const since = balance_on ? flows(items, businesses, addDays(balance_on, 1), now) : null;
-  const rest = flows(items, businesses, addDays(now, 1), monthRange(now.slice(0, 7))[1]);
+  const end = monthRange(now.slice(0, 7))[1];
+  // What someone pays themselves goes when they do, and until then it is still to come.
+  const alone = items.filter((i) => !i.by_hand || i.direction === 'in');
+  const add = (flow: ReturnType<typeof flows>, own: Payment[]) => ({ ...flow, outgoing: sum([flow.outgoing, ...own.map((p) => p.item.amount)]) });
+  const since = balance_on ? add(flows(alone, businesses, addDays(balance_on, 1), now), paidBetween(items, addDays(balance_on, 1), now)) : null;
+  const rest = add(flows(alone, businesses, addDays(now, 1), end), toPay(items, end));
   return { current: balance === null || !since ? null : sum([balance, since.incoming, -since.outgoing]), moved: Boolean(since && (since.incoming || since.outgoing)), ...rest };
 }
 

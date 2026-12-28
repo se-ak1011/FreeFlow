@@ -10,6 +10,7 @@ import { accountGone, useMine, useCoupleQuery } from '@/features/account/session
 import { BusyProvider } from '@/features/busy/provider';
 import { BusinessChoice } from '@/features/business/choice';
 import { Ringing } from '@/features/clock/ringing';
+import { GoodMorning } from '@/features/day/good-morning';
 import { FlowButton } from '@/features/flow/chat';
 import { FinishTasks } from '@/features/home/finish';
 import { KidModeProvider, useKidMode } from '@/features/kids/mode';
@@ -78,6 +79,7 @@ export default function AppLayout() {
         <QuickNoteButton />
         {relationship ? <FlowButton /> : null}
         {relationship?.kind === 'couple' ? <Stickies /> : null}
+        {relationship ? <GoodMorning /> : null}
         <Ringing />
         {relationship ? <ReminderKeeper /> : null}
       </TourProvider></BusinessChoice></AccentProvider>

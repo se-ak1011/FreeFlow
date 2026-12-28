@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { activities } from '@/features/busy/api';
 import { businesses } from '@/features/business/api';
 import { routine, wants } from '@/features/day/api';
+import { mornings } from '@/features/day/use-morning';
 import { energyDays } from '@/features/energy/api';
 import { completedTasks, deleteEvent, deleteNote, deleteTask, eventsBetween, householdNotes, openTasks, shoppingLists } from '@/features/home/api';
 import { balances, children, jobs, wishes } from '@/features/kids/api';
@@ -25,8 +26,8 @@ export async function gather(on: Look[], me: string, usesEnergy: boolean, /** Th
   const now = today();
   await Promise.all([
     memories().then((all) => { seen.memory = all; }),
-    on.includes('home') && Promise.all([openTasks(), shoppingLists(), householdNotes(), eventsBetween(addDays(now, -7), addDays(now, 120)), routine(), completedTasks(), meals(), activities(), fridge()])
-      .then(([tasks, lists, notes, events, items, all, eaten, busy, food]) => { seen.home = { tasks, finished: all.filter((t) => t.completed_at! >= addDays(now, -14)), lists, notes, events, routine: items, meals: eaten, busy, fridge: food }; }),
+    on.includes('home') && Promise.all([openTasks(), shoppingLists(), householdNotes(), eventsBetween(addDays(now, -7), addDays(now, 120)), routine(), completedTasks(), meals(), activities(), fridge(), mornings()])
+      .then(([tasks, lists, notes, events, items, all, eaten, busy, food, up]) => { seen.home = { tasks, finished: all.filter((t) => t.completed_at! >= addDays(now, -14)), lists, notes, events, routine: items, meals: eaten, busy, fridge: food, mornings: up }; }),
     on.includes('us') && Promise.all([goals(), checkIns(), suggestions(), abouts()]).then(([list, last, ideas, who]) => { seen.us = { abouts: who, goals: list, checkIns: last, suggestions: ideas }; }),
     on.includes('money') && Promise.all([moneyItems(), moneyPots(), businesses(), balance(), splitBills()]).then(([items, pots, list, account, split]) => { seen.money = { items, pots, businesses: ownMoney(list, flat), account, split }; }),
     on.includes('business') && businesses().then((list) => { seen.business = { businesses: list, me }; }),

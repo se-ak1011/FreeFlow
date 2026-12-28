@@ -126,6 +126,14 @@ export const saveAlarm = ({ id, ...values }: AlarmValues) => change((c, now) => 
   const alarm: Alarm = { ...values, id: id ?? newId(), on: true, next: nextRing(values.time, values.days, now), snooze: null };
   return { ...c, alarms: [...c.alarms.filter((a) => a.id !== id), alarm].sort((a, b) => a.time.localeCompare(b.time)) };
 });
+/** The alarms of the sleep schedule: one for weekdays and one for the weekend, or none. */
+export const saveWake = (times: Record<'week' | 'end', string | null>) => change((c, now) => {
+  const made = (['week', 'end'] as const).flatMap((wake): Alarm[] => {
+    const [time, days] = [times[wake], wake === 'week' ? [1, 2, 3, 4, 5] : [6, 7]];
+    return time ? [{ id: c.alarms.find((a) => a.wake === wake)?.id ?? newId(), time, label: 'Wake up', days, on: true, next: nextRing(time, days, now), snooze: null, wake }] : [];
+  });
+  return { ...c, alarms: [...c.alarms.filter((a) => !a.wake), ...made].sort((a, b) => a.time.localeCompare(b.time)) };
+});
 export const switchAlarm = (id: string, on: boolean) => change((c, now) => ({ ...c, alarms: c.alarms.map((a) => (a.id === id ? { ...a, on, next: on ? nextRing(a.time, a.days, now) : null, snooze: null } : a)) }));
 export const deleteAlarm = (id: string) => change((c) => ({ ...c, alarms: c.alarms.filter((a) => a.id !== id) }));
 /** For a phone that can't ring: an alarm that looks as if it is on would be worse than none. */

@@ -6,6 +6,7 @@ import type { Alarm } from '@/features/clock/clock';
 import { firstTimer } from '@/features/clock/dial';
 import { ClockLooks, LiveClock } from '@/features/clock/live';
 import { AlarmRow, AlarmSheet, QuickTimers, TimerRow } from '@/features/clock/parts';
+import { SleepCard } from '@/features/clock/sleep';
 import { useClock } from '@/features/clock/store';
 
 export default function ClockPage() {
@@ -19,6 +20,7 @@ export default function ClockPage() {
         <NotAllowed />
         {timers.filter((t) => t !== firstTimer(timers)).map((t) => <Card key={t.id}><TimerRow timer={t} large /></Card>)}
         {setting ? null : <Card><QuickTimers /></Card>}
+        <SleepCard />
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T kind="heading" style={{ flex: 1 }}>Alarms</T>

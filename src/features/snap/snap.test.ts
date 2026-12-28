@@ -17,8 +17,9 @@ test('what misses something waits until it is filled in', () => {
 });
 
 test('a bill goes out, also when it is late, and income comes in on its own day', () => {
-  assert.deepEqual(values({ kind: 'bill', title: 'Water', amount: 42.5, day: '2026-05-20', category: 'bills' }), { relationship_id: 'rel', direction: 'out', title: 'Water', amount: 42.5, category: 'bills', repeats: 'once', starts_on: '2026-05-20', ends_on: null, paid_by: null });
+  assert.deepEqual(values({ kind: 'bill', title: 'Water', amount: 42.5, day: '2026-05-20', category: 'bills' }), { relationship_id: 'rel', direction: 'out', title: 'Water', amount: 42.5, category: 'bills', repeats: 'once', starts_on: '2026-05-20', ends_on: null, paid_by: null, by_hand: true });
   assert.equal(values({ kind: 'bill', amount: 5, day: '2026-05-01', category: 'salary' })?.starts_on, now);
+  assert.deepEqual([{ auto: true }, { repeats: 'monthly' as const }, { repeats: 'monthly' as const, auto: false }].map((m) => values({ kind: 'bill', amount: 5, ...m })?.by_hand), [false, false, true]);
   assert.equal(values({ kind: 'bill', amount: 5, category: 'salary' })?.category, 'other');
   assert.deepEqual(values({ kind: 'income', title: 'Salary', amount: 1800, day: '2026-04-30', category: 'salary', repeats: 'monthly' }), { relationship_id: 'rel', direction: 'in', title: 'Salary', amount: 1800, category: 'salary', repeats: 'monthly', starts_on: '2026-04-30', ends_on: null, paid_by: 'a' });
   assert.equal(values({ kind: 'income', amount: 5, who: 'partner' })?.paid_by, 'b');

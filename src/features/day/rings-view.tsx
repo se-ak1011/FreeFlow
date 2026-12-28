@@ -56,7 +56,7 @@ export function Rings({ all, onOpen }: { all: Day; onOpen: () => void }) {
   const seen = mine.filter((r) => !off.includes(r));
   // There is always one left.
   const shown = seen.length ? seen : mine.slice(0, 1);
-  const { dots, later } = ahead(all.slots, tomorrow.slots, all.minute ?? 0);
+  const { dots, later, laterDay } = ahead(all.slots, tomorrow.slots, all.minute ?? 0);
   const on = (ring: Ring) => ({ slot }: { slot: Slot }) => ringOf(slot, me.id, couple) === ring;
   const next = nextOf(dots.filter((d) => shown.some((r) => on(r)(d))));
   const rest = later.filter((slot) => shown.some((r) => on(r)({ slot })));
@@ -69,7 +69,7 @@ export function Rings({ all, onOpen }: { all: Day; onOpen: () => void }) {
       <View testID="rings" style={{ marginHorizontal: 6 - pad, alignItems: 'center', minHeight: width || 280 }} onLayout={(e) => setWidth(Math.min(440, Math.floor(e.nativeEvent.layout.width)))}>
         {width ? <Dial size={width} shown={shown} names={names} dotsOf={(r) => dots.filter(on(r))} next={next} minute={all.minute ?? 0} pending={shown.includes('us') ? pending : null} onDot={show} onMiddle={onOpen} /> : null}
       </View>
-      {rest.length ? <T kind="small" size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{`Later: ${rest.map((s) => `${s.title} at ${toTime(s.from)}`).join(', ')}`}</T> : null}
+      {rest.length ? <T kind="small" size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{`${laterDay ? 'Tomorrow' : 'Later today'}: ${rest.slice(0, 4).map((s) => `${s.title} at ${toTime(s.from)}`).join(', ')}${rest.length > 4 ? ` and ${rest.length - 4} more` : ''}`}</T> : null}
       <View style={styles.legend}>
         {mine.map((ring) => {
           const here = shown.includes(ring);
@@ -152,7 +152,7 @@ function Dial({ size, shown, names, dotsOf, next, minute, pending, onDot, onMidd
       </Press>
       {laid.flatMap((l) => l.dots.map((d) => { const up = d.dot === next; const wide = up ? big : bubble; const light = onBackground(accents[l.ring].strong, 'dark'); return (
         <Press key={d.dot.day + d.dot.slot.id} accessibilityRole="button" accessibilityLabel={`${d.dot.day ? 'Tomorrow ' : ''}${toTime(d.dot.slot.from)} ${d.dot.slot.title}, ${names[l.ring]}${up ? ', next' : ''}`} hitSlop={8} onPress={() => onDot(d.dot)}
-          style={[put(d.at, l.r, wide, wide), styles.dot, up && { boxShadow: `0 0 0 3px ${light}, 0 0 14px 5px ${light}` }]}>
+          style={[put(d.at, l.r, wide, wide), styles.dot, d.dot.day === 1 && styles.tomorrow, up && { boxShadow: `0 0 0 3px ${light}, 0 0 14px 5px ${light}` }]}>
           <Icon name={signOf({ title: d.dot.slot.title, source: { kind: kindOf[d.dot.slot.kind] } as never })} size={wide * 0.58} color="#000000" />
         </Press>
       ); }))}
@@ -169,6 +169,8 @@ function Dial({ size, shown, names, dotsOf, next, minute, pending, onDot, onMidd
 const styles = StyleSheet.create({
   middle: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   dot: { borderRadius: 99, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  /** A little darker, so that it is clear which ones are today. */
+  tomorrow: { backgroundColor: '#C4BCE8' },
   badge: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 5 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 8, borderRadius: 18, borderWidth: 1.5 },
