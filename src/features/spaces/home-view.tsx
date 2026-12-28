@@ -287,7 +287,7 @@ function Tile({ cell, bare, style, onHold, onWidth, children }: { cell: Cell; /*
     <Press accessibilityRole="button" accessibilityLabel={cell.label} accessibilityState={{ expanded: cell.open }} aria-expanded={cell.open} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} onLayout={onWidth && ((e) => onWidth(e.nativeEvent.layout.width))}
       style={[bare ? { borderTopWidth: urgent ? 1.6 : 1, borderColor: colors.line } : [styles.tile, { backgroundColor: colors.surface, borderColor: colors.line }], cell.open && { borderColor: cell.accent.strong }, urgent && !cell.open && { borderColor: glow[mode].line }, style]}>
       {children}
-      {cell.premium ? <View pointerEvents="none" style={bare ? { alignSelf: 'center' } : { position: 'absolute', right: 8, bottom: 8 }}><Lock size={9.5} color={colors.muted} /></View> : null}
+      {cell.premium ? <View pointerEvents="none" style={bare ? { alignSelf: 'center' } : { position: 'absolute', right: 6, bottom: 4 }}><Lock size={9.5} color={colors.muted} /></View> : null}
       <Marker dot={cell.dot} style={bare ? { position: 'relative' } : { position: 'absolute', right: 4, top: 4 }} />
     </Press>
   );
