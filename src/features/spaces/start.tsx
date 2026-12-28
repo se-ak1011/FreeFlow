@@ -20,10 +20,11 @@ import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
 import { tick } from '@/lib/haptics';
 import type { Placed } from '@/lib/types';
-import { space, type Accent } from '@/theme';
+import { hueOf, space, turnHue, type Accent } from '@/theme';
 import { useOnePicture } from '@/features/home/dock';
 import { Comb, type CombCell } from './comb-view';
 import type { Aim } from '@/features/add/sort';
+import { byHue } from './orbit';
 import { Orbit } from './orbit-view';
 import { Over } from './panel';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
@@ -89,12 +90,12 @@ function Board({ cards, widgets, way, above }: { above: number; cards: Placed[];
     const chart = cards.filter((c) => c.id === 'piles').map((c) => card(c));
     const cells = spaces.map((c): CombCell => {
           const props = { card: c, widget: widgets[c.id], summary: summaries[c.id], open: open.includes(c.id), onPress: () => (one && over && !open.includes(c.id) ? show(c) : unfoldHere(c.id)), dot: dots[c.id as SpaceId] };
-          return { ...props, id: c.id, title: widgets[c.id].title, icon: widgets[c.id].icon, label: said(props), fill: c.tone || !own.includes(c.id) ? paint(c).fill : mode === 'dark' ? '#3A3450' : '#5B5373', premium: premiumSpaces.includes(c.id) };
+          return { ...props, id: c.id, title: widgets[c.id].title, label: said(props), fill: c.tone || !own.includes(c.id) ? paint(c).fill : c.id === 'clock' ? turnHue(accents.money.fill, 30) : mode === 'dark' ? '#3A3450' : '#5B5373', premium: premiumSpaces.includes(c.id) };
         });
     return (
       <View style={{ flexGrow: 1, gap }}>
         {one ? null : chart}
-        {one ? <Orbit cells={cells} above={above} busy={open.some((o) => o !== 'piles')} /> : <Comb cells={cells} />}
+        {one ? <Orbit cells={byHue(cells, (c) => hueOf(c.fill))} above={above} busy={open.some((o) => o !== 'piles')} /> : <Comb cells={cells} />}
         {one ? chart : null}
         {spaces.filter((c) => used.includes(c.id) || open.includes(c.id)).map((c) => (
           <View key={c.id} style={open.includes(c.id) ? null : { display: 'none' }}>

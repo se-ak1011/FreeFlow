@@ -40,3 +40,21 @@ export function useWatching(child: string | undefined): Scene | null {
   }, [heard]);
   return heard?.child === child ? heard?.scene ?? null : null;
 }
+
+/** On the parents' side: which children are in their space now. */
+export function useOnline(children: string[]): string[] {
+  const [last, setLast] = useState<Record<string, number>>({});
+  const all = children.join();
+  useEffect(() => {
+    const ids = all ? all.split(',') : [];
+    if (!ids.length) return;
+    const ask = () => ids.forEach((id) => tell({ ask: id }));
+    const stop = hear((payload) => { const told = read(payload); if (told && ids.includes(told.child)) setLast((now) => ({ ...now, [told.child]: told.scene ? Date.now() : 0 })); });
+    ask();
+    const again = setTimeout(ask, 2500);
+    // Without another word they are gone.
+    const tidy = setInterval(() => setLast((now) => (Object.values(now).some((at) => at && Date.now() - at > believed) ? Object.fromEntries(Object.entries(now).filter(([, at]) => Date.now() - at <= believed)) : now)), 5000);
+    return () => { stop(); clearTimeout(again); clearInterval(tidy); };
+  }, [all]);
+  return children.filter((id) => last[id]);
+}

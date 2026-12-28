@@ -17,6 +17,7 @@ import { useToday } from '@/features/energy/api';
 import { levels } from '@/features/energy/plan';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { useChildren, useKidsWaiting } from '@/features/kids/api';
+import { useOnline } from '@/features/kids/watching';
 import { moods } from '@/features/me/content';
 import { useMoneyNow, useNextBills } from '@/features/money/current';
 import { checkInStatus } from '@/features/us/status';
@@ -51,7 +52,10 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const status = checkInStatus(useCheckIns().data ?? [], useSubmissions().data ?? [], me.id, partnerName, relationship?.check_in_every_days ?? 14);
   const goals = (useGoals().data ?? []).filter((g) => g.status === 'active');
 
-  const kids = (useChildren().data ?? []).map((c) => c.name).join(' and ');
+  const children = useChildren().data ?? [];
+  const online = useOnline(children.map((c) => c.id));
+  const here = children.filter((c) => online.includes(c.id)).map((c) => c.name).join(' and ');
+  const kids = children.map((c) => c.name).join(' and ');
   const waiting = useKidsWaiting().count;
 
 
@@ -93,8 +97,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
       short: !partner ? (goals.length ? count(goals.length, 'goal') : 'Ideas') : status.due ? 'Check-in' : { 'Your check-in is open': 'Your turn', 'Your answers are in': 'Waiting' }[status.title] ?? 'Up to date',
     },
     kids: {
-      detail: waiting ? `${count(waiting, 'thing')} waiting for you` : kids,
-      lines: [{ text: kids }, ...(waiting ? [{ text: `${count(waiting, 'thing')} waiting for you` }] : [])],
+      detail: [here ? `${here} ${here.includes(' and ') ? 'are' : 'is'} online` : '', waiting ? `${count(waiting, 'request')} waiting for you` : ''].filter(Boolean).join(', ') || kids,
+      lines: [{ text: here ? `${here} online` : kids }, ...(waiting ? [{ text: `${count(waiting, 'request')} waiting for you` }] : [])],
       mini: null,
       short: waiting ? `${waiting} waiting` : kids,
     },

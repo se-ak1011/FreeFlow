@@ -63,7 +63,7 @@ type Paints = typeof pastel;
 const spaces: Record<Area, { hue: number; vivid: number; light: number }> = {
   home: { hue: 304, vivid: 1.05, light: 0.55 }, household: { hue: 304, vivid: 1.05, light: 0.55 }, calendar: { hue: 268, vivid: 1, light: 0.5 },
   us: { hue: 358, vivid: 0.85, light: 0.56 }, money: { hue: 168, vivid: 0.75, light: 0.48 }, me: { hue: 54, vivid: 0.85, light: 0.56 }, kids: { hue: 224, vivid: 0.8, light: 0.57 },
-  business: { hue: 328, vivid: 1, light: 0.45 }, tax: { hue: 312, vivid: 0.55, light: 0.36 },
+  business: { hue: 328, vivid: 1, light: 0.45 }, tax: { hue: 88, vivid: 0.7, light: 0.5 },
 };
 const shadesOf = {
   light: { strong: '#6C39BD', soft: '#E6D9FC', page: '#FAF6FF', wave: '#9A6CE2' },
@@ -273,6 +273,14 @@ export const paint = (hex: string, hue: number, strength: number) => {
   return fromOklch(L, chroma * strength, (hue * Math.PI) / 180);
 };
 
+/** Somewhere between two colours, over the shorter way around the wheel. */
+export function blend(a: string, b: string, share: number): string {
+  const [x, y] = [toOklch(a), toOklch(b)];
+  const turn = ((((y.hue - x.hue) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+  const mid = (from: number, to: number) => from + (to - from) * share;
+  return fromOklch(mid(x.L, y.L), mid(x.chroma, y.chroma), x.hue + turn * share);
+}
+
 /** The hue of a colour code such as #4F7CAC, or null if it isn't one. Greys have none either. */
 export function hueOf(code: string): number | null {
   const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(code.trim())?.[1];
@@ -311,10 +319,10 @@ function huesOf(recipe?: Recipe, turn = 0): Record<Area, number> {
   const chosen: Partial<Record<Area, number>> = { home: first, household: first };
   const used = () => Object.values(chosen) as number[];
   for (const [area, hue] of [['calendar', second], ['us', third]] as const) if (used().every((h) => apart(h, hue) >= 28)) chosen[area] = hue;
-  for (const area of ['calendar', 'us', 'money', 'me', 'kids', 'business'] as const) {
+  for (const area of ['calendar', 'us', 'money', 'me', 'kids', 'business', 'tax'] as const) {
     chosen[area] ??= Array.from({ length: 72 }, (_, i) => i * 5).reduce((best, hue) => (Math.min(...used().map((h) => apart(h, hue))) > Math.min(...used().map((h) => apart(h, best))) ? hue : best), 0);
   }
-  return { ...chosen, tax: chosen.business! - 18 } as Record<Area, number>;
+  return chosen as Record<Area, number>;
 }
 function accentsOf(mode: Mode, recipe?: Recipe, turn?: number): Accents {
   const hues = huesOf(recipe, turn);
@@ -353,10 +361,16 @@ export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudg
 
 /** Light from above: only as bright as white words on it allow. */
 export const shineOf = (fill: string) => `linear-gradient(155deg, ${nudge(at(fill, Math.min(0.62, toOklch(fill).L + 0.07)), -0.01, (c) => contrast(c, white) >= 4.5)} 0%, ${fill} 45%, ${at(fill, toOklch(fill).L - 0.08)} 100%)`;
-/** A colour as it is on Home: one quiet surface for everything, with a breath of itself. Its icon and its line say whose it is. */
+/** A cell on Home: the same matt graphite for all, or white by day, with a fine quiet line of its own colour and no shine. `mark` is that colour for what is drawn or written on it. */
+export function gemOf(fill: string, mode: Mode) {
+  const dark = mode === 'dark';
+  const base = dark ? '#131318' : white;
+  return { base, rim: at(fill, dark ? 0.62 : 0.6, 0.6), mark: nudge(at(fill, dark ? 0.76 : 0.48, 0.58), dark ? 0.01 : -0.01, (c) => contrast(c, base) >= 5), ink: plain[mode].ink };
+}
+/** A ring of the wheel, and what lies on it: the same quiet surface for all, with a breath of its own colour. */
 export function jewelOf(fill: string, mode: Mode) {
   const dark = mode === 'dark';
-  return { ring: at(fill, dark ? 0.225 : 0.27, 0.27), line: at(fill, 0.62, 0.62), ink: at(fill, 0.82, 0.55), /** On a cell, which is light by day. */ mark: at(fill, dark ? 0.78 : 0.47, dark ? 0.7 : 0.9) };
+  return { ring: at(fill, dark ? 0.2 : 0.24, 0.16), line: at(fill, 0.62, 0.62), ink: at(fill, 0.82, 0.55), /** On a cell, which is light by day. */ mark: at(fill, dark ? 0.78 : 0.47, dark ? 0.7 : 0.9) };
 }
 const glazeOf = (soft: string) => `linear-gradient(160deg, ${at(soft, toOklch(soft).L + 0.055, 1.15)} 0%, ${soft} 42%, ${at(soft, toOklch(soft).L - 0.045)} 100%)`;
 

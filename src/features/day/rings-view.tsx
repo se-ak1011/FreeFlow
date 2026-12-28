@@ -16,10 +16,10 @@ import { ideaStage } from '@/features/us/ideas';
 import { checkInStatus, stageOf } from '@/features/us/status';
 import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
-import { jewelOf, onBackground, space, type Area } from '@/theme';
+import { blend, jewelOf, onBackground, space } from '@/theme';
 import { kindOf } from './arch';
 import { toTime, type Slot } from './plan';
-import { ahead, bend, degreesOf, fold, freeSpot, low, nextOf, onRing, placeAt, ringOf, rings, sizes, workRingOf, workRings, type Dot, type Ring, type Wheel } from './rings';
+import { ahead, bend, degreesOf, fold, freeSpot, low, nextOf, onRing, placeAt, ringOf, rings, sizes, type Dot, type Ring } from './rings';
 import { beside } from './sky';
 import { SlotSheet } from './slot-sheet';
 import { useDay, type Day } from './use-day';
@@ -40,10 +40,7 @@ function usePending(): { label: string; href: Href } | null {
   return checkInStatus(checkIns, submissions, me.id, partnerName, relationship?.check_in_every_days ?? 14).due ? { label: 'Check-in', href: '/us/check-ins' } : null;
 }
 
-const names: Record<Ring, string> = { me: 'Me', us: 'Us', household: 'Household', business: 'Business', todo: 'To do', plan: 'Planned' };
-/** Whose colour a ring has. */
-const areaOf = (ring: Ring): Area => (ring === 'todo' ? 'business' : ring === 'plan' ? 'tax' : ring);
-type Own = (typeof rings)[number];
+const names: Record<Ring, string> = { me: 'Me', us: 'Us', household: 'Household', business: 'Business' };
 /** The rings someone has, and those that are away. */
 function useShown() {
   const { couple, settings } = useCouple();
@@ -53,19 +50,17 @@ function useShown() {
   const seen = mine.filter((r) => !off.includes(r));
   // There is always one left.
   const shown = seen.length ? seen : mine.slice(0, 1);
-  const toggle = (ring: Own) => { tick(); void change({ style: { ...settings.style, rings: shown.includes(ring) ? [...mine.filter((r) => !shown.includes(r)), ring] : mine.filter((r) => !shown.includes(r) && r !== ring) } }); };
+  const toggle = (ring: Ring) => { tick(); void change({ style: { ...settings.style, rings: shown.includes(ring) ? [...mine.filter((r) => !shown.includes(r)), ring] : mine.filter((r) => !shown.includes(r) && r !== ring) } }); };
   return { mine, shown, toggle };
 }
 
 /** What lies on the rings now, what lights up, and what doesn't fit yet. */
-export function useAhead(all: Day, /** One of the two, or all of them on one. */ wheel?: Wheel) {
+export function useAhead(all: Day) {
   const { me, couple } = useCouple();
-  const { shown: chosen } = useShown();
-  const life = chosen.filter((r) => r !== 'business');
-  const shown: Ring[] = wheel === 'work' ? [...workRings] : wheel === 'life' ? (life.length ? life : ['me']) : chosen;
+  const { shown } = useShown();
   const tomorrow = useDay(addDays(today(), 1), null, all.later);
   const { dots, later, laterDay } = ahead(all.slots, tomorrow.slots, all.minute ?? 0);
-  const on = (ring: Ring) => ({ slot }: { slot: Slot }) => (wheel === 'work' ? workRingOf(slot) : ringOf(slot, me.id, couple)) === ring;
+  const on = (ring: Ring) => ({ slot }: { slot: Slot }) => ringOf(slot, me.id, couple) === ring;
   const next = nextOf(dots.filter((d) => shown.some((r) => on(r)(d))));
   const rest = later.filter((slot) => shown.some((r) => on(r)({ slot })));
   return {
@@ -77,14 +72,14 @@ export function useAhead(all: Day, /** One of the two, or all of them on one. */
 }
 
 /** The next twelve hours on a clock with a ring for each part of life. The white hand is now, and what is still to come lies at its time. */
-export function RingClock({ all, view, size, middle, onAdd }: { all: Day; view: ReturnType<typeof useAhead>; size: number; middle: Middle; /** Someone touched a place with nothing on it. */ onAdd?: OnAdd }) {
+export function RingClock({ all, view, size, middle, onAdd, edge }: { all: Day; view: ReturnType<typeof useAhead>; size: number; middle: Middle; /** Someone touched a place with nothing on it. */ onAdd?: OnAdd; /** Colours around the edge, clockwise with their degrees. */ edge?: Edge }) {
   const [open, setOpen] = useState<Dot | null>(null);
   const pending = usePending();
   const { shown, tomorrow, dots, on, next } = view;
   const show = (dot: Dot) => { tick(); const known = (dot.day ? tomorrow : all).entries.get(dot.slot.id); if (known) known.open(); else setOpen(dot); };
   return (
     <>
-      <Dial size={size} shown={shown} dotsOf={(r) => dots.filter(on(r))} next={next} minute={all.minute ?? 0} pending={shown.includes('us') ? pending : null} onDot={show} middle={middle} onAdd={onAdd} />
+      <Dial size={size} shown={shown} dotsOf={(r) => dots.filter(on(r))} next={next} minute={all.minute ?? 0} pending={shown.includes('us') ? pending : null} onDot={show} middle={middle} onAdd={onAdd} edge={edge} />
       {open ? <SlotSheet key={open.slot.id} slot={open.slot} day={addDays(today(), open.day)} all={open.day ? tomorrow : all} onClose={() => setOpen(null)} /> : null}
       {all.sheets}{tomorrow.sheets}
     </>
@@ -118,9 +113,9 @@ export function RingChoice() {
         const here = shown.includes(ring);
         return (
           <Press key={ring} accessibilityRole="switch" accessibilityLabel={`${names[ring]} ring`} accessibilityState={{ checked: here }} aria-checked={here} disabled={here && shown.length === 1} hitSlop={4} onPress={() => toggle(ring)}
-            style={[styles.chip, { backgroundColor: here ? accents[areaOf(ring)].soft : undefined, borderColor: accents[areaOf(ring)].soft }]}>
-            <View style={[styles.key, { borderColor: accents[areaOf(ring)].strong, backgroundColor: here ? accents[areaOf(ring)].strong : undefined }]} />
-            <T kind="small" size={12.5} strong={here} color={here ? accents[areaOf(ring)].strong : undefined}>{names[ring]}</T>
+            style={[styles.chip, { backgroundColor: here ? accents[ring].soft : undefined, borderColor: accents[ring].soft }]}>
+            <View style={[styles.key, { borderColor: accents[ring].strong, backgroundColor: here ? accents[ring].strong : undefined }]} />
+            <T kind="small" size={12.5} strong={here} color={here ? accents[ring].strong : undefined}>{names[ring]}</T>
           </Press>
         );
       })}
@@ -128,43 +123,39 @@ export function RingChoice() {
   );
 }
 
-/** The other wheel, small enough to stand among the cells: how full it is, and one tap to change places. */
-export function MiniWheel({ view, minute, size }: { view: ReturnType<typeof useAhead>; minute: number; size: number }) {
-  const { accents, mode } = useLook();
-  const middle = size / 2;
-  const { radii, bands } = sizes(view.shown.map(() => true), size + 28, 13);
-  const [x, y] = onRing(degreesOf(minute), middle - 2, middle);
-  return (
-    <Svg width={size} height={size} pointerEvents="none">
-      <Circle cx={middle} cy={middle} r={middle - 0.6} fill="#0B0920" stroke="#FFFFFF" strokeOpacity={0.22} strokeWidth={1.2} />
-      {view.shown.map((ring, i) => <Circle key={ring} cx={middle} cy={middle} r={radii[i]} fill="none" stroke={jewelOf(accents[areaOf(ring)].fill, mode).ring} strokeWidth={bands[i]} />)}
-      {view.shown.flatMap((ring, i) => view.dots.filter(view.on(ring)).map((d) => { const [cx, cy] = onRing(degreesOf(minute + d.away), radii[i], middle); return <Circle key={ring + d.day + d.slot.id} cx={cx} cy={cy} r={2.6} fill={jewelOf(accents[areaOf(ring)].fill, mode).ink} />; }))}
-      <Line x1={middle} y1={middle} x2={x} y2={y} stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" />
-    </Svg>
-  );
-}
-
 /** Under the time: a word or two, and what a press does. */
 export type OnAdd = (ring: Ring, day: string, minute: number) => void;
 interface Middle { says: string; label: string; onPress: () => void }
-function Dial({ size, shown, dotsOf, next, minute, pending, onDot, onAdd, middle: { says, label, onPress } }: {
-  onAdd?: OnAdd;
+export type Edge = { at: number; color: string }[];
+/** A colour wheel as a fine line: from each colour on to the next. */
+function Bezel({ edge, middle }: { edge: Edge; middle: number }) {
+  const r = middle - 1.5;
+  return edge.flatMap(({ at, color }, i) => {
+    const next = edge[(i + 1) % edge.length];
+    const way = (((next.at - at) % 360) + 360) % 360 || 360;
+    const parts = Math.max(1, Math.round(way / 4));
+    return Array.from({ length: parts }, (_, n) => <Path key={`${i}-${n}`} d={bend(at + (way * n) / parts, at + (way * (n + 1)) / parts + 0.6, r, middle)} fill="none" stroke={blend(color, next.color, (n + 0.5) / parts)} strokeWidth={2.4} />);
+  });
+}
+
+function Dial({ size, shown, dotsOf, next, minute, pending, onDot, onAdd, edge, middle: { says, label, onPress } }: {
+  onAdd?: OnAdd; edge?: Edge;
   size: number; shown: Ring[]; dotsOf: (ring: Ring) => Dot[]; /** Lights up, with the way from now to it. */ next?: Dot; minute: number; pending: { label: string; href: Href } | null; onDot: (dot: Dot) => void; middle: Middle;
 }) {
   const { accents, lettering, mode } = useLook();
   const time = hands(useNow(false));
   const breath = useBreath();
   const middle = size / 2;
-  const { bands, radii, outer, inner } = sizes(shown.map((ring) => Boolean(onAdd) || dotsOf(ring).length > 0 || (ring === 'us' && pending !== null)), size, onAdd ? 62 : undefined);
+  const { bands, radii, outer, inner } = sizes(shown.map((ring) => Boolean(onAdd) || dotsOf(ring).length > 0 || (ring === 'us' && pending !== null)), size, onAdd ? 62 : undefined, onAdd ? 10 : undefined);
   const now = degreesOf(minute);
   const hand = (degrees: number, from: number, to: number) => { const [[x1, y1], [x2, y2]] = [onRing(degrees, from, middle), onRing(degrees, to, middle)]; return { x1, y1, x2, y2 }; };
   const laid = shown.map((ring, i) => {
     const [r, band] = [radii[i], bands[i]];
     /** Degrees for each pixel along this ring. */
     const k = 180 / Math.PI / r;
-    const bubble = Math.min(34, band - 4);
+    const bubble = Math.min(34, band < 30 ? band - 1 : band - 4);
     /** The next thing is a little bigger, with a light around it. */
-    const big = Math.min(bubble * 1.2, band + 2);
+    const big = Math.min(bubble * 1.2, band + 4);
     const font = (band >= 40 ? 13.5 : band >= 34 ? 12.5 : 11.5) * lettering.bodyScale;
     const each = font * 0.56;
     const dots = dotsOf(ring);
@@ -172,7 +163,7 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, onAdd, middle
     const last = 1 - ((bubble / 2 + 3) * k) / 360;
     const at = beside(dots.map((d) => d.away / 720), ((bubble + 2) * k) / 360).map((p) => now + Math.min(p, last) * 360);
     return {
-      ring, r, k, tint: jewelOf(accents[areaOf(ring)].fill, mode), band, bubble, big, font, dots: dots.map((dot, n) => {
+      ring, r, k, tint: jewelOf(accents[ring].fill, mode), band, bubble, big, font, dots: dots.map((dot, n) => {
         const from = at[n] + ((dot === next ? big : bubble) / 2 + 3) * k;
         const to = (at[n + 1] ?? now + 360) - ((dots[n + 1] === next ? big : bubble) / 2 + 3) * k;
         const lines = fold(dot.slot.title, Math.min((to - from) / k, r * 2.6), each, band >= 2.1 * font ? 2 : 1);
@@ -195,7 +186,7 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, onAdd, middle
   // Its name on each ring, just behind the hand: that is the furthest away, so there is the most room.
   const titles = onAdd ? laid.flatMap((l) => {
     const text = l.dots.length ? names[l.ring] : `${names[l.ring]}: tap to add`;
-    const wide = text.length * 6.4 * l.k;
+    const wide = text.length * 6.9 * l.k;
     const taken = [...l.dots.map((d) => ({ from: d.at - (l.big / 2) * l.k, to: d.at + (l.big / 2 + 4) * l.k + d.wide })), { from: now - 3, to: now + 3 }, ...(l.ring === 'us' && badge ? [{ from: badge.at - (badge.wide / 2) * l.k, to: badge.at + (badge.wide / 2) * l.k }] : [])];
     const clear = (at: number) => !taken.some((t) => [-720, -360, 0, 360].some((k) => t.from + k < at + wide + 2 && t.to + k > at - 2));
     const at = Array.from({ length: 70 }, (_, i) => now - wide - 6 - i * 5).find(clear);
@@ -212,16 +203,17 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, onAdd, middle
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Circle cx={middle} cy={middle} r={middle} fill="#0B0920" />
-        {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 4, middle - 2)} stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={1} /> : null))}
-        {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 12.5 : 10.5} fontFamily={i % 3 === 2 ? lettering.strong : lettering.body} fill="#FFFFFF" fillOpacity={i % 3 === 2 ? 1 : 0.7} textAnchor="middle">{i + 1}</SvgText>; })}
+        <Circle cx={middle} cy={middle} r={middle} fill={onAdd ? '#08080C' : '#0B0920'} />
+        {onAdd ? Array.from({ length: 12 }, (_, i) => <Line key={i} {...hand(i * 30, middle - (i % 3 ? 7 : 8.5), middle - 4.5)} stroke="#FFFFFF" strokeOpacity={i % 3 ? 0.5 : 1} strokeWidth={i % 3 ? 1.2 : 2} strokeLinecap="round" />) : Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 4, middle - 2)} stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={1} /> : null))}
+        {onAdd ? null : Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 12.5 : 10.5} fontFamily={i % 3 === 2 ? lettering.strong : lettering.body} fill="#FFFFFF" fillOpacity={i % 3 === 2 ? 1 : 0.7} textAnchor="middle">{i + 1}</SvgText>; })}
+        {edge?.length ? <Bezel edge={edge} middle={middle} /> : null}
         {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.tint.ring} strokeWidth={l.band} />)}
         {/* A fine line around each says whose it is. */}
-        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.tint.line} strokeOpacity={0.8} strokeWidth={1.2} />)}
-        {laid.map((l) => { const d = l.dots.find((x) => x.dot === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={l.tint.line} strokeOpacity={0.38} strokeWidth={l.band} /> : null; })}
-        <Path d={spiral(inner - 5, middle)} fill="none" stroke={onBackground(accents.home.strong, 'dark')} strokeOpacity={0.2} strokeWidth={1.4} strokeLinecap="round" />
+        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.tint.line} strokeOpacity={onAdd ? 0.6 : 0.8} strokeWidth={onAdd ? 1 : 1.2} />)}
+        {laid.map((l) => { const d = l.dots.find((x) => x.dot === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={l.tint.line} strokeOpacity={onAdd ? 0.16 : 0.38} strokeWidth={l.band} /> : null; })}
+        {onAdd ? null : <Path d={spiral(inner - 5, middle)} fill="none" stroke={onBackground(accents.home.strong, 'dark')} strokeOpacity={0.2} strokeWidth={1.4} strokeLinecap="round" />}
       </Svg>
-      {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.tint.line}47`, pointerEvents: 'none' }, breath]} /> : null}
+      {us && badge && !onAdd ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.tint.line}47`, pointerEvents: 'none' }, breath]} /> : null}
       {/* A drawing of its own for every arrangement: on Android, words stay where they were when only their line moves. */}
       <Svg key={[...words, ...titles].map((w) => w.d + w.text).join()} width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
         <Defs>{[...words, ...titles].map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
@@ -229,28 +221,28 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, onAdd, middle
         {words.map((w) => <SvgText key={w.id} fontSize={w.font} fontFamily={lettering.strong} fill="#FFFFFF"><TextPath href={`#${w.id}`}>{w.text}</TextPath></SvgText>)}
       </Svg>
       <Svg width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
-        <Line {...hand(time.minute, inner, middle - 16)} stroke="#FFFFFF" strokeOpacity={0.42} strokeWidth={1.6} strokeLinecap="round" />
+        {onAdd ? null : <Line {...hand(time.minute, inner, middle - 16)} stroke="#FFFFFF" strokeOpacity={0.42} strokeWidth={1.6} strokeLinecap="round" />}
         <G>
           <Line {...hand(time.hour, inner - 2, outer)} stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" />
-          {laid.map((l) => { const [cx, cy] = onRing(time.hour, l.r, middle); return <Circle key={l.ring} cx={cx} cy={cy} r={4} fill="#FFFFFF" />; })}
+          {laid.map((l) => { const [cx, cy] = onRing(time.hour, l.r, middle); return <Circle key={l.ring} cx={cx} cy={cy} r={l.band < 30 ? 3.2 : 4} fill="#FFFFFF" />; })}
         </G>
       </Svg>
       {/* Under everything that can be tapped itself. */}
       {onAdd ? <Pressable testID="touch" accessibilityRole="button" accessibilityLabel="Add to your day" onPress={touch} style={{ position: 'absolute', width: size, height: size, borderRadius: middle }} /> : null}
       <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.middle, { left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }]}>
         <T strong size={Math.min(26, inner * 0.56)} color="#FFFFFF" allowFontScaling={false}>{toTime(minute)}</T>
-        <T size={9.5} color="#FFFFFF" allowFontScaling={false} numberOfLines={1} style={{ letterSpacing: 1.2, textAlign: 'center', opacity: 0.75, marginTop: -3 }}>{says}</T>
+        <T size={onAdd ? 8 : 9.5} color="#FFFFFF" allowFontScaling={false} numberOfLines={1} style={{ letterSpacing: onAdd ? 0.8 : 1.2, textAlign: 'center', opacity: 0.75, marginTop: -3 }}>{says}</T>
       </Press>
       {laid.flatMap((l) => l.dots.map((d) => { const up = d.dot === next; const wide = up ? l.big : l.bubble; return (
         <Press key={d.dot.day + d.dot.slot.id} accessibilityRole="button" accessibilityLabel={`${d.dot.day ? 'Tomorrow ' : ''}${toTime(d.dot.slot.from)} ${d.dot.slot.title}, ${names[l.ring]}${up ? ', next' : ''}`} hitSlop={8} onPress={() => onDot(d.dot)}
-          style={[put(d.at, l.r, wide, wide), styles.dot, up ? { backgroundColor: l.tint.ink, boxShadow: `0 0 12px 2px ${l.tint.line}` } : { backgroundColor: '#0D0A1C', borderWidth: 1.2, borderColor: l.tint.line }, d.dot.day === 1 && !up && styles.tomorrow]}>
-          <Icon name={signOf({ title: d.dot.slot.title, source: { kind: kindOf[d.dot.slot.kind] } as never })} size={wide * 0.56} color={up ? '#120B24' : l.tint.ink} />
+          style={[put(d.at, l.r, wide, wide), styles.dot, up ? { backgroundColor: l.tint.ink, ...(onAdd ? null : { boxShadow: `0 0 12px 2px ${l.tint.line}` }) } : { backgroundColor: onAdd ? '#0C0C10' : '#0D0A1C', borderWidth: 1.2, borderColor: l.tint.line }, d.dot.day === 1 && !up && styles.tomorrow]}>
+          <Icon name={signOf({ title: d.dot.slot.title, source: { kind: kindOf[d.dot.slot.kind] } as never })} size={wide * (wide < 28 ? 0.62 : 0.56)} color={up ? '#120B24' : l.tint.ink} />
         </Press>
       ); }))}
       {badge ? (
         <Press accessibilityRole="button" accessibilityLabel={`Us: ${badge.label}`} hitSlop={10} onPress={() => { tick(); router.push(badge.href); }}
-          style={[put(badge.at, badge.r, badge.wide, 24), styles.badge, { backgroundColor: us!.tint.ink }]}>
-          <T kind="small" strong size={12.5} color="#14091F" numberOfLines={1} allowFontScaling={false}>{badge.label}</T>
+          style={[put(badge.at, badge.r, badge.wide, Math.min(24, us!.band)), styles.badge, onAdd ? { backgroundColor: '#0C0C10', borderWidth: 1.2, borderColor: us!.tint.ink } : { backgroundColor: us!.tint.ink }]}>
+          <T kind="small" strong size={onAdd ? 11.5 : 12.5} color={onAdd ? us!.tint.ink : '#14091F'} numberOfLines={1} allowFontScaling={false}>{badge.label}</T>
         </Press>
       ) : null}
     </View>
