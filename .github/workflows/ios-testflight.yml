@@ -1,6 +1,7 @@
 name: iOS to TestFlight
 
-# Sets up signing on Expo if it is missing, builds the production app and sends it to TestFlight.
+# Sets up signing on Expo if it is missing, builds the production app here with EAS's own tool and sends it to TestFlight.
+# Not on Expo's servers, which only do a few builds a month for free.
 # Needs the secrets EXPO_TOKEN, ASC_API_KEY_ID, ASC_API_KEY_ISSUER_ID and ASC_API_KEY_PRIVATE_KEY.
 on:
   workflow_dispatch:
@@ -15,8 +16,8 @@ concurrency: ios-testflight
 
 jobs:
   testflight:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: macos-26
+    timeout-minutes: 90
     steps:
       - name: Check secrets
         env:
@@ -54,6 +55,16 @@ jobs:
           (umask 077; printf '%s\n' "$ASC_API_KEY_PRIVATE_KEY" > "$EXPO_ASC_API_KEY_PATH")
           unset ASC_API_KEY_PRIVATE_KEY
           python3 scripts/ios-credentials.py eas credentials:configure-build --platform ios --profile production
+          # The full output names the Apple team, and these logs are public.
+          log="$RUNNER_TEMP/build.log"
+          quietly() {
+            if "$@" > "$log" 2>&1; then return 0; fi
+            grep -iE 'error|fail|unable|invalid|denied|missing|must|plan|limit|quota' "$log" | sed -E 's/(Distribution|Development|Developer): [^"]*/\1: (hidden)/g' | tail -60 || true
+            echo "::error::$2 failed"
+            exit 1
+          }
+          quietly eas build --local --platform ios --profile production --non-interactive --output "$RUNNER_TEMP/free-flow.ipa"
+          echo "Built. Sending it to TestFlight."
           # Submitting reads the key from eas.json, not from the environment. This edit stays in the runner.
           node -e '
             const fs = require("fs"), eas = JSON.parse(fs.readFileSync("eas.json", "utf8")), env = process.env;
@@ -61,12 +72,5 @@ jobs:
               ascApiKeyPath: env.EXPO_ASC_API_KEY_PATH, ascApiKeyId: env.EXPO_ASC_KEY_ID, ascApiKeyIssuerId: env.EXPO_ASC_ISSUER_ID,
             });
             fs.writeFileSync("eas.json", JSON.stringify(eas, null, 2));'
-          # The full output names the Apple team, and these logs are public.
-          log="$RUNNER_TEMP/build.log"
-          if eas build --platform ios --profile production --non-interactive --no-wait --auto-submit > "$log" 2>&1; then
-            grep -o 'https://expo.dev/[^ ]*' "$log" | sort -u
-          else
-            grep -iE 'error|fail|unable|invalid|denied|missing|must|plan|used|limit|quota|reset' "$log" || true
-            echo "::error::Starting the build failed"
-            exit 1
-          fi
+          quietly eas submit --platform ios --profile production --path "$RUNNER_TEMP/free-flow.ipa" --non-interactive
+          grep -o 'https://expo.dev/[^ ]*' "$log" | sort -u
