@@ -114,6 +114,7 @@ export function useMine(): ReturnType<typeof useCouple> {
   return { ...all, partner: null, people: [], sharing: [], couple: false, relationship: all.own, relationshipId: all.own.id, audience: waiting.solo, forGood: 'This can’t be undone.' };
 }
 
+let changes = 0;
 /** Changes how the app looks for this person: at once here, then saved for next time. Goes back if saving fails. */
 export function useSettings() {
   const { me, settings } = useCouple();
@@ -122,10 +123,16 @@ export function useSettings() {
     const show = (next: PersonalSettings) =>
       client.setQueryData<Awaited<ReturnType<typeof loadCouple>>>(['couple', me.id], (couple) => couple && { ...couple, settings: next });
     const next = { ...settings, ...values };
+    const mine = ++changes;
     await client.cancelQueries({ queryKey: ['couple', me.id] });
     show(next);
     try {
       await run(supabase.from('personal_settings').upsert({ user_id: me.id, ...next }));
+      // What was loaded again while it was being saved may still be the old.
+      if (mine === changes) {
+        await client.cancelQueries({ queryKey: ['couple', me.id] });
+        show(next);
+      }
       return true;
     } catch (error) {
       show(settings);

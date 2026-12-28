@@ -13,7 +13,7 @@ const dot = 6.6;
 const stars = [[8, 6, 0.5], [17, 15, 0.35], [24, 4, 0.4], [35, 9, 0.3], [44, 3, 0.5], [57, 5, 0.35], [66, 11, 0.45], [75, 4, 0.35], [84, 9, 0.5], [93, 5, 0.35], [96, 18, 0.4], [4, 20, 0.3], [30, 20, 0.3], [71, 20, 0.3], [50, 13, 0.3]];
 
 /** The day as an arch from morning to night, on a sky with the light of this moment. The sun, or the moon, is where the day is now, and what is planned lies along the way. */
-export function Arch({ minute, slots, middle, children }: { minute: number; slots: Slot[]; /** Under the arch. */ middle: ReactNode; children?: ReactNode }) {
+export function Arch({ minute, slots, next, middle, children }: { minute: number; slots: Slot[]; /** The one that lights up. */ next?: string; /** Under the arch. */ middle: ReactNode; children?: ReactNode }) {
   const { corner, accents } = useLook();
   const spots = beside(slots.map((s) => along(s.from)));
   const { top, low } = skyAt(minute);
@@ -43,7 +43,7 @@ export function Arch({ minute, slots, middle, children }: { minute: number; slot
           const [a, b] = onArch(spots[i]);
           const over = s.done || s.to <= minute;
           return (
-            <View key={s.id} aria-hidden style={{ position: 'absolute', left: `${a - dot / 2}%`, top: `${((b - dot / 2) / archTall) * 100}%`, width: `${dot}%`, aspectRatio: 1, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: accents[spaceOfSlot(s)].fill, borderWidth: 1.5, borderColor: over ? 'rgba(255, 255, 255, 0.45)' : '#FFFFFF' }}>
+            <View key={s.id} aria-hidden style={{ position: 'absolute', left: `${a - dot / 2}%`, top: `${((b - dot / 2) / archTall) * 100}%`, width: `${dot}%`, aspectRatio: 1, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: accents[spaceOfSlot(s)].fill, borderWidth: 1.5, borderColor: over ? 'rgba(255, 255, 255, 0.45)' : '#FFFFFF', ...(s.id === next && { zIndex: 1, transform: [{ scale: 1.3 }], boxShadow: '0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 12px 4px rgba(255, 255, 255, 0.7)' }) }}>
               <Icon name={signOf({ title: s.title, source: { kind: kindOf[s.kind] } as never })} size={11} color={over ? 'rgba(255, 255, 255, 0.6)' : '#FFFFFF'} />
             </View>
           );

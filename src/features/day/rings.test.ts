@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
 import { ahead, bend, cut, degreesOf, freeSpot, low, ringOf, sizes } from './rings.ts';
+import { nextOf, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
 
@@ -53,4 +54,11 @@ test('the rings fit on a small phone, with a middle left for the time', () => {
     assert.ok(band > 17 && inner >= size * 0.13);
     assert.ok(radii.at(-1)! + band / 2 <= size / 2 - 20);
   }
+});
+
+test('what lights up is still to come, or is going on if nothing else is', () => {
+  const dots = [0, 0, 25, 90].map((away) => ({ away }) as Dot);
+  assert.equal(nextOf(dots), dots[2]);
+  assert.equal(nextOf(dots.slice(0, 1)), dots[0]);
+  assert.equal(nextOf([]), undefined);
 });

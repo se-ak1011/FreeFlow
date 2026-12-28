@@ -108,7 +108,7 @@ src/features/       Data access and logic per area: account, home, us, me, ai
 src/components/     Shared interface parts
 src/lib/            Supabase client, data loading, dates, types, error texts
 supabase/migrations One file each for accounts, home, us and me
-supabase/functions  bridge, personal-insight, money-think, flow, business-consult, fridge
+supabase/functions  bridge, personal-insight, money-think, flow, business-consult, fridge, snap
 supabase/tests      Tests of who can see what
 ```
 

@@ -6,6 +6,7 @@ What has been decided about a paid version. Everything is still open to everyone
 | --- | --- | --- |
 | Talking to Flow: adding and moving to-dos, planning meals, present ideas | Free | Paid |
 | The fridge: letting Flow read a photo of it | Free | Paid |
+| Snap it: letting Flow read a letter, bill, payslip or receipt | Free | Paid |
 | Insights, reading receipts, thinking savings targets through | Paid | Paid |
 | Flow as a business consultant | Paid | Paid |
 | The bridge | Free up to a number a month | Free up to a number a month |

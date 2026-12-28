@@ -17,6 +17,7 @@ import { useBusinessChoice } from '@/features/business/choice';
 import { ConsultSheet } from '@/features/business/consult-sheet';
 import { canChange } from '@/features/business/whose';
 import { noteSize, useCorner } from '@/features/notes/quick-note';
+import { SnapSheet } from '@/features/snap/sheet';
 import { useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
 import type { FlowAnswer } from '@/lib/types';
@@ -42,7 +43,7 @@ export function FlowButton() {
   const path = usePathname();
   const { bottom, right, typing, hidden } = useCorner();
   const premium = usePremium().flow;
-  const [open, setOpen] = useState<'talk' | 'consult' | null>(null);
+  const [open, setOpen] = useState<'talk' | 'consult' | 'snap' | null>(null);
   const close = () => setOpen(null);
   // Around the business, Flow can also be its consultant.
   const consults = settings.business && business && canChange(business, me.id) && /^\/(business|tax)(\/|$)/.test(path) ? business : null;
@@ -57,7 +58,8 @@ export function FlowButton() {
           {premium ? <View pointerEvents="none" style={[styles.lock, { backgroundColor: tones.indigo.strong }]}><Lock size={10} color={colors.surface} /></View> : null}
         </Animated.View>
       )}
-      {open === 'talk' ? <FlowChat path={path} onClose={close} hat={consults ? { name: consults.name, wear: () => setOpen('consult') } : undefined} /> : null}
+      {open === 'talk' ? <FlowChat path={path} onClose={close} onSnap={() => setOpen('snap')} hat={consults ? { name: consults.name, wear: () => setOpen('consult') } : undefined} /> : null}
+      {open === 'snap' ? <SnapSheet here={consults?.id} onClose={close} /> : null}
       {open === 'consult' && consults ? <ConsultSheet business={consults} onClose={close} /> : null}
     </>
   );
@@ -74,7 +76,7 @@ const starters: Record<string, string[]> = {
 const alone: Record<string, string[]> = { Us: ['Ideas for the two of us', 'Help me say something hard'], Money: ['What’s coming up to pay?', 'How am I doing this month?'], Calendar: ['What’s on this week?', 'Which evenings are free?'], Meals: ['Plan my dinners this week', 'Something easy for tonight'] };
 const usual = ['What matters most today?', 'It’s all too much right now', 'What can you do?'];
 
-export function FlowChat({ path, onClose, hat, first }: { path: string; onClose: () => void; /** What to begin with, from a page that is about one thing. It comes back to that whatever was said before. */ first?: string[]; /** Where there is a business to talk about. */ hat?: { name: string; wear: () => void } }) {
+export function FlowChat({ path, onClose, onSnap, hat, first }: { path: string; onClose: () => void; /** Shows Flow a photo instead of telling. */ onSnap?: () => void; /** What to begin with, from a page that is about one thing. It comes back to that whatever was said before. */ first?: string[]; /** Where there is a business to talk about. */ hat?: { name: string; wear: () => void } }) {
   const colors = useColors();
   const accent = useAccent();
   const { me, partner, relationshipId, nameOf, kind, couple, own, notes } = useCouple();
@@ -164,6 +166,7 @@ export function FlowChat({ path, onClose, hat, first }: { path: string; onClose:
       {hat && !busy ? <Button small premium kind="soft" icon="briefcase" label={`Business consultant for ${hat.name}`} onPress={() => { tick(); hat.wear(); }} /> : null}
       <NoteField label={flow ? 'Say something back' : 'What’s on your mind?'} value={text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!busy} />
       <Button premium={premium} label={busy ? 'Thinking…' : 'Send'} busy={busy} disabled={!text.trim() || talk.loading} onPress={() => say(text)} />
+      {onSnap && !busy ? <Button small kind="plain" icon="camera" premium={premium} label="Show Flow a photo" onPress={() => { tick(); onSnap(); }} /> : null}
       {turns.length ? <More label="What Flow can look at">{allowed}</More> : <View style={{ gap: space.s }}><T kind="label">What Flow can look at</T>{allowed}</View>}
       {memory.length ? (
         <More label={`What Flow remembers (${memory.length})`}>

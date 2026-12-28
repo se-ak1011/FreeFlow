@@ -21,6 +21,14 @@ export async function photoText(photo: ImagePicker.ImagePickerAsset): Promise<st
   return `data:image/jpeg;base64,${base64}`;
 }
 
+/** A photo to send to Flow: large enough to read, and quick to send. It is kept nowhere. */
+export async function photoForFlow(photo: ImagePicker.ImagePickerAsset, longest = 1400): Promise<string> {
+  const image = ImageManipulator.manipulate(photo.uri);
+  if (Math.max(photo.width, photo.height) > longest) image.resize(photo.width > photo.height ? { width: longest } : { height: longest });
+  const { base64 } = await (await image.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+  return (base64 ?? '').replace(/^data:[^,]*,/, '');
+}
+
 /** Lets someone choose several photos at once. Empty when they change their mind. */
 export async function pickPhotos(most = 12): Promise<ImagePicker.ImagePickerAsset[]> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: most });

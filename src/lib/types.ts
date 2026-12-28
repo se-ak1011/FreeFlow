@@ -274,6 +274,13 @@ export interface FlowAction {
 }
 /** What Flow says when someone talks to it. */
 export interface FlowAnswer { reply: string; next: string[]; actions: FlowAction[]; open: FlowPage | null; safety: string | null }
+/** Something Flow found in a photo of a letter, a bill or the like. `day` is also the last day to do or pay it. */
+export interface SnapItem {
+  kind: 'event' | 'task' | 'bill' | 'income' | 'shopping' | 'todo' | 'earned' | 'spent'; title: string; details: string | null; day: string | null; time: string | null; until: string | null;
+  repeats: Repeats | null; amount: number | null; category: string | null; /** The name of the business it is for, if it is. */ business: string | null;
+  /** For income: whose it is. */ who: 'reader' | 'partner' | null; /** For what a business earned: whether the money is there. */ paid: boolean | null; /** For what a business bought. */ share: number | null; unsure: boolean; /** Which photo it is on, from 1. */ photo: number | null;
+}
+export interface SnapReading { what: string; items: SnapItem[]; note: string | null; /** Where it belongs instead. */ open: 'wallet' | 'fridge' | null }
 /** Something Flow keeps in mind for one person. */
 export interface FlowMemory { id: string; body: string; created_at: string }
 

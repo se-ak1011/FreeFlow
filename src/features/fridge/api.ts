@@ -1,9 +1,9 @@
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { readFridge } from '@/features/ai/api';
 import { meals } from '@/features/meals/api';
 import { shoppingLists } from '@/features/home/api';
 import { show, useLive } from '@/lib/data';
+import { photoForFlow } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { FridgeItem, FridgeReading } from '@/lib/types';
 import { changesFrom, known, usualMeals, type Changes, type FridgeDraft } from './fridge';
@@ -18,18 +18,9 @@ export const setLevel = (id: string, level: number) => run(supabase.from('fridge
 export const showLevel = (id: string, level: number) => show<FridgeItem[]>(['fridge'], (all) => all.map((i) => (i.id === id ? { ...i, level } : i)));
 export const removeFoods = (ids: string[]) => run(supabase.from('fridge_items').delete().in('id', ids));
 
-/** Large enough to read a label, and quick to send. It goes to Flow and is kept nowhere. */
-async function small(photo: ImagePickerAsset): Promise<string> {
-  const longest = 1400;
-  const image = ImageManipulator.manipulate(photo.uri);
-  if (Math.max(photo.width, photo.height) > longest) image.resize(photo.width > photo.height ? { width: longest } : { height: longest });
-  const { base64 } = await (await image.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
-  return (base64 ?? '').replace(/^data:[^,]*,/, '');
-}
-
 /** Lets Flow look at photos and brings the fridge up to date with what it saw. */
 export async function lookInside(relationship_id: string, photos: ImagePickerAsset[]): Promise<{ reading: FridgeReading; changes: Changes }> {
-  const [pictures, items, planned] = await Promise.all([Promise.all(photos.map(small)), fridge(), meals()]);
+  const [pictures, items, planned] = await Promise.all([Promise.all(photos.map((p) => photoForFlow(p))), fridge(), meals()]);
   const reading = await readFridge({ photos: pictures, known: known(items), meals: usualMeals(planned) });
   const changes = changesFrom(reading, items);
   await Promise.all([

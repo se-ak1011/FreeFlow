@@ -35,6 +35,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.fridge]
 verify_jwt = false
+[functions.snap]
+verify_jwt = false
 [functions.read-receipt]
 verify_jwt = false
 # The caller has no account yet: a code from a parent is what lets it in.

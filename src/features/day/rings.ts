@@ -29,6 +29,9 @@ export function ahead(today: Slot[], tomorrow: Slot[], now: Minute): { dots: Dot
   return { dots, later: open.filter((s) => !fits(s)) };
 }
 
+/** What lights up: the first thing still to come. Only what is going on now is left? Then that. `dots` start with the soonest. */
+export const nextOf = (dots: Dot[]): Dot | undefined => dots.find((d) => d.away > 0) ?? dots[0];
+
 /** Degrees from twelve o'clock. */
 export const degreesOf = (minute: number) => (((minute % round) + round) % round) / 2;
 export const onRing = (degrees: number, r: number, middle: number): [number, number] => {

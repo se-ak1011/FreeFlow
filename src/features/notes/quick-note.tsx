@@ -9,7 +9,10 @@ import { Press } from '@/components/motion';
 import { railWidth } from '@/components/tab-bar';
 import { Button, Icon, T, useLook } from '@/components/ui';
 import { NoteField } from '@/components/voice';
+import { usePremium } from '@/components/premium';
 import { useCouple } from '@/features/account/session';
+import { useBusinessChoice } from '@/features/business/choice';
+import { SnapSheet } from '@/features/snap/sheet';
 import { useSpot } from '@/features/tour/spots';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
@@ -18,7 +21,7 @@ import { space } from '@/theme';
 import { deleteQuickNote, saveQuickNote, type NoteValues } from './api';
 import { canPin, isPinned, offerNote, pin } from './shortcut';
 
-export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = true, seeAll }: {
+export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = true, seeAll, onSnap }: {
   note: NoteValues;
   onChange: (note: NoteValues) => void;
   onClose: () => void;
@@ -26,6 +29,8 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   /** Only whoever wrote a shared note can make it private. */
   canHide?: boolean;
   seeAll?: () => void;
+  /** Takes a photo instead of writing. */
+  onSnap?: () => void;
 }) {
   const { me, relationshipId, sharing, forGood } = useCouple();
   // A recording changes the words and the sound shortly after each other.
@@ -33,6 +38,7 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   useEffect(() => { latest.current = note; }, [note]);
   const set = (values: Partial<NoteValues>) => { latest.current = { ...latest.current, ...values }; onChange(latest.current); };
   const { act, busy } = useAction();
+  const premium = usePremium().flow;
   const { id, shared, voice } = note;
   const [offered, setOffered] = useState(() => !id && canPin() && !isPinned());
   const body = note.body.trim() || (voice ? 'Voice note' : '');
@@ -48,6 +54,7 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
         <Chips label="Who can see it?" value={shared} onChange={(v) => onChange({ ...note, shared: v })} options={sharing} />
       ) : <T kind="small">{shared && sharing.length ? 'You can both see this.' : 'Only you can see this.'}</T>}
       <Button label="Save note" busy={busy} disabled={!body} onPress={() => void save()} />
+      {onSnap ? <Button icon="camera" kind="soft" premium={premium} label="Snap a letter, bill or payslip" onPress={() => { tick(); onSnap(); }} /> : null}
       {offered ? <Button label="Add to my home screen" icon="plus-square" kind="plain" onPress={() => { setOffered(false); void pin().catch(() => {}); }} /> : null}
       {seeAll ? <Button label="See all notes" kind="plain" onPress={seeAll} /> : null}
       {id ? (
@@ -86,9 +93,13 @@ export function QuickNoteButton() {
   const styles = useStyles();
   const { tones } = useLook();
   const spot = useSpot('note');
-  const onNotes = usePathname() === '/notes';
+  const path = usePathname();
+  const onNotes = path === '/notes';
+  // Around the business, a photo is probably about that.
+  const { business } = useBusinessChoice();
+  const here = /^\/(business|tax)(\/|$)/.test(path) ? business?.id : undefined;
   const { bottom, right, typing, hidden } = useCorner();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean | 'snap'>(false);
   const [note, setNote] = useState(empty);
   useEffect(() => offerNote(() => setOpen(true)), []);
   // From the shortcut on the phone's home screen.
@@ -104,8 +115,9 @@ export function QuickNoteButton() {
           </Press></View>
         </Animated.View>
       )}
-      {open ? (
+      {open === 'snap' ? <SnapSheet here={here} onClose={() => setOpen(false)} /> : open ? (
         <QuickNoteSheet note={note} onChange={setNote} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); setNote(empty); }}
+          onSnap={() => setOpen('snap')}
           seeAll={onNotes ? undefined : () => { setOpen(false); router.push('/notes'); }} />
       ) : null}
     </>

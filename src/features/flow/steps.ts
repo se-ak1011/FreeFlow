@@ -5,9 +5,10 @@ import { whenText } from '../us/ideas.ts';
 import { ingredientsFrom } from '../meals/plan.ts';
 import { higher, urgencyFor, withLimit } from '../home/limits.ts';
 
-export type Kind = FlowAction['kind'];
-export const kindNames: Record<Kind, string> = { task: 'To-do', step: 'Task', suggestion: 'Suggestion', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note', todo: 'Business to-do', routine: 'Routine', meal: 'Meal', memory: 'Only for you' };
-const tables: Record<Kind, string> = { task: 'tasks', step: 'task_steps', suggestion: 'suggestions', event: 'events', shopping: 'shopping_items', reminder: 'household_notes', note: 'quick_notes', todo: 'business_tasks', routine: 'routine_items', meal: 'meals', memory: 'flow_memory' };
+/** Money only comes from a photo: in a talk, Flow can't change it. */
+export type Kind = FlowAction['kind'] | 'bill' | 'income' | 'earned' | 'spent';
+export const kindNames: Record<Kind, string> = { task: 'To-do', step: 'Task', suggestion: 'Suggestion', event: 'Event', shopping: 'Shopping', reminder: 'Reminder', note: 'Private note', todo: 'Business to-do', routine: 'Routine', meal: 'Meal', memory: 'Only for you', bill: 'To pay', income: 'Money in', earned: 'Business income', spent: 'Business expense' };
+const tables: Record<Kind, string> = { task: 'tasks', step: 'task_steps', suggestion: 'suggestions', event: 'events', shopping: 'shopping_items', reminder: 'household_notes', note: 'quick_notes', todo: 'business_tasks', routine: 'routine_items', meal: 'meals', memory: 'flow_memory', bill: 'money_items', income: 'money_items', earned: 'business_entries', spent: 'business_entries' };
 
 /** What Flow can point at, and what it can be added to. */
 export type Target =

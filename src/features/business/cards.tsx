@@ -17,6 +17,7 @@ import { pounds, sum } from '@/lib/money';
 import { pickPhoto, uploadPhoto } from '@/lib/photos';
 import type { Business, BusinessEntry } from '@/lib/types';
 import { space } from '@/theme';
+import { SnapSheet } from '@/features/snap/sheet';
 import { clearBusinessTasks, updateBusiness, type EntryDraft, type TodoDraft } from './api';
 import { expenseCategories, stages, taxRates } from './content';
 import { Logo } from './logo';
@@ -29,6 +30,8 @@ import { newTodo, openTodos, TodoLine, TodoSheet, tickTodo } from './todos';
 /** Which business the page is about. */
 export function Picker({ list, business, choose }: { list: Business[]; business?: Business; choose: (id: string) => void }) {
   const [adding, setAdding] = useState(false);
+  const [snapping, setSnapping] = useState(false);
+  const owner = useOwnerOf()(business?.id);
   return (
     <Card style={business ? { padding: space.m } : undefined}>
       {business ? null : (
@@ -41,7 +44,11 @@ export function Picker({ list, business, choose }: { list: Business[]; business?
         const first = openTodos([b])[0];
         return { value: b.id, label: b.name, picture: b.logo_path || first ? <>{first ? <UrgencyDot value={first.urgency} size={10} /> : null}<Logo business={b} size={24} /></> : null };
       })} value={business!.id} onChange={choose} /> : null}
-      <Button small={Boolean(business)} kind={business ? 'soft' : 'solid'} icon="plus" label={business ? 'New business idea' : 'Add your first idea'} onPress={() => setAdding(true)} />
+      <View style={styles.actions}>
+        {business && !owner ? <Button small premium icon="camera" label="Snap it" name={`Snap something for ${business.name}`} onPress={() => setSnapping(true)} /> : null}
+        <Button small={Boolean(business)} kind={business ? 'soft' : 'solid'} icon="plus" label={business ? 'New business idea' : 'Add your first idea'} onPress={() => setAdding(true)} />
+      </View>
+      {snapping ? <SnapSheet here={business?.id} onClose={() => setSnapping(false)} /> : null}
       {adding ? <BusinessSheet onClose={() => setAdding(false)} onSaved={choose} /> : null}
     </Card>
   );

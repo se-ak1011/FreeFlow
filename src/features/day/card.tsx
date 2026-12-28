@@ -52,7 +52,7 @@ export function DayCard() {
   const mine = busy.mine ? undefined : ahead.find((s) => s.from <= now + 60 && all.startable(s));
   const next = mine ?? ahead[0];
   const ready = mine && all.startable(mine);
-  const when = next ? (next.from <= now ? 'Now' : `Next, ${toTime(next.from)}`) : '';
+  const when = next ? (next.from <= now ? 'Now' : top === 'rings' && next.from - now <= 60 ? `In ${next.from - now} min` : `Next, ${toTime(next.from)}`) : '';
   const loading = day.loads.some((l) => l.isPending);
   const empty = !loading && !day.routine.length;
   const { open: whole, go: open, all: page } = useWayIn('/day');
@@ -75,7 +75,7 @@ export function DayCard() {
       {options && !tight && top === 'arch' ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
       {day.allDay.length && (top === 'arch' || top === 'rings') ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
       {top !== 'arch' ? null : <Pressable accessibilityRole="none" accessible={false} onPress={open}>
-      <Arch minute={now} slots={day.slots} middle={next ? (
+      <Arch minute={now} slots={day.slots} next={next?.id} middle={next ? (
         <>
           <T kind="small" size={13} color="#FFFFFF">{when}</T>
           <T kind="heading" size={18} color="#FFFFFF" accessibilityRole="none" numberOfLines={2} style={{ textAlign: 'center', paddingHorizontal: 6 }}>{next.title}</T>
