@@ -1,6 +1,14 @@
 # What's new
 
-Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
+Adding an entry here and pushing it also builds the app for both phones (`.github/workflows/android-apk.yml` and `ios-testflight.yml`).
+
+## 28 December 2026: Home in one picture
+
+- All of Home fits on one screen: your day in the middle, and everything else around it, Flow and the sticky notes too.
+- The rings are wider, and a ring with nothing on it makes room for the others. Names no longer lie over each other.
+- Deep, quiet colours. Only what comes next and what needs you lights up.
+- Up already before you opened the app? Say since when with one tap, and the day carries on.
+- Which rings you see is now under Settings, Make it yours, Home.
 
 ## 28 December 2026: the day starts when you do
 

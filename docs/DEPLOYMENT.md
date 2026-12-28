@@ -8,6 +8,7 @@ GitHub holds the code and starts the work, Supabase runs the backend, and EAS bu
 | Deploy backend | By hand | Applies migrations and publishes the AI functions to Supabase |
 | Android build / iOS build | By hand | Starts an EAS build for the chosen profile |
 | Android to our phones | A change to `docs/CHANGELOG.md` on the work branch | Builds the preview APK on GitHub, without using Expo's monthly allowance, and puts it on Expo with an install page |
+| iOS to TestFlight | The same | Builds the iPhone app on a GitHub Mac, also without that allowance, and sends it to TestFlight |
 | Production release | By hand, from `main` | Runs CI, builds both apps and submits them to the stores |
 
 GitHub shows the "Run workflow" button only for workflows that exist on the default branch.
