@@ -2,6 +2,24 @@
 
 Adding an entry here and pushing it also sends a new iPhone build to TestFlight (`.github/workflows/ios-testflight.yml`).
 
+## 28 December 2026: the day starts when you do
+
+- Flow says good morning the first time you open the app. Start your day, and breakfast and the rest of your morning move along with when you got up. Appointments stay where they are.
+- A sleep schedule on the Clock page, with real alarms for weekdays and weekends. If you slept much longer than usual, Flow asks if you're okay. Only you see that.
+- When one of you did the check-in or opened a bridge, the other gets a note on Home. And you hear when there's something to read together.
+- A to-do can be just for today. If it isn't done by then, it goes away instead of moving on.
+- What costs you when it's late, such as tax or a fine, stands at the top of Home, with reminders before it.
+- Bills can go by themselves, or be yours to pay. The ones you pay stay on Home until you press Paid.
+- The rings say what's tomorrow once today is done.
+
+## 28 December 2026: snap it, and your day in rings
+
+- Snap it: take a photo of a letter, a bill, a payslip, an appointment card, a shopping list or a screenshot. Flow finds the dates, to-dos and money, you see them first, and one tap puts them where they belong. It's under the + button, and in Flow.
+- On Business, Snap it books receipts, invoices and payments, with what goes in the tax pot. Receipts are kept in the vault.
+- Today is now four rings around a clock: Me, Us, Household and Business. What's next lights up and moves on by itself. The arch, road, wheel and wall are still there to choose.
+- Every part of the app has its own colour, and Home shows them all together.
+- Everything about how the app looks and behaves is in one place, Make it yours.
+
 ## 27 December 2026: your days as pictures
 
 - Today on Home is an arch from morning to night, on a sky that changes with the time. The sun, or the moon, shows where the day is now.
