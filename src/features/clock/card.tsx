@@ -42,6 +42,7 @@ export function useClockSummary(): Summary {
   return {
     detail: running || alarm || 'Timers and alarms',
     lines: [running, alarm].filter(Boolean).map((text) => ({ text })),
+    short: timer && timer.ends !== null && timer.ends > now ? `Until ${clockTime(timer.ends)}` : timer ? 'Timer' : next ? `Alarm ${clockTime(next.at)}` : 'Timers',
     mini: timer ? <MiniTimer timer={timer} color={tone.strong} faded={tone.soft} /> : null,
   };
 }

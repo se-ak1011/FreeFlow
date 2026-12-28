@@ -125,7 +125,7 @@ export function QuickNoteButton() {
     <>
       {typing || hidden ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom, right }]}>
-          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Add" onPress={() => { tick(); setAim({ kind: here ? 'work' : aimOf[path.split('/')[1]] ?? 'todo' }); setOpen('add'); }} style={[styles.button, tones.aubergine.solid]}>
+          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Add something" onPress={() => { tick(); setAim({ kind: here ? 'work' : aimOf[path.split('/')[1]] ?? 'todo' }); setOpen('add'); }} style={[styles.button, tones.aubergine.solid]}>
             <Icon name="plus" size={28} color="#FFFFFF" />
           </Press></View>
         </Animated.View>

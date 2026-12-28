@@ -26,17 +26,8 @@ async function upload(userId: string, file: { uri: string; type: string; ending:
   return path;
 }
 
-/** A field for notes that you can also say out loud. The words land in the text, and the recording is kept next to it. */
-export function NoteField({ voice, onVoice, value, onChangeText, keeps, ...field }: Omit<ComponentProps<typeof Field>, 'value' | 'onChangeText' | 'multiline'> & {
-  value: string;
-  onChangeText: (text: string) => void;
-  /** Leave out `onVoice` to keep only the words. */
-  voice?: string | null;
-  onVoice?: (path: string | null) => void;
-  /** The note stays around after this closes, so its recording has to as well. */
-  keeps?: boolean;
-}) {
-  const colors = useColors();
+/** Listens, and puts the words behind what is there already. With `onVoice` the recording is kept too. */
+export function useSay({ voice, onVoice, value, onChangeText, keeps, maxLength }: { voice?: string | null; onVoice?: (path: string | null) => void; value: string; onChangeText: (text: string) => void; keeps?: boolean; maxLength?: number }) {
   const { session } = useSession();
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'saving'>('idle');
   const [heard, setHeard] = useState('');
@@ -90,7 +81,7 @@ export function NoteField({ voice, onVoice, value, onChangeText, keeps, ...field
     setState('saving');
     try {
       const { file, text } = await now.stop();
-      if (text) onChangeText(joinSpeech(value, text).slice(0, field.maxLength));
+      if (text) onChangeText(joinSpeech(value, text).slice(0, maxLength));
       if (file && onVoice) {
         const path = await upload(session!.user.id, file);
         files.current.add(path);
@@ -104,28 +95,50 @@ export function NoteField({ voice, onVoice, value, onChangeText, keeps, ...field
     setState('idle');
   };
   useEffect(() => { stopRef.current = () => void stop(); });
+  return { state, heard, seconds, start: () => void start(), stop: () => void stop() };
+}
 
+/** While it listens: what it hears, and how to stop. */
+export function Listening({ say }: { say: ReturnType<typeof useSay> }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.panel, { backgroundColor: colors.dangerSoft }]}>
+          <View style={styles.line}>
+            <Pulse color={colors.danger} />
+            <T kind="label" style={{ flex: 1 }}>Listening, {clock(say.seconds)}</T>
+            <Button small label="Stop" icon="square" onPress={say.stop} />
+          </View>
+          <T kind="small" color={colors.ink}>{say.heard || 'Just talk. The words appear here.'}</T>
+        </View>
+  );
+}
+
+/** A field for notes that you can also say out loud. The words land in the text, and the recording is kept next to it. */
+export function NoteField({ voice, onVoice, value, onChangeText, keeps, ...field }: Omit<ComponentProps<typeof Field>, 'value' | 'onChangeText' | 'multiline'> & {
+  value: string;
+  onChangeText: (text: string) => void;
+  /** Leave out `onVoice` to keep only the words. */
+  voice?: string | null;
+  onVoice?: (path: string | null) => void;
+  /** The note stays around after this closes, so its recording has to as well. */
+  keeps?: boolean;
+}) {
+  const colors = useColors();
+  const say = useSay({ voice, onVoice, value, onChangeText, keeps, maxLength: field.maxLength });
   return (
     <View style={{ gap: space.s }}>
       <Field multiline value={value} onChangeText={onChangeText} {...field} />
-      {state === 'recording' ? (
-        <View style={[styles.panel, { backgroundColor: colors.dangerSoft }]}>
-          <View style={styles.line}>
-            <Pulse color={colors.danger} />
-            <T kind="label" style={{ flex: 1 }}>Listening, {clock(seconds)}</T>
-            <Button small label="Stop" icon="square" onPress={() => void stop()} />
-          </View>
-          <T kind="small" color={colors.ink}>{heard || 'Just talk. The words appear here.'}</T>
-        </View>
-      ) : state !== 'idle' ? (
-        <T kind="small">{state === 'saving' ? 'Saving your voice note…' : 'One moment…'}</T>
+      {say.state === 'recording' ? (
+        <Listening say={say} />
+      ) : say.state !== 'idle' ? (
+        <T kind="small">{say.state === 'saving' ? 'Saving your voice note…' : 'One moment…'}</T>
       ) : voice ? (
         <View style={styles.line}>
           <View style={{ flex: 1 }}><VoicePlayer path={voice} /></View>
           <IconButton name="x" label="Remove the voice note" color={colors.muted} onPress={() => onVoice?.(null)} />
         </View>
       ) : (
-        <View style={{ alignSelf: 'flex-start' }}><Button small kind="soft" icon="mic" label="Say it instead" onPress={() => void start()} /></View>
+        <View style={{ alignSelf: 'flex-start' }}><Button small kind="soft" icon="mic" label="Say it instead" onPress={say.start} /></View>
       )}
     </View>
   );

@@ -4,6 +4,7 @@ import { DateField, Segments, TimeField } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Icon, T, useAccent, useLook, type IconName } from '@/components/ui';
+import { Listening, useSay } from '@/components/voice';
 import { useCouple, useMine } from '@/features/account/session';
 import { useBusinessChoice } from '@/features/business/choice';
 import { EntrySheet } from '@/features/business/sheets';
@@ -69,6 +70,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   const [chosen, setChosen] = useState<Kind | null>(null);
   /** What someone set by hand goes before what the words say. */
   const [set, setSet] = useState<{ day?: string | null; minute?: number | null; fixed?: boolean; who?: string | null; direction?: 'in' | 'out'; child?: string | null }>({});
+  const say = useSay({ value: text, onChangeText: setText, maxLength: 2000 });
   const [added, setAdded] = useState<{ says: string; undo: (() => Promise<unknown>) | null; id?: string; loose?: boolean } | null>(null);
   const [full, setFull] = useState(false);
   const [inIt, setInIt] = useState(false);
@@ -131,11 +133,13 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
         <Icon name={kinds[kind].icon} size={18} color={accent.strong} />
         <TextInput ref={input} autoFocus={autoFocus} accessibilityLabel="Add anything" placeholder={quiet && !inIt ? `Add to it: ${kinds[kind].hint.toLowerCase()}` : kinds[kind].hint} placeholderTextColor={colors.muted} value={text} onChangeText={setText} onFocus={() => setInIt(true)} maxLength={2000}
           returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => void add()} style={[styles.input, { color: colors.ink, fontFamily: lettering.body, fontSize: 16.5 * lettering.bodyScale }]} />
+        {text ? null : <Press accessibilityRole="button" accessibilityLabel="Say it" disabled={say.state !== 'idle'} hitSlop={4} onPress={say.start} style={styles.send}><Icon name="mic" size={19} color={accent.strong} /></Press>}
         <Press accessibilityRole="button" accessibilityLabel="Add it" accessibilityState={{ disabled: !can || busy }} disabled={!can || busy} hitSlop={6} onPress={() => void add()} style={[styles.send, can ? accent.solid : { backgroundColor: accent.soft, opacity: 0.6 }]}>
           <Icon name="arrow-up" size={20} color={can ? '#FFFFFF' : colors.muted} />
         </Press>
       </View>
-      {quiet && !inIt ? null : <><ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityRole="radiogroup" accessibilityLabel="What is it?" contentContainerStyle={{ gap: 6 }}>
+      {say.state === 'recording' ? <Listening say={say} /> : null}
+      {quiet && !inIt && !text ? null : <><ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityRole="radiogroup" accessibilityLabel="What is it?" contentContainerStyle={{ gap: 6 }}>
         {shown.map((k) => (
           <Press key={k} accessibilityRole="radio" accessibilityLabel={kinds[k].label} accessibilityState={{ checked: k === kind }} aria-checked={k === kind} onPress={() => { tick(); setChosen(k); }}
             style={[styles.chip, k === kind ? [accent.solid, { borderColor: accent.fill }] : { borderColor: colors.line }]}>
