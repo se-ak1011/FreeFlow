@@ -189,7 +189,7 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** The same for the calendar of the businesses. */
   work?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** Which drawing is at the top of Home. */
-  top?: 'rings' | 'arch' | 'road' | 'wheel' | 'wall';
+  top?: 'ring' | 'rings' | 'arch' | 'road' | 'wheel' | 'wall';
   /** Which rings of the clock at the top are away. */
   rings?: Area[];
   /** Pages that someone arranges card by card, instead of a ready-made one. Those have the button for it. */
@@ -361,11 +361,17 @@ export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudg
 
 /** Light from above: only as bright as white words on it allow. */
 export const shineOf = (fill: string) => `linear-gradient(155deg, ${nudge(at(fill, Math.min(0.62, toOklch(fill).L + 0.07)), -0.01, (c) => contrast(c, white) >= 4.5)} 0%, ${fill} 45%, ${at(fill, toOklch(fill).L - 0.08)} 100%)`;
-/** A cell on Home: the same matt graphite for all, or white by day, with a fine quiet line of its own colour and no shine. `mark` is that colour for what is drawn or written on it. */
+/** A cell on Home: a deep, matt breath of its own colour with a quiet line around it, and no shine. All are as dark as each other, so that together they are one colour wheel. `mark` is that colour for what is drawn or written on it. */
 export function gemOf(fill: string, mode: Mode) {
   const dark = mode === 'dark';
-  const base = dark ? '#131318' : white;
-  return { base, rim: at(fill, dark ? 0.62 : 0.6, 0.6), mark: nudge(at(fill, dark ? 0.76 : 0.48, 0.58), dark ? 0.01 : -0.01, (c) => contrast(c, base) >= 5), ink: plain[mode].ink };
+  const base = at(fill, dark ? 0.285 : 0.925, dark ? 0.42 : 0.3);
+  return { base, rim: at(fill, dark ? 0.52 : 0.66, 0.5), mark: nudge(at(fill, dark ? 0.8 : 0.45, 0.5), dark ? 0.01 : -0.01, (c) => contrast(c, base) >= 5), ink: plain[mode].ink };
+}
+/** Something on the one ring of the day, just as matt. */
+export function pieceOf(fill: string, mode: Mode) {
+  const dark = mode === 'dark';
+  const own = at(fill, dark ? 0.38 : 0.84, dark ? 0.52 : 0.45);
+  return { fill: own, line: at(fill, 0.63, 0.6), ink: dark ? white : at(fill, 0.33, 0.6), mark: nudge(at(fill, dark ? 0.76 : 0.48, 0.58), dark ? 0.01 : -0.01, (c) => contrast(c, dark ? '#111116' : '#E8E5EF') >= 4.6) };
 }
 /** A ring of the wheel, and what lies on it: the same quiet surface for all, with a breath of its own colour. */
 export function jewelOf(fill: string, mode: Mode) {

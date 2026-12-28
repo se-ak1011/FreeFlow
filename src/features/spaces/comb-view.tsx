@@ -11,7 +11,7 @@ import { comb, hexagon, type Cell } from './comb';
 import { faceOf } from './faces';
 import type { Summary } from './summaries';
 
-export interface CombCell { id: string; title: string; label: string; fill: string; summary?: Pick<Summary, 'short'>; premium?: boolean; dot?: Dot; open: boolean; onPress: () => void }
+export interface CombCell { id: string; title: string; label: string; fill: string; summary?: Pick<Summary, 'short'>; premium?: boolean; dot?: Dot; open: boolean; onPress: () => void; /** Kept under a finger. */ onHold?: () => void }
 
 /** Every space as a cell of one honeycomb: its colour, its name and how it is doing. */
 export function Comb({ cells }: { cells: CombCell[] }) {
@@ -28,7 +28,7 @@ export function Comb({ cells }: { cells: CombCell[] }) {
 export function One({ cell, place, small }: { cell: CombCell; place: Cell; small?: boolean }) {
   const gem = gemOf(cell.fill, useLook().mode);
   const { width, height } = place;
-  const { id, title, label, summary, premium, dot, open, onPress } = cell;
+  const { id, title, label, summary, premium, dot, open, onPress, onHold } = cell;
   const Face = faceOf[id];
   const urgent = dot?.level === 'red';
   const says = summary?.short ?? '';
@@ -40,7 +40,7 @@ export function One({ cell, place, small }: { cell: CombCell; place: Cell; small
         <Path testID={`cell-${id}`} d={hexagon(width, height, 0.8)} fill={gem.base} stroke={open ? gem.ink : gem.rim} strokeWidth={open ? 2.5 : 1.5} />
       </Svg>
       {urgent && !open ? <Pressing {...place} /> : null}
-      <Press accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} style={styles.press}>
+      <Press accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} onLongPress={onHold} style={styles.press}>
         {Face ? <Face size={width} {...gem} /> : <>
           <T strong size={size} color={gem.ink} numberOfLines={1} allowFontScaling={false} style={{ lineHeight: size * 1.35 }}>{title}</T>
           {/* Too small to read says nothing. */}

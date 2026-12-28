@@ -11,11 +11,13 @@ import { StartButton, useBusy } from '@/features/busy/provider';
 import { fromDay, today } from '@/lib/dates';
 import { onBackground, space } from '@/theme';
 import { useSettings } from '@/features/account/session';
+import { openAdd } from '@/features/add/open';
 import { Ahead } from '@/features/calendar/ahead';
 import { spaceOfSlot } from '@/features/spaces/of';
 import { Arch } from './arch';
 import { Rings } from './rings-view';
-import { topOf } from './tops';
+import { isClock, topOf } from './tops';
+import { OneRingCard } from './one-ring';
 import { onlyFor, partOf, parts, toTime, type Slot } from './plan';
 import { stretches } from './sky';
 import { useTickSlot } from './slot-sheet';
@@ -54,7 +56,7 @@ export function DayCard() {
   const mine = busy.mine ? undefined : ahead.find((s) => s.from <= now + 60 && all.startable(s));
   const next = mine ?? ahead[0];
   const ready = mine && all.startable(mine);
-  const when = next ? (next.from <= now ? 'Now' : top === 'rings' && next.from - now <= 60 ? `In ${next.from - now} min` : `Next, ${toTime(next.from)}`) : '';
+  const when = next ? (next.from <= now ? 'Now' : isClock(top) && next.from - now <= 60 ? `In ${next.from - now} min` : `Next, ${toTime(next.from)}`) : '';
   const loading = day.loads.some((l) => l.isPending);
   const empty = !loading && !day.routine.length;
   const { open: whole, go: open, all: page } = useWayIn('/day');
@@ -73,9 +75,9 @@ export function DayCard() {
       </Press>
       </View>
       {whole ? page : <>
-      {top === 'rings' ? <Rings all={all} onOpen={open} /> : top === 'arch' ? null : <Ahead picture={top} />}
+      {top === 'ring' ? <OneRingCard all={all} onOpen={open} onAdd={(ring, day, minute) => openAdd({ kind: ring === 'us' ? 'event' : ring === 'business' ? 'work' : 'todo', day, minute })} /> : top === 'rings' ? <Rings all={all} onOpen={open} /> : top === 'arch' ? null : <Ahead picture={top} />}
       {options && !tight && top === 'arch' ? <Segments name="Whose day?" options={options} value={whose} onChange={choose} /> : null}
-      {day.allDay.length && (top === 'arch' || top === 'rings') ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
+      {day.allDay.length && (top === 'arch' || isClock(top)) ? <T kind="small" size={13} numberOfLines={2}>{`All day: ${day.allDay.map((e) => e.title).join(', ')}`}</T> : null}
       {top !== 'arch' ? null : <Pressable accessibilityRole="none" accessible={false} onPress={open}>
       <Arch minute={now} slots={day.slots} next={next?.id} middle={next ? (
         <>
@@ -118,7 +120,7 @@ export function DayCard() {
         </View>
       ) : null}
       {waiting && day.routine.length ? <Button small icon="sunrise" label="Start my day" onPress={() => callFlow()} /> : null}
-      {empty && (top === 'arch' || top === 'rings') ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
+      {empty && (top === 'arch' || isClock(top)) ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
       </>}
     </Card></View>
   );

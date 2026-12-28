@@ -17,6 +17,7 @@ import { ClockCard } from '@/features/clock/card';
 import { WeekCard } from '@/features/calendar/week-card';
 import { BusyCard } from '@/features/busy/card';
 import { BirthdaySoon } from '@/features/profile/birthday';
+import { topOf } from '@/features/day/tops';
 import { DayCard } from '@/features/day/card';
 import { useDays, useToday } from '@/features/energy/api';
 import { SeriousBanner } from '@/features/home/serious-banner';
@@ -55,6 +56,7 @@ function Start({ way }: { way: 'picture' | 'lines' | 'notes' }) {
   const { arrange, page } = useStart(way, banners ? banners + gap : 0);
   const one = useOnePicture();
   const docked = useDocked();
+  const ring = topOf(useCouple().settings.style.top) === 'ring';
   const [over, setOver] = useState<{ all: Opened[]; id: string | null }>({ all: [], id: null });
   const show = useCallback((next: Opened) => setOver(({ all }) => ({ all: [...all.filter((o) => o.id !== next.id), next], id: next.id })), []);
   const shut = useCallback(() => setOver(({ all }) => ({ all, id: null })), []);
@@ -65,7 +67,7 @@ function Start({ way }: { way: 'picture' | 'lines' | 'notes' }) {
       <View onLayout={(e) => setBanners(e.nativeEvent.layout.height)} style={{ gap, marginBottom: banners ? 0 : -gap }}>
         <SeriousBanner />
         <UpdateCard />
-        <BusyCard />
+        <BusyCard onRing={one && ring} />
         <PartnerTag />
       </View>
       {one ? null : <><Today /><BirthdaySoon /><NewsCard /></>}

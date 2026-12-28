@@ -17,7 +17,7 @@ import { PageLook, PageLooks } from '@/features/account/page-looks';
 import { useCouple, useSettings } from '@/features/account/session';
 import { pictureOf, pictures } from '@/features/calendar/picture';
 import { RingChoice } from '@/features/day/rings-view';
-import { topOf, tops, type Top } from '@/features/day/tops';
+import { topOf, tops, type Top, isClock } from '@/features/day/tops';
 import { useWhose } from '@/features/day/use-day';
 import { tick } from '@/lib/haptics';
 import type { PersonalSettings } from '@/lib/types';
@@ -440,6 +440,7 @@ function TopSketch({ value }: { value: Top }) {
   const four = [accents.me, accents.us, accents.household, accents.business].map((a) => a.strong);
   return (
     <Svg width={48} height={48}>
+      {value === 'ring' ? <><Circle cx={24} cy={24} r={18} fill="none" stroke={accents.home.soft} strokeWidth={8} />{([[20, 80], [100, 130], [165, 235], [275, 315]] as const).map(([a, b], i) => { const [[x, y], [p, q]] = [at(a, 18), at(b, 18)]; return <Path key={a} d={`M${x} ${y}A18 18 0 0 1 ${p} ${q}`} fill="none" stroke={four[i]} strokeWidth={7} />; })}</> : null}
       {value === 'rings' ? <>{four.map((c, i) => <Circle key={c} cx={24} cy={24} r={6.5 + i * 5} fill="none" stroke={c} strokeWidth={3.4} />)}<Line x1={24} y1={24} x2={at(40, 23)[0]} y2={at(40, 23)[1]} stroke={colors.ink} strokeWidth={2} strokeLinecap="round" /></> : null}
       {value === 'arch' ? <><Path d="M4 36A20 20 0 0 1 44 36" fill="none" stroke={four[2]} strokeWidth={3.4} strokeLinecap="round" /><Circle cx={34} cy={19} r={5.5} fill={four[0]} /></> : null}
       {value === 'road' ? <><Path d="M5 9H33a8 7.5 0 0 1 0 15H15a8 7.5 0 0 0 0 15H43" fill="none" stroke={accents.home.soft} strokeWidth={6} strokeLinecap="round" />{([[8, 9], [26, 9], [30, 24], [14, 24], [22, 39], [40, 39]] as const).map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={3.6} fill={four[i % 4]} />)}</> : null}
@@ -460,7 +461,7 @@ function HomePage() {
       <Group title="At the top of Home" note={tops.find((t) => t.value === top)!.about}>
         <Tiles name="At the top of Home" options={tops} value={top} onChange={(value) => void change({ style: { ...settings.style, top: value } })} draw={(value) => <TopSketch value={value} />} />
         {options && top === 'arch' ? <Segments label="Whose day?" options={options} value={whose} onChange={choose} /> : null}
-        {top === 'rings' ? <><T kind="small">Which rings you see</T><RingChoice /></> : null}
+        {isClock(top) ? <><T kind="small">{top === 'ring' ? 'What’s on the ring' : 'Which rings you see'}</T><RingChoice /></> : null}
       </Group>
       <HomeLooks />
       <Group title={own ? 'Start your mix from' : 'In which order'}>

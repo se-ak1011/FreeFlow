@@ -1,12 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useSettings } from '@/features/account/session';
-import { topOf } from '@/features/day/tops';
+import { isClock, topOf } from '@/features/day/tops';
 import { standardStyle } from '@/theme';
 
 /** Home is one picture: the rings with everything around them. */
 export function useOnePicture() {
   const { style } = useSettings().settings;
-  return topOf(style.top) === 'rings' && (style.start ?? standardStyle.start) === 'picture';
+  return isClock(topOf(style.top)) && (style.start ?? standardStyle.start) === 'picture';
 }
 
 /** Flow and the sticky notes float on Home, or have a place of their own in its one picture. Then nothing covers anything. */

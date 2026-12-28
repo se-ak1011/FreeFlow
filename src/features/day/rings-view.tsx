@@ -128,7 +128,7 @@ export type OnAdd = (ring: Ring, day: string, minute: number) => void;
 interface Middle { says: string; label: string; onPress: () => void }
 export type Edge = { at: number; color: string }[];
 /** A colour wheel as a fine line: from each colour on to the next. */
-function Bezel({ edge, middle }: { edge: Edge; middle: number }) {
+export function Bezel({ edge, middle }: { edge: Edge; middle: number }) {
   const r = middle - 1.5;
   return edge.flatMap(({ at, color }, i) => {
     const next = edge[(i + 1) % edge.length];
