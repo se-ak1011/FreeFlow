@@ -22,6 +22,7 @@ import { useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
 import type { FlowAnswer } from '@/lib/types';
 import { space } from '@/theme';
+import { useDocked, useOpener } from '@/features/home/dock';
 import { describe, doneWords, leadsTo, looksFor, looksOn, pageAt, spoken, type Look, type Said } from './about';
 import { doStep, forget, gather, undoStep, useMemories } from './gather';
 import { Octopus } from './octopus';
@@ -45,12 +46,15 @@ export function FlowButton() {
   const premium = usePremium().flow;
   const [open, setOpen] = useState<'talk' | 'consult' | 'snap' | null>(null);
   const close = () => setOpen(null);
+  // On Home it can have its place in the picture.
+  const docked = useDocked() && path === '/home';
+  useOpener('flow', () => setOpen('talk'));
   // Around the business, Flow can also be its consultant.
   const consults = settings.business && business && canChange(business, me.id) && /^\/(business|tax)(\/|$)/.test(path) ? business : null;
   if (settings.style.flow?.off) return null;
   return (
     <>
-      {typing || path === '/locked' || path === '/wallet' ? null : (
+      {typing || docked || path === '/locked' || path === '/wallet' ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: bottom + (hidden ? 0 : noteSize + 10), right: right + (noteSize - size) / 2 }]}>
           <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, tones.indigo.solid]}>
             <Octopus size={29} color="#FFFFFF" eyes="#2A1D63" />

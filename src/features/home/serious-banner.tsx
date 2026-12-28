@@ -56,7 +56,7 @@ export function SeriousBanner() {
             <Press accessibilityRole="button" accessibilityLabel={`${t.title}. ${alarmText(t.due, now)}`} onPress={() => { tick(); setOpen(t.open); }} style={styles.words}>
               <Icon name="alert-triangle" size={loud ? 26 : 20} color={ink} />
               <View style={{ flex: 1 }}>
-                <T kind="heading" size={loud ? 20 : 17} color={ink} accessibilityRole="none" numberOfLines={2}>{t.title}</T>
+                <T kind="heading" size={loud ? 20 : 17} color={ink} accessibilityRole="none" numberOfLines={2} style={{ lineHeight: loud ? 24 : 21 }}>{t.title}</T>
                 <T kind="small" size={13.5} color={ink}>{`${t.from ? `${t.from}: ` : ''}${alarmText(t.due, now)}`}</T>
               </View>
               {loud && !('item' in t.open) ? <Icon name="chevron-right" size={20} color={ink} /> : null}
@@ -84,6 +84,6 @@ export function SeriousBanner() {
 
 const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.s, borderWidth: 1.5, paddingHorizontal: space.m },
-  words: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 56, paddingVertical: space.s },
+  words: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 56, paddingVertical: 6 },
   more: { minWidth: 36, minHeight: 32, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

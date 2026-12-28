@@ -64,6 +64,16 @@ export function kidsFromWaking(routine: RoutineItem[], marks: DayMark[], day: st
   return routine.filter((r) => r.for_kids).flatMap((r) => fromWaking(routine.filter((o) => o.for_kids && (!o.child_id || o.child_id === r.child_id)), marks, day, up).filter((o) => o.id === r.id));
 }
 
+/** For someone who has been up for a while: times to choose from, the latest first. When they usually get up is one of them. */
+export function upChoices(now: Minute, usual: Minute | null): Minute[] {
+  const known = usual !== null && usual < now ? [Math.round(usual / 5) * 5] : [];
+  const steps = [30, 60, 90, 120, 180, 240, 300].map((ago) => Math.floor((now - ago) / 15) * 15).filter((m) => m >= 4 * 60 && known.every((k) => Math.abs(k - m) >= 15));
+  return [...known, ...steps.slice(0, 6 - known.length)].filter((m) => m <= now).sort((a, b) => b - a);
+}
+/** For someone who doesn't remember, or doesn't want to say: the day is as it usually is, and what we know of their mornings stays as it is. */
+export const upAsUsual = (now: Minute, usual: Minute | null, routine: RoutineItem[], day: string): Minute =>
+  Math.min(now, usual ?? Math.min(now, ...routine.filter((r) => isOn(r, day)).map((r) => toMinute(r.starts))));
+
 /** What comes first today, in a few words. */
 export function firstUp(routine: RoutineItem[], marks: DayMark[], day: string): string[] {
   return routine.filter((r) => isOn(r, day) && !marks.some((m) => m.item_id === r.id && m.state)).sort((a, b) => a.starts.localeCompare(b.starts)).slice(0, 2).map((r) => r.title);

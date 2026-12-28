@@ -30,6 +30,8 @@ The **clock** (`src/features/clock`) has timers, shown as a slice that shrinks, 
 
 **Reminders** (`src/features/reminders`, in Settings) are off until someone wants them: before an event (from minutes to a week, as many as they like), one message about the day, or a moment chosen for one task. The phone schedules them itself, up to a month ahead, so nothing goes through a server. It learns about a partner's changes when the app is opened. What costs something when it is late, such as tax or a bill that someone pays by hand, is announced a week, three days and a day before, and again when it is late.
 
+**Home in one picture** (`src/features/spaces/orbit.ts`, `orbit-view.tsx`): the next twelve hours as rings, with every space, Flow and the sticky notes as cells around them. It takes the room the screen has (`Room` in `ui.tsx`), so nothing scrolls until something is unfolded. A ring with nothing on it is only a line, which leaves its room to the others.
+
 **Mornings** (`src/features/day/morning.ts`): the day starts when someone says so. Flow greets them the first time they open the app, and what is planned for the morning moves along by as much as they got up later; appointments stay where they are. When someone was up is only for them. A sleep schedule on the Clock page sets the alarms.
 
 **What can't wait** (`src/features/home/serious-banner.tsx`) stands at the top of Home, above every layout: to-dos marked so, or recognised by words such as tax, fine or passport, and bills that don't go by themselves (`money_items.by_hand`), which stay open until someone presses Paid. A to-do can also be only for its day (`let_go`): when that day is over it is gone.

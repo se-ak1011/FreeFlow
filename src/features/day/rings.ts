@@ -35,6 +35,9 @@ export function ahead(today: Slot[], tomorrow: Slot[], now: Minute): { dots: Dot
 /** What lights up: the first thing still to come. Only what is going on now is left? Then that. `dots` start with the soonest. */
 export const nextOf = (dots: Dot[]): Dot | undefined => dots.find((d) => d.away > 0) ?? dots[0];
 
+/** What comes next, in one line. */
+export const nextLine = (when: string, title: string) => `${when}: ${title}`;
+
 /** Degrees from twelve o'clock. */
 export const degreesOf = (minute: number) => (((minute % round) + round) % round) / 2;
 export const onRing = (degrees: number, r: number, middle: number): [number, number] => {
@@ -49,6 +52,15 @@ export function bend(from: number, to: number, r: number, middle: number): strin
 /** Whether words that start here, and take so many degrees, are in the lower half. */
 export const low = (from: number, wide: number) => { const at = (from + wide / 2) % 360; return at > 90 && at < 270; };
 
+/** A name on as many lines as it needs, and no more than there are. What still doesn't fit is cut off. */
+export function fold(title: string, room: number, each: number, most: number): string[] {
+  const letters = Math.floor(room / each);
+  if (most < 2 || title.length <= letters) return [cut(title, room, each)].filter(Boolean);
+  const end = title.lastIndexOf(' ', letters);
+  if (end < 1) return [cut(title, room, each)].filter(Boolean);
+  return [title.slice(0, end), cut(title.slice(end + 1), room, each)].filter(Boolean);
+}
+
 /** As much of a name as there is room for, or nothing if that says too little. `each`: the width of a letter. */
 export function cut(title: string, room: number, each: number): string {
   const most = Math.floor(room / each);
@@ -62,10 +74,14 @@ export function freeSpot(taken: { from: number; to: number }[], wide: number): n
   return [0, 180, 270, 90, 30, 330, 150, 210, 60, 300, 120, 240].find(clear) ?? 0;
 }
 
-/** The rings with the space there is: thinner when there are more. From the middle outwards, each with its middle line. */
-export function sizes(count: number, size: number) {
-  const outer = size / 2 - 22;
-  const gap = 3;
-  const band = Math.min(38, (outer - size * 0.135) / count - gap);
-  return { band, radii: Array.from({ length: count }, (_, i) => outer - band / 2 - (count - 1 - i) * (band + gap)), outer, inner: outer - count * (band + gap) };
+/** The rings with the space there is. One with nothing on it is only a line, so that the others are wide enough to read. From the middle outwards, each with its middle line. */
+export function sizes(busy: boolean[], size: number) {
+  const outer = size / 2 - 17;
+  const [gap, thin] = [2.5, 11];
+  const wide = busy.filter(Boolean).length;
+  const band = wide ? Math.min(54, (outer - size * 0.118 - (busy.length - wide) * (thin + gap)) / wide - gap) : 0;
+  const bands = busy.map((b) => (b ? band : wide ? thin : Math.min(24, (outer - size * 0.118) / busy.length - gap)));
+  let edge = outer;
+  const radii = [...bands].reverse().map((b) => { const r = edge - b / 2; edge -= b + gap; return r; }).reverse();
+  return { bands, radii, outer, inner: edge };
 }

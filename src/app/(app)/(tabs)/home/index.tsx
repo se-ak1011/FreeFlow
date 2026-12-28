@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { AccountButton } from '@/components/account-button';
 import { Wholes } from '@/components/board';
@@ -28,6 +29,8 @@ import { WalletBoard } from '@/features/wallet/card';
 import { NotesCard } from '@/features/notes/notes-card';
 import { SuggestionsCard } from '@/features/us/suggestions';
 import { useStart } from '@/features/spaces/start';
+import { NextUp } from '@/features/spaces/orbit-view';
+import { useDocked, useOnePicture } from '@/features/home/dock';
 import { wholes } from '@/features/spaces/whole';
 import { useSpot } from '@/features/tour/spots';
 import { UpdateCard } from '@/features/update/card';
@@ -45,20 +48,29 @@ export default function HomeDashboard() {
 
 function Start({ way }: { way: 'picture' | 'lines' | 'notes' }) {
   const { me } = useCouple();
-  const { arrange, page } = useStart(way);
+  const spaces = useSpot('spaces');
+  const [banners, setBanners] = useState(0);
+  const gap = useLook().gap + 4;
+  const { arrange, page } = useStart(way, banners ? banners + gap : 0);
+  const one = useOnePicture();
+  const docked = useDocked();
   return (
-    <Screen root fill title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
-      <SeriousBanner />
-      <UpdateCard />
-      <BusyCard />
-      <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
-      <BirthdaySoon />
-      <PartnerTag />
-      <NewsCard />
-      <View ref={useSpot('spaces')} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
+    <Screen root fill={one ? 'snug' : true} note={one ? (color) => <NextUp color={color} /> : undefined} title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+      {/* The picture takes what these leave. Without any of them there is no gap either. */}
+      <View onLayout={(e) => setBanners(e.nativeEvent.layout.height)} style={{ gap, marginBottom: banners ? 0 : -gap }}>
+        <SeriousBanner />
+        <UpdateCard />
+        <BusyCard />
+        <PartnerTag />
+      </View>
+      {one ? null : <><Today /><BirthdaySoon /><NewsCard /></>}
+      <View ref={spaces} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
+      {one ? <><BirthdaySoon /><NewsCard />{docked ? null : <View style={{ height: 50 }} />}</> : null}
     </Screen>
   );
 }
+
+const Today = () => <View ref={useSpot('today')} collapsable={false}><DayCard /></View>;
 
 function OwnMix() {
   const { me, settings, couple } = useCouple();

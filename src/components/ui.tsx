@@ -118,8 +118,13 @@ export const Inline = createContext(false);
 export const Seen = createContext(true);
 
 /** Page scaffold: scrolling, keyboard, pull to refresh, loading and error states. */
-export function Screen({ title, premium, audience, locked = audience === 'me', root, fill, action, loads = [], children }: {
+/** On a page that is meant to fit the screen: how much of it there is for its content. */
+export const Room = createContext(0);
+
+export function Screen({ title, note, premium, audience, locked = audience === 'me', root, fill, action, loads = [], children }: {
   title?: string;
+  /** A line under the title, in the colour that can be read there. */
+  note?: (color: string) => ReactNode;
   /** A tiny lock behind the title: this will belong to the paid plan. */
   premium?: boolean;
   audience?: string;
@@ -128,7 +133,7 @@ export function Screen({ title, premium, audience, locked = audience === 'me', r
   /** First screen of an area: gets a coloured header of its own and keeps clear of the status bar. */
   root?: boolean;
   /** Makes the page at least as tall as the screen, so that its content can share the room. */
-  fill?: boolean;
+  fill?: boolean | 'snug';
   action?: ReactNode;
   loads?: LoadState[];
   children: ReactNode;
@@ -140,11 +145,17 @@ export function Screen({ title, premium, audience, locked = audience === 'me', r
   const pending = loads.some((q) => q.isPending);
   const { header, gap, page, tabs } = useLook();
   const onBar = tabs === 'home' || tabs === 'all' || tabs === 'grouped';
+  const snug = fill === 'snug';
+  // The button of Home stands out above the bar.
+  const under = snug ? (tabs === 'home' ? 16 : onBar ? space.s : 66) : 66;
   const hero = Boolean(root && title) && header !== 'light';
+  const [seen, setSeen] = useState(0);
+  const [head, setHead] = useState(0);
   const heading = title ? (
-    <View style={styles.titleRow}>
+    <View style={styles.titleRow} onLayout={hero ? undefined : (e) => setHead(e.nativeEvent.layout.height)}>
       <View style={styles.fill}>
         <FitTitle key={title} title={title!} size={sizes.title} color={hero ? '#FFFFFF' : undefined} end={premium ? <View testID="lock" aria-hidden><Icon name="lock" size={14} color={hero ? '#FFFFFF' : accent.strong} /></View> : null} />
+        {note?.(hero ? '#FFFFFF' : accent.strong)}
         {audience ? <Audience of={audience} locked={locked} color={hero ? '#FFFFFF' : accent.strong} /> : null}
       </View>
       {action}
@@ -167,17 +178,20 @@ export function Screen({ title, premium, audience, locked = audience === 'me', r
       </View>
     );
   }
+  const top = root && (!hero || header === 'straight') ? space.l : space.s;
+  const room = snug && seen && head ? seen - head - (hero ? 0 : gap + 4) - top - under : 0;
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={root ? 0 : 90}>
       {hero ? <><LightStatusBar /><View style={{ height: insets.top, backgroundColor: accent.deep }} /></> : root ? <View style={{ height: insets.top }} /> : null}
       <PinScroll
         style={styles.fill}
         contentContainerStyle={fill && styles.tall}
+        onLayout={snug ? (e) => setSeen(e.nativeEvent.layout.height) : undefined}
         keyboardShouldPersistTaps="handled"
         refreshControl={loads.length ? <RefreshControl refreshing={false} onRefresh={reload} tintColor={hero ? '#FFFFFF' : accent.strong} colors={[accent.strong]} /> : undefined}
       >
         {hero ? (
-          <View>
+          <View onLayout={(e) => setHead(e.nativeEvent.layout.height)}>
             <View style={[styles.hero, { backgroundColor: accent.deep }, header === 'straight' && styles.heroStraight]}>
               {accent.deep === accent.fill ? null : <View style={[styles.heroShine, { backgroundImage: `linear-gradient(180deg, ${accent.deep}, ${accent.fill})` }]} />}
               <View style={styles.heroInner}>{heading}</View>
@@ -185,9 +199,9 @@ export function Screen({ title, premium, audience, locked = audience === 'me', r
             {header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}
           </View>
         ) : null}
-        <View style={[styles.page, { gap: root ? gap + 4 : space.l, paddingHorizontal: root ? page : space.l }, root && (!hero || header === 'straight') && { paddingTop: space.l }, fill && styles.tall, fill && onBar && { paddingBottom: 66 }]}>
+        <View style={[styles.page, { gap: root ? gap + 4 : space.l, paddingHorizontal: root ? page : space.l }, root && { paddingTop: top }, fill && styles.tall, fill && (onBar || snug) && { paddingBottom: under }]}>
           {hero ? null : heading}
-          {content}
+          <Room value={room}>{content}</Room>
         </View>
       </PinScroll>
     </KeyboardAvoidingView>

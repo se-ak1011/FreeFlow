@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
-import { ahead, bend, cut, degreesOf, freeSpot, low, ringOf, sizes } from './rings.ts';
+import { ahead, bend, cut, degreesOf, fold, freeSpot, low, ringOf, sizes } from './rings.ts';
 import { nextOf, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
@@ -42,6 +42,10 @@ test('words are never upside down, and end where the room ends', () => {
   assert.equal(cut('Physio', 60, 6), 'Physio');
   assert.equal(cut('Breakfast', 36, 6), 'Break…');
   assert.equal(cut('Breakfast', 18, 6), '');
+  assert.deepEqual(fold('Take the bins out', 72, 6, 2), ['Take the', 'bins out']);
+  assert.deepEqual(fold('Take the bins out', 72, 6, 1), ['Take the bi…']);
+  assert.deepEqual(fold('Dinner', 72, 6, 2), ['Dinner']);
+  assert.deepEqual(fold('Breakfast', 18, 6, 2), []);
 });
 
 test('the badge goes where nothing is', () => {
@@ -50,12 +54,20 @@ test('the badge goes where nothing is', () => {
 });
 
 test('the rings fit on a small phone, with a middle left for the time', () => {
-  for (const size of [290, 340]) for (const count of [1, 2, 3, 4]) {
-    const { band, radii, inner } = sizes(count, size);
+  for (const size of [290, 340, 400]) for (const count of [1, 2, 3, 4]) {
+    const { bands, radii, inner } = sizes(Array(count).fill(true), size);
     assert.equal(radii.length, count);
-    assert.ok(band > 17 && inner >= size * 0.13);
-    assert.ok(radii.at(-1)! + band / 2 <= size / 2 - 20);
+    assert.ok(bands.every((b) => b > 20) && inner >= size * 0.117);
+    assert.ok(radii.at(-1)! + bands.at(-1)! / 2 <= size / 2 - 16);
   }
+});
+
+test('a ring with nothing on it leaves its room to the others', () => {
+  const [all, some] = [sizes([true, true, true, true], 400), sizes([false, true, true, false], 400)];
+  assert.ok(some.bands[1] > all.bands[1] * 1.4 && some.bands[0] < 12);
+  // None lies over another.
+  for (let i = 1; i < 4; i++) assert.ok(some.radii[i] - some.bands[i] / 2 > some.radii[i - 1] + some.bands[i - 1] / 2);
+  assert.ok(sizes([false, false, false, false], 400).bands.every((b) => b > 15));
 });
 
 test('what lights up is still to come, or is going on if nothing else is', () => {

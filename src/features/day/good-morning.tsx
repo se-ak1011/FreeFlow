@@ -18,7 +18,7 @@ import { success, tick } from '@/lib/haptics';
 import type { Morning } from '@/lib/types';
 import { space } from '@/theme';
 import { useMarks, useRoutine } from './api';
-import { about, firstUp, sleptIn } from './morning';
+import { about, firstUp, sleptIn, upAsUsual, upChoices } from './morning';
 import { toMinute, toTime } from './plan';
 import { askLater, callFlow, checkLater, useCalled, useMorning, useSaveMorning } from './use-morning';
 
@@ -44,7 +44,8 @@ export function GoodMorning() {
   const locked = usePremium().flow;
   // Only when someone opens the app, not in the middle of something.
   const [fresh, setFresh] = useState(true);
-  const [step, setStep] = useState<'feel' | 'slow' | 'talk' | null>(null);
+  const [step, setStep] = useState<'since' | 'feel' | 'slow' | 'talk' | null>(null);
+  /** A time that isn't one of the choices. */
   const [since, setSince] = useState<string | null>(null);
   useEffect(() => {
     const listener = AppState.addEventListener('change', (s) => { if (s === 'active') { setFresh(true); void checkLater(); } });
@@ -56,7 +57,7 @@ export function GoodMorning() {
   const shown = !ringing && (step !== null || asks);
   const done = () => { setStep(null); setFresh(false); setSince(null); callFlow(false); };
   const wait = () => { tick(); void askLater(); done(); };
-  const leave = step ? done : wait;
+  const leave = step === 'since' ? () => { setStep(null); setSince(null); } : step ? done : wait;
   useEffect(() => {
     if (!shown || step === 'talk') return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { leave(); return true; });
@@ -65,13 +66,12 @@ export function GoodMorning() {
   if (!shown) return null;
   if (step === 'talk') return <FlowChat path="/day" first={['I’m not feeling well today', 'Help me keep today small']} onClose={done} />;
 
-  const up = since ? Math.min(minute, toMinute(since)) : minute;
-  const slept = sleptIn(started ? toMinute(started.up) : up, usual);
+  const slept = sleptIn(started ? toMinute(started.up) : minute, usual);
   const first = firstUp(routine, marks, today());
-  const start = async () => {
+  const start = async (up: number) => {
     success();
     // How it goes on is known before it is saved.
-    const asksMore = slept > 0 || (settings.energy && !energy?.level);
+    const asksMore = sleptIn(up, usual) > 0 || (settings.energy && !energy?.level);
     if (asksMore) setStep('feel');
     if (!await save({ day: today(), up: toTime(up), felt: null })) { setStep(null); return; }
     if (!asksMore) done();
@@ -79,10 +79,10 @@ export function GoodMorning() {
   const feel = (felt: NonNullable<Morning['felt']>, level?: Level) => {
     tick();
     if (level) void saveDay(() => ({ level, budget: null }));
-    void save({ day: today(), up: started?.up ?? toTime(up), felt });
+    void save({ day: today(), up: started?.up ?? toTime(minute), felt });
     if (felt === 'good') done(); else setStep('slow');
   };
-  const say = step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
+  const say = step === 'since' ? { title: 'When did you wake up?', text: 'Then your day starts from there, and I learn what’s usual for you.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
     : step === 'feel' ? { title: slept ? 'You slept longer than usual' : 'How much energy is there?', text: slept ? `By ${about(slept)}, and that’s fine. ${settings.energy ? 'How much energy is there?' : 'Are you okay?'}` : 'Then I know what is enough for today.' }
       : { title: `${minute < 12 * 60 ? 'Morning' : 'Hello'}, ${me.display_name}`, text: `It’s ${toTime(minute)}. Are we starting the day?` };
   return (
@@ -96,12 +96,25 @@ export function GoodMorning() {
         {step === null ? (
           <>
             {first.length ? <T kind="small">{`First ${first.join(', then ')}, whatever the time is.`}</T> : null}
-            {since ? <TimeField label="Up since" value={since} onChange={setSince} /> : null}
-            <Button icon="sunrise" label="Start my day" onPress={() => void start()} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s }}>
-              <Button small kind="plain" label="Not yet" onPress={wait} />
-              {since ? null : <Button small kind="plain" label="I was up earlier" onPress={() => { tick(); setSince(toTime(Math.floor(Math.max(0, minute - 30) / 5) * 5)); }} />}
-            </View>
+            <Button icon="sunrise" label="Start my day" onPress={() => void start(minute)} />
+            <Button kind="soft" icon="coffee" label="I’ve been up a while" onPress={() => { tick(); setStep('since'); }} />
+            <Button small kind="plain" label="Not yet" onPress={wait} />
+          </>
+        ) : step === 'since' ? (
+          <>
+            {since ? (
+              <>
+                <TimeField label="Up since" value={since} onChange={setSince} />
+                <Button label="That’s it" onPress={() => void start(Math.min(minute, toMinute(since)))} />
+              </>
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                {/* One tap, and the day goes on. */}
+                {upChoices(minute, usual).map((m) => <View key={m} style={{ flexGrow: 1, flexBasis: '28%' }}><Button kind="soft" label={toTime(m)} onPress={() => void start(m)} /></View>)}
+              </View>
+            )}
+            {since ? null : <Button small kind="plain" label="Another time" onPress={() => { tick(); setSince(toTime(Math.floor(Math.max(0, minute - 60) / 5) * 5)); }} />}
+            <Button small kind="plain" label="Not sure, just carry on" onPress={() => void start(upAsUsual(minute, usual, routine, today()))} />
           </>
         ) : step === 'feel' ? (
           <>

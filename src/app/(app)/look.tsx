@@ -16,6 +16,7 @@ import { Habits } from '@/features/account/habits';
 import { PageLook, PageLooks } from '@/features/account/page-looks';
 import { useCouple, useSettings } from '@/features/account/session';
 import { pictureOf, pictures } from '@/features/calendar/picture';
+import { RingChoice } from '@/features/day/rings-view';
 import { topOf, tops, type Top } from '@/features/day/tops';
 import { useWhose } from '@/features/day/use-day';
 import { tick } from '@/lib/haptics';
@@ -459,6 +460,7 @@ function HomePage() {
       <Group title="At the top of Home" note={tops.find((t) => t.value === top)!.about}>
         <Tiles name="At the top of Home" options={tops} value={top} onChange={(value) => void change({ style: { ...settings.style, top: value } })} draw={(value) => <TopSketch value={value} />} />
         {options && top === 'arch' ? <Segments label="Whose day?" options={options} value={whose} onChange={choose} /> : null}
+        {top === 'rings' ? <><T kind="small">Which rings you see</T><RingChoice /></> : null}
       </Group>
       <HomeLooks />
       <Group title={own ? 'Start your mix from' : 'In which order'}>

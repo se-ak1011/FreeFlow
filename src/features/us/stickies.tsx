@@ -12,6 +12,7 @@ import { Icon, T, useLook, type IconName } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useSuggestions } from '@/features/dashboard/data';
 import { noteSize, useCorner } from '@/features/notes/quick-note';
+import { useDocked, useOpener } from '@/features/home/dock';
 import { useSpot } from '@/features/tour/spots';
 import { useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
@@ -50,6 +51,8 @@ export function Stickies() {
   const [answered, setAnswered] = useState<{ of: Suggestion; text: string } | null>(null);
   const [peeled, setPeeled] = useState<string[]>([]);
   const waiting = useNudge();
+  const docked = useDocked();
+  useOpener('sticky', () => setWriting('new'));
   if (!home || !partner) return null;
   const stamp = (s: Suggestion) => `${s.id} ${s.changed_at}`;
   const notes = hanging(all ?? [], me.id).filter((s) => !peeled.includes(stamp(s)) && s.id !== answered?.of.id);
@@ -72,7 +75,7 @@ export function Stickies() {
             onPeeled={() => { setPeeled((l) => [...l, stamp(top)]); setAnswered(null); }} />
         </View>
       ) : null}
-      {typing ? null : (
+      {typing || docked ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: above, right: right + (noteSize - size) / 2 }]}>
           <View ref={spot} collapsable={false}>
             <Press accessibilityRole="button" accessibilityLabel={`Sticky note for ${partner.display_name}`} onPress={() => { tick(); setWriting('new'); }} style={styles.button}>

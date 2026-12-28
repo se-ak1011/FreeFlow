@@ -21,7 +21,9 @@ import { NotesCard } from '@/features/notes/notes-card';
 import { tick } from '@/lib/haptics';
 import type { Placed } from '@/lib/types';
 import { space, type Accent } from '@/theme';
-import { Comb } from './comb-view';
+import { useOnePicture } from '@/features/home/dock';
+import { Comb, type CombCell } from './comb-view';
+import { Orbit } from './orbit-view';
 import { Hands, Sign } from './minis';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
 import { OpenPage, unfolded } from './unfolded';
@@ -30,7 +32,7 @@ import { OpenPage, unfolded } from './unfolded';
 type Way = 'picture' | 'lines' | 'notes';
 
 /** Home as a menu: every space on one line or note that unfolds where it is. Together they fill the screen. */
-export function useStart(way: Way) {
+export function useStart(way: Way, /** How tall what comes before it on the page is. */ above: number) {
   const widgets: Record<string, Widget> = {
     piles: { title: 'My chart', icon: 'pie-chart', full: true, node: (chart) => <PileCard chart={chart} /> },
     clock: { title: 'Clock', icon: 'clock', full: true, colour: true, node: <Bare value><ClockCard /></Bare> },
@@ -42,11 +44,12 @@ export function useStart(way: Way) {
     widgets[area] = { title, icon, full: true, colour: true, node: <><Inside />{area === 'calendar' ? null : <OpenPage area={area} title={title} />}</> };
   }
   // Starts again when someone arranged the page.
-  return useLayout('start', widgets, undefined, (cards) => <Board key={cards.map((c) => c.id + Boolean(c.folded)).join()} cards={cards} widgets={widgets} way={way} />);
+  return useLayout('start', widgets, undefined, (cards) => <Board key={cards.map((c) => c.id + Boolean(c.folded)).join()} cards={cards} widgets={widgets} way={way} above={above} />);
 }
 
-function Board({ cards, widgets, way }: { cards: Placed[]; widgets: Record<string, Widget>; way: Way }) {
+function Board({ cards, widgets, way, above }: { above: number; cards: Placed[]; widgets: Record<string, Widget>; way: Way }) {
   const notes = way === 'notes';
+  const one = useOnePicture();
   const { gap } = useLook();
   const paint = usePaint();
   const { mode } = useLook();
@@ -77,13 +80,16 @@ function Board({ cards, widgets, way }: { cards: Placed[]; widgets: Record<strin
   if (way === 'picture') {
     const looks = (id: string): Summary | undefined => (id === 'clock' ? { ...summaries.clock!, glance: { draw: <Hands />, short: summaries.clock!.lines.length ? 'Alarm set' : 'Timers' } } : id === 'notes' ? { detail: '', lines: [], mini: null, glance: { draw: <Sign name="edit-3" />, short: 'Write it down' } } : summaries[id]);
     const spaces = cards.filter((c) => c.id !== 'piles');
-    return (
-      <View style={{ flexGrow: 1, gap }}>
-        {cards.filter((c) => c.id === 'piles').map((c) => card(c))}
-        <Comb cells={spaces.map((c) => {
+    const chart = cards.filter((c) => c.id === 'piles').map((c) => card(c));
+    const cells = spaces.map((c): CombCell => {
           const props = { card: c, widget: widgets[c.id], summary: looks(c.id), open: open.includes(c.id), onPress: () => { setUsed((now) => [...new Set([...now, c.id])]); if (c.id === 'clock') setSetting(false); toggle(c.id); }, dot: dots[c.id as SpaceId] };
           return { ...props, id: c.id, title: widgets[c.id].title, label: said(props), fill: c.tone || !own.includes(c.id) ? paint(c).fill : mode === 'dark' ? '#3A3450' : '#5B5373', premium: premiumSpaces.includes(c.id) };
-        })} />
+        });
+    return (
+      <View style={{ flexGrow: 1, gap }}>
+        {one ? null : chart}
+        {one ? <Orbit cells={cells} above={above} busy={open.some((o) => o !== 'piles')} /> : <Comb cells={cells} />}
+        {one ? chart : null}
         {spaces.filter((c) => used.includes(c.id) || open.includes(c.id)).map((c) => (
           <View key={c.id} style={open.includes(c.id) ? null : { display: 'none' }}>
             <Line card={c} widget={widgets[c.id]} summary={summaries[c.id]} open={open.includes(c.id)} seek={used.includes(c.id)} onPress={() => toggle(c.id)} dot={dots[c.id as SpaceId]} />
