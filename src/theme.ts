@@ -93,8 +93,8 @@ export type Shine = { backgroundColor: string; backgroundImage?: string; borderW
 export const lift = '0 6px 18px rgba(52, 28, 100, 0.09)';
 /** `strong` is for words and icons, `fill` goes behind white text. `solid` and `glaze` are `fill` and `soft` with a bit of shine. */
 export interface Paint { strong: string; soft: string; fill: string; solid: Shine; glaze: Shine }
-/** `sheet` is for what lies over a page, `deep` for the top of a header. */
-export type Accent = Accents[Area] & Paint & { sheet: string; deep: string };
+/** `sheet` is for what lies over a page, `deep` for the top of a header and `wash` for its other end. */
+export type Accent = Accents[Area] & Paint & { sheet: string; deep: string; wash: string };
 export type Tone = keyof typeof pastel.tones;
 
 /** Hue angles for the main, second and third colour, and how strong the colours are. */
@@ -353,6 +353,11 @@ export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudg
 
 /** Light from above: only as bright as white words on it allow. */
 export const shineOf = (fill: string) => `linear-gradient(155deg, ${nudge(at(fill, Math.min(0.62, toOklch(fill).L + 0.07)), -0.01, (c) => contrast(c, white) >= 4.5)} 0%, ${fill} 45%, ${at(fill, toOklch(fill).L - 0.08)} 100%)`;
+/** A colour as it is on Home: almost black, with only a breath of itself. Its line and its drawing say whose it is. */
+export function jewelOf(fill: string, mode: Mode) {
+  const dark = mode === 'dark';
+  return { top: at(fill, dark ? 0.285 : 0.4, 0.5), low: at(fill, dark ? 0.165 : 0.29, 0.42), ring: at(fill, dark ? 0.235 : 0.33, 0.46), line: at(fill, dark ? 0.6 : 0.66, 0.62), ink: at(fill, dark ? 0.83 : 0.88, 0.45) };
+}
 const glazeOf = (soft: string) => `linear-gradient(160deg, ${at(soft, toOklch(soft).L + 0.055, 1.15)} 0%, ${soft} 42%, ${at(soft, toOklch(soft).L - 0.045)} 100%)`;
 
 /** Mother-of-pearl: almost white where the light falls, and the colour itself at the other end. */
@@ -361,14 +366,14 @@ const pearlOf = (soft: string) => `linear-gradient(160deg, ${at(soft, 0.985, 0.3
 /** What follows from the colours of a palette. */
 function finish({ tones, people, planColors }: Paints, accents: Accents, mode: Mode) {
   const dark = mode === 'dark';
-  const fillOf = ({ strong, wave }: { strong: string; wave?: string }) => (dark ? nudge(wave ?? at(strong, 0.6, 1.5), -0.01, (c) => contrast(c, white) >= 5.2) : strong);
+  const fillOf = ({ strong, wave }: { strong: string; wave?: string }) => (dark ? nudge(wave ?? at(strong, 0.6, 1.5), -0.01, (c) => contrast(c, white) >= 6.8) : strong);
   /** A bit of light over buttons, headers and cards. */
   const solid = (fill: string) => ({ backgroundColor: fill, backgroundImage: shineOf(fill) });
   const glaze = (soft: string) => (dark ? { backgroundColor: soft, backgroundImage: glazeOf(soft), borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.1)' } : { backgroundColor: soft, backgroundImage: pearlOf(soft), borderWidth: 1, borderColor: at(soft, toOklch(soft).L - 0.05), boxShadow: lift });
   const each = <V extends { strong: string; soft: string }, R>(values: Record<string, V>, extra: (v: V) => R) =>
     Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { ...v, ...(dark && { strong: nudge(v.strong, 0.01, (c) => contrast(c, at(v.soft, toOklch(v.soft).L + 0.055, 1.15)) >= 5) }), fill: fillOf(v), solid: solid(fillOf(v)), glaze: glaze(v.soft), ...extra(v) }]));
   return {
-    accents: each(accents, (a) => ({ page: dark ? black : at(a.page, 0.972, 0.8), sheet: dark ? at(a.soft, 0.17, 0.35) : a.page, deep: dark ? at(fillOf(a), 0.24, 0.6) : a.strong })) as Record<Area, Accent>,
+    accents: each(accents, (a) => ({ page: dark ? black : at(a.page, 0.972, 0.8), sheet: dark ? at(a.soft, 0.17, 0.35) : a.page, deep: dark ? at(fillOf(a), 0.24, 0.6) : a.strong, wash: dark ? at(fillOf(a), 0.36, 0.7) : a.strong })) as Record<Area, Accent>,
     tones: each(tones, () => ({})) as Record<Tone, Paint>,
     people, planColors, mode,
     colors: plain[mode],

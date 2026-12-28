@@ -88,8 +88,8 @@ function Wave({ color, amplitude, seconds, reverse, still }: { color: string; am
 /** The flowing lower edge of a coloured header. */
 export const Waves = ({ accent, still }: { accent: Accent; still?: boolean }) => (
   <View style={styles.waves} aria-hidden>
-    <Wave color={accent.wave} amplitude={20} seconds={11} reverse still={still} />
-    <Wave color={accent.fill} amplitude={14} seconds={16} still={still} />
+    <Wave color={`${accent.wave}66`} amplitude={20} seconds={11} reverse still={still} />
+    <Wave color={accent.wash} amplitude={14} seconds={16} still={still} />
   </View>
 );
 

@@ -22,8 +22,8 @@ import { useMoneyNow, useNextBills } from '@/features/money/current';
 import { checkInStatus } from '@/features/us/status';
 import { addDays, dayLabel, stampLabel, today, timeNow } from '@/lib/dates';
 import { pounds, sum } from '@/lib/money';
-import type { Area, Urgency } from '@/theme';
-import { Around, Battery, Days, Jar, Sign, Star } from './minis';
+import { jewelOf, type Area, type Urgency } from '@/theme';
+import { Around, Battery, Days, Face, Jar, Sign, Star } from './minis';
 
 export type SpaceId = Exclude<Area, 'home'>;
 /** What is going on in a space: one line, a few more for a note, and a tiny drawing. */
@@ -33,7 +33,7 @@ const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 
 export function useSummaries(): Record<SpaceId, Summary> {
   const { me, partner, partnerName, relationship, settings } = useCouple();
-  const { accents } = useLook();
+  const { accents, mode } = useLook();
   const now = today();
 
   const tasks = (useOpenTasks().data ?? []).map((t) => ({ title: t.title, due: t.due_on, urgency: urgencyNow(timed(t)), theirs: Boolean(t.assigned_to) && t.assigned_to !== me.id })).sort(byUrgency);
@@ -115,7 +115,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
       detail: energy ? `${energy.label} energy today` : mood && felt ? `${mood.label}, ${stampLabel(felt.created_at).toLowerCase()}` : 'How do you feel?',
       lines: [...(energy ? [{ text: `${energy.label} energy today` }] : []), { text: mood && felt ? `${mood.label}, ${stampLabel(felt.created_at).toLowerCase()}` : 'How do you feel?' }],
       mini: <Skull mood={felt?.mood ?? 3} size={27} color={accents.me.strong} behind={accents.me.soft} />,
-      glance: { draw: energy ? <Battery level={energy.value} /> : <Skull mood={felt?.mood ?? 3} size={42} color="#FFFFFF" behind={accents.me.fill} />, short: energy ? `${energy.label} energy` : mood?.label ?? 'How are you?' },
+      glance: { draw: energy ? <Battery level={energy.value} /> : <Face mood={felt?.mood ?? 3} behind={jewelOf(accents.me.fill, mode).ring} />, short: energy ? `${energy.label} energy` : mood?.label ?? 'How are you?' },
     },
     business: {
       detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : planned[0] ? say(planned[0]) : count(open.length, 'to-do')) : planned[0] ? say(planned[0]) : 'Nothing to do', owed ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
@@ -145,7 +145,7 @@ function Bar({ colors }: { colors: string[] }) {
 
 const styles = StyleSheet.create({
   two: { flexDirection: 'row', height: 42, alignItems: 'center' },
-  one: { borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 99 },
+  one: { borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.55)', borderRadius: 99 },
   dots: { flexDirection: 'row', gap: 4 },
   week: { flexDirection: 'row', gap: 3 },
   bar: { width: 8, height: 18, borderRadius: 3, overflow: 'hidden' },

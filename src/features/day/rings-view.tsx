@@ -16,7 +16,7 @@ import { ideaStage } from '@/features/us/ideas';
 import { checkInStatus, stageOf } from '@/features/us/status';
 import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
-import { onBackground, space } from '@/theme';
+import { jewelOf, onBackground, space } from '@/theme';
 import { kindOf } from './arch';
 import { toTime, type Slot } from './plan';
 import { ahead, bend, degreesOf, fold, freeSpot, low, nextOf, onRing, ringOf, rings, sizes, type Dot, type Ring } from './rings';
@@ -128,7 +128,7 @@ interface Middle { says: string; label: string; onPress: () => void }
 function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { says, label, onPress } }: {
   size: number; shown: Ring[]; dotsOf: (ring: Ring) => Dot[]; /** Lights up, with the way from now to it. */ next?: Dot; minute: number; pending: { label: string; href: Href } | null; onDot: (dot: Dot) => void; middle: Middle;
 }) {
-  const { accents, lettering } = useLook();
+  const { accents, lettering, mode } = useLook();
   const time = hands(useNow(false));
   const breath = useBreath();
   const middle = size / 2;
@@ -149,7 +149,7 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { say
     const last = 1 - ((bubble / 2 + 3) * k) / 360;
     const at = beside(dots.map((d) => d.away / 720), ((bubble + 2) * k) / 360).map((p) => now + Math.min(p, last) * 360);
     return {
-      ring, r, k, band, bubble, big, font, dots: dots.map((dot, n) => {
+      ring, r, k, tint: jewelOf(accents[ring].fill, mode), band, bubble, big, font, dots: dots.map((dot, n) => {
         const from = at[n] + ((dot === next ? big : bubble) / 2 + 3) * k;
         const to = (at[n + 1] ?? now + 360) - ((dots[n + 1] === next ? big : bubble) / 2 + 3) * k;
         const lines = fold(dot.slot.title, Math.min((to - from) / k, r * 2.6), each, band >= 2.1 * font ? 2 : 1);
@@ -176,11 +176,13 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { say
         <Circle cx={middle} cy={middle} r={middle} fill="#0B0920" />
         {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 4, middle - 2)} stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={1} /> : null))}
         {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 12.5 : 10.5} fontFamily={i % 3 === 2 ? lettering.strong : lettering.body} fill="#FFFFFF" fillOpacity={i % 3 === 2 ? 1 : 0.7} textAnchor="middle">{i + 1}</SvgText>; })}
-        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={accents[l.ring].fill} strokeOpacity={l.ring === 'us' && badge ? 0.4 : 0.78} strokeWidth={l.band} />)}
-        {laid.map((l) => { const d = l.dots.find((x) => x.dot === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={onBackground(accents[l.ring].strong, 'dark')} strokeOpacity={0.42} strokeWidth={l.band} /> : null; })}
+        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.tint.ring} strokeWidth={l.band} />)}
+        {/* A fine line around each says whose it is. */}
+        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.tint.line} strokeOpacity={0.8} strokeWidth={1.2} />)}
+        {laid.map((l) => { const d = l.dots.find((x) => x.dot === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={l.tint.line} strokeOpacity={0.38} strokeWidth={l.band} /> : null; })}
         <Path d={spiral(inner - 5, middle)} fill="none" stroke={onBackground(accents.home.strong, 'dark')} strokeOpacity={0.2} strokeWidth={1.4} strokeLinecap="round" />
       </Svg>
-      {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: accents.us.fill, pointerEvents: 'none' }, breath]} /> : null}
+      {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.tint.line}47`, pointerEvents: 'none' }, breath]} /> : null}
       {/* A drawing of its own for every arrangement: on Android, words stay where they were when only their line moves. */}
       <Svg key={words.map((w) => w.d + w.text).join()} width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
         <Defs>{words.map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
@@ -197,15 +199,15 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { say
         <T strong size={Math.min(26, inner * 0.56)} color="#FFFFFF" allowFontScaling={false}>{toTime(minute)}</T>
         <T size={9.5} color="#FFFFFF" allowFontScaling={false} numberOfLines={1} style={{ letterSpacing: 1.2, textAlign: 'center', opacity: 0.75, marginTop: -3 }}>{says}</T>
       </Press>
-      {laid.flatMap((l) => l.dots.map((d) => { const up = d.dot === next; const wide = up ? l.big : l.bubble; const light = onBackground(accents[l.ring].strong, 'dark'); return (
+      {laid.flatMap((l) => l.dots.map((d) => { const up = d.dot === next; const wide = up ? l.big : l.bubble; return (
         <Press key={d.dot.day + d.dot.slot.id} accessibilityRole="button" accessibilityLabel={`${d.dot.day ? 'Tomorrow ' : ''}${toTime(d.dot.slot.from)} ${d.dot.slot.title}, ${names[l.ring]}${up ? ', next' : ''}`} hitSlop={8} onPress={() => onDot(d.dot)}
-          style={[put(d.at, l.r, wide, wide), styles.dot, d.dot.day === 1 && styles.tomorrow, up && { boxShadow: `0 0 0 3px ${light}, 0 0 14px 5px ${light}` }]}>
-          <Icon name={signOf({ title: d.dot.slot.title, source: { kind: kindOf[d.dot.slot.kind] } as never })} size={wide * 0.58} color="#000000" />
+          style={[put(d.at, l.r, wide, wide), styles.dot, up ? { backgroundColor: l.tint.ink, boxShadow: `0 0 12px 2px ${l.tint.line}` } : { backgroundColor: '#0D0A1C', borderWidth: 1.2, borderColor: l.tint.line }, d.dot.day === 1 && !up && styles.tomorrow]}>
+          <Icon name={signOf({ title: d.dot.slot.title, source: { kind: kindOf[d.dot.slot.kind] } as never })} size={wide * 0.56} color={up ? '#120B24' : l.tint.ink} />
         </Press>
       ); }))}
       {badge ? (
         <Press accessibilityRole="button" accessibilityLabel={`Us: ${badge.label}`} hitSlop={10} onPress={() => { tick(); router.push(badge.href); }}
-          style={[put(badge.at, badge.r, badge.wide, 24), styles.badge, { backgroundColor: onBackground(accents.us.strong, 'dark') }]}>
+          style={[put(badge.at, badge.r, badge.wide, 24), styles.badge, { backgroundColor: us!.tint.ink }]}>
           <T kind="small" strong size={12.5} color="#14091F" numberOfLines={1} allowFontScaling={false}>{badge.label}</T>
         </Press>
       ) : null}
@@ -215,9 +217,9 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { say
 
 const styles = StyleSheet.create({
   middle: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  dot: { borderRadius: 99, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  /** A little darker, so that it is clear which ones are today. */
-  tomorrow: { backgroundColor: '#C4BCE8' },
+  dot: { borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
+  /** So that it is clear which ones are today. */
+  tomorrow: { borderStyle: 'dashed' },
   badge: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 5 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 8, borderRadius: 18, borderWidth: 1.5 },

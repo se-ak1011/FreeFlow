@@ -193,7 +193,7 @@ export function Screen({ title, note, premium, audience, locked = audience === '
         {hero ? (
           <View onLayout={(e) => setHead(e.nativeEvent.layout.height)}>
             <View style={[styles.hero, { backgroundColor: accent.deep }, header === 'straight' && styles.heroStraight]}>
-              {accent.deep === accent.fill ? null : <View style={[styles.heroShine, { backgroundImage: `linear-gradient(180deg, ${accent.deep}, ${accent.fill})` }]} />}
+              {accent.deep === accent.wash ? null : <View style={[styles.heroShine, { backgroundImage: `linear-gradient(180deg, ${accent.deep}, ${accent.wash})` }]} />}
               <View style={styles.heroInner}>{heading}</View>
             </View>
             {header === 'straight' ? null : <Waves accent={accent} still={header === 'still'} />}

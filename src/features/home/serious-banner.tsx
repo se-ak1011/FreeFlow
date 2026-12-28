@@ -24,7 +24,7 @@ import { alarmOf, alarmText, type Alarm } from './serious';
 /** At the top of Home, whichever way it looks: what costs something when it is late. Ordinary things that are late are never here. */
 export function SeriousBanner() {
   const { me, settings } = useCouple();
-  const { corner } = useLook();
+  const { corner, mode } = useLook();
   const urgency = useUrgency();
   const tasks = useOpenTasks().data ?? [];
   const businesses = useBusinesses().data ?? [];
@@ -50,9 +50,9 @@ export function SeriousBanner() {
       {shown.map((t, i) => {
         const { fill, soft, strong } = urgency(t.how === 'coming' ? 'orange' : 'red');
         const loud = t.how !== 'coming';
-        const ink = loud ? '#FFFFFF' : strong;
+        const ink = loud ? (mode === 'dark' ? '#FFC9C2' : '#FFFFFF') : strong;
         return (
-          <Animated.View key={t.id} entering={FadeInDown.duration(250)} exiting={FadeOut.duration(150)} testID="serious" style={[styles.banner, { borderRadius: corner, borderColor: fill, backgroundColor: loud ? '#B3241D' : soft }]}>
+          <Animated.View key={t.id} entering={FadeInDown.duration(250)} exiting={FadeOut.duration(150)} testID="serious" style={[styles.banner, { borderRadius: corner, borderColor: fill, backgroundColor: loud ? (mode === 'dark' ? '#380F0D' : '#9E231C') : soft }]}>
             <Press accessibilityRole="button" accessibilityLabel={`${t.title}. ${alarmText(t.due, now)}`} onPress={() => { tick(); setOpen(t.open); }} style={styles.words}>
               <Icon name="alert-triangle" size={loud ? 26 : 20} color={ink} />
               <View style={{ flex: 1 }}>

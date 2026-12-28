@@ -20,7 +20,7 @@ import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import type { Cell } from './comb';
 import { One, type CombCell } from './comb-view';
-import { Sign } from './minis';
+import { Ink, Sign } from './minis';
 import { orbit } from './orbit';
 
 const line = 20;
@@ -47,7 +47,7 @@ export function Orbit({ cells, above, busy }: { cells: CombCell[]; above: number
   const every: (CombCell & { spot?: 'flow' | 'sticky' })[] = [
     ...cells,
     ...(couple && partner ? [{ id: 'sticky', spot: 'sticky' as const, title: 'Sticky', label: inside ? `Sticky note for ${partner.display_name}` : 'Write a sticky note', fill: tones.plum.fill, summary: { detail: '', lines: [], mini: null, glance: { draw: <Sign name="edit-3" />, short: '' } }, open: false, onPress: () => { tick(); openDocked('sticky'); } }] : []),
-    ...(flow ? [{ id: 'flow', spot: 'flow' as const, title: 'Flow', label: inside ? 'Talk to Flow' : 'Ask Flow', fill: tones.indigo.fill, premium: locked, summary: { detail: '', lines: [], mini: null, glance: { draw: <Octopus size={46} color="#FFFFFF" eyes="#2A1D63" />, short: '' } }, open: false, onPress: () => { tick(); openDocked('flow'); } }] : []),
+    ...(flow ? [{ id: 'flow', spot: 'flow' as const, title: 'Flow', label: inside ? 'Talk to Flow' : 'Ask Flow', fill: tones.indigo.fill, premium: locked, summary: { detail: '', lines: [], mini: null, glance: { draw: <Mascot />, short: '' } }, open: false, onPress: () => { tick(); openDocked('flow'); } }] : []),
   ];
   const under = lines.length * line + (empty ? 52 : 0);
   const free = room - above - under - (under ? space.s : 0);
@@ -86,6 +86,8 @@ export function Orbit({ cells, above, busy }: { cells: CombCell[]; above: number
     </View>
   );
 }
+
+const Mascot = () => <Octopus size={46} color={use(Ink)} eyes="#150F2E" />;
 
 /** One that the walk through the app points at. */
 const Pointed = ({ spot, ...rest }: { cell: CombCell; place: Cell; spot: 'flow' | 'sticky' }) => <One small {...rest} spot={useSpot(spot)} />;
