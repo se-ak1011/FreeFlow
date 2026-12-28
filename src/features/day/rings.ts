@@ -3,9 +3,29 @@ import type { Minute, Slot } from './plan.ts';
 
 /** From the middle outwards. */
 export const rings = ['me', 'us', 'household', 'business'] as const satisfies readonly Area[];
-export type Ring = (typeof rings)[number];
+/** The business has a wheel of its own, with what can be done at any time apart from what has a time. */
+export const workRings = ['plan', 'todo'] as const;
+export type Ring = (typeof rings)[number] | (typeof workRings)[number];
+/** Home is two wheels: life, and the business. */
+export type Wheel = 'life' | 'work';
 /** Once round is twelve hours, like on any clock. */
 export const round = 12 * 60;
+
+/** Which ring of the wheel for the business. */
+export const workRingOf = ({ kind }: Pick<Slot, 'kind'>): Ring | null => (kind === 'todo' ? 'todo' : kind === 'work' ? 'plan' : null);
+
+/** Which ring someone touched, and what time it is there: the next time it is that late, on the quarter. */
+export function placeAt(x: number, y: number, { size, radii, bands, now }: { size: number; radii: number[]; bands: number[]; now: Minute }): { ring: number; day: 0 | 1; minute: Minute } | null {
+  const [dx, dy] = [x - size / 2, y - size / 2];
+  const r = Math.hypot(dx, dy);
+  const ring = radii.findIndex((at, i) => Math.abs(r - at) <= bands[i] / 2 + 1.5);
+  if (ring < 0) return null;
+  const degrees = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  const away = (((degrees - degreesOf(now)) % 360) + 360) % 360 * 2;
+  const minute = Math.ceil((now + away) / 15 - 0.5) * 15;
+  const later = Math.max(minute, Math.ceil(now / 15) * 15);
+  return { ring, day: later >= 2 * round ? 1 : 0, minute: later % (2 * round) };
+}
 
 /** Whose ring something of the day is on. Housemates and people on their own have no ring of the two. */
 export function ringOf({ kind, person }: Pick<Slot, 'kind' | 'person'>, me: string, couple: boolean): Ring {
@@ -75,11 +95,11 @@ export function freeSpot(taken: { from: number; to: number }[], wide: number): n
 }
 
 /** The rings with the space there is. One with nothing on it is only a line, so that the others are wide enough to read. From the middle outwards, each with its middle line. */
-export function sizes(busy: boolean[], size: number) {
+export function sizes(busy: boolean[], size: number, most = 54) {
   const outer = size / 2 - 17;
   const [gap, thin] = [2.5, 11];
   const wide = busy.filter(Boolean).length;
-  const band = wide ? Math.min(54, (outer - size * 0.118 - (busy.length - wide) * (thin + gap)) / wide - gap) : 0;
+  const band = wide ? Math.min(most, (outer - size * 0.118 - (busy.length - wide) * (thin + gap)) / wide - gap) : 0;
   const bands = busy.map((b) => (b ? band : wide ? thin : Math.min(24, (outer - size * 0.118) / busy.length - gap)));
   let edge = outer;
   const radii = [...bands].reverse().map((b) => { const r = edge - b / 2; edge -= b + gap; return r; }).reverse();

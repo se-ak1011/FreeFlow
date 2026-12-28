@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { UrgencyDot } from '@/components/badge';
-import { BoardCard, Few, Item, QuickAdd } from '@/components/board';
+import { AddsBelow, BoardCard, Few, Item, QuickAdd } from '@/components/board';
 import { useColors } from '@/components/look';
 import { Ring } from '@/components/ring';
 import { Icon, T } from '@/components/ui';
@@ -22,6 +22,7 @@ import { useHouseholdNotes, useLists, useOpenTasks } from './data';
 /** To-dos and open reminders in one list, most urgent first. `own`: leaves out what your partner does. */
 export function TasksCard({ own }: { own?: boolean }) {
   const colors = useColors();
+  const adds = !use(AddsBelow);
   const { me } = useCouple();
   const finish = useFinishTask();
   const all = useOpenTasks().data ?? [];
@@ -45,9 +46,9 @@ export function TasksCard({ own }: { own?: boolean }) {
   ].sort(byUrgency);
   return (
     <BoardCard title="To-do list" icon="check-square" tone="violet" href="/household/tasks" addsInside urgent={urgent} addLabel="New to-do" onAdd={() => setTask(newTask())}>
-      <Few items={lines}>{(l) => l.line}</Few>
+      <Few items={lines} max={adds ? 4 : 40}>{(l) => l.line}</Few>
       {/* The sheet asks who it is for, and has room for notes. */}
-      <QuickAdd label="Add a to-do" onAdd={async (title) => { setTask({ ...newTask(), title }); return true; }} />
+      {adds ? <QuickAdd label="Add a to-do" onAdd={async (title) => { setTask({ ...newTask(), title }); return true; }} /> : null}
       {task ? <TaskSheet initial={task} onClose={() => setTask(null)} /> : null}
       {note ? <NoteSheet initial={note} onClose={() => setNote(null)} /> : null}
     </BoardCard>
@@ -59,21 +60,22 @@ export function ShoppingCard() {
   const lists = useLists().data ?? [];
   const toBuy = lists.flatMap((list) => list.shopping_items.map((item) => ({ ...item, list: list.name }))).filter((i) => !i.purchased_at);
   const { act } = useAction();
+  const adds = !use(AddsBelow);
   const far = shopFar(lists.flatMap((l) => l.shopping_items));
   const { settings } = useCouple();
   if (settings.style.shop === 'fridge') return <BoardCard title="Fridge" icon="shopping-cart" tone="lilac" href="/household/shopping"><FridgeGlance /></BoardCard>;
   return (
     <BoardCard title="Shopping" icon="shopping-cart" tone="lilac" href="/household/shopping">
       {far ? <Far {...far} /> : null}
-      <Few items={toBuy} max={5}>
+      <Few items={toBuy} max={adds ? 5 : 40}>
         {(i) => (
           <Item key={i.id} title={i.quantity ? `${i.name}, ${i.quantity}` : i.name} detail={lists.length > 1 ? i.list : undefined}
             check={`Bought ${i.name}`} onCheck={() => void mark(() => setPurchased(i.id, true), () => showPurchased(i.id, true))} />
         )}
       </Few>
-      <QuickAdd label="Add to buy" onAdd={(name) => act(() => (lists[0]
+      {adds ? <QuickAdd label="Add to buy" onAdd={(name) => act(() => (lists[0]
         ? saveItem(relationshipId, { list_id: lists[0].id, name, quantity: '' })
-        : saveListWithItem(relationshipId, 'Shopping', name)))} />
+        : saveListWithItem(relationshipId, 'Shopping', name)))} /> : null}
     </BoardCard>
   );
 }

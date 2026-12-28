@@ -13,7 +13,7 @@ export interface Block { from: Minute; to: Minute }
 /** Something with a time of its own, which the rest is planned around. */
 export interface Fixed extends Block { id: string; title: string; color: string; person: string | null; kind: 'event' | 'work'; /** For everybody, so the routine of the kids makes room too. */ shared: boolean }
 /** Something that has to be done today, whenever there is room. */
-export interface Loose { id: string; title: string; urgency: Urgency; person: string | null; kind: 'task' | 'todo' }
+export interface Loose { id: string; title: string; urgency: Urgency; person: string | null; kind: 'task' | 'todo'; /** When it was written down. */ since?: string; due?: string | null }
 export interface Slot extends Block {
   id: string; kind: Fixed['kind'] | Loose['kind'] | 'routine' | 'want';
   title: string; color?: string; urgency?: Urgency; person?: string | null; picture?: string | null; child?: string | null; forKids?: boolean;
@@ -95,11 +95,27 @@ const inOrder = (a: Slot, b: Slot) => a.from - b.from || a.to - b.to || a.title.
 /** Whether two things can get in each other's way: they are for the same person, or one is for everybody. */
 const meets = (a: { person?: string | null }, b: { person?: string | null }) => !a.person || !b.person || a.person === b.person;
 
+/** What has waited longest without being urgent gets the last place of a day, or it would always lose to what is. `loose`: the most urgent first. */
+export function withSmall(loose: Loose[], most: number): Loose[] {
+  if (most < 3 || loose.length <= most || loose[most - 1].urgency === 'red') return loose;
+  const small = loose.filter((l) => l.urgency === 'green' && l.since).sort((a, b) => a.since!.localeCompare(b.since!))[0];
+  if (!small || loose.indexOf(small) < most) return loose;
+  const others = loose.filter((l) => l !== small);
+  return [...others.slice(0, most - 1), small, ...others.slice(most - 1)];
+}
+
+/** What can't wait first, whichever it is about. After that home and the business take turns, so that neither fills the day. */
+export function takeTurns(home: Loose[], work: Loose[]): Loose[] {
+  const red = (l: Loose) => l.urgency === 'red';
+  const [a, b] = [home.filter((l) => !red(l)), work.filter((l) => !red(l))];
+  return [...home.filter(red), ...work.filter(red), ...Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(Boolean)];
+}
+
 /** Builds a day: appointments stay where they are, the routine makes room for them, and to-dos go where there is space for who does them. */
-export function planDay({ day, now, fixed, routine, marks, wants, loose, partner, most = 5, mostTheirs = most }: {
+export function planDay({ day, now, fixed, routine, marks, wants, loose, partner, most = 5, mostTheirs = most, mostWork = most }: {
   day: string; /** Null on another day than today. */ now: Minute | null;
   fixed: Fixed[]; routine: RoutineItem[]; marks: DayMark[]; wants: KidWant[];
-  /** The most important first. */ loose: Loose[]; partner?: string; /** How many of them are enough for a day. */ most?: number; mostTheirs?: number;
+  /** The most important first. */ loose: Loose[]; partner?: string; /** How many of them are enough for a day. */ most?: number; mostTheirs?: number; /** Of the business, which has a share of its own. */ mostWork?: number;
 }): DayPlan {
   const appointments = fixed.map(({ shared: _, ...f }): Slot => {
     const clash = fixed.find((o) => o.id !== f.id && meets(o, f) && overlaps(o, f));
@@ -115,10 +131,10 @@ export function planDay({ day, now, fixed, routine, marks, wants, loose, partner
   }
   const later: Loose[] = [];
   const start = Math.max(firstTask, now === null ? 0 : Math.ceil(now / 15) * 15);
-  const left = { mine: most, theirs: mostTheirs };
+  const left = { mine: most, theirs: mostTheirs, work: mostWork };
   const chosen: Slot[] = [];
   for (const l of open) {
-    const whose = l.person && l.person === partner ? 'theirs' : 'mine';
+    const whose = l.person && l.person === partner ? 'theirs' : l.kind === 'todo' ? 'work' : 'mine';
     const length = markOf(marks, l.id)?.minutes ?? taskLength;
     const inTheWay = [...slots.filter((s) => meets(s, l)), ...chosen.filter((s) => meets(s, l)).map((s) => ({ from: s.from - rest, to: s.to + rest }))];
     // Past whatever is in the way.

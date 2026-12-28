@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayMark, KidWant, RoutineItem } from '../../lib/types.ts';
 import { headsUp } from '../kids/heads-up.ts';
-import { busyOn, freeTime, layoutDay, onlyFor, partOf, placed, planDay, toMinute, toTime, type Fixed, type Loose, type Slot } from './plan.ts';
+import { busyOn, freeTime, layoutDay, onlyFor, partOf, placed, planDay, toMinute, toTime, withSmall, type Fixed, type Loose, type Slot } from './plan.ts';
 
 const item = (id: string, starts: string, more: Partial<RoutineItem> = {}): RoutineItem => ({ id, title: id, picture: null, starts, minutes: 30, days: [1, 2, 3, 4, 5, 6, 7], for_kids: false, child_id: null, ...more });
 const event = (id: string, from: string, to: string, shared = true): Fixed => ({ id, title: id, from: toMinute(from), to: toMinute(to), color: '', person: shared ? null : 'me', kind: 'event', shared });
@@ -126,4 +126,14 @@ test('a child hears about the next thing without a video being cut off', () => {
   assert.equal(headsUp([teeth], 1175, null, new Set(['t:now'])), null);
   assert.equal(headsUp([teeth], 1200, null, none), null);
   assert.equal(headsUp([{ ...teeth, done: true }], 1170, null, none), null);
+});
+
+test('something small that waits for long gets a turn, but not before what can’t wait', () => {
+  const l = (id: string, urgency: 'red' | 'orange' | 'green', since: string) => ({ id, title: id, urgency, since, person: null, kind: 'task' as const });
+  const list = [l('a', 'red', '3'), l('b', 'orange', '4'), l('c', 'orange', '5'), l('d', 'green', '9'), l('e', 'green', '7'), l('old', 'green', '1')];
+  assert.deepEqual(withSmall(list, 4).map((x) => x.id), ['a', 'b', 'c', 'old', 'd', 'e']);
+  assert.deepEqual(withSmall(list, 6).map((x) => x.id), list.map((x) => x.id));
+  const urgent = list.map((x) => ({ ...x, urgency: 'red' as const }));
+  assert.deepEqual(withSmall(urgent, 4), urgent);
+  assert.deepEqual(withSmall(list, 2), list);
 });

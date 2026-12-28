@@ -4,6 +4,8 @@ import { UrgencyDot, urgencyWords } from '@/components/badge';
 import { Item } from '@/components/board';
 import { Chips, DateField, Field, Sheet } from '@/components/forms';
 import { Button, T } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
+import { saveMark } from '@/features/day/api';
 import { StartButton } from '@/features/busy/provider';
 import { UrgencyPicker } from '@/features/home/finish';
 import { byUrgency } from '@/features/home/limits';
@@ -40,7 +42,8 @@ export function TodoLine({ todo, business, onPress }: { todo: BusinessTask; /** 
 
 const options: { value: Length; label: string }[] = [...lengths, { value: 'date', label: 'A date' }, { value: null, label: 'No limit' }];
 
-export function TodoSheet({ initial, onClose }: { initial: TodoDraft; onClose: () => void }) {
+export function TodoSheet({ initial, at, onClose }: { initial: TodoDraft; /** The time it has on its day, for a new one. */ at?: string; onClose: () => void }) {
+  const { relationshipId } = useCouple();
   const { act, busy } = useAction();
   const [todo, setTodo] = useState(initial);
   const [length, setLength] = useState(lengthOf(initial));
@@ -68,7 +71,11 @@ export function TodoSheet({ initial, onClose }: { initial: TodoDraft; onClose: (
       {length === 'date' && !due_on ? null : <T kind="small">{todoForecast(todo)}</T>}
       <Field label="Notes (optional)" value={description} onChangeText={(v) => setTodo({ ...todo, description: v })} maxLength={4000} multiline style={{ minHeight: 76 }} />
       <TaskReminder own={reminder.own} onChange={reminder.change} />
-      <Button label="Save to-do" busy={busy} disabled={!title.trim() || (length === 'date' && !due_on)} onPress={() => void run(async () => reminder.save(await saveBusinessTask({ ...todo, title: title.trim(), description: description.trim() })))} />
+      <Button label="Save to-do" busy={busy} disabled={!title.trim() || (length === 'date' && !due_on)} onPress={() => void run(async () => {
+        const saved = await saveBusinessTask({ ...todo, title: title.trim(), description: description.trim() });
+        if (at && !id && due_on) await saveMark(relationshipId, { day: due_on, item_id: saved, at, minutes: null, state: null });
+        await reminder.save(saved);
+      })} />
       {id ? <Button label="Delete to-do" kind="danger" onPress={() => confirm('Delete this to-do?', 'This can’t be undone.', 'Delete', () => void run(() => deleteBusinessTask(id)))} /> : null}
     </Sheet>
   );

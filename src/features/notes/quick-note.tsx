@@ -13,6 +13,9 @@ import { usePremium } from '@/components/premium';
 import { useCouple } from '@/features/account/session';
 import { useBusinessChoice } from '@/features/business/choice';
 import { SnapSheet } from '@/features/snap/sheet';
+import { useAddLine } from '@/features/add/add-line';
+import { useAddOpener } from '@/features/add/open';
+import type { Aim, Kind } from '@/features/add/sort';
 import { useSpot } from '@/features/tour/spots';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
@@ -88,6 +91,16 @@ export function useCorner() {
   return { typing, hidden, bottom: insets.bottom + (onBar ? 7 : inTabs && tabs === 'right' ? space.s : space.l), right: insets.right + right };
 }
 
+/** What the + starts with on a page. The words can still make it something else. */
+const aimOf: Record<string, Kind> = { calendar: 'event', money: 'money', notes: 'note', kids: 'job' };
+
+function AddSheet({ aim, onClose, onSnap, onNote }: { aim: Aim; onClose: () => void; onSnap: () => void; onNote: (body: string) => void }) {
+  const premium = usePremium().flow;
+  const { line, sheet } = useAddLine(aim, { autoFocus: true, onFull: (u) => onNote(u.title), extra: <Button small kind="soft" icon="camera" premium={premium} label="Snap it" onPress={() => { tick(); onSnap(); }} /> });
+  // One sheet at a time: the full form takes the place of the line.
+  return sheet ?? <Sheet title="Add" onClose={onClose}>{line}</Sheet>;
+}
+
 /** The + in the corner of every page but the settings, where it would cover things: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
 export function QuickNoteButton() {
   const styles = useStyles();
@@ -99,7 +112,9 @@ export function QuickNoteButton() {
   const { business } = useBusinessChoice();
   const here = /^\/(business|tax)(\/|$)/.test(path) ? business?.id : undefined;
   const { bottom, right, typing, hidden } = useCorner();
-  const [open, setOpen] = useState<boolean | 'snap'>(false);
+  const [open, setOpen] = useState<boolean | 'snap' | 'add'>(false);
+  const [aim, setAim] = useState<Aim>({ kind: 'todo' });
+  useAddOpener((next) => { setAim(next); setOpen('add'); });
   const [note, setNote] = useState(empty);
   useEffect(() => offerNote(() => setOpen(true)), []);
   // From the shortcut on the phone's home screen.
@@ -110,12 +125,12 @@ export function QuickNoteButton() {
     <>
       {typing || hidden ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom, right }]}>
-          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={[styles.button, tones.aubergine.solid]}>
+          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Add" onPress={() => { tick(); setAim({ kind: here ? 'work' : aimOf[path.split('/')[1]] ?? 'todo' }); setOpen('add'); }} style={[styles.button, tones.aubergine.solid]}>
             <Icon name="plus" size={28} color="#FFFFFF" />
           </Press></View>
         </Animated.View>
       )}
-      {open === 'snap' ? <SnapSheet here={here} onClose={() => setOpen(false)} /> : open ? (
+      {open === 'add' ? <AddSheet aim={aim} onClose={() => setOpen(false)} onSnap={() => setOpen('snap')} onNote={(body) => { setNote({ ...empty, body }); setOpen(true); }} /> : open === 'snap' ? <SnapSheet here={here} onClose={() => setOpen(false)} /> : open ? (
         <QuickNoteSheet note={note} onChange={setNote} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); setNote(empty); }}
           onSnap={() => setOpen('snap')}
           seeAll={onNotes ? undefined : () => { setOpen(false); router.push('/notes'); }} />

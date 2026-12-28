@@ -167,6 +167,9 @@ export function More({ label, children }: { label: string; children: ReactNode }
   );
 }
 
+/** There is a line to add things under all of it, so the cards need none of their own. */
+export const AddsBelow = createContext(false);
+
 /** Type and press return: adds something without opening anything, and stays ready for the next. */
 export function QuickAdd({ label, name = label, onAdd, onType, maxLength = 200 }: {
   label: string; /** For screen readers, if the label is only an example. */ name?: string;

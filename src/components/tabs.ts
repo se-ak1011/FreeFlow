@@ -5,7 +5,7 @@ export interface Tab { area: Area; title: string; icon: IconName }
 export const tabs: Tab[] = [
   { area: 'home', title: 'Home', icon: 'grid' },
   { area: 'household', title: 'Household', icon: 'home' },
-  { area: 'us', title: 'Us', icon: 'message-circle' },
+  { area: 'us', title: 'Us', icon: 'heart' },
   { area: 'kids', title: 'Kids', icon: 'smile' },
   { area: 'calendar', title: 'Calendar', icon: 'calendar' },
   { area: 'money', title: 'Money', icon: 'credit-card' },

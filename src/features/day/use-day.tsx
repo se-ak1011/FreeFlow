@@ -20,10 +20,12 @@ import { useDayStarted, useMarks, useRoutine, useWants } from './api';
 import { useMinute } from './minute';
 import { enoughFor, fromWaking, kidsFromWaking } from './morning';
 import { useMorning } from './use-morning';
-import { lengthOf, planDay, taskLength, toMinute, type Fixed, type Loose, type Minute, type Slot } from './plan';
+import { lengthOf, planDay, takeTurns, withSmall, taskLength, toMinute, type Fixed, type Loose, type Minute, type Slot } from './plan';
 
 /** So many tasks are enough for a day. Less when you said your energy is low. */
 const enough = 4;
+/** And for the business, on top of that. */
+const enoughWork = 3;
 
 export type Whose = 'home' | 'me' | 'partner';
 /** Whose day someone looks at, on Home and on its own page alike. */
@@ -44,7 +46,7 @@ export function useWhose() {
 export interface Stretch { id: string; to: Minute }
 
 /** One day of the two of you, with everything on it. */
-export function useDay(day: string, stretch: Stretch | null = null) {
+export function useDay(day: string, stretch: Stretch | null = null, /** What didn't fit in the day before. */ carried: Loose[] = []) {
   const { me, partner, settings, relationshipId } = useCouple();
   const { accents, mode } = useLook();
   const minute = useMinute();
@@ -89,11 +91,15 @@ export function useDay(day: string, stretch: Stretch | null = null) {
   atWork.forEach(add('work', work.open));
 
   const open = (tasks.data ?? []).filter((t) => isToday || t.due_on === day);
-  const todos = settings.business ? openTodos(businesses).filter((t) => (isToday ? t.urgency !== 'green' : t.due_on === day)) : [];
+  // Also what isn't urgent: that is just what fits in between other things.
+  const todos = settings.business ? openTodos(businesses).filter((t) => isToday || t.due_on === day || carried.some((c) => c.id === t.id)) : [];
   const loose: Loose[] = [
-    ...open.map((t) => ({ id: t.id, title: t.title, urgency: urgencyNow(timed(t)), due: t.due_on, person: t.assigned_to, kind: 'task' as const })),
+    ...open.map((t) => ({ id: t.id, title: t.title, urgency: urgencyNow(timed(t)), due: t.due_on, person: t.assigned_to, since: t.created_at, kind: 'task' as const })),
     ...todos.map((t) => ({ id: t.id, title: t.title, urgency: t.urgency, due: t.due_on, person: me.id, kind: 'todo' as const })),
+    ...carried.filter((c) => c.kind === 'task' && !open.some((t) => t.id === c.id)),
   ].sort(byUrgency);
+  const gentle = isToday && (settings.energy && energy?.level ? Math.min(enough, leftToday(energy)) : enoughFor(morning.started?.felt, enough)) < enough;
+  const mostWork = gentle ? 1 : enoughWork;
   const most = !isToday ? enough : settings.energy && energy?.level ? Math.min(enough, leftToday(energy)) : enoughFor(morning.started?.felt, enough);
   const asked = (wants.data ?? []).filter((w) => w.day === day);
   // Up later than usual: then breakfast is later too.
@@ -104,7 +110,9 @@ export function useDay(day: string, stretch: Stretch | null = null) {
   const kidsUp = useDayStarted(relationshipId, day).data;
   const kids = kidsFromWaking(items, lasting, day, kidsUp ? toMinute(kidsUp) : null);
   const moved = fromWaking(items, lasting, day, isToday && !going ? morning.up : null).map((r) => kids.find((k) => k.id === r.id) ?? r);
-  const plan = planDay({ day, now: isToday ? minute : null, fixed, routine: moved.map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: lasting, wants: asked, loose, partner: partner?.id, most, mostTheirs: enough });
+  const theirs = (l: Loose) => Boolean(partner && l.person === partner.id);
+  const plan = planDay({ day, now: isToday ? minute : null, fixed, routine: moved.map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: lasting, wants: asked, partner: partner?.id, most, mostTheirs: enough, mostWork,
+    loose: [...takeTurns(withSmall(loose.filter((l) => l.kind === 'task' && !theirs(l)), most), withSmall(loose.filter((l) => l.kind === 'todo'), mostWork)), ...loose.filter(theirs)] });
   /** What Start needs to know about something of today that is yours to do. Nothing for the rest. */
   const startable = (slot: Slot): Startable | null => {
     if (!isToday || slot.done || slot.kind === 'want' || (slot.person && slot.person !== me.id)) return null;
@@ -117,7 +125,7 @@ export function useDay(day: string, stretch: Stretch | null = null) {
     ...plan, startable, minute: isToday ? minute : null, isToday, allDay, entries, loose, marks: known, routine: routine.data ?? [],
     tasks: tasks.data ?? [], todos, /** What the kids asked for and nobody answered. */ asked: asked.filter((w) => !w.answer),
     /** What somebody is doing right now, by what it is about. */ running: [busy.mine, busy.theirs].flatMap((a) => (isToday && a?.item_id ? [a.item_id] : [])),
-    /** Fewer tasks because of low energy, or a bad night. */ gentle: most < enough,
+    /** Fewer tasks because of low energy, or a bad night. */ gentle,
     loads: [events, tags, tasks, notes, routine, marks, wants], calendar,
     sheets: <>{calendar.sheets}{work.sheets}</>,
   };

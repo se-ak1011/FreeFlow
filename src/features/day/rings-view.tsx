@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, Path, Text as SvgText, TextPath } from 'react-native-svg';
 import { useBreath } from '@/components/badge';
@@ -16,10 +16,10 @@ import { ideaStage } from '@/features/us/ideas';
 import { checkInStatus, stageOf } from '@/features/us/status';
 import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
-import { jewelOf, onBackground, space } from '@/theme';
+import { jewelOf, onBackground, space, type Area } from '@/theme';
 import { kindOf } from './arch';
 import { toTime, type Slot } from './plan';
-import { ahead, bend, degreesOf, fold, freeSpot, low, nextOf, onRing, ringOf, rings, sizes, type Dot, type Ring } from './rings';
+import { ahead, bend, degreesOf, fold, freeSpot, low, nextOf, onRing, placeAt, ringOf, rings, sizes, workRingOf, workRings, type Dot, type Ring, type Wheel } from './rings';
 import { beside } from './sky';
 import { SlotSheet } from './slot-sheet';
 import { useDay, type Day } from './use-day';
@@ -40,27 +40,32 @@ function usePending(): { label: string; href: Href } | null {
   return checkInStatus(checkIns, submissions, me.id, partnerName, relationship?.check_in_every_days ?? 14).due ? { label: 'Check-in', href: '/us/check-ins' } : null;
 }
 
-const names: Record<Ring, string> = { me: 'Me', us: 'Us', household: 'Household', business: 'Business' };
+const names: Record<Ring, string> = { me: 'Me', us: 'Us', household: 'Household', business: 'Business', todo: 'To do', plan: 'Planned' };
+/** Whose colour a ring has. */
+const areaOf = (ring: Ring): Area => (ring === 'todo' ? 'business' : ring === 'plan' ? 'tax' : ring);
+type Own = (typeof rings)[number];
 /** The rings someone has, and those that are away. */
 function useShown() {
   const { couple, settings } = useCouple();
   const { change } = useSettings();
-  const mine: Ring[] = rings.filter((r) => (r !== 'us' || couple) && (r !== 'business' || settings.business));
+  const mine = rings.filter((r) => (r !== 'us' || couple) && (r !== 'business' || settings.business));
   const off = settings.style.rings ?? [];
   const seen = mine.filter((r) => !off.includes(r));
   // There is always one left.
   const shown = seen.length ? seen : mine.slice(0, 1);
-  const toggle = (ring: Ring) => { tick(); void change({ style: { ...settings.style, rings: shown.includes(ring) ? [...mine.filter((r) => !shown.includes(r)), ring] : mine.filter((r) => !shown.includes(r) && r !== ring) } }); };
+  const toggle = (ring: Own) => { tick(); void change({ style: { ...settings.style, rings: shown.includes(ring) ? [...mine.filter((r) => !shown.includes(r)), ring] : mine.filter((r) => !shown.includes(r) && r !== ring) } }); };
   return { mine, shown, toggle };
 }
 
 /** What lies on the rings now, what lights up, and what doesn't fit yet. */
-export function useAhead(all: Day) {
+export function useAhead(all: Day, /** One of the two, or all of them on one. */ wheel?: Wheel) {
   const { me, couple } = useCouple();
-  const { shown } = useShown();
-  const tomorrow = useDay(addDays(today(), 1));
+  const { shown: chosen } = useShown();
+  const life = chosen.filter((r) => r !== 'business');
+  const shown: Ring[] = wheel === 'work' ? [...workRings] : wheel === 'life' ? (life.length ? life : ['me']) : chosen;
+  const tomorrow = useDay(addDays(today(), 1), null, all.later);
   const { dots, later, laterDay } = ahead(all.slots, tomorrow.slots, all.minute ?? 0);
-  const on = (ring: Ring) => ({ slot }: { slot: Slot }) => ringOf(slot, me.id, couple) === ring;
+  const on = (ring: Ring) => ({ slot }: { slot: Slot }) => (wheel === 'work' ? workRingOf(slot) : ringOf(slot, me.id, couple)) === ring;
   const next = nextOf(dots.filter((d) => shown.some((r) => on(r)(d))));
   const rest = later.filter((slot) => shown.some((r) => on(r)({ slot })));
   return {
@@ -72,14 +77,14 @@ export function useAhead(all: Day) {
 }
 
 /** The next twelve hours on a clock with a ring for each part of life. The white hand is now, and what is still to come lies at its time. */
-export function RingClock({ all, view, size, middle }: { all: Day; view: ReturnType<typeof useAhead>; size: number; middle: Middle }) {
+export function RingClock({ all, view, size, middle, onAdd }: { all: Day; view: ReturnType<typeof useAhead>; size: number; middle: Middle; /** Someone touched a place with nothing on it. */ onAdd?: OnAdd }) {
   const [open, setOpen] = useState<Dot | null>(null);
   const pending = usePending();
   const { shown, tomorrow, dots, on, next } = view;
   const show = (dot: Dot) => { tick(); const known = (dot.day ? tomorrow : all).entries.get(dot.slot.id); if (known) known.open(); else setOpen(dot); };
   return (
     <>
-      <Dial size={size} shown={shown} dotsOf={(r) => dots.filter(on(r))} next={next} minute={all.minute ?? 0} pending={shown.includes('us') ? pending : null} onDot={show} middle={middle} />
+      <Dial size={size} shown={shown} dotsOf={(r) => dots.filter(on(r))} next={next} minute={all.minute ?? 0} pending={shown.includes('us') ? pending : null} onDot={show} middle={middle} onAdd={onAdd} />
       {open ? <SlotSheet key={open.slot.id} slot={open.slot} day={addDays(today(), open.day)} all={open.day ? tomorrow : all} onClose={() => setOpen(null)} /> : null}
       {all.sheets}{tomorrow.sheets}
     </>
@@ -113,9 +118,9 @@ export function RingChoice() {
         const here = shown.includes(ring);
         return (
           <Press key={ring} accessibilityRole="switch" accessibilityLabel={`${names[ring]} ring`} accessibilityState={{ checked: here }} aria-checked={here} disabled={here && shown.length === 1} hitSlop={4} onPress={() => toggle(ring)}
-            style={[styles.chip, { backgroundColor: here ? accents[ring].soft : undefined, borderColor: accents[ring].soft }]}>
-            <View style={[styles.key, { borderColor: accents[ring].strong, backgroundColor: here ? accents[ring].strong : undefined }]} />
-            <T kind="small" size={12.5} strong={here} color={here ? accents[ring].strong : undefined}>{names[ring]}</T>
+            style={[styles.chip, { backgroundColor: here ? accents[areaOf(ring)].soft : undefined, borderColor: accents[areaOf(ring)].soft }]}>
+            <View style={[styles.key, { borderColor: accents[areaOf(ring)].strong, backgroundColor: here ? accents[areaOf(ring)].strong : undefined }]} />
+            <T kind="small" size={12.5} strong={here} color={here ? accents[areaOf(ring)].strong : undefined}>{names[ring]}</T>
           </Press>
         );
       })}
@@ -123,16 +128,34 @@ export function RingChoice() {
   );
 }
 
+/** The other wheel, small enough to stand among the cells: how full it is, and one tap to change places. */
+export function MiniWheel({ view, minute, size }: { view: ReturnType<typeof useAhead>; minute: number; size: number }) {
+  const { accents, mode } = useLook();
+  const middle = size / 2;
+  const { radii, bands } = sizes(view.shown.map(() => true), size + 28, 13);
+  const [x, y] = onRing(degreesOf(minute), middle - 2, middle);
+  return (
+    <Svg width={size} height={size} pointerEvents="none">
+      <Circle cx={middle} cy={middle} r={middle - 0.6} fill="#0B0920" stroke="#FFFFFF" strokeOpacity={0.22} strokeWidth={1.2} />
+      {view.shown.map((ring, i) => <Circle key={ring} cx={middle} cy={middle} r={radii[i]} fill="none" stroke={jewelOf(accents[areaOf(ring)].fill, mode).ring} strokeWidth={bands[i]} />)}
+      {view.shown.flatMap((ring, i) => view.dots.filter(view.on(ring)).map((d) => { const [cx, cy] = onRing(degreesOf(minute + d.away), radii[i], middle); return <Circle key={ring + d.day + d.slot.id} cx={cx} cy={cy} r={2.6} fill={jewelOf(accents[areaOf(ring)].fill, mode).ink} />; }))}
+      <Line x1={middle} y1={middle} x2={x} y2={y} stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 /** Under the time: a word or two, and what a press does. */
+export type OnAdd = (ring: Ring, day: string, minute: number) => void;
 interface Middle { says: string; label: string; onPress: () => void }
-function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { says, label, onPress } }: {
+function Dial({ size, shown, dotsOf, next, minute, pending, onDot, onAdd, middle: { says, label, onPress } }: {
+  onAdd?: OnAdd;
   size: number; shown: Ring[]; dotsOf: (ring: Ring) => Dot[]; /** Lights up, with the way from now to it. */ next?: Dot; minute: number; pending: { label: string; href: Href } | null; onDot: (dot: Dot) => void; middle: Middle;
 }) {
   const { accents, lettering, mode } = useLook();
   const time = hands(useNow(false));
   const breath = useBreath();
   const middle = size / 2;
-  const { bands, radii, outer, inner } = sizes(shown.map((ring) => dotsOf(ring).length > 0 || (ring === 'us' && pending !== null)), size);
+  const { bands, radii, outer, inner } = sizes(shown.map((ring) => Boolean(onAdd) || dotsOf(ring).length > 0 || (ring === 'us' && pending !== null)), size, onAdd ? 62 : undefined);
   const now = degreesOf(minute);
   const hand = (degrees: number, from: number, to: number) => { const [[x1, y1], [x2, y2]] = [onRing(degrees, from, middle), onRing(degrees, to, middle)]; return { x1, y1, x2, y2 }; };
   const laid = shown.map((ring, i) => {
@@ -142,14 +165,14 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { say
     const bubble = Math.min(34, band - 4);
     /** The next thing is a little bigger, with a light around it. */
     const big = Math.min(bubble * 1.2, band + 2);
-    const font = (band >= 34 ? 12.5 : 11.5) * lettering.bodyScale;
+    const font = (band >= 40 ? 13.5 : band >= 34 ? 12.5 : 11.5) * lettering.bodyScale;
     const each = font * 0.56;
     const dots = dotsOf(ring);
     // Not further than just before the hand, or it would seem to be now.
     const last = 1 - ((bubble / 2 + 3) * k) / 360;
     const at = beside(dots.map((d) => d.away / 720), ((bubble + 2) * k) / 360).map((p) => now + Math.min(p, last) * 360);
     return {
-      ring, r, k, tint: jewelOf(accents[ring].fill, mode), band, bubble, big, font, dots: dots.map((dot, n) => {
+      ring, r, k, tint: jewelOf(accents[areaOf(ring)].fill, mode), band, bubble, big, font, dots: dots.map((dot, n) => {
         const from = at[n] + ((dot === next ? big : bubble) / 2 + 3) * k;
         const to = (at[n + 1] ?? now + 360) - ((dots[n + 1] === next ? big : bubble) / 2 + 3) * k;
         const lines = fold(dot.slot.title, Math.min((to - from) / k, r * 2.6), each, band >= 2.1 * font ? 2 : 1);
@@ -169,6 +192,22 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { say
   const us = laid.find((l) => l.ring === 'us');
   const badge = us && pending ? { ...pending, r: us.r, wide: pending.label.length * 7.2 + 22, at: 0 } : null;
   if (us && badge) badge.at = freeSpot([...us.dots.map((d) => ({ from: (d.at % 360) - (us.bubble / 2) * us.k, to: (d.at % 360) + (us.bubble / 2 + 3) * us.k + d.wide })), { from: now - 4, to: now + 4 }], badge.wide * us.k);
+  // Its name on each ring, just behind the hand: that is the furthest away, so there is the most room.
+  const titles = onAdd ? laid.flatMap((l) => {
+    const text = l.dots.length ? names[l.ring] : `${names[l.ring]}: tap to add`;
+    const wide = text.length * 6.4 * l.k;
+    const taken = [...l.dots.map((d) => ({ from: d.at - (l.big / 2) * l.k, to: d.at + (l.big / 2 + 4) * l.k + d.wide })), { from: now - 3, to: now + 3 }, ...(l.ring === 'us' && badge ? [{ from: badge.at - (badge.wide / 2) * l.k, to: badge.at + (badge.wide / 2) * l.k }] : [])];
+    const clear = (at: number) => !taken.some((t) => [-720, -360, 0, 360].some((k) => t.from + k < at + wide + 2 && t.to + k > at - 2));
+    const at = Array.from({ length: 70 }, (_, i) => now - wide - 6 - i * 5).find(clear);
+    if (at === undefined) return [];
+    const from = ((at % 360) + 360) % 360;
+    return [{ text, id: `name${l.ring}`, color: l.tint.line, d: low(from, wide) ? bend(from + wide, from - 25, l.r + 4, middle) : bend(from, from + wide + 25, l.r - 4, middle) }];
+  }) : [];
+  const touch = (e: GestureResponderEvent) => {
+    const at = e.nativeEvent as unknown as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number };
+    const place = placeAt(at.locationX ?? at.offsetX ?? 0, at.locationY ?? at.offsetY ?? 0, { size, radii, bands, now: minute });
+    if (place) { tick(); onAdd!(shown[place.ring], addDays(today(), place.day), place.minute); }
+  };
   const put = (degrees: number, r: number, wide: number, tall: number) => { const [x, y] = onRing(degrees, r, middle); return { position: 'absolute' as const, left: x - wide / 2, top: y - tall / 2, width: wide, height: tall }; };
   return (
     <View style={{ width: size, height: size }}>
@@ -184,8 +223,9 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { say
       </Svg>
       {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.tint.line}47`, pointerEvents: 'none' }, breath]} /> : null}
       {/* A drawing of its own for every arrangement: on Android, words stay where they were when only their line moves. */}
-      <Svg key={words.map((w) => w.d + w.text).join()} width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
-        <Defs>{words.map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
+      <Svg key={[...words, ...titles].map((w) => w.d + w.text).join()} width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
+        <Defs>{[...words, ...titles].map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
+        {titles.map((w) => <SvgText key={w.id} fontSize={11.5} fontFamily={lettering.strong} fill={w.color}><TextPath href={`#${w.id}`}>{w.text}</TextPath></SvgText>)}
         {words.map((w) => <SvgText key={w.id} fontSize={w.font} fontFamily={lettering.strong} fill="#FFFFFF"><TextPath href={`#${w.id}`}>{w.text}</TextPath></SvgText>)}
       </Svg>
       <Svg width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
@@ -195,6 +235,8 @@ function Dial({ size, shown, dotsOf, next, minute, pending, onDot, middle: { say
           {laid.map((l) => { const [cx, cy] = onRing(time.hour, l.r, middle); return <Circle key={l.ring} cx={cx} cy={cy} r={4} fill="#FFFFFF" />; })}
         </G>
       </Svg>
+      {/* Under everything that can be tapped itself. */}
+      {onAdd ? <Pressable testID="touch" accessibilityRole="button" accessibilityLabel="Add to your day" onPress={touch} style={{ position: 'absolute', width: size, height: size, borderRadius: middle }} /> : null}
       <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.middle, { left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }]}>
         <T strong size={Math.min(26, inner * 0.56)} color="#FFFFFF" allowFontScaling={false}>{toTime(minute)}</T>
         <T size={9.5} color="#FFFFFF" allowFontScaling={false} numberOfLines={1} style={{ letterSpacing: 1.2, textAlign: 'center', opacity: 0.75, marginTop: -3 }}>{says}</T>

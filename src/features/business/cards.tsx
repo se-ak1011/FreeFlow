@@ -1,9 +1,9 @@
 import { todoUrgency } from './limits';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FlowNote } from '@/components/ai';
 import { UrgencyDot } from '@/components/badge';
-import { BoardCard, Few, Hint, Item, QuickAdd, useWayIn } from '@/components/board';
+import { AddsBelow, BoardCard, Few, Hint, Item, QuickAdd, useWayIn } from '@/components/board';
 import { Chips } from '@/components/forms';
 import { Moving } from '@/components/motion';
 import { Button, Card, IconButton, Row, Section, T } from '@/components/ui';
@@ -73,6 +73,7 @@ export function AboutCard({ business }: { business: Business }) {
 }
 
 export function TodosCard({ business }: { business: Business }) {
+  const adds = !use(AddsBelow);
   const { act } = useAction();
   const [todo, setTodo] = useState<TodoDraft | null>(null);
   const owner = useOwnerOf()(business.id);
@@ -82,7 +83,7 @@ export function TodosCard({ business }: { business: Business }) {
     <BoardCard title="To do" icon="check-square" tone="violet" addsInside urgent={!owner && open.some((t) => todoUrgency(t) === 'red')} addLabel="New to-do" onAdd={owner ? undefined : () => setTodo(newTodo(business.id))}>
       <Few items={open} max={6}>{(t) => <TodoLine key={t.id} todo={t} onPress={() => setTodo(t)} />}</Few>
       {/* The sheet asks how long it may take. */}
-      {owner ? open.length ? null : <Hint>Nothing left to do.</Hint> : <QuickAdd label="Add a to-do" onAdd={async (title) => { setTodo(newTodo(business.id, title)); return true; }} />}
+      {owner ? open.length ? null : <Hint>Nothing left to do.</Hint> : adds ? <QuickAdd label="Add a to-do" onAdd={async (title) => { setTodo(newTodo(business.id, title)); return true; }} /> : null}
       {done.length ? (
         <>
           <Few items={done} max={2}>{(t) => <Item key={t.id} done title={t.title} check={`Reopen ${t.title}`} onCheck={owner ? undefined : () => tickTodo(t.id, false)} />}</Few>

@@ -353,10 +353,10 @@ export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudg
 
 /** Light from above: only as bright as white words on it allow. */
 export const shineOf = (fill: string) => `linear-gradient(155deg, ${nudge(at(fill, Math.min(0.62, toOklch(fill).L + 0.07)), -0.01, (c) => contrast(c, white) >= 4.5)} 0%, ${fill} 45%, ${at(fill, toOklch(fill).L - 0.08)} 100%)`;
-/** A colour as it is on Home: almost black, with only a breath of itself. Its line and its drawing say whose it is. */
+/** A colour as it is on Home: one quiet surface for everything, with a breath of itself. Its icon and its line say whose it is. */
 export function jewelOf(fill: string, mode: Mode) {
   const dark = mode === 'dark';
-  return { top: at(fill, dark ? 0.285 : 0.4, 0.5), low: at(fill, dark ? 0.165 : 0.29, 0.42), ring: at(fill, dark ? 0.235 : 0.33, 0.46), line: at(fill, dark ? 0.6 : 0.66, 0.62), ink: at(fill, dark ? 0.83 : 0.88, 0.45) };
+  return { ring: at(fill, dark ? 0.225 : 0.27, 0.27), line: at(fill, 0.62, 0.62), ink: at(fill, 0.82, 0.55), /** On a cell, which is light by day. */ mark: at(fill, dark ? 0.78 : 0.47, dark ? 0.7 : 0.9) };
 }
 const glazeOf = (soft: string) => `linear-gradient(160deg, ${at(soft, toOklch(soft).L + 0.055, 1.15)} 0%, ${soft} 42%, ${at(soft, toOklch(soft).L - 0.045)} 100%)`;
 

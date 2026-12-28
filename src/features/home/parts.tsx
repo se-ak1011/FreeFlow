@@ -5,6 +5,7 @@ import { Chips, DateField, Field, Segments, Sheet, SwitchRow } from '@/component
 import { useColors } from '@/components/look';
 import { Button, Checkbox, Icon, Row, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { saveMark } from '@/features/day/api';
 import { StartButton } from '@/features/busy/provider';
 import { useMarkSeen } from '@/features/news/api';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
@@ -133,7 +134,7 @@ export const SeriousRow = ({ of, onChange }: { of: Parameters<typeof isSerious>[
 export const newTask = (): TaskDraft => ({ title: '', description: '', assigned_to: null, voice_path: null, start_urgency: 'green', let_go: false, ...withLimit(7) });
 const limits: { value: Limit; label: string }[] = [{ value: 0, label: 'Today' }, { value: 3, label: '3 days' }, { value: 7, label: '7 days' }, { value: 'date', label: 'A date' }, { value: null, label: 'No limit' }];
 
-export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: () => void }) {
+export function TaskSheet({ initial, at, onClose }: { initial: TaskDraft; /** The time it has on its day, for a new one. */ at?: string; onClose: () => void }) {
   const { people, me, partner, partnerName, couple } = useCouple();
   const where = useWhere(initial, true);
   const { relationshipId } = where;
@@ -152,12 +153,13 @@ export function TaskSheet({ initial, onClose }: { initial: TaskDraft; onClose: (
   const draft = surprise ?? (hidden && { words: hidden.words, path: hidden.photo_path, photo: null });
   // If something goes wrong halfway, trying again goes on from there.
   const saved = useRef(new Set<string>());
-  const once = async (what: string, change: () => Promise<void>) => { if (saved.current.has(what)) return; await change(); saved.current.add(what); };
+  const once = async (what: string, change: () => Promise<unknown>) => { if (saved.current.has(what)) return; await change(); saved.current.add(what); };
   const save = () => submit(async () => {
     const to = await saveTask(relationshipId, { id, title: title.trim(), description: description.trim(), assigned_to, due_on, limit_from, let_go: let_go && Boolean(due_on), serious, start_urgency, voice_path });
     if (!id) setTask((t) => ({ ...t, id: to }));
     await once('steps', () => saveSteps(relationshipId, to, before, typed.trim() ? [...steps, { title: typed, done_at: null }] : steps));
     if (surprise) await once('surprise', () => saveReward(relationshipId, to, me.id, hidden, surprise));
+    if (at && !initial.id && due_on) await once('time', () => saveMark(relationshipId, { day: due_on, item_id: to, at, minutes: null, state: null }));
     await reminder.save(to);
   });
   const choose = (next: Limit) => {

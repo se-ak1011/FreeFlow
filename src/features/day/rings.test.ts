@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
-import { ahead, bend, cut, degreesOf, fold, freeSpot, low, ringOf, sizes } from './rings.ts';
-import { nextOf, type Dot } from './rings.ts';
+import { ahead, bend, cut, degreesOf, fold, freeSpot, low, onRing, ringOf, sizes } from './rings.ts';
+import { nextOf, placeAt, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
 
@@ -75,4 +75,15 @@ test('what lights up is still to come, or is going on if nothing else is', () =>
   assert.equal(nextOf(dots), dots[2]);
   assert.equal(nextOf(dots.slice(0, 1)), dots[0]);
   assert.equal(nextOf([]), undefined);
+});
+
+test('a touch on a ring is a ring and a time still to come', () => {
+  const { radii, bands } = sizes([true, true, true], 380, 62);
+  const at = (degrees: number, ring: number, now: number) => { const [x, y] = onRing(degrees, radii[ring], 190); return placeAt(x, y, { size: 380, radii, bands, now }); };
+  // Eleven in the morning: three o'clock is this afternoon, ten is tonight.
+  assert.deepEqual(at(90, 1, 660), { ring: 1, day: 0, minute: 15 * 60 });
+  assert.deepEqual(at(300, 2, 660), { ring: 2, day: 0, minute: 22 * 60 });
+  // Eight in the evening: seven is tomorrow morning.
+  assert.deepEqual(at(210, 0, 1200), { ring: 0, day: 1, minute: 7 * 60 });
+  assert.equal(placeAt(190, 190, { size: 380, radii, bands, now: 660 }), null);
 });

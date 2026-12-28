@@ -29,7 +29,7 @@ export function urgencyFor(due_on: string | null, now = today()): Urgency {
 export const higher = (a: Urgency, b: Urgency | null) => (b && rank[b] < rank[a] ? b : a);
 
 /** Most urgent first, then what is due soonest. */
-export const byUrgency = <T extends { urgency: Urgency; due: string | null }>(a: T, b: T) =>
+export const byUrgency = <T extends { urgency: Urgency; due?: string | null }>(a: T, b: T) =>
   rank[a.urgency] - rank[b.urgency] || (a.due ?? '9999').localeCompare(b.due ?? '9999');
 
 export const limitOf = ({ due_on, limit_from }: Timed, now = today()): Limit => {

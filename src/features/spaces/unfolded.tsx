@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { use, useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { UrgencyDot } from '@/components/badge';
 import { Whole, Wholes } from '@/components/board';
@@ -25,6 +25,10 @@ import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import type { SpaceId } from './summaries';
 import { futureWidgets, generationsWidgets, useBusinessWidgets, useHouseholdWidgets, useMeWidgets, usWidgets, useTaxWidgets } from './widgets';
+
+/** Whether what matters most in a space is open from the start. */
+export const First = createContext(false);
+const firsts = ['tasks', 'shopping', 'todos', 'mood', 'month', 'suggestions', 'checkin', 'tax'];
 
 /** What is in a space, as lines that unfold in turn. The same cards as on its own page, in the same order. */
 export const unfolded: Record<SpaceId, () => ReactNode> = {
@@ -82,22 +86,23 @@ function Work({ page, widgets, notes }: { page: 'business' | 'tax'; widgets: Rec
 function Lines({ page, widgets, notes = {} }: { page: PageKey; widgets: Record<string, Widget | false>; notes?: Record<string, string> }) {
   const { settings } = useCouple();
   const dots = useDots();
+  const first = use(First);
   // The light leads on to the line it is about.
   const lit = page === 'household' && dots.household?.level === 'red' ? 'tasks' : page === 'business' && dots.business?.level === 'red' ? 'todos' : null;
   return (
     <View>
-      {cardsOf(settings.layouts, page).map(({ id }) => { const widget = widgets[id]; return !widget ? null : <Line key={id} widget={widget} note={notes[id]} urgent={id === lit} whole={id === 'codes' ? '/locked' : id === 'wallet' ? '/wallet' : undefined} />; })}
+      {cardsOf(settings.layouts, page).map(({ id }) => { const widget = widgets[id]; return !widget ? null : <Line key={id} first={first && firsts.includes(id)} widget={widget} note={notes[id]} urgent={id === lit} whole={id === 'codes' ? '/locked' : id === 'wallet' ? '/wallet' : undefined} />; })}
     </View>
   );
 }
 
-function Line({ widget, note, urgent, whole, premium }: { widget: Widget; /** Wears a tiny lock. */ premium?: boolean; note?: string; urgent?: boolean; /** Its page, for a card that is only the way there. */ whole?: string }) {
+function Line({ widget, note, urgent, whole, premium, first = false }: { widget: Widget; first?: boolean; /** Wears a tiny lock. */ premium?: boolean; note?: string; urgent?: boolean; /** Its page, for a card that is only the way there. */ whole?: string }) {
   const colors = useColors();
   const accent = useAccent();
   const light = useLit();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(first);
   // Stays there once it has been open, so that closing it doesn't lose half a sentence.
-  const [used, setUsed] = useState(false);
+  const [used, setUsed] = useState(first);
   const seen = use(Seen) && open;
   const Page = use(Wholes)[whole ?? ''];
   const depth = use(Depth);

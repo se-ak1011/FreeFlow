@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { use, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { rows } from '@/components/arrange';
@@ -23,10 +23,14 @@ import type { Placed } from '@/lib/types';
 import { space, type Accent } from '@/theme';
 import { useOnePicture } from '@/features/home/dock';
 import { Comb, type CombCell } from './comb-view';
+import type { Aim } from '@/features/add/sort';
 import { Orbit } from './orbit-view';
-import { Hands, Sign } from './minis';
+import { Over } from './panel';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
 import { OpenPage, unfolded } from './unfolded';
+
+/** What someone most likely adds from there. */
+const aims: Record<string, Aim> = { household: { kind: 'todo' }, us: { kind: 'event' }, kids: { kind: 'job' }, calendar: { kind: 'event' }, money: { kind: 'money' }, clock: { kind: 'timer' }, notes: { kind: 'note' }, business: { kind: 'work' }, tax: { kind: 'entry' } };
 
 /** One honeycomb, lines or sticky notes. */
 type Way = 'picture' | 'lines' | 'notes';
@@ -52,7 +56,8 @@ function Board({ cards, widgets, way, above }: { above: number; cards: Placed[];
   const one = useOnePicture();
   const { gap } = useLook();
   const paint = usePaint();
-  const { mode } = useLook();
+  const { mode, accents } = useLook();
+  const over = use(Over);
   const { width, fontScale } = useWindowDimensions();
   const summaries: Record<string, Summary | undefined> = { ...useSummaries(), clock: useClockSummary() };
   // Stays there once it has been open, so that closing it doesn't lose half a sentence.
@@ -78,12 +83,14 @@ function Board({ cards, widgets, way, above }: { above: number; cards: Placed[];
     else drawn.push(card(cards[i]));
   }
   if (way === 'picture') {
-    const looks = (id: string): Summary | undefined => (id === 'clock' ? { ...summaries.clock!, glance: { draw: <Hands />, short: summaries.clock!.lines.length ? 'Alarm set' : 'Timers' } } : id === 'notes' ? { detail: '', lines: [], mini: null, glance: { draw: <Sign name="edit-3" />, short: 'Write it down' } } : summaries[id]);
+    const looks = (id: string): Summary | undefined => (id === 'clock' ? { ...summaries.clock!, short: summaries.clock!.lines.length ? 'Alarm set' : 'Timers' } : summaries[id]);
+    const unfoldHere = (id: string) => { setUsed((now) => [...new Set([...now, id])]); if (id === 'clock') setSetting(false); toggle(id); };
+    const show = (c: Placed) => { tick(); const tone = paint(c); over?.({ id: c.id, title: widgets[c.id].title, icon: widgets[c.id].icon, accent: { ...(c.id in accents ? accents[c.id as SpaceId] : accents.home), ...tone } as Accent, node: <Bare value>{widgets[c.id].node as ReactNode}</Bare>, aim: aims[c.id] ?? { kind: 'todo' } }); };
     const spaces = cards.filter((c) => c.id !== 'piles');
     const chart = cards.filter((c) => c.id === 'piles').map((c) => card(c));
     const cells = spaces.map((c): CombCell => {
-          const props = { card: c, widget: widgets[c.id], summary: looks(c.id), open: open.includes(c.id), onPress: () => { setUsed((now) => [...new Set([...now, c.id])]); if (c.id === 'clock') setSetting(false); toggle(c.id); }, dot: dots[c.id as SpaceId] };
-          return { ...props, id: c.id, title: widgets[c.id].title, label: said(props), fill: c.tone || !own.includes(c.id) ? paint(c).fill : mode === 'dark' ? '#3A3450' : '#5B5373', premium: premiumSpaces.includes(c.id) };
+          const props = { card: c, widget: widgets[c.id], summary: looks(c.id), open: open.includes(c.id), onPress: () => (one && over && !open.includes(c.id) ? show(c) : unfoldHere(c.id)), dot: dots[c.id as SpaceId] };
+          return { ...props, id: c.id, title: widgets[c.id].title, icon: widgets[c.id].icon, label: said(props), fill: c.tone || !own.includes(c.id) ? paint(c).fill : mode === 'dark' ? '#3A3450' : '#5B5373', premium: premiumSpaces.includes(c.id) };
         });
     return (
       <View style={{ flexGrow: 1, gap }}>
