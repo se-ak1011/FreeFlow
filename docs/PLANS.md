@@ -17,7 +17,7 @@ How the app looks:
 
 | Free | Premium |
 | --- | --- |
-| Confetti, Forest, Aubergine and Espresso, dark and light | Everything behind the three lines at the top of a page: one's own cards, colours, shapes, tabs, and what is in the day |
+| Every palette, dark (Confetti, Lavender haze, Dusty pastels, Colour lines) and light (Confetti, Forest, Aubergine, Espresso) | Everything behind the three lines at the top of a page: one's own cards, colours, shapes, tabs, and what is in the day |
 | Honeycomb, Horizon, Tiles, Just now and Rings for Home | Every other lettering, apart from three |
 
 Whole parts of the app that will be paid: Business, Tax pot, and in Money the pages Future and Generational. Current, incoming and outgoing stay free, and so do savings targets where they show elsewhere.

@@ -66,9 +66,9 @@ function Colours() {
   const accent = useAccent();
   const { mode, calm } = useLook();
   const now = settled(settings.palette, settings.style);
-  const samples = useMemo(() => palettes.map((p) => ({ ...p, look: makeLook({ palette: p.value, style: { mode, migraine: calm } }) })), [mode, calm]);
+  const samples = useMemo(() => palettes.map((p) => ({ ...p, ...(mode === 'dark' ? p.inDark : null), look: makeLook({ palette: p.value, style: { mode, migraine: calm } }) })), [mode, calm]);
   return (
-    <Group title="Colours" note={palettes.find((p) => p.value === now.palette)?.about ?? 'Your own colours'}>
+    <Group title="Colours" note={samples.find((p) => p.value === now.palette)?.about ?? 'Your own colours'}>
       <Segments label="Background" options={styleOptions.mode} value={settings.style.mode ?? standardStyle.mode} onChange={(mode) => void change({ style: { ...settings.style, mode } })} />
       <MigraineSwitch />
       <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Colours">

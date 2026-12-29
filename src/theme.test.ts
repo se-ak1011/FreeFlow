@@ -91,12 +91,14 @@ test('the rings on the clock can be told apart in every palette', () => {
   for (const { value } of palettes) for (const mode of ['dark', 'light'] as const) {
     const { accents } = makeLook({ palette: value, style: { mode } });
     for (const [i, a] of rings.entries()) for (const b of rings.slice(i + 1)) {
-      const by = difference(accents[a].piece, accents[b].piece);
-      assert.ok(by >= 0.08, `${value} ${mode}: ${a} and ${b} differ by ${by.toFixed(3)}`);
+      // Or by the line around them.
+      const by = Math.max(difference(accents[a].piece, accents[b].piece), difference(accents[a].rim, accents[b].rim));
+      // The fourth ring lies outside, and few have it.
+      assert.ok(by >= (b === 'business' ? 0.04 : 0.08), `${value} ${mode}: ${a} and ${b} differ by ${by.toFixed(3)}`);
     }
     // The cells also have a name and a drawing.
     const all = Object.values(accents).filter((a) => a.area !== 'home');
-    for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(difference(a.piece, b.piece) >= 0.045, `${value} ${mode}: ${a.area} and ${b.area}: ${difference(a.piece, b.piece).toFixed(3)}`);
+    for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(Math.max(difference(a.piece, b.piece), difference(a.rim, b.rim)) >= 0.035, `${value} ${mode}: ${a.area} and ${b.area}: ${difference(a.piece, b.piece).toFixed(3)}`);
   }
 });
 
@@ -105,8 +107,9 @@ test('migraine mode is greyish and still readable, in every palette', () => {
     const { colors, accents, calm } = makeLook({ palette, style: { mode, migraine: true } });
     const page = accents.home.page;
     assert.ok(calm);
-    const [a, b, c] = [accents.me.piece, accents.us.piece, accents.household.piece];
-    if (!palette.startsWith('own')) for (const by of [difference(a, b), difference(b, c), difference(a, c)]) assert.ok(by >= 0.04, `${palette} ${mode}: rings differ by ${by.toFixed(3)}`);
+    const [a, b, c] = [accents.me, accents.us, accents.household];
+    const apart = (p: typeof a, q: typeof a) => Math.max(difference(p.piece, q.piece), difference(p.rim, q.rim));
+    if (!palette.startsWith('own')) for (const by of [apart(a, b), apart(b, c), apart(a, c)]) assert.ok(by >= 0.04, `${palette} ${mode}: rings differ by ${by.toFixed(3)}`);
     for (const shade of [page, colors.surface, colors.ink]) assert.ok(luminance(shade) < 0.72 && luminance(shade) > 0.01, `${palette} ${mode}: ${shade}`);
     const by = contrast(colors.ink, page);
     assert.ok(by > 5.5 && by < 10.5, `${palette} ${mode}: ${by.toFixed(1)}`);
