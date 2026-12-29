@@ -153,6 +153,6 @@ const useStyles = themed((colors) => ({
   place: { position: 'absolute' },
   button: {
     width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: colors.surface,
-    alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(69, 26, 94, 0.35)',
+    alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
   },
 }));

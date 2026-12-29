@@ -23,8 +23,10 @@ export function useSize(): [Size, (e: LayoutChangeEvent) => void] {
 
 /** How far a shadow reaches beyond its cell. */
 export const reach = 14;
-/** Soft, without a filter, which not every phone can draw: see-through shapes that lie on top of each other. */
-const softly = [[22, 0.055], [17, 0.08], [12, 0.11], [7, 0.16], [3, 0.24]] as const;
+/** How much of its colour a shadow has so far from its cell. It fades out slowly, so that nobody sees where it ends. */
+const shade = (away: number) => 0.4 * (1 - away / reach) ** 2;
+/** Soft, without a filter, which not every phone can draw: see-through shapes on top of each other, a single point apart, or a sharp screen shows them as stripes. */
+const softly = Array.from({ length: reach }, (_, i) => reach - i).map((away) => [2 * away, (shade(away - 1) - shade(away)) / (1 - shade(away))] as const);
 /** The colour that lies around a cell like a shadow. Next to others, all shadows go under all cells. */
 export function Shadow({ width, height, color, x = 0, y = 0 }: { width: number; height: number; color: string; x?: number; y?: number }) {
   const shape = hexagon(width - 4, height - 4);

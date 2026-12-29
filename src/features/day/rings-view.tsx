@@ -50,6 +50,8 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
   const { band, radii, outer, inner } = sizes(shown.length, size);
   const now = degreesOf(minute);
   const next = of.pick ? undefined : of.about;
+  /** From so near on, a fine line leads from now to what is next. */
+  const near = 45;
   const large = (key: string) => key === (of.pick ?? next?.key);
   const hand = (degrees: number, from: number, to: number) => { const [[x1, y1], [x2, y2]] = [onRing(degrees, from, middle), onRing(degrees, to, middle)]; return { x1, y1, x2, y2 }; };
   const laid = shown.map((ring, i) => {
@@ -108,7 +110,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
         {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.piece} strokeWidth={l.band} />)}
         {/* A fine line around each says whose it is. */}
         {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.edge} strokeWidth={1.1} />)}
-        {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={accents.home.fill} strokeOpacity={0.26} strokeWidth={l.band} /> : null; })}
+        {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 && d.at - now <= near ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r + l.band / 2 - 1.6, middle)} fill="none" stroke={accents.home.fill} strokeWidth={3} /> : null; })}
       </Svg>
       {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.accent.rim}38`, pointerEvents: 'none' }, breath]} /> : null}
       <Pressable testID="touch" accessibilityRole="button" accessibilityLabel={`Timers and alarms${clock.says ? `: ${clock.says}` : ''}`} style={[StyleSheet.absoluteFill, { borderRadius: middle }]} onPress={clock.open} />
@@ -130,7 +132,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
         const wide = large(part.key) ? l.big : l.bubble;
         const its = l.accent;
         return (
-          <Press key={part.key} testID="piece" accessibilityRole="button" accessibilityLabel={said(part, now_)} accessibilityState={{ selected: part.lit }} hitSlop={8} onPress={() => of.look(part.lit ? null : part.key)}
+          <Press key={`${part.key}${now_}`} testID="piece" accessibilityRole="button" accessibilityLabel={said(part, now_)} accessibilityState={{ selected: part.lit }} hitSlop={8} onPress={() => of.look(part.lit ? null : part.key)}
             style={[put(at, l.r, wide, wide), styles.center, { borderRadius: 99, borderWidth: part.lit ? 2 : now_ && its.bold ? 2.5 : 1.2, backgroundColor: now_ ? accents.home.fill : accents.home.page, borderColor: part.lit ? colors.ink : now_ ? (its.bold ? '#FFFFFF' : accents.home.fill) : its.rim, opacity: part.dim ? 0.35 : 1 }, part.dot.day === 1 && !now_ && styles.tomorrow]}>
             <Icon name={sign(part)} size={wide * 0.54} color={now_ ? accents.home.on : its.strong} />
           </Press>
@@ -147,7 +149,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center' },
+  center: { alignItems: 'center', justifyContent: 'center', borderStyle: 'solid' },
   /** So that it is clear which ones are today. */
   tomorrow: { borderStyle: 'dashed' },
 });

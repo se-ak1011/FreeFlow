@@ -235,6 +235,6 @@ const useStyles = themed((colors) => ({
   rule: { height: 1, backgroundColor: colors.line, marginVertical: space.s },
   menuButton: {
     position: 'absolute', width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: colors.surface,
-    alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(35, 26, 58, 0.35)',
+    alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
   },
 }));
