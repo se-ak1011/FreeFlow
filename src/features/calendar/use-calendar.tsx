@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Screen, useAccent, useLook } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { useCouple, useMine } from '@/features/account/session';
 import { useEvents, useEventTags, useHouseholdNotes, useMoney, useOpenTasks } from '@/features/dashboard/data';
+import { saveEvent } from '@/features/home/api';
 import { NoteSheet, TaskSheet } from '@/features/home/parts';
 import { useBirthdays } from '@/features/profile/api';
 import { BirthdaySheet } from '@/features/profile/birthday';
@@ -17,7 +18,8 @@ export const hiddenAtFirst = ['money'];
 export interface CalendarOf {
   between: (from: string, to: string) => Entry[]; hidden: string[]; tags: EventTag[];
   loads: ComponentProps<typeof Screen>['loads']; events: { isPending: boolean };
-  open: (entry: Entry) => void; add: (day: string, time?: string) => void; sheets: ReactNode;
+  open: (entry: Entry) => void; /** With everything there is to say about it. */ add: (day: string, time?: string, title?: string) => void;
+  /** Only a name and maybe a time. */ quick: (day: string, title: string, time: string | null) => Promise<unknown>; sheets: ReactNode;
   /** Only to look at. */
   fixed?: boolean;
 }
@@ -25,6 +27,7 @@ export interface CalendarOf {
 /** Everything there is on a range of days in `year`, and the sheets to change it. */
 export function useCalendar(year?: string, /** Also what someone leaves out of their calendar. */ all = false): CalendarOf {
   const { settings } = useCouple();
+  const { relationshipId: mine } = useMine();
   const accent = useAccent();
   const { mode } = useLook();
   const events = useEvents(year);
@@ -52,5 +55,6 @@ export function useCalendar(year?: string, /** Also what someone leaves out of t
       {opened?.kind === 'reminder' ? <NoteSheet initial={opened.note} onClose={() => setOpened(null)} /> : null}
     </>
   );
-  return { between, hidden, tags: tags.data ?? [], loads: [tags, tasks, notes, money], events, open, add: (day, time) => setEditing({ ...newEvent(day), start_time: time ?? null }), sheets };
+  return { between, hidden, tags: tags.data ?? [], loads: [tags, tasks, notes, money], events, open, sheets,
+    add: (day, time, title = '') => setEditing({ ...newEvent(day), title, start_time: time ?? null }), quick: (day, title, start_time) => saveEvent(mine, { ...newEvent(day), title, start_time }) };
 }

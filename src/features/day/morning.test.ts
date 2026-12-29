@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayMark, Morning, RoutineItem } from '../../lib/types.ts';
-import { about, enoughFor, fromWaking, kidsFromWaking, isMorning, sleepAtFirst, sleptIn, usuallyUp, upAsUsual, upChoices } from './morning.ts';
+import { about, enoughFor, fromWaking, kidsFromWaking, isMorning, maybeDone, sleepAtFirst, sleptIn, usuallyUp, upAsUsual, upChoices } from './morning.ts';
 import { dailyAtFirst } from './routine.ts';
 import { toMinute, toTime } from './plan.ts';
 
@@ -70,4 +70,13 @@ test('someone who has been up a while says since when with one tap', () => {
 test('someone who carries on without saying has the day as usual', () => {
   assert.equal(upAsUsual(700, 460, [], '2026-12-28'), 460);
   assert.equal(upAsUsual(700, null, [], '2026-12-28'), 700);
+});
+
+test('someone who was up already is asked about what would have happened by now', () => {
+  const asked = (up: number, now: number, marks: DayMark[] = []) => maybeDone(routine, marks, day, up, now).map((r) => r.id);
+  assert.deepEqual(asked(7 * 60, 10 * 60), ['0', '1']);
+  assert.deepEqual(asked(7 * 60, 10 * 60, [mark('0', { state: 'done' })]), ['1']);
+  // Up at nine: breakfast was at nine then, and what comes after it isn't yet.
+  assert.deepEqual(asked(9 * 60, 9 * 60 + 20), ['0']);
+  assert.deepEqual(asked(7 * 60, 7 * 60 + 30), []);
 });

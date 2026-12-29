@@ -6,6 +6,7 @@ import { EventSheet, newEvent, type EventDraft } from '@/features/calendar/sheet
 import type { CalendarOf } from '@/features/calendar/use-calendar';
 import { dayLabel } from '@/lib/dates';
 import type { BusinessTask } from '@/lib/types';
+import { saveBusinessEvent } from './api';
 import { activeOnes, businessEntries, colourTags } from './calendar';
 import { useBusinessChoice } from './choice';
 import { LookSheet } from './look-sheet';
@@ -29,12 +30,12 @@ export function useBusinessCalendar(): CalendarOf {
     else if (source.kind === 'todo') setTodo(source.todo);
   };
   const owner = ownerOf(editing?.tag_id);
+  const which = (own.find((b) => b.id === business?.id) ?? own[0])?.id ?? null;
   return {
     between: (from, to) => businessEntries(list, shown, from, to, hidden, mode),
     hidden, tags: colourTags(list).filter((t) => shown.some((b) => b.id === t.id)), loads: [all], events: all, open, fixed: shown.length > 0 && !own.length,
-    add: (day, time) => {
-      setEditing({ ...newEvent(day), start_time: time ?? null, tag_id: (own.find((b) => b.id === business?.id) ?? own[0])?.id ?? null });
-    },
+    add: (day, time, title = '') => setEditing({ ...newEvent(day), title, start_time: time ?? null, tag_id: which }),
+    quick: (day, title, start_time) => saveBusinessEvent({ ...newEvent(day), title, start_time, tag_id: which }),
     sheets: (
       <>
         {editing && owner ? <LookEvent event={editing} owner={owner} onClose={() => setEditing(null)} /> : editing ? <EventSheet businesses={own} initial={editing} onClose={() => setEditing(null)} /> : null}

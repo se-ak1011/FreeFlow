@@ -11,7 +11,7 @@ import { tick } from '@/lib/haptics';
 import { space, type Accent } from '@/theme';
 import { First } from './unfolded';
 
-export interface Opened { id: string; title: string; icon: IconName; accent: Accent; node: ReactNode; aim: Aim; /** To its own page, for who wants all of it. */ page?: () => void }
+export interface Opened { id: string; title: string; icon: IconName; accent: Accent; node: ReactNode; /** What the line at the bottom adds. Without it there is none: it has a way to add of its own. */ aim?: Aim; /** To its own page, for who wants all of it. */ page?: () => void }
 
 /** Opens one of these over Home. Not everywhere is there room for it. */
 export const Over = createContext<((what: Opened) => void) | null>(null);
@@ -39,7 +39,7 @@ export function Panel({ of, shown, onClose }: { of: Opened; /** Closed ones stay
             <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.l }}>
               <Seen value={shown}><AddsBelow value><First value>{node}</First></AddsBelow></Seen>
             </ScrollView>
-            <Adding key={of.id} aim={aim} />
+            {aim ? <Adding key={of.id} aim={aim} /> : <View style={{ height: 24 }} />}
           </AccentProvider>
         </Animated.View>
       </KeyboardAvoidingView>

@@ -29,7 +29,7 @@ import { tick } from '@/lib/haptics';
 import { pounds } from '@/lib/money';
 import { glow, space, type Accent, type Area } from '@/theme';
 import { ClockFace, MoneyRing, Sign } from './faces';
-import { Hands, Ink, Sign as Drawing } from './minis';
+import { Ink, Sign as Drawing } from './minis';
 import { comb, hexagon, orbit, type Place } from './orbit';
 import type { Summary } from './summaries';
 
@@ -42,17 +42,20 @@ const canHold = ['household', 'us', 'me', 'business', 'kids', 'calendar'];
 /** These show what they are about themselves, and come after the people. */
 const things = ['calendar', 'clock', 'money', 'tax', 'notes'];
 
+/** The clock on Home opens the timers and alarms, and says when one is running. */
+export interface OnClock { says: string; open: () => void }
+
 /** Home in one picture: what matters now, the day around it and every space. It is made for the room there is, so on most phones nothing has to scroll. `above`: how tall what comes before and right after it is. `after`: what can't wait. */
-export function HomeView(props: { cells: Cell[]; above: number; busy: boolean; after: ReactNode }) {
+export function HomeView(props: { clock: OnClock; cells: Cell[]; above: number; busy: boolean; after: ReactNode }) {
   const look = useLook();
   // Small words are clearer in printed letters. Whoever chose those has their own.
   const plain = useMemo(() => (look.lettering.style === 'hand' ? { ...look, lettering: look.workLettering } : look), [look]);
   return <LookContext value={plain}><Whole {...props} /></LookContext>;
 }
 
-interface Layout { of: Moment; cells: Cell[]; width: number; room: number; hold: (cell: Cell) => (() => void) | undefined; sticky: ReactNode; flow: ReactNode }
+interface Layout { clock: OnClock; of: Moment; cells: Cell[]; width: number; room: number; hold: (cell: Cell) => (() => void) | undefined; sticky: ReactNode; flow: ReactNode }
 
-function Whole({ cells, above, busy, after }: { cells: Cell[]; above: number; after: ReactNode; /** Something is unfolded under it, so the page scrolls. */ busy: boolean }) {
+function Whole({ clock, cells, above, busy, after }: { clock: OnClock; cells: Cell[]; above: number; after: ReactNode; /** Something is unfolded under it, so the page scrolls. */ busy: boolean }) {
   const { gap, colors } = useLook();
   const accent = useAccent();
   const room = use(Room);
@@ -70,7 +73,7 @@ function Whole({ cells, above, busy, after }: { cells: Cell[]; above: number; af
   const dock = (what: 'flow' | 'sticky') => () => { tick(); openDocked(what); };
   const Way = ways[topOf(settings.style.top)];
   const props: Layout = {
-    of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0),
+    clock, of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0),
     hold: (cell) => (canHold.includes(cell.id) ? () => of.hold(cell.id as Area) : undefined),
     sticky: couple && partner ? <Round spot="sticky" label={inside ? `Sticky note for ${partner.display_name}` : 'Write a sticky note'} onPress={dock('sticky')}><Icon name="edit-3" size={18} color={accent.strong} /></Round> : null,
     flow: settings.style.flow?.off ? null : <Round spot="flow" label={inside ? 'Talk to Flow' : 'Ask Flow'} onPress={dock('flow')} locked={locked}><Octopus size={27} color={accent.strong} eyes={colors.surface} /></Round>,
@@ -282,14 +285,14 @@ function NowHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
   );
 }
 
-/** Every space as a cell, with those for a sticky note and Flow. */
+/** Every space as a cell, with those for a sticky note and Flow. The clock is the one with the rings. */
 function useEvery(cells: Cell[], size: number): Cell[] {
   const { accents } = useLook();
   const { partner, couple, settings } = useCouple();
   const locked = usePremium().flow;
   const extra = (id: 'flow' | 'sticky', title: string, label: string, draw: ReactNode): Cell => ({ id, title, label, icon: 'edit-3', accent: accents.home, summary: { detail: '', lines: [], draw }, premium: id === 'flow' && locked, open: false, onPress: () => { tick(); openDocked(id); } });
   return [
-    ...cells.map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: c.id === 'clock' ? <Hands /> : <Drawing name={c.icon} /> } })),
+    ...cells.filter((c) => c.id !== 'clock').map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: <Drawing name={c.icon} /> } })),
     ...(couple && partner ? [extra('sticky', 'Sticky', `Sticky note for ${partner.display_name}`, <Drawing name="edit-3" />)] : []),
     ...(settings.style.flow?.off ? [] : [extra('flow', 'Flow', 'Talk to Flow', <Octopus size={size} color={accents.home.mark} eyes={accents.home.piece} />)]),
   ];
@@ -311,7 +314,7 @@ function Headline({ of }: { of: Moment }) {
 }
 
 /** The clock with its rings, and every space as a cell around it. */
-function RingsHome({ of, cells, width, room, hold }: Layout) {
+function RingsHome({ clock, of, cells, width, room, hold }: Layout) {
   const { page } = useLook();
   // A little wider than other things on the page: the clock needs it.
   const wide = width + 2 * (page - 5);
@@ -323,7 +326,7 @@ function RingsHome({ of, cells, width, room, hold }: Layout) {
     <View style={{ gap: space.s }}>
       <Headline of={of} />
       <View style={{ marginHorizontal: 5 - page, marginTop: Math.floor(spare * 0.4), height: places.height }}>
-        <View style={{ position: 'absolute', left: places.clock.x, top: places.clock.y }}><Spot name="today"><RingClock of={of} size={places.size} /></Spot></View>
+        <View style={{ position: 'absolute', left: places.clock.x, top: places.clock.y }}><Spot name="today"><RingClock of={of} size={places.size} clock={clock} /></Spot></View>
         {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} onHold={hold(c)} />)}
       </View>
     </View>
@@ -331,7 +334,7 @@ function RingsHome({ of, cells, width, room, hold }: Layout) {
 }
 
 /** The clock with its rings, and every space in a honeycomb under them. */
-function HoneycombHome({ of, cells, width, room, hold }: Layout) {
+function HoneycombHome({ clock, of, cells, width, room, hold }: Layout) {
   const { page } = useLook();
   const wide = width + 2 * (page - 8);
   const every = useEvery(cells, 46);
@@ -346,7 +349,7 @@ function HoneycombHome({ of, cells, width, room, hold }: Layout) {
     <View style={{ gap: space.s }}>
       <Headline of={of} />
       <View style={{ marginHorizontal: 8 - page, marginTop: Math.floor(spare * 0.4), height: places.height }}>
-        <View style={{ position: 'absolute', left: (wide - places.size) / 2, top: 0 }}><Spot name="today"><RingClock of={of} size={places.size} /></Spot></View>
+        <View style={{ position: 'absolute', left: (wide - places.size) / 2, top: 0 }}><Spot name="today"><RingClock of={of} size={places.size} clock={clock} /></Spot></View>
         {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} says={says(c)} onHold={hold(c)} />)}
       </View>
     </View>

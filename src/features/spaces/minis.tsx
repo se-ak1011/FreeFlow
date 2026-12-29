@@ -4,8 +4,6 @@ import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { UrgencyDot } from '@/components/badge';
 import { Skull } from '@/components/skull';
 import { Icon, T } from '@/components/ui';
-import { hands } from '@/features/clock/dial';
-import { useNow } from '@/features/clock/store';
 import type { Urgency } from '@/theme';
 
 /** Little drawings that say how a space is doing without words, in one colour. */
@@ -86,21 +84,6 @@ export function Battery({ level }: { level: number }) {
         <Rect x={2} y={12} width={38} height={22} rx={5} fill="none" stroke={ink} strokeWidth={2.2} />
         <Rect x={41.5} y={19} width={3} height={8} rx={1.5} fill={ink} />
         {[1, 2, 3, 4].map((n) => <Rect key={n} x={-2.6 + n * 8.3} y={16} width={6.4} height={14} rx={2} fill={ink} opacity={n <= level ? 1 : faint} />)}
-      </Svg>
-    </Box>
-  );
-}
-
-export function Hands() {
-  const ink = use(Ink);
-  const { hour, minute } = hands(useNow(false));
-  const to = (degrees: number, r: number) => { const at = (degrees * Math.PI) / 180; return { x2: 23 + r * Math.sin(at), y2: 23 - r * Math.cos(at) }; };
-  return (
-    <Box>
-      <Svg width={miniSize} height={miniSize}>
-        <Circle cx={23} cy={23} r={20} fill="none" stroke={ink} strokeWidth={2.4} />
-        <Line x1={23} y1={23} {...to(hour, 10)} stroke={ink} strokeWidth={3.2} strokeLinecap="round" />
-        <Line x1={23} y1={23} {...to(minute, 15)} stroke={ink} strokeWidth={2.2} strokeLinecap="round" />
       </Svg>
     </Box>
   );

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { use, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
@@ -9,7 +10,7 @@ import { useColors, useTint } from '@/components/look';
 import { Press } from '@/components/motion';
 import { cardTones } from '@/components/templates';
 import { AccentProvider, Bare, Icon, Seen, T, useLook } from '@/components/ui';
-import { ClockCard, useClockSummary } from '@/features/clock/card';
+import { useClockSummary } from '@/features/clock/card';
 import { PileCard } from '@/features/dashboard/pile-card';
 import { useMyTabs } from '@/features/kids/use-tabs';
 import { useDots } from '@/features/news/api';
@@ -20,23 +21,24 @@ import type { Placed } from '@/lib/types';
 import { space, type Accent } from '@/theme';
 import { HomeView, type Cell } from './home-view';
 import { Over } from './panel';
+import { ClockPopup } from './popups';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
 import { OpenPage, unfolded } from './unfolded';
 
 /** What someone most likely adds from there. */
-const aims: Record<string, Aim> = { household: { kind: 'todo' }, us: { kind: 'event' }, kids: { kind: 'job' }, calendar: { kind: 'event' }, money: { kind: 'money' }, clock: { kind: 'timer' }, notes: { kind: 'note' }, business: { kind: 'work' }, tax: { kind: 'entry' } };
+const aims: Record<string, Aim> = { household: { kind: 'todo', only: ['todo', 'buy'] }, us: { kind: 'event' }, kids: { kind: 'job' }, money: { kind: 'money' }, notes: { kind: 'note' }, business: { kind: 'work' }, tax: { kind: 'entry' } };
 
 /** Home with the day and every space, which someone can put in another order. */
 export function useStart(/** How tall what comes before the picture and `after` are. */ above: number, after: ReactNode) {
   const widgets: Record<string, Widget> = {
     piles: { title: 'My chart', icon: 'pie-chart', full: true, node: (chart) => <PileCard chart={chart} /> },
-    clock: { title: 'Clock', icon: 'clock', full: true, colour: true, node: <Bare value><ClockCard /></Bare> },
+    clock: { title: 'Clock', icon: 'clock', full: true, colour: true, node: <ClockPopup /> },
     notes: { title: 'Quick notes', icon: 'edit-3', full: true, colour: true, node: <Bare value><NotesCard /></Bare> },
   };
   for (const { area, title, icon } of useMyTabs()) {
     if (area === 'home') continue;
     const Inside = unfolded[area];
-    widgets[area] = { title, icon, full: true, colour: true, node: <><Inside />{area === 'calendar' ? null : <OpenPage area={area} title={title} />}</> };
+    widgets[area] = { title, icon, full: true, colour: true, node: <><Inside />{area === 'calendar' || area === 'household' ? null : <OpenPage area={area} title={title} />}</> };
   }
   // Starts again when someone arranged the page.
   return useLayout('start', widgets, undefined, (cards) => <Board key={cards.map((c) => c.id).join()} cards={cards} widgets={widgets} above={above} after={after} />);
@@ -58,12 +60,16 @@ function Board({ cards, widgets, above, after }: { above: number; after: ReactNo
   const cells = spaces.map((c): Cell => {
     const { title, icon, node } = widgets[c.id];
     const [summary, dot, accent] = [summaries[c.id], dots[c.id as SpaceId], accentOf(c)];
-    const show = () => { tick(); over?.({ id: c.id, title, icon, accent, node: <Bare value>{node as ReactNode}</Bare>, aim: aims[c.id] ?? { kind: 'todo' } }); };
+    const show = () => { tick(); over?.({ id: c.id, title, icon, accent, node: <Bare value>{node as ReactNode}</Bare>, aim: aims[c.id] }); };
     return { id: c.id, title, icon, summary, dot, accent, open: open === c.id, label: said({ widget: widgets[c.id], summary, dot, open: open === c.id }), onPress: () => (over && open !== c.id ? show() : toggle(c.id)), premium: premiumSpaces.includes(c.id) };
   });
+  const clock = {
+    says: summaries.clock?.mini ? summaries.clock.short ?? '' : '',
+    open: () => { tick(); if (over) over({ id: 'clock', title: 'Clock', icon: 'clock', accent: accents.home, node: widgets.clock.node as ReactNode }); else router.push('/clock'); },
+  };
   return (
     <View style={{ flexGrow: 1, gap }}>
-      <HomeView cells={cells} above={above} busy={open !== null} after={after} />
+      <HomeView clock={clock} cells={cells} above={above} busy={open !== null} after={after} />
       {chart ? (widgets.piles.node as (chart: string) => ReactNode)(chart.chart ?? 'ring') : null}
       {spaces.filter((c) => used.includes(c.id)).map((c) => (
         <View key={c.id} style={open === c.id ? null : { display: 'none' }}>

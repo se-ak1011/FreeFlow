@@ -5,7 +5,7 @@ import type { Minute } from '../day/plan.ts';
 /** What can be added from one line. The last three belong to a business. */
 export type Kind = 'todo' | 'event' | 'buy' | 'money' | 'note' | 'sticky' | 'timer' | 'journal' | 'goal' | 'job' | 'work' | 'plan' | 'entry';
 /** What someone was looking at when they started typing: that is what it is, unless the words say otherwise. */
-export interface Aim { kind: Kind; day?: string; minute?: Minute; who?: string | null }
+export interface Aim { kind: Kind; /** What someone can choose from there, if that isn't everything. */ only?: Kind[]; day?: string; minute?: Minute; who?: string | null }
 export interface Understood {
   kind: Kind; title: string; day: string | null; minute: Minute | null;
   /** The time someone tapped. A to-do only takes it if they say so: most of them fit in anywhere. */ offer: Minute | null;

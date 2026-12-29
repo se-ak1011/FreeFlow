@@ -33,7 +33,7 @@ function usePending(): { label: string; href: Href } | null {
 }
 
 /** The next twelve hours on a clock with a ring for each part of life. The long line is now, and what is still to come lies at its time with its name. */
-export function RingClock({ of, size }: { of: Moment; size: number }) {
+export function RingClock({ of, size, clock }: { of: Moment; size: number; /** What pressing it does, and the timer that is running. */ clock: { says: string; open: () => void } }) {
   const { accents, colors, lettering } = useLook();
   const { me, couple, settings } = useCouple();
   const time = hands(useNow(false));
@@ -85,14 +85,6 @@ export function RingClock({ of, size }: { of: Moment; size: number }) {
   const badge = us && pending ? { ...pending, r: us.r, wide: pending.label.length * 7.2 + 22, at: 0 } : null;
   if (us && badge) badge.at = freeSpot([...us.dots.map((d) => ({ from: (d.at % 360) - (us.bubble / 2) * us.k, to: (d.at % 360) + (us.bubble / 2 + 3) * us.k + d.wide })), { from: now - 4, to: now + 4 }], badge.wide * us.k);
   const put = (degrees: number, r: number, wide: number, tall: number) => { const [x, y] = onRing(degrees, r, middle); return { position: 'absolute' as const, left: x - wide / 2, top: y - tall / 2, width: wide, height: tall }; };
-  /** An empty place on a ring is a time to add something. */
-  const touch = (e: { nativeEvent: object }) => {
-    const { locationX, locationY, offsetX, offsetY } = e.nativeEvent as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number };
-    const [dx, dy] = [(locationX ?? offsetX ?? 0) - middle, (locationY ?? offsetY ?? 0) - middle];
-    const r = Math.hypot(dx, dy);
-    if (r < inner || r > outer + 4) return;
-    of.add(((((Math.atan2(dx, -dy) * 180) / Math.PI - now + 720) % 360) / 360) * round);
-  };
   return (
     <View testID="day" style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -105,7 +97,7 @@ export function RingClock({ of, size }: { of: Moment; size: number }) {
         {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={accents.home.fill} strokeOpacity={0.26} strokeWidth={l.band} /> : null; })}
       </Svg>
       {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.accent.rim}38`, pointerEvents: 'none' }, breath]} /> : null}
-      <Pressable testID="touch" accessibilityRole="button" accessibilityLabel="Add to your day" style={StyleSheet.absoluteFill} onPress={touch} />
+      <Pressable testID="touch" accessibilityRole="button" accessibilityLabel={`Timers and alarms${clock.says ? `: ${clock.says}` : ''}`} style={[StyleSheet.absoluteFill, { borderRadius: middle }]} onPress={clock.open} />
       {/* A drawing of its own for every arrangement: on Android, words stay where they were when only their line moves. */}
       <Svg key={words.map((w) => w.d + w.text).join()} width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>{words.map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
@@ -115,9 +107,10 @@ export function RingClock({ of, size }: { of: Moment; size: number }) {
         <Line {...hand(time.minute, inner, middle - 17)} stroke={colors.ink} strokeOpacity={0.35} strokeWidth={1.5} strokeLinecap="round" />
         <Line {...hand(time.hour, inner - 2, outer)} stroke={colors.ink} strokeWidth={2.8} strokeLinecap="round" />
       </Svg>
-      <Press accessibilityRole="button" accessibilityLabel={of.label} onPress={of.press} style={[styles.center, { position: 'absolute', left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }]}>
+      <View pointerEvents="none" style={[styles.center, { position: 'absolute', left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }]}>
         <T strong size={Math.min(26, inner * 0.56)} color={colors.ink} allowFontScaling={false}>{toTime(minute)}</T>
-      </Press>
+        {clock.says ? <T testID="timer" strong size={11} color={accents.home.strong} numberOfLines={1} allowFontScaling={false}>{clock.says}</T> : null}
+      </View>
       {laid.flatMap((l) => l.dots.map(({ part, at }) => {
         const now_ = part === next;
         const wide = large(part.key) ? l.big : l.bubble;

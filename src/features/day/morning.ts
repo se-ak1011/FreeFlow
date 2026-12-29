@@ -74,6 +74,10 @@ export function upChoices(now: Minute, usual: Minute | null): Minute[] {
 export const upAsUsual = (now: Minute, usual: Minute | null, routine: RoutineItem[], day: string): Minute =>
   Math.min(now, usual ?? Math.min(now, ...routine.filter((r) => isOn(r, day)).map((r) => toMinute(r.starts))));
 
+/** What someone who has been up since `up` may have done already: whatever would have started by now. */
+export const maybeDone = (routine: RoutineItem[], marks: DayMark[], day: string, up: Minute, now: Minute): RoutineItem[] =>
+  fromWaking(routine, marks, day, up).filter((r) => isOn(r, day) && !marks.some((m) => m.item_id === r.id && m.state) && toMinute(r.starts) < now).sort((a, b) => a.starts.localeCompare(b.starts));
+
 /** What comes first today, in a few words. */
 export function firstUp(routine: RoutineItem[], marks: DayMark[], day: string): string[] {
   return routine.filter((r) => isOn(r, day) && !marks.some((m) => m.item_id === r.id && m.state)).sort((a, b) => a.starts.localeCompare(b.starts)).slice(0, 2).map((r) => r.title);

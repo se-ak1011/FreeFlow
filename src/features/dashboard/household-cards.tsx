@@ -1,3 +1,4 @@
+import type { Href } from 'expo-router';
 import { use, useState } from 'react';
 import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
@@ -20,7 +21,7 @@ import { today } from '@/lib/dates';
 import { useHouseholdNotes, useLists, useOpenTasks } from './data';
 
 /** To-dos and open reminders in one list, most urgent first. `own`: leaves out what your partner does. */
-export function TasksCard({ own }: { own?: boolean }) {
+export function TasksCard({ own, page = '/household/tasks' }: { own?: boolean; /** Null where something else leads there. */ page?: Href | null }) {
   const colors = useColors();
   const adds = !use(AddsBelow);
   const { me } = useCouple();
@@ -45,7 +46,7 @@ export function TasksCard({ own }: { own?: boolean }) {
     ) })),
   ].sort(byUrgency);
   return (
-    <BoardCard title="To-do list" icon="check-square" tone="violet" href="/household/tasks" addsInside urgent={urgent} addLabel="New to-do" onAdd={() => setTask(newTask())}>
+    <BoardCard title="To-do list" icon="check-square" tone="violet" href={page ?? undefined} addsInside urgent={urgent} addLabel="New to-do" onAdd={() => setTask(newTask())}>
       <Few items={lines} max={adds ? 4 : 40}>{(l) => l.line}</Few>
       {/* The sheet asks who it is for, and has room for notes. */}
       {adds ? <QuickAdd label="Add a to-do" onAdd={async (title) => { setTask({ ...newTask(), title }); return true; }} /> : null}
@@ -55,7 +56,7 @@ export function TasksCard({ own }: { own?: boolean }) {
   );
 }
 
-export function ShoppingCard() {
+export function ShoppingCard({ page = '/household/shopping' }: { page?: Href | null }) {
   const { relationshipId } = useCouple();
   const lists = useLists().data ?? [];
   const toBuy = lists.flatMap((list) => list.shopping_items.map((item) => ({ ...item, list: list.name }))).filter((i) => !i.purchased_at);
@@ -63,9 +64,9 @@ export function ShoppingCard() {
   const adds = !use(AddsBelow);
   const far = shopFar(lists.flatMap((l) => l.shopping_items));
   const { settings } = useCouple();
-  if (settings.style.shop === 'fridge') return <BoardCard title="Fridge" icon="shopping-cart" tone="lilac" href="/household/shopping"><FridgeGlance /></BoardCard>;
+  if (settings.style.shop === 'fridge') return <BoardCard title="Fridge" icon="shopping-cart" tone="lilac" href={page ?? undefined}><FridgeGlance /></BoardCard>;
   return (
-    <BoardCard title="Shopping" icon="shopping-cart" tone="lilac" href="/household/shopping">
+    <BoardCard title="Shopping" icon="shopping-cart" tone="lilac" href={page ?? undefined}>
       {far ? <Far {...far} /> : null}
       <Few items={toBuy} max={adds ? 5 : 40}>
         {(i) => (

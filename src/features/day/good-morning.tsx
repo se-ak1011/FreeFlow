@@ -1,24 +1,26 @@
 import { usePathname } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, BackHandler, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet, TimeField } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { usePremium } from '@/components/premium';
-import { Button, T, useAccent, useLook } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { Press } from '@/components/motion';
+import { Button, Icon, T, useAccent, useLook } from '@/components/ui';
+import { useCouple, useMine } from '@/features/account/session';
 import { useRings } from '@/features/clock/store';
 import { useSaveDay, useToday } from '@/features/energy/api';
 import { levels, type Level } from '@/features/energy/plan';
 import { FlowChat } from '@/features/flow/chat';
 import { Octopus } from '@/features/flow/octopus';
+import { useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
-import type { Morning } from '@/lib/types';
+import type { Morning, RoutineItem } from '@/lib/types';
 import { space } from '@/theme';
-import { useMarks, useRoutine } from './api';
-import { about, firstUp, sleptIn, upAsUsual, upChoices } from './morning';
+import { saveMark, useMarks, useRoutine } from './api';
+import { about, firstUp, maybeDone, sleptIn, upAsUsual, upChoices } from './morning';
 import { toMinute, toTime } from './plan';
 import { askLater, callFlow, checkLater, useCalled, useMorning, useSaveMorning } from './use-morning';
 
@@ -44,9 +46,13 @@ export function GoodMorning() {
   const locked = usePremium().flow;
   // Only when someone opens the app, not in the middle of something.
   const [fresh, setFresh] = useState(true);
-  const [step, setStep] = useState<'since' | 'feel' | 'slow' | 'talk' | null>(null);
+  const [step, setStep] = useState<'since' | 'already' | 'feel' | 'slow' | 'talk' | null>(null);
   /** A time that isn't one of the choices. */
   const [since, setSince] = useState<string | null>(null);
+  /** What someone who has been up for a while may have done, what they ticked of that, and whether there is more to ask. */
+  const [already, setAlready] = useState<{ items: RoutineItem[]; did: string[]; more: boolean }>({ items: [], did: [], more: false });
+  const { relationshipId } = useMine();
+  const { act, busy } = useAction();
   useEffect(() => {
     const listener = AppState.addEventListener('change', (s) => { if (s === 'active') { setFresh(true); void checkLater(); } });
     return () => listener.remove();
@@ -72,17 +78,28 @@ export function GoodMorning() {
     success();
     // How it goes on is known before it is saved.
     const asksMore = sleptIn(up, usual) > 0 || (settings.energy && !energy?.level);
-    if (asksMore) setStep('feel');
+    // Whoever starts now hasn't done anything yet.
+    const items = up < minute ? maybeDone(routine, marks, today(), up, minute) : [];
+    if (items.length) { setAlready({ items, did: [], more: asksMore }); setStep('already'); } else if (asksMore) setStep('feel');
     if (!await save({ day: today(), up: toTime(up), felt: null })) { setStep(null); return; }
-    if (!asksMore) done();
+    if (!asksMore && !items.length) done();
   };
+  const goOn = async () => {
+    const saved = await act(() => Promise.all(already.did.map((id) => {
+      const mark = marks.find((m) => m.item_id === id);
+      return saveMark(relationshipId, { day: today(), item_id: id, at: mark?.at ?? null, minutes: mark?.minutes ?? null, state: 'done' });
+    })));
+    if (!saved) return;
+    if (already.more) setStep('feel'); else done();
+  };
+  const flip = (id: string) => { tick(); setAlready((a) => ({ ...a, did: a.did.includes(id) ? a.did.filter((d) => d !== id) : [...a.did, id] })); };
   const feel = (felt: NonNullable<Morning['felt']>, level?: Level) => {
     tick();
     if (level) void saveDay(() => ({ level, budget: null }));
     void save({ day: today(), up: started?.up ?? toTime(minute), felt });
     if (felt === 'good') done(); else setStep('slow');
   };
-  const say = step === 'since' ? { title: 'When did you wake up?', text: 'Then your day starts from there, and I learn what’s usual for you.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
+  const say = step === 'already' ? { title: 'What have you done already?', text: 'Tap what’s behind you. The rest stays in your day.' } : step === 'since' ? { title: 'When did you wake up?', text: 'Your day starts from there.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
     : step === 'feel' ? { title: slept ? 'You slept longer than usual' : 'How much energy is there?', text: slept ? `By ${about(slept)}, and that’s fine. ${settings.energy ? 'How much energy is there?' : 'Are you okay?'}` : 'Then I know what is enough for today.' }
       : { title: `${minute < 12 * 60 ? 'Morning' : 'Hello'}, ${me.display_name}`, text: `It’s ${toTime(minute)}. Are we starting the day?` };
   return (
@@ -96,8 +113,8 @@ export function GoodMorning() {
         {step === null ? (
           <>
             {first.length ? <T kind="small">{`First ${first.join(', then ')}, whatever the time is.`}</T> : null}
-            <Button icon="sunrise" label="Start my day" onPress={() => void start(minute)} />
-            <Button kind="soft" icon="coffee" label="I’ve been up a while" onPress={() => { tick(); setStep('since'); }} />
+            <Button icon="sunrise" label="Yes, start my day" onPress={() => void start(minute)} />
+            <Button kind="soft" icon="coffee" label="No, I was up earlier" onPress={() => { tick(); setStep('since'); }} />
             <Button small kind="plain" label="Not yet" onPress={wait} />
           </>
         ) : step === 'since' ? (
@@ -115,6 +132,23 @@ export function GoodMorning() {
             )}
             {since ? null : <Button small kind="plain" label="Another time" onPress={() => { tick(); setSince(toTime(Math.floor(Math.max(0, minute - 60) / 5) * 5)); }} />}
             <Button small kind="plain" label="Not sure, just carry on" onPress={() => void start(upAsUsual(minute, usual, routine, today()))} />
+          </>
+        ) : step === 'already' ? (
+          <>
+            <ScrollView style={{ maxHeight: 290, flexGrow: 0 }} contentContainerStyle={{ gap: space.s }}>
+              {already.items.map((r) => {
+                const on = already.did.includes(r.id);
+                return (
+                  <Press key={r.id} accessibilityRole="checkbox" accessibilityLabel={r.title} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => flip(r.id)}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 50, paddingHorizontal: space.m, borderRadius: 14, borderWidth: 1.5, borderColor: on ? accent.strong : colors.line, backgroundColor: on ? accent.soft : undefined }}>
+                    <Icon name={on ? 'check-circle' : 'circle'} size={22} color={on ? accent.strong : colors.muted} />
+                    <T size={17} strong={on} style={{ flex: 1 }}>{r.title}</T>
+                  </Press>
+                );
+              })}
+            </ScrollView>
+            <Button label={already.did.length ? 'Done, start my day' : 'None yet, start my day'} busy={busy} onPress={() => void goOn()} />
+            {already.items.length > 1 && already.did.length < already.items.length ? <Button small kind="plain" label="All of it" onPress={() => { tick(); setAlready((a) => ({ ...a, did: a.items.map((r) => r.id) })); }} /> : null}
           </>
         ) : step === 'feel' ? (
           <>

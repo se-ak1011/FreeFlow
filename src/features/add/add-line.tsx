@@ -89,7 +89,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   const can = ready(u);
   const order = (business(aim.kind) ? atWork : atHome).filter(possible);
   // What it is stands first, so nobody has to look for it.
-  const shown = [kind, ...order.filter((k) => k !== kind)];
+  const shown = [kind, ...order.filter((k) => k !== kind && (!aim.only || aim.only.includes(k)))];
 
   const clear = () => { setText(''); setSet({}); };
   const add = async () => {

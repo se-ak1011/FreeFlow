@@ -24,7 +24,7 @@ const justPulled = () => Date.now() - letGo.at < 400;
 const short = (n: number) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`);
 
 /** The clock on the page. Pull its long hand for a timer, or press it to choose the minutes; while one runs, it shows what is left and pressing it pauses. */
-export function LiveClock({ size, wide, setting, onSetting }: { size: number; /** With the words beside it. */ wide?: boolean; setting: boolean; onSetting: (on: boolean) => void }) {
+export function LiveClock({ size, wide, bare, setting, onSetting }: { size: number; /** The alarms are next to it already. */ bare?: boolean; /** With the words beside it. */ wide?: boolean; setting: boolean; onSetting: (on: boolean) => void }) {
   const clock = useClock();
   const accent = useAccent();
   const { settings } = useSettings();
@@ -102,9 +102,9 @@ export function LiveClock({ size, wide, setting, onSetting }: { size: number; /*
         ) : (
           <>
             {look === 'digital' ? null : <T kind="heading" size={24} accessibilityRole="none" style={{ paddingHorizontal: 4 }}>{clockTime(now)}</T>}
-            <Press accessibilityRole="button" accessibilityLabel={next ? `Alarms. The next one is at ${clockTime(next.at)}` : 'Alarms'} hitSlop={8} onPress={() => { tick(); setAlarms(true); }} style={styles.bell}>
+            {bare ? null : <Press accessibilityRole="button" accessibilityLabel={next ? `Alarms. The next one is at ${clockTime(next.at)}` : 'Alarms'} hitSlop={8} onPress={() => { tick(); setAlarms(true); }} style={styles.bell}>
               <Icon name="bell" size={14} color={accent.strong} /><T kind="small" size={13.5} strong color={accent.strong}>{next ? clockTime(next.at) : 'Alarms'}</T>
-            </Press>
+            </Press>}
           </>
         )}
       </View>

@@ -14,8 +14,6 @@ import { useCouple } from '@/features/account/session';
 import { Picker } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
 import { useBusinessCalendar } from '@/features/business/use-calendar';
-import { WeekCard } from '@/features/calendar/week-card';
-import { useLists, useOpenTasks } from '@/features/dashboard/data';
 import { ChildView } from '@/features/kids/child-view';
 import { KidsLines } from '@/features/kids/start';
 import { useDots } from '@/features/news/api';
@@ -23,8 +21,9 @@ import { usePresentMoney } from '@/features/money/present';
 import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
+import { CalendarPopup, HouseholdPopup } from './popups';
 import type { SpaceId } from './summaries';
-import { futureWidgets, generationsWidgets, useBusinessWidgets, useHouseholdWidgets, useMeWidgets, usWidgets, useTaxWidgets } from './widgets';
+import { futureWidgets, generationsWidgets, useBusinessWidgets, useMeWidgets, usWidgets, useTaxWidgets } from './widgets';
 
 /** Whether what matters most in a space is open from the start. */
 export const First = createContext(false);
@@ -32,8 +31,8 @@ const firsts = ['tasks', 'shopping', 'todos', 'mood', 'month', 'suggestions', 'c
 
 /** What is in a space, as lines that unfold in turn. The same cards as on its own page, in the same order. */
 export const unfolded: Record<SpaceId, () => ReactNode> = {
-  household: Household,
-  calendar: Week,
+  household: HouseholdPopup,
+  calendar: CalendarPopup,
   kids: Kids,
   us: Us,
   money: Money,
@@ -42,7 +41,6 @@ export const unfolded: Record<SpaceId, () => ReactNode> = {
   tax: Tax,
 };
 
-function Week() { return <Bare value><WeekCard /></Bare>; }
 function Kids() {
   return <View><KidsLines /><Line widget={{ title: 'What they see', icon: 'eye', node: <Bare value={false}><ChildView /></Bare> }} /></View>;
 }
@@ -54,12 +52,6 @@ function Business() {
   return <Work page="business" widgets={useBusinessWidgets()} notes={{ todos: todos ? `${todos} to do` : '', calendar: week ? `${week} this week` : '' }} />;
 }
 function Tax() { return <Work page="tax" widgets={useTaxWidgets()} />; }
-
-function Household() {
-  const tasks = useOpenTasks().data?.length;
-  const toBuy = (useLists().data ?? []).flatMap((l) => l.shopping_items).filter((i) => !i.purchased_at).length;
-  return <Lines page="household" widgets={useHouseholdWidgets()} notes={{ tasks: tasks ? `${tasks} to do` : '', shopping: toBuy ? `${toBuy} to buy` : '' }} />;
-}
 
 function Money() {
   const { widgets, sheet } = usePresentMoney();
@@ -88,10 +80,10 @@ function Lines({ page, widgets, notes = {} }: { page: PageKey; widgets: Record<s
   const dots = useDots();
   const first = use(First);
   // The light leads on to the line it is about.
-  const lit = page === 'household' && dots.household?.level === 'red' ? 'tasks' : page === 'business' && dots.business?.level === 'red' ? 'todos' : null;
+  const lit = page === 'business' && dots.business?.level === 'red' ? 'todos' : null;
   return (
     <View>
-      {cardsOf(settings.layouts, page).map(({ id }) => { const widget = widgets[id]; return !widget ? null : <Line key={id} first={first && firsts.includes(id)} widget={widget} note={notes[id]} urgent={id === lit} whole={id === 'codes' ? '/locked' : id === 'wallet' ? '/wallet' : undefined} />; })}
+      {cardsOf(settings.layouts, page).map(({ id }) => { const widget = widgets[id]; return !widget ? null : <Line key={id} first={first && firsts.includes(id)} widget={widget} note={notes[id]} urgent={id === lit} />; })}
     </View>
   );
 }
