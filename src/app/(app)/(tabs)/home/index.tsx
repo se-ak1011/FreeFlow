@@ -54,13 +54,13 @@ function Start() {
   const between = useLook().gap;
   const gap = between + 4;
   // What can't wait is loud enough to stand under the day, so that what comes next is the first thing to see.
-  const { arrange, page } = useStart((banners ? banners + gap : 0) + (serious ? serious + between : 0), (
+  const page = useStart((banners ? banners + gap : 0) + (serious ? serious + between : 0), (
     <View onLayout={(e) => setSerious(e.nativeEvent.layout.height)} style={{ gap: between, marginTop: serious ? 0 : -between }}><SeriousBanner /></View>
   ));
   const date = fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <WithPanels>
-    <Screen root fill="snug" note={(color) => <T kind="small" size={14} color={color} numberOfLines={1}>{date}</T>} title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+    <Screen root fill="snug" note={(color) => <T kind="small" size={14} color={color} numberOfLines={1}>{date}</T>} title={`${greeting()}, ${me.display_name}`} action={<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
       {/* The picture takes what these leave. Without any of them there is no gap either. */}
       <View onLayout={(e) => setBanners(e.nativeEvent.layout.height)} style={{ gap, marginBottom: banners ? 0 : -gap }}>
         <UpdateCard />
@@ -84,7 +84,7 @@ function OwnMix() {
     useOpenTasks(), useEvents(), useLists(), useHouseholdNotes(), useGoals(), useCheckIns(), useSubmissions(), useBridges(),
     useMoney(), useQuickNotes(), useJournal(), useReflections(), ...(settings.business ? [businesses] : []), ...(settings.energy ? [days] : []),
   ];
-  const { arrange, page } = useLayout('home', {
+  const page = useLayout('home', {
     piles: { title: 'My chart', icon: 'pie-chart', node: (chart) => <PileCard chart={chart} />, full: true },
     energy: settings.energy && { title: 'My energy', icon: 'battery-charging', node: <EnergyCard home />, full: true },
     tasks: { title: 'To-do list', icon: 'check-square', node: <TasksCard own /> },
@@ -105,7 +105,7 @@ function OwnMix() {
   }, quiet ? 'energy' : undefined);
   return (
     <WithPanels>
-    <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={loads}>
+    <Screen root title={`${greeting()}, ${me.display_name}`} action={<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View>} loads={loads}>
       <UpdateCard />
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>

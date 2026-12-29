@@ -10,11 +10,11 @@ import { JoinLater } from '@/features/us/alone';
 export default function UsDashboard() {
   const { audience, couple } = useCouple();
   const loads = [useProfiles(), useCheckIns(), useSubmissions(), useBridges(), useGoals(), useSuggestions()];
-  const { arrange, page } = useLayout('us', usWidgets);
+  const page = useLayout('us', usWidgets);
   // Reached only by going back from Goals or Get help.
   if (!couple) return <Redirect href="/me" />;
   return (
-    <Screen root title="Us" audience={audience} action={<>{arrange}<AccountButton /></>} loads={loads}>
+    <Screen root title="Us" audience={audience} action={<AccountButton />} loads={loads}>
       {page}
       <JoinLater />
     </Screen>

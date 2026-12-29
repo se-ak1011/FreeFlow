@@ -50,7 +50,7 @@ The first time someone opens the app, a short tour shows the way (`src/features/
 
 Notes anywhere can be typed or said out loud: the recording is kept, and the phone writes out the words. A card on Home and dots on the tabs show what a partner did or added and what is waiting.
 
-How it looks is four palettes, each dark and light, five layouts for Home and a choice of letterings, under Make it yours. Everything someone makes themselves is behind the three lines at the top of every page: its cards, colours of their own, shapes, tabs, and what the calendar and the clock look like (`src/app/(app)/personal.tsx`). What is free and what will be paid is in `docs/PLANS.md`.
+How it looks is four palettes, each dark and light, five layouts for Home and a choice of letterings, under Make it yours. Everything someone makes themselves is there too, under Personalised: the cards on each page, colours of their own, shapes, tabs, and what the calendar and the clock look like (`src/app/(app)/personal.tsx`). What is free and what will be paid is in `docs/PLANS.md`.
 
 One codebase for iOS and Android, built with Expo, TypeScript and Expo Router. The backend is Supabase (accounts, Postgres with Row Level Security, Edge Functions). Its AI features are called Flow in the app. They run on Claude, called only from the Edge Functions.
 

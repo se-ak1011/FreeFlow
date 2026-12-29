@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
@@ -14,7 +13,7 @@ import { themed, useColors, useTint } from './look';
 import { Moving, Press } from './motion';
 import { PageDrawing } from './page-drawing';
 import { cardSpaces, cardTones, follows, fromTemplate, pageTemplates, type PageKey } from './templates';
-import { Button, Icon, List, Row, T, useAccent, useLook, type IconName } from './ui';
+import { Button, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 type Widgets = Record<string, Widget | false>;
 const everything: { value: Arrangement; label: string; icon: IconName }[] = [
@@ -23,14 +22,7 @@ const everything: { value: Arrangement; label: string; icon: IconName }[] = [
 ];
 const charts = chartStyles.flatMap((group) => group.styles);
 
-/** What goes for the whole app, on a page of its own. */
-const wider = [
-  { page: 'home', title: 'Home', detail: 'What’s in your day, or your own cards', icon: 'grid' }, { page: 'colours', title: 'Colours', detail: 'Three of your own', icon: 'droplet' },
-  { page: 'shapes', title: 'Shapes', detail: 'Tops, cards, corners and space', icon: 'square' }, { page: 'tabs', title: 'Tabs', detail: 'Where they are, and in which order', icon: 'layout' },
-  { page: 'rest', title: 'Calendar, clock and shopping', detail: 'What they open with', icon: 'clock' },
-] as const;
-
-/** Behind the three lines at the top of a page: its cards as simple tiles, tools for the tile you tapped, and the way to what goes for the whole app. */
+/** The cards of a page as simple tiles, with tools for the tile you tapped. */
 export function Arranger({ page, widgets, start, narrow, onSave, onClose }: {
   page: PageKey; widgets: Widgets; start: Placed[]; narrow: boolean; onSave: (cards: Placed[]) => void; onClose: () => void;
 }) {
@@ -97,9 +89,6 @@ export function Arranger({ page, widgets, start, narrow, onSave, onClose }: {
                 );
               })}
             </View>
-          </Group>
-          <Group title="For the whole app">
-            <List>{wider.map((w) => <Row key={w.page} icon={w.icon} title={w.title} detail={w.detail} onPress={() => { onClose(); router.push(`/personal?page=${w.page}`); }} />)}</List>
           </Group>
         </ScrollView>
         {card ? (

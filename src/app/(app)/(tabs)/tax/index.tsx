@@ -8,9 +8,9 @@ import { useTaxWidgets } from '@/features/spaces/widgets';
 
 export default function TaxPot() {
   const { all, list, business, choose } = useBusinessChoice();
-  const { arrange, page } = useLayout('tax', useTaxWidgets());
+  const page = useLayout('tax', useTaxWidgets());
   return (
-    <Screen root premium title="Tax pot" action={<>{business ? arrange : null}<AccountButton /></>} loads={[all]}
+    <Screen root premium title="Tax pot" action={<AccountButton />} loads={[all]}
       audience={useSeenBy(business)}>
       <Picker list={list} business={business} choose={choose} />
       {business ? page : null}

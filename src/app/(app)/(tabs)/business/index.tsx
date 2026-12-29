@@ -8,9 +8,9 @@ import { useBusinessWidgets } from '@/features/spaces/widgets';
 
 export default function BusinessSpace() {
   const { all, list, business, choose } = useBusinessChoice();
-  const { arrange, page } = useLayout('business', useBusinessWidgets());
+  const page = useLayout('business', useBusinessWidgets());
   return (
-    <Screen root premium title="Business" action={<>{business ? arrange : null}<AccountButton /></>} loads={[all]}
+    <Screen root premium title="Business" action={<AccountButton />} loads={[all]}
       audience={useSeenBy(business)}>
       <Picker list={list} business={business} choose={choose} />
       {business ? page : null}

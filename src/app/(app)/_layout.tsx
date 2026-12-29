@@ -75,7 +75,7 @@ export default function AppLayout() {
           <Stack.Screen name="papers" options={plainHeader} />
           <Stack.Screen name="kids-setup" options={plainHeader} />
           <Stack.Screen name="about" options={plainHeader} />
-          <Stack.Screen name="personal" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Personalise</T>, headerRight: () => <View style={{ marginRight: 20 }}><Lock color={home.strong} /></View> }} />
+          <Stack.Screen name="personal" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Personalised</T>, headerRight: () => <View style={{ marginRight: 20 }}><Lock color={home.strong} /></View> }} />
           <Stack.Screen name="habits" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>How it works</T> }} />
           <Stack.Screen name="look" options={{ ...plainHeader, headerTitle: () => <T kind="heading" size={20}>Make it yours</T> }} />
         </Stack></MayBeBusy></FinishTasks>

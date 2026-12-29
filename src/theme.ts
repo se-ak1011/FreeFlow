@@ -96,22 +96,13 @@ export const recipeOf = (palette: string): Recipe => readOwn(palette) ?? (palett
 export const letterings = [
   { value: 'handwritten', label: 'Handwritten', style: 'hand', headingScale: 1.3, bodyScale: 0.97, headingLine: 1.27, bodyLine: 1.42, heading: 'Caveat_700Bold', body: 'ShantellSans_400Regular', strong: 'ShantellSans_600SemiBold' },
   { value: 'notebook', label: 'Notebook', style: 'hand', headingScale: 1.12, bodyScale: 1.1, headingLine: 1.36, bodyLine: 1.42, heading: 'PatrickHand_400Regular', body: 'PatrickHand_400Regular', strong: 'PatrickHand_400Regular' },
-  { value: 'marker', label: 'Felt tip', style: 'hand', headingScale: 1.02, bodyScale: 0.97, headingLine: 1.6, bodyLine: 1.6, heading: 'Kalam_700Bold', body: 'Kalam_400Regular', strong: 'Kalam_700Bold' },
-  { value: 'comic', label: 'Comic', style: 'hand', headingScale: 1, bodyScale: 0.98, headingLine: 1.27, bodyLine: 1.42, heading: 'Delius_400Regular', body: 'Delius_400Regular', strong: 'Delius_400Regular' },
-  { value: 'doodle', label: 'Doodle', style: 'hand', headingScale: 1.22, bodyScale: 0.98, headingLine: 1.22, bodyLine: 1.42, heading: 'GochiHand_400Regular', body: 'Delius_400Regular', strong: 'Delius_400Regular' },
   { value: 'rounded', label: 'Rounded', style: 'friendly', headingScale: 1, bodyScale: 1, headingLine: 1.22, bodyLine: 1.42, heading: 'Fredoka_600SemiBold', body: 'Figtree_400Regular', strong: 'Figtree_600SemiBold' },
-  { value: 'soft', label: 'Soft', style: 'friendly', headingScale: 0.97, bodyScale: 1, headingLine: 1.37, bodyLine: 1.42, heading: 'Nunito_800ExtraBold', body: 'Nunito_400Regular', strong: 'Nunito_700Bold' },
   { value: 'bubbly', label: 'Bubbly', style: 'friendly', headingScale: 1.06, bodyScale: 0.97, headingLine: 1.61, bodyLine: 1.42, heading: 'Baloo2_700Bold', body: 'Quicksand_500Medium', strong: 'Quicksand_700Bold' },
-  { value: 'airy', label: 'Airy', style: 'friendly', headingScale: 0.97, bodyScale: 0.97, headingLine: 1.26, bodyLine: 1.46, heading: 'Quicksand_700Bold', body: 'Quicksand_500Medium', strong: 'Quicksand_700Bold' },
   { value: 'lexend', label: 'Wide', style: 'easy', headingScale: 0.92, bodyScale: 0.94, headingLine: 1.26, bodyLine: 1.5, heading: 'Lexend_600SemiBold', body: 'Lexend_400Regular', strong: 'Lexend_600SemiBold' },
   { value: 'hyperlegible', label: 'Distinct', style: 'easy', headingScale: 0.98, bodyScale: 1, headingLine: 1.25, bodyLine: 1.46, heading: 'AtkinsonHyperlegible_700Bold', body: 'AtkinsonHyperlegible_400Regular', strong: 'AtkinsonHyperlegible_700Bold' },
   { value: 'andika', label: 'Simple', style: 'easy', headingScale: 0.94, bodyScale: 0.96, headingLine: 1.62, bodyLine: 1.62, heading: 'Andika_700Bold', body: 'Andika_400Regular', strong: 'Andika_700Bold' },
   { value: 'clean', label: 'Clean', style: 'work', headingScale: 0.92, bodyScale: 0.95, headingLine: 1.22, bodyLine: 1.42, heading: 'Inter_700Bold', body: 'Inter_400Regular', strong: 'Inter_600SemiBold' },
-  { value: 'modern', label: 'Modern', style: 'work', headingScale: 0.93, bodyScale: 0.96, headingLine: 1.37, bodyLine: 1.42, heading: 'Manrope_700Bold', body: 'Manrope_400Regular', strong: 'Manrope_700Bold' },
-  { value: 'studio', label: 'Studio', style: 'work', headingScale: 0.95, bodyScale: 0.97, headingLine: 1.28, bodyLine: 1.42, heading: 'SpaceGrotesk_700Bold', body: 'SpaceGrotesk_400Regular', strong: 'SpaceGrotesk_700Bold' },
   { value: 'classic', label: 'Classic', style: 'work', headingScale: 0.96, bodyScale: 1.02, headingLine: 1.29, bodyLine: 1.43, heading: 'Lora_600SemiBold', body: 'SourceSans3_400Regular', strong: 'SourceSans3_600SemiBold' },
-  { value: 'elegant', label: 'Elegant', style: 'work', headingScale: 0.95, bodyScale: 1.02, headingLine: 1.34, bodyLine: 1.43, heading: 'PlayfairDisplay_700Bold', body: 'SourceSans3_400Regular', strong: 'SourceSans3_600SemiBold' },
-  { value: 'typewriter', label: 'Typewriter', style: 'work', headingScale: 0.93, bodyScale: 0.95, headingLine: 1.2, bodyLine: 1.42, heading: 'CourierPrime_700Bold', body: 'CourierPrime_400Regular', strong: 'CourierPrime_700Bold' },
 ];
 export type Lettering = (typeof letterings)[number];
 

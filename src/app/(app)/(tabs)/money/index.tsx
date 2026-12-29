@@ -23,11 +23,11 @@ export default function Money() {
   const present = useLayout('money', widgets);
   const future = useLayout('future', futureWidgets);
   const generations = useLayout('generations', generationsWidgets);
-  const { arrange, page } = { present, future, generations }[time];
+  const page = { present, future, generations }[time];
 
   return (
     <>
-      <Screen root title="Money" audience={audience} action={<>{arrange}<AccountButton /></>} loads={[all, pots]}>
+      <Screen root title="Money" audience={audience} action={<AccountButton />} loads={[all, pots]}>
         <Segments name="Which money" options={times} value={time} onChange={setTime} />
         {page}
       </Screen>

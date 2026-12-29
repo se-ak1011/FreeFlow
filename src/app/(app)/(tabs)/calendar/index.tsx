@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { AccountButton } from '@/components/account-button';
-import { ThreeLines } from '@/components/layout';
 import { Press } from '@/components/motion';
 import { Icon, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
@@ -26,7 +24,7 @@ export default function Calendar() {
   const view = settings.style.calendar?.view;
   return (
     <>
-      <CalendarPage root title="Calendar" audience={audience} action={<><ThreeLines onPress={() => { tick(); router.push('/personal?page=rest'); }} /><AccountButton /></>}
+      <CalendarPage root title="Calendar" audience={audience} action={<AccountButton />}
         calendar={calendar} day={day} onDay={setDay} view={view} picture={settings.style.calendar?.picture} remember={(values) => void change({ style: { ...settings.style, calendar: { ...settings.style.calendar, ...values } } })}
         legend={[...calendar.tags.map((t) => ({ id: t.id, name: t.name, fill: fillOf(t.color, mode) })), ...kinds]}
         note={view === 'year' ? 'Events in their colours. Tap one to leave it out. Weekly and monthly ones, to-dos and money are in the other views.' : 'What you see. Tap one to leave it out.'}

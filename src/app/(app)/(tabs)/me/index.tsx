@@ -12,6 +12,6 @@ export default function MeDashboard() {
   const tags = useTags();
   const goals = useGoals();
   const loads = [useJournal(), useReflections(), useInsights(), ...(couple ? [] : [goals]), ...(settings.energy ? [days, tags] : [])];
-  const { arrange, page } = useLayout('me', useMeWidgets());
-  return <Screen root title={me.display_name} audience="me" action={<>{arrange}<AccountButton alone /></>} loads={loads}>{page}</Screen>;
+  const page = useLayout('me', useMeWidgets());
+  return <Screen root title={me.display_name} audience="me" action={<AccountButton alone />} loads={loads}>{page}</Screen>;
 }

@@ -60,7 +60,7 @@ export default function Account() {
       </View>
 
       <List>
-        <Row icon="droplet" title="Make it yours" detail="Colours, Home and fonts" href="/look"
+        <Row icon="droplet" title="Make it yours" detail="Home layout, colours and fonts" href="/look"
           right={<View style={{ flexDirection: 'row' }}>{[accents.home, accents.calendar, accents.us].map((a, i) => <View key={a.area} style={[styles.dot, { backgroundColor: a.strong, marginLeft: i ? -8 : 0 }]} />)}</View>} />
         <Row icon="toggle-left" title="How it works" detail="What you use, mornings and reminders" href="/habits" />
         {relationship ? <Row icon="map" title="Show me around" detail="A short walk through the app" onPress={startTour} /> : null}

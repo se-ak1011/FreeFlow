@@ -1,12 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Chips, Field, Group, Segments, SwitchRow } from '@/components/forms';
+import { Field, Group, Segments, SwitchRow } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Moving, Press } from '@/components/motion';
 import { Lock } from '@/components/premium';
 import { moveTab } from '@/components/tabs';
+import type { PageKey } from '@/components/templates';
 import { Button, Card, Icon, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { useSettings } from '@/features/account/session';
 import { pictureOf, pictures } from '@/features/calendar/picture';
@@ -17,18 +18,31 @@ import { useMyTabs } from '@/features/kids/use-tabs';
 import { tick } from '@/lib/haptics';
 import { hueOf, ownPalette, paint, placeOf, radius, readOwn, recipeOf, settled, space, standardStyle, strengths, styleOptions, type Recipe, type Style } from '@/theme';
 
-type Page = 'home' | 'colours' | 'shapes' | 'tabs' | 'rest';
-const pages: { value: Page; label: string }[] = [{ value: 'home', label: 'Home' }, { value: 'colours', label: 'Colours' }, { value: 'shapes', label: 'Shapes' }, { value: 'tabs', label: 'Tabs' }, { value: 'rest', label: 'Calendar, clock, shopping' }];
+type Page = 'cards' | 'home' | 'colours' | 'shapes' | 'tabs' | 'rest';
 
-/** What someone makes themselves, for the whole app. It is behind the three lines at the top of every page, where its cards are arranged too. All of it will belong to Premium. */
+/** One part of what someone makes themselves. The list of them is under Personalised in Make it yours. All of it will belong to Premium. */
 export default function Personal() {
-  const asked = useLocalSearchParams<{ page?: string }>().page;
-  const [page, setPage] = useState<Page>(pages.find((p) => p.value === asked)?.value ?? 'home');
+  const page = useLocalSearchParams<{ page?: Page }>().page;
+  return <Screen>{page === 'home' ? <HomePage /> : page === 'colours' ? <Colours /> : page === 'shapes' ? <Shapes /> : page === 'tabs' ? <TabPlaces /> : page === 'rest' ? <Rest /> : <Cards />}</Screen>;
+}
+
+/** Leads to each page, with its cards open to arrange, so that the result is there straight away. */
+function Cards() {
+  const { settings } = useSettings();
+  const mine = useMyTabs(settings.style.tabOrder).filter((t) => t.area !== 'calendar' && t.area !== 'kids');
+  const open = (path: string, page: PageKey, time?: string) => { tick(); router.dismissTo(`/${path}?arrange=${page}${time ? `&time=${time}` : ''}` as Href); };
   return (
-    <Screen>
-      <Chips options={pages} value={page} onChange={setPage} />
-      {page === 'home' ? <HomePage /> : page === 'colours' ? <Colours /> : page === 'shapes' ? <Shapes /> : page === 'tabs' ? <TabPlaces /> : <Rest />}
-    </Screen>
+    <Group title="Which page?" note="It opens the page, where you move, fold, colour, add or take away its cards.">
+      <List>
+        {mine.flatMap(({ area, title, icon }) => [
+          <Row key={area} icon={icon} title={title} onPress={() => open(area, area === 'home' && settings.style.start !== 'cards' ? 'start' : area as PageKey, area === 'money' ? 'present' : undefined)} />,
+          ...(area === 'money' ? [
+            <Row key="future" icon="trending-up" title="Money, Future" onPress={() => open('money', 'future', 'future')} />,
+            <Row key="generations" icon="users" title="Money, Generational" onPress={() => open('money', 'generations', 'generations')} />,
+          ] : []),
+        ])}
+      </List>
+    </Group>
   );
 }
 

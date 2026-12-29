@@ -9,9 +9,9 @@ import { PartnerTag } from '@/features/energy/cards';
 export default function HouseholdDashboard() {
   const { audience } = useCouple();
   const loads = [useOpenTasks(), useLists(), useHouseholdNotes()];
-  const { arrange, page } = useLayout('household', useHouseholdWidgets());
+  const page = useLayout('household', useHouseholdWidgets());
   return (
-    <Screen root title="Household" audience={audience} action={<>{arrange}<AccountButton /></>} loads={loads}>
+    <Screen root title="Household" audience={audience} action={<AccountButton />} loads={loads}>
       <PartnerTag />
       {page}
     </Screen>

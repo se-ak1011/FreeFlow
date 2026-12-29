@@ -7,7 +7,7 @@ import { Chips, Group, Segments } from '@/components/forms';
 import { themed } from '@/components/look';
 import { Press, Waves } from '@/components/motion';
 import { Lock } from '@/components/premium';
-import { Button, Icon, Screen, T, useAccent, useLook } from '@/components/ui';
+import { Button, Icon, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { MigraineSwitch } from '@/features/account/migraine';
 import { useCouple, useSettings } from '@/features/account/session';
 import { shapeOf } from '@/features/day/pieces';
@@ -17,21 +17,38 @@ import { hexagon } from '@/features/spaces/orbit';
 import { tick } from '@/lib/haptics';
 import { included, letterings, makeLook, palettes, radius, settled, space, standardStyle, styleOptions } from '@/theme';
 
-type Page = 'look' | 'lettering';
-const pages: { value: Page; label: string }[] = [{ value: 'look', label: 'Colours and Home' }, { value: 'lettering', label: 'Fonts' }];
+type Page = 'home' | 'colours' | 'lettering' | 'personal';
+const pages: { value: Page; label: string; premium?: boolean }[] = [{ value: 'home', label: 'Home' }, { value: 'colours', label: 'Colours' }, { value: 'lettering', label: 'Fonts' }, { value: 'personal', label: 'Personalised', premium: true }];
 
-/** How the app looks, from what is ready-made. What someone makes themselves is behind the three lines at the top of each page. */
+/** How the app looks: what is ready-made, and under Personalised what someone makes themselves. */
 export default function YourLook() {
   const { partner } = useCouple();
   const asked = useLocalSearchParams<{ page?: string }>().page;
   const ring = useWorkRing();
-  const [page, setPage] = useState<Page>(asked === 'lettering' ? asked : 'look');
+  const [page, setPage] = useState<Page>(pages.find((p) => p.value === asked)?.value ?? 'home');
   return (
     <Screen>
       <Chips options={pages} value={page} onChange={setPage} />
-      {page === 'look' ? <><Colours /><HomeLayout />{ring.asks ? <Group title="Business on the clock" note="It always has its own shape on Home. A ring shows its to-dos and events at their time."><RingChoice /></Group> : null}</> : <><Preview /><Letters /></>}
-      <T kind="small" style={{ textAlign: 'center' }}>{`${page === 'look' ? 'Colours of your own, shapes, tabs and cards are behind the three lines at the top of each page. ' : ''}${partner ? `Only your own app changes. ${partner.display_name} picks their own look.` : 'Only your own app changes.'}`}</T>
+      {page === 'home' ? <><HomeLayout />{ring.asks ? <Group title="Business on the clock" note="It always has its own shape on Home. A ring shows its to-dos and events at their time."><RingChoice /></Group> : null}</>
+        : page === 'colours' ? <Colours /> : page === 'lettering' ? <><Preview /><Letters /></> : <Personalised />}
+      <T kind="small" style={{ textAlign: 'center' }}>{partner ? `Only your own app changes. ${partner.display_name} picks their own look.` : 'Only your own app changes.'}</T>
     </Screen>
+  );
+}
+
+const parts = [
+  { page: 'cards', title: 'Cards on each page', detail: 'Move, fold, colour, add or take away', icon: 'columns' }, { page: 'home', title: 'What’s on Home', detail: 'What’s in your day, or your own cards', icon: 'grid' },
+  { page: 'colours', title: 'Your own colours', detail: 'Three of your own', icon: 'droplet' }, { page: 'shapes', title: 'Shapes', detail: 'Tops, cards, corners and space', icon: 'square' },
+  { page: 'tabs', title: 'Tabs', detail: 'Where they are, and in which order', icon: 'layout' }, { page: 'rest', title: 'Calendar, clock and shopping', detail: 'What they open with', icon: 'clock' },
+] as const;
+
+/** Everything someone makes themselves. It will belong to Premium. */
+function Personalised() {
+  return (
+    <View style={{ gap: space.s }}>
+      <Premium />
+      <List>{parts.map((p) => <Row key={p.page} icon={p.icon} title={p.title} detail={p.detail} href={`/personal?page=${p.page}`} />)}</List>
+    </View>
   );
 }
 
@@ -139,9 +156,7 @@ function Premium() {
   );
 }
 
-const groups = [
-  { value: 'hand', label: 'Like handwriting' }, { value: 'friendly', label: 'Friendly' }, { value: 'easy', label: 'Easy to read' }, { value: 'work', label: 'For work' },
-];
+const groups = [{ value: 'free', label: '' }, { value: 'easy', label: 'Easy to read' }, { value: 'taste', label: '' }];
 type Where = 'text' | 'titles' | 'work';
 
 function Letters() {
@@ -153,7 +168,7 @@ function Letters() {
   const free = where === 'work' ? included.work : included.lettering;
   // The ones that are easy to read are a need, not a taste, so they are free too.
   const isFree = (l: (typeof letterings)[number]) => l.value === free || l.style === 'easy';
-  const [easy, taste] = [groups.filter((g) => g.value === 'easy'), groups.filter((g) => g.value !== 'easy')];
+  const groupOf = (l: (typeof letterings)[number]) => (l.value === free ? 'free' : l.style === 'easy' ? 'easy' : 'taste');
   const choose = (value?: string) => {
     tick();
     if (where === 'titles') void change({ style: { ...settings.style, titles: value } });
@@ -165,12 +180,12 @@ function Letters() {
         value={where} onChange={setWhere} />
       {where === 'titles' && settings.style.titles ? <Button kind="soft" small label="Same as the text" onPress={() => choose(undefined)} /> : null}
       <Segments label="Size" options={styleOptions.text} value={settings.style.text ?? standardStyle.text} onChange={(text) => void change({ style: { ...settings.style, text } })} />
-      {[{ value: 'free', label: '' }, ...easy, ...taste].map((g) => (
+      {groups.map((g) => (
         <View key={g.value} style={{ gap: space.s }}>
-          {g.value === taste[0].value ? <Premium /> : null}
+          {g.value === 'taste' ? <Premium /> : null}
           {g.label ? <T kind="label">{g.label}</T> : null}
           <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={g.label || 'Lettering'}>
-            {letterings.filter((l) => (l.value === free ? 'free' : l.style) === g.value).map((l) => {
+            {letterings.filter((l) => groupOf(l) === g.value).map((l) => {
               const on = chosen === l.value;
               return (
                 <Press key={l.value} accessibilityRole="radio" accessibilityLabel={l.label} accessibilityHint={isFree(l) ? undefined : 'Premium'} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => choose(l.value)}

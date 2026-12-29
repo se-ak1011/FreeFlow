@@ -68,7 +68,7 @@ export function Field({ label, hint, multiline, style, ...input }: TextInputProp
 
 export function Chips<V extends string | number | boolean | null>({ label, options, value, onChange }: {
   label?: string;
-  options: readonly { value: V; label: string; /** A small drawing before the words. */ picture?: ReactNode }[];
+  options: readonly { value: V; label: string; /** A small drawing before the words. */ picture?: ReactNode; premium?: boolean }[];
   value: V;
   onChange: (value: V) => void;
 }) {
@@ -87,6 +87,7 @@ export function Chips<V extends string | number | boolean | null>({ label, optio
               style={[styles.chip, on && accent.solid, on && { borderColor: accent.fill }]}>
               {option.picture}
               <T kind="small" color={on ? accent.on : colors.ink}>{option.label}</T>
+              {option.premium ? <Lock size={11} color={on ? accent.on : colors.muted} /> : null}
             </Press>
           );
         })}
