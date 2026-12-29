@@ -38,7 +38,7 @@ The **clock** (`src/features/clock`) has timers, shown as a slice that shrinks, 
 
 **Mornings** (`src/features/day/morning.ts`): the day starts when someone says so. Flow greets them the first time they open the app, and what is planned for the morning moves along by as much as they got up later; appointments stay where they are. When someone was up is only for them. A sleep schedule on the Clock page sets the alarms.
 
-**What can't wait** (`src/features/home/serious-banner.tsx`) stands at the top of Home, above every layout: to-dos marked so, or recognised by words such as tax, fine or passport, and bills that don't go by themselves (`money_items.by_hand`), which stay open until someone presses Paid. A to-do can also be only for its day (`let_go`): when that day is over it is gone.
+**What can't wait** (`src/features/home/serious-banner.tsx`) stands on Home right under the day, in every layout, so that what comes next is seen first: to-dos marked so, or recognised by words such as tax, fine or passport, and bills that don't go by themselves (`money_items.by_hand`), which stay open until someone presses Paid. A to-do can also be only for its day (`let_go`): when that day is over it is gone.
 
 **Nudges** (`src/features/us/use-nudge.ts`): a note on Home when the other one did a check-in or opened a bridge, and when it is ready to read. It comes from the shared data when the app opens, not as a push message, and says nothing of the answers.
 

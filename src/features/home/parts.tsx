@@ -129,7 +129,7 @@ export function useSheet(onClose: () => void) {
 export type { TaskDraft };
 /** Switches itself on for things that sound like it, until someone says otherwise. */
 export const SeriousRow = ({ of, onChange }: { of: Parameters<typeof isSerious>[0]; onChange: (on: boolean) => void }) =>
-  <SwitchRow icon="alert-triangle" title="There’s trouble if it’s late" detail="A fine, a cost or a lost place. It then shows at the top of Home." on={isSerious(of)} onChange={onChange} />;
+  <SwitchRow icon="alert-triangle" title="There’s trouble if it’s late" detail="A fine, a cost or a lost place. It then shows on Home, under the day." on={isSerious(of)} onChange={onChange} />;
 /** A week, until you say otherwise. */
 export const newTask = (): TaskDraft => ({ title: '', description: '', assigned_to: null, voice_path: null, start_urgency: 'green', let_go: false, ...withLimit(7) });
 const limits: { value: Limit; label: string }[] = [{ value: 0, label: 'Today' }, { value: 3, label: '3 days' }, { value: 7, label: '7 days' }, { value: 'date', label: 'A date' }, { value: null, label: 'No limit' }];

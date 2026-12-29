@@ -42,8 +42,8 @@ const canHold = ['household', 'us', 'me', 'business', 'kids', 'calendar'];
 /** These show what they are about themselves, and come after the people. */
 const things = ['calendar', 'clock', 'money', 'tax', 'notes'];
 
-/** Home in one picture: what matters now, the day around it and every space. It is made for the room there is, so on most phones nothing has to scroll. `above`: how tall what comes before it is. */
-export function HomeView(props: { cells: Cell[]; above: number; busy: boolean }) {
+/** Home in one picture: what matters now, the day around it and every space. It is made for the room there is, so on most phones nothing has to scroll. `above`: how tall what comes before and right after it is. `after`: what can't wait. */
+export function HomeView(props: { cells: Cell[]; above: number; busy: boolean; after: ReactNode }) {
   const look = useLook();
   // Small words are clearer in printed letters. Whoever chose those has their own.
   const plain = useMemo(() => (look.lettering.style === 'hand' ? { ...look, lettering: look.workLettering } : look), [look]);
@@ -52,7 +52,7 @@ export function HomeView(props: { cells: Cell[]; above: number; busy: boolean })
 
 interface Layout { of: Moment; cells: Cell[]; width: number; room: number; hold: (cell: Cell) => (() => void) | undefined; sticky: ReactNode; flow: ReactNode }
 
-function Whole({ cells, above, busy }: { cells: Cell[]; above: number; /** Something is unfolded under it, so the page scrolls. */ busy: boolean }) {
+function Whole({ cells, above, busy, after }: { cells: Cell[]; above: number; after: ReactNode; /** Something is unfolded under it, so the page scrolls. */ busy: boolean }) {
   const { gap, colors } = useLook();
   const accent = useAccent();
   const room = use(Room);
@@ -82,6 +82,7 @@ function Whole({ cells, above, busy }: { cells: Cell[]; above: number; /** Somet
         {allDay ? <T kind="small" size={13} numberOfLines={1} style={{ height: line, lineHeight: line }}>{allDay}</T> : null}
         {empty ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
       </View>
+      {after}
       {of.sheets}
       {whole ? (
         <View ref={box} collapsable={false}>
@@ -286,7 +287,7 @@ function RingsHome({ of, cells, width, room, hold }: Layout) {
   const { accents, colors, page } = useLook();
   const { partner, couple, settings } = useCouple();
   const locked = usePremium().flow;
-  const row = 44;
+  const row = 50;
   // A little wider than other things on the page: the clock needs it.
   const wide = width + 2 * (page - 5);
   const extra = (id: 'flow' | 'sticky', title: string, label: string, draw: ReactNode): Cell => ({ id, title, label, icon: 'edit-3', accent: accents.home, summary: { detail: '', lines: [], draw }, premium: id === 'flow' && locked, open: false, onPress: () => { tick(); openDocked(id); } });
@@ -299,18 +300,18 @@ function RingsHome({ of, cells, width, room, hold }: Layout) {
   const places = orbit(every.length, wide, free);
   const spare = Math.max(0, free - places.height);
   return (
-    <View style={{ gap: space.s, paddingTop: Math.floor(spare * 0.4) }}>
-      <View style={{ marginHorizontal: 5 - page, height: places.height }}>
-        <View style={{ position: 'absolute', left: places.clock.x, top: places.clock.y }}><Spot name="today"><RingClock of={of} size={places.size} /></Spot></View>
-        {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} onHold={hold(c)} />)}
-      </View>
-      {/* What it is about, in full: on the rings there isn't always room for all of its name. */}
+    <View style={{ gap: space.s }}>
+      {/* What it is about, in full: on the rings there isn't always room for all of its name. On top, because it is the first thing to see. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, height: row }}>
         <Press accessibilityRole="button" accessibilityLabel={of.label} onPress={of.press} style={{ flex: 1 }}>
           <Caption of={of} />
-          <T strong size={16} color={colors.ink} numberOfLines={1} allowFontScaling={false}>{of.title}</T>
+          <T strong size={of.title.length > 18 ? 18 : 22} color={colors.ink} numberOfLines={1} allowFontScaling={false}>{of.title}</T>
         </Press>
         <MomentButtons of={of} />
+      </View>
+      <View style={{ marginHorizontal: 5 - page, marginTop: Math.floor(spare * 0.4), height: places.height }}>
+        <View style={{ position: 'absolute', left: places.clock.x, top: places.clock.y }}><Spot name="today"><RingClock of={of} size={places.size} /></Spot></View>
+        {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} onHold={hold(c)} />)}
       </View>
     </View>
   );

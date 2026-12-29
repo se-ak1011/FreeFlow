@@ -9,7 +9,7 @@ const mot = /\bMOT\b/;
 /** Whether there is trouble if it is late: what someone said about it, and otherwise what it sounds like. */
 export const isSerious = (t: Weighed) => !t.let_go && (t.serious ?? (heavy.test(t.title) || mot.test(t.title)));
 
-/** From a week before it is said at the top of Home. */
+/** From a week before it is said on Home, under the day. */
 const before = 7;
 export type Alarm = 'coming' | 'now' | 'late';
 /** Whether it has to be said by now, and how. The day before counts as now: that is when something can still be done. */
@@ -22,6 +22,6 @@ export function alarmOf(t: Weighed, now = today()): Alarm | null {
 export function alarmText(due_on: string, now = today()): string {
   const left = daysBetween(now, due_on);
   if (left < 0) return `${left === -1 ? '1 day' : `${-left} days`} late. It can still be put right: start with this one.`;
-  if (left === 0) return 'Last day today. Being late can cost you.';
-  return left === 1 ? 'Last day tomorrow. Being late can cost you.' : `${left} days left, until ${dayLabel(due_on, now)}.`;
+  if (left === 0) return 'Due today. Late can cost you.';
+  return left === 1 ? 'Due tomorrow. Late can cost you.' : `${left} days left, until ${dayLabel(due_on, now)}.`;
 }

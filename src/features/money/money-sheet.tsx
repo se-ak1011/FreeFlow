@@ -44,7 +44,7 @@ export function MoneySheet({ initial, onClose }: { initial: MoneyDraft; onClose:
       {direction === 'out' ? (
         <>
           <Segments label="How is it paid?" options={[{ value: false, label: 'By itself' }, { value: true, label: 'I pay it' }]} value={Boolean(item.by_hand)} onChange={(by_hand) => setItem({ ...item, by_hand })} />
-          <T kind="small">{item.by_hand ? 'It shows at the top of Home until someone says it’s paid.' : 'Direct debit, standing order or card. You only see it coming.'}</T>
+          <T kind="small">{item.by_hand ? 'It shows on Home until someone says it’s paid.' : 'Direct debit, standing order or card. You only see it coming.'}</T>
         </>
       ) : null}
       <Chips label="Type" options={direction === 'in' ? inCategories : outCategories} value={item.category} onChange={(v) => setItem({ ...item, category: v })} />

@@ -27,7 +27,7 @@ import { OpenPage, unfolded } from './unfolded';
 const aims: Record<string, Aim> = { household: { kind: 'todo' }, us: { kind: 'event' }, kids: { kind: 'job' }, calendar: { kind: 'event' }, money: { kind: 'money' }, clock: { kind: 'timer' }, notes: { kind: 'note' }, business: { kind: 'work' }, tax: { kind: 'entry' } };
 
 /** Home with the day and every space, which someone can put in another order. */
-export function useStart(/** How tall what comes before it on the page is. */ above: number) {
+export function useStart(/** How tall what comes before the picture and `after` are. */ above: number, after: ReactNode) {
   const widgets: Record<string, Widget> = {
     piles: { title: 'My chart', icon: 'pie-chart', full: true, node: (chart) => <PileCard chart={chart} /> },
     clock: { title: 'Clock', icon: 'clock', full: true, colour: true, node: <Bare value><ClockCard /></Bare> },
@@ -39,10 +39,10 @@ export function useStart(/** How tall what comes before it on the page is. */ ab
     widgets[area] = { title, icon, full: true, colour: true, node: <><Inside />{area === 'calendar' ? null : <OpenPage area={area} title={title} />}</> };
   }
   // Starts again when someone arranged the page.
-  return useLayout('start', widgets, undefined, (cards) => <Board key={cards.map((c) => c.id).join()} cards={cards} widgets={widgets} above={above} />);
+  return useLayout('start', widgets, undefined, (cards) => <Board key={cards.map((c) => c.id).join()} cards={cards} widgets={widgets} above={above} after={after} />);
 }
 
-function Board({ cards, widgets, above }: { above: number; cards: Placed[]; widgets: Record<string, Widget> }) {
+function Board({ cards, widgets, above, after }: { above: number; after: ReactNode; cards: Placed[]; widgets: Record<string, Widget> }) {
   const { gap, accents } = useLook();
   const paint = usePaint();
   const over = use(Over);
@@ -63,7 +63,7 @@ function Board({ cards, widgets, above }: { above: number; cards: Placed[]; widg
   });
   return (
     <View style={{ flexGrow: 1, gap }}>
-      <HomeView cells={cells} above={above} busy={open !== null} />
+      <HomeView cells={cells} above={above} busy={open !== null} after={after} />
       {chart ? (widgets.piles.node as (chart: string) => ReactNode)(chart.chart ?? 'ring') : null}
       {spaces.filter((c) => used.includes(c.id)).map((c) => (
         <View key={c.id} style={open === c.id ? null : { display: 'none' }}>

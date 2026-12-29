@@ -21,7 +21,7 @@ import { space } from '@/theme';
 import { TaskSheet } from './parts';
 import { alarmOf, alarmText, type Alarm } from './serious';
 
-/** At the top of Home, whichever way it looks: what costs something when it is late. Ordinary things that are late are never here. */
+/** On Home right under the day, whichever way it looks: what costs something when it is late. Ordinary things that are late are never here. */
 export function SeriousBanner() {
   const { me, settings } = useCouple();
   const { corner, mode } = useLook();

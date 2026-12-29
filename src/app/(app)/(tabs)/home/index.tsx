@@ -51,8 +51,13 @@ function Start() {
   const { me } = useCouple();
   const spaces = useSpot('spaces');
   const [banners, setBanners] = useState(0);
-  const gap = useLook().gap + 4;
-  const { arrange, page } = useStart(banners ? banners + gap : 0);
+  const [serious, setSerious] = useState(0);
+  const between = useLook().gap;
+  const gap = between + 4;
+  // What can't wait is loud enough to stand under the day, so that what comes next is the first thing to see.
+  const { arrange, page } = useStart((banners ? banners + gap : 0) + (serious ? serious + between : 0), (
+    <View onLayout={(e) => setSerious(e.nativeEvent.layout.height)} style={{ gap: between, marginTop: serious ? 0 : -between }}><SeriousBanner /></View>
+  ));
   const docked = useDocked();
   const [over, setOver] = useState<{ all: Opened[]; id: string | null }>({ all: [], id: null });
   const show = useCallback((next: Opened) => setOver(({ all }) => ({ all: [...all.filter((o) => o.id !== next.id), next], id: next.id })), []);
@@ -63,7 +68,6 @@ function Start() {
     <Screen root fill="snug" note={(color) => <T kind="small" size={14} color={color} numberOfLines={1}>{date}</T>} title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
       {/* The picture takes what these leave. Without any of them there is no gap either. */}
       <View onLayout={(e) => setBanners(e.nativeEvent.layout.height)} style={{ gap, marginBottom: banners ? 0 : -gap }}>
-        <SeriousBanner />
         <UpdateCard />
         <BusyCard />
         <PartnerTag />
@@ -107,10 +111,10 @@ function OwnMix() {
   }, quiet ? 'energy' : undefined);
   return (
     <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={loads}>
-      <SeriousBanner />
       <UpdateCard />
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
+      <SeriousBanner />
       <BirthdaySoon />
       <PartnerTag />
       <NewsCard />
