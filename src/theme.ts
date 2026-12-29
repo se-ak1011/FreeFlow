@@ -44,8 +44,13 @@ const toneOf: Record<Tone, Space> = { violet: 'household', lilac: 'tax', periwin
 export interface Recipe { hues: [number, number, number]; strength: number }
 
 interface Palette extends Record<Mode, Scheme> { value: string; label: string; about: string; /** What its dark side is called, which has colours of its own. */ inDark?: { label: string; about: string }; /** To start someone's own from. */ recipe: Recipe }
-/** The first is how it is until someone chooses. */
+/** The first is how it is until someone chooses, with Migraine mode on. */
 export const palettes: Palette[] = [
+  {
+    value: 'espresso', label: 'Espresso', about: 'Warm brown with copper', inDark: { label: 'Dusty pastels', about: 'Powdery colours on charcoal' }, recipe: { hues: [55, 25, 90], strength: 0.7 },
+    dark: { page: '#222127', surface: '#2D2C33', ink: '#EEECEF', muted: '#BCB8C2', accent: '#E9DCC6', on: '#262019', kind: 'soft', spaces: inSpaces('#C0B6E4', '#9BC5DB', '#E8ACAD', '#D0BB96', '#A4C7B7', '#DBAFC7', '#A9BFE5', '#BFBCC4'), depth: { me: 0.77, us: 0.74, household: 0.68, money: 0.67 } },
+    light: { page: '#F8F4EF', surface: '#FFFFFF', ink: '#2B1F18', muted: '#66564B', accent: '#8E4F28', on: '#FFFFFF', spaces: inSpaces('#7446B4', '#0E7972', '#C03D14', '#946800', '#4F7D10', '#2F62BC', '#B2356A', '#70635A') },
+  },
   {
     value: 'confetti', label: 'Confetti', about: 'Playful: every space in a bright colour of its own', recipe: { hues: [285, 235, 28], strength: 1.1 },
     dark: { page: '#0E0C17', surface: '#1B1828', ink: '#F7F5FC', muted: '#ABA5BF', accent: '#A99BFF', on: '#17112E', bold: true, spaces: inSpaces('#7468F0', '#2394C4', '#DD5546', '#C47A1A', '#1F9F6E', '#B546BE', '#958B1C', '#64748F') },
@@ -60,11 +65,6 @@ export const palettes: Palette[] = [
     value: 'aubergine', label: 'Aubergine', about: 'Deep purple with rose gold', inDark: { label: 'Lavender haze', about: 'Soft purples, light in the middle' }, recipe: { hues: [310, 285, 10], strength: 0.8 },
     dark: { page: '#1C1A24', surface: '#282533', ink: '#F0EDF6', muted: '#ABA5BC', accent: '#CDBDF2', on: '#1D1730', spaces: inSpaces('#B6A6E1', '#C4B4E5', '#CFC0F9', '#C8AADB', '#C2BDEF', '#C7AEE4', '#BFB6E7', '#B9B4C5'), depth: { me: 0.52, us: 0.41, household: 0.305, calendar: 0.376, money: 0.447, kids: 0.483, business: 0.34, tax: 0.33 } },
     light: { page: '#F8F4F9', surface: '#FFFFFF', ink: '#2A1B35', muted: '#62536B', accent: '#92503F', on: '#FFFFFF', spaces: inSpaces('#6E45BD', '#0C7A72', '#C0471E', '#967000', '#4C7C14', '#B22F7C', '#245FBA', '#72635A') },
-  },
-  {
-    value: 'espresso', label: 'Espresso', about: 'Warm brown with copper', inDark: { label: 'Dusty pastels', about: 'Powdery colours on charcoal' }, recipe: { hues: [55, 25, 90], strength: 0.7 },
-    dark: { page: '#222127', surface: '#2D2C33', ink: '#EEECEF', muted: '#BCB8C2', accent: '#E9DCC6', on: '#262019', kind: 'soft', spaces: inSpaces('#C0B6E4', '#9BC5DB', '#E8ACAD', '#D0BB96', '#A4C7B7', '#DBAFC7', '#A9BFE5', '#BFBCC4'), depth: { me: 0.77, us: 0.74, household: 0.68, money: 0.67 } },
-    light: { page: '#F8F4EF', surface: '#FFFFFF', ink: '#2B1F18', muted: '#66564B', accent: '#8E4F28', on: '#FFFFFF', spaces: inSpaces('#7446B4', '#0E7972', '#C03D14', '#946800', '#4F7D10', '#2F62BC', '#B2356A', '#70635A') },
   },
 ];
 export type Shine = { backgroundColor: string; borderWidth?: number; borderColor?: string; boxShadow?: string };
@@ -354,7 +354,7 @@ export function settled(palette: string | undefined, style: Style): { palette: s
   if (palette === 'graphite') return { palette: 'forest', style };
   if (palette && (paletteOf(palette) || readOwn(palette))) return { palette, style };
   const { header: _header, cards: _cards, corners: _corners, spacing: _spacing, ...rest } = style;
-  return { palette: palettes[0].value, style: rest };
+  return { palette: palettes[0].value, style: { ...rest, migraine: rest.migraine ?? true } };
 }
 
 /** One person's version of the app. Unknown names, from a newer version perhaps, fall back to the defaults. */

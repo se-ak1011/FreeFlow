@@ -67,7 +67,7 @@ test('titles can have their own lettering', () => {
 
 test('whoever had an earlier palette starts afresh, with the shapes too, but keeps what is a need or a habit', () => {
   const style = { mode: 'light', header: 'waves', corners: 'extra', text: 'big', tabs: 'left' } as const;
-  assert.deepEqual(settled('jewels', style), { palette: 'confetti', style: { mode: 'light', text: 'big', tabs: 'left' } });
+  assert.deepEqual(settled('jewels', style), { palette: 'espresso', style: { mode: 'light', text: 'big', tabs: 'left', migraine: true } });
   assert.deepEqual(settled('espresso', style), { palette: 'espresso', style });
   assert.deepEqual(settled('graphite', style), { palette: 'forest', style });
   assert.equal(makeLook({ palette: 'purple', style }).corner, makeLook().corner);
@@ -116,4 +116,11 @@ test('migraine mode is greyish and still readable, in every palette', () => {
     assert.ok(contrast(colors.muted, colors.surface) >= 4.5 && contrast(accents.home.fill, accents.home.on) >= 4.5, `${palette} ${mode}`);
     for (const a of Object.values(accents)) assert.ok(contrast(a.word, a.piece) >= 4.5 && contrast(a.mark, a.piece) >= 3 && contrast(a.strong, colors.surface) >= 4.5, `${palette} ${mode} ${a.area}: ${[contrast(a.word, a.piece), contrast(a.mark, a.piece), contrast(a.strong, colors.surface)].map((n) => n.toFixed(1))}`);
   }
+});
+
+test('until someone chooses it is Dusty pastels in Migraine mode, which they can switch off', () => {
+  assert.equal(makeLook().calm, true);
+  assert.deepEqual(makeLook(), makeLook({ palette: 'espresso', style: { migraine: true } }));
+  assert.equal(makeLook({ palette: 'purple', style: { migraine: false } }).calm, false);
+  assert.equal(makeLook({ palette: 'confetti' }).calm, false);
 });
