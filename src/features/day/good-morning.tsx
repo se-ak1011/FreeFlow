@@ -7,7 +7,7 @@ import { Sheet, TimeField } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { usePremium } from '@/components/premium';
 import { Press } from '@/components/motion';
-import { pebble, stone } from '@/components/organic';
+import { LongCell, stone, useSize } from '@/components/organic';
 import { Button, Icon, T, useAccent } from '@/components/ui';
 import { useCouple, useMine } from '@/features/account/session';
 import { useRings } from '@/features/clock/store';
@@ -25,6 +25,7 @@ import { about, firstUp, maybeDone, sleptIn, upAsUsual, upChoices } from './morn
 import { toMinute, toTime } from './plan';
 import { askLater, callFlow, checkLater, useCalled, useMorning, useSaveMorning } from './use-morning';
 
+const point = 62;
 const answers: { value: NonNullable<Morning['felt']>; label: string }[] = [{ value: 'good', label: 'Yes, I needed it' }, { value: 'tired', label: 'A bit tired' }, { value: 'poorly', label: 'Not so well' }];
 const feltBy: Record<Level, NonNullable<Morning['felt']>> = { 1: 'poorly', 2: 'tired', 3: 'good', 4: 'good' };
 
@@ -32,6 +33,7 @@ const feltBy: Record<Level, NonNullable<Morning['felt']>> = { 1: 'poorly', 2: 't
 export function GoodMorning() {
   const colors = useColors();
   const accent = useAccent();
+  const [size, measure] = useSize();
   const insets = useSafeAreaInsets();
   const { me, settings } = useCouple();
   const { waiting, started, usual, minute } = useMorning();
@@ -105,14 +107,15 @@ export function GoodMorning() {
   return (
     <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut.duration(200)} accessibilityViewIsModal testID="good-morning"
       style={[StyleSheet.absoluteFill, { zIndex: 45, justifyContent: 'flex-end', alignItems: 'center', padding: 14, paddingBottom: insets.bottom + 28, backgroundColor: 'rgba(0, 0, 0, 0.62)' }]}>
-      <Swims><Octopus size={132} color={accent.strong} eyes={colors.surface} /></Swims>
-      <Animated.View key={step ?? 'ask'} entering={FadeInDown.duration(260)} accessibilityRole="alert"
-        style={{ width: '100%', maxWidth: 460, gap: space.m, padding: space.xl, paddingTop: 34, paddingBottom: 30, ...pebble, backgroundColor: colors.surface }}>
-        <T kind="heading" size={27}>{say.title}</T>
-        <T size={17}>{say.text}</T>
+      <Swims><Octopus size={118} color={accent.strong} eyes={colors.surface} /></Swims>
+      <Animated.View key={step ?? 'ask'} entering={FadeInDown.duration(260)} accessibilityRole="alert" onLayout={measure}
+        style={{ width: '100%', maxWidth: 460, gap: space.m, paddingHorizontal: space.l + 4, paddingTop: 46, paddingBottom: point - 6 }}>
+        <LongCell size={size} top={point} bottom={point} fill={colors.surface} line={accent.rim} />
+        <T kind="heading" size={26} style={{ textAlign: 'center' }}>{say.title}</T>
+        <T size={17} style={{ textAlign: 'center' }}>{say.text}</T>
         {step === null ? (
           <>
-            {first.length ? <T kind="small">{`First ${first.join(', then ')}, whatever the time is.`}</T> : null}
+            {first.length ? <T kind="small" style={{ textAlign: 'center' }}>{`First ${first.join(', then ')}, whatever the time is.`}</T> : null}
             <Button icon="sunrise" label="Yes, start my day" onPress={() => void start(minute)} />
             <Button kind="soft" icon="coffee" label="No, I was up earlier" onPress={() => { tick(); setStep('since'); }} />
             <Button small kind="plain" label="Not yet" onPress={wait} />
@@ -173,7 +176,7 @@ function Swims({ children }: { children: ReactNode }) {
   const y = useSharedValue(30);
   useEffect(() => { y.set(withSequence(withTiming(-6, { duration: 700 }), withRepeat(withSequence(withTiming(6, { duration: 1600 }), withTiming(-6, { duration: 1600 })), -1))); }, [y]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  return <Animated.View aria-hidden style={[{ marginBottom: 10 }, style]}>{children}</Animated.View>;
+  return <Animated.View aria-hidden style={[{ marginBottom: -8, zIndex: 1 }, style]}>{children}</Animated.View>;
 }
 
 /** When the day started, to put it right. Before that: a way to start it. */

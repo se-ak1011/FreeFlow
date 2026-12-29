@@ -89,3 +89,13 @@ export function hexagon(width: number, height: number, inside = 0, round = 0.17)
   const between = ([a, b]: number[], [c, d]: number[], share: number) => `${(a + (c - a) * share).toFixed(2)} ${(b + (d - b) * share).toFixed(2)}`;
   return `${corners.map((c, i) => `${i ? 'L' : 'M'}${between(c, corners[(i + 5) % 6], round)}Q${c[0].toFixed(2)} ${c[1].toFixed(2)} ${between(c, corners[(i + 1) % 6], round)}`).join('')}Z`;
 }
+
+/** How far the point of a cell as large as a page stands out: enough to be a cell, with most of its height left for what is in it. */
+export const pointOf = (width: number, height: number) => Math.round(Math.min(width * 0.24, Math.max(64, height * 0.13)));
+/** A cell stretched to hold a whole page: a point at the top and one at the bottom, or a flat end where a point would take room. */
+export function longCell(width: number, height: number, top: number, bottom: number, inside = 0, round = 26): string {
+  const [l, r, t, b, m] = [inside, width - inside, inside, height - inside, width / 2];
+  const corners = [[m, t], [r, t + top], [r, b - bottom], ...(bottom ? [[m, b]] : []), [l, b - bottom], [l, t + top]];
+  const toward = ([a, c]: number[], [d, e]: number[]) => { const k = Math.min(0.5, round / Math.max(1, Math.hypot(d - a, e - c))); return `${(a + (d - a) * k).toFixed(1)} ${(c + (e - c) * k).toFixed(1)}`; };
+  return `${corners.map((c, i) => `${i ? 'L' : 'M'}${toward(c, corners[(i + corners.length - 1) % corners.length])}Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${toward(c, corners[(i + 1) % corners.length])}`).join('')}Z`;
+}

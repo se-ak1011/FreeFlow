@@ -90,7 +90,7 @@ export function Horizon({ of, width, large }: { of: Moment; width: number; /** A
             return (
               <Pressable key={p.key} accessibilityRole="button" accessibilityLabel={said(p, p === of.about && !p.lit)} accessibilityState={{ selected: p.lit }} onPress={() => press(p)}
                 style={[styles.center, { position: 'absolute', left: x - box / 2, top: y - box / 2, width: box, height: box, opacity: p.dim ? 0.35 : 1 }]}>
-                {icon >= 10 ? <Icon name={sign(p)} size={icon} color={p === of.about && !p.lit ? accents.home.strong : colors.ink} /> : null}
+                {icon >= 10 ? <Icon name={sign(p)} size={icon} color={isLoose(p.dot.slot) ? (p === of.about && !p.lit ? accents.home.strong : colors.ink) : accents[p === of.about && !p.lit ? 'home' : p.area].word} /> : null}
               </Pressable>
             );
           })}
@@ -124,13 +124,13 @@ export function Strip({ of, height, hours, end }: { of: Moment; height: number; 
           <Pressable testID="touch" accessibilityRole="button" accessibilityLabel="Add to your day" style={StyleSheet.absoluteFill} onPress={touch} />
           {width ? of.parts.map((p) => {
             const loose = isLoose(p.dot.slot);
-            const { wave, piece, rim } = p === of.about && !p.lit ? accents.home : accents[p.area];
+            const { wave, piece, rim, word } = p === of.about && !p.lit ? accents.home : accents[p.area];
             const lane = height / p.lanes;
             const long = Math.max(4, (p.to - p.from) * each - 1.5);
             return (
               <Pressable key={p.key} testID={loose ? 'loose' : 'piece'} accessibilityRole="button" accessibilityLabel={said(p, p === of.about && !p.lit)} accessibilityState={{ selected: p.lit }} hitSlop={{ top: 5, bottom: 5 }} onPress={() => press(p)}
                 style={[styles.center, { position: 'absolute', left: from + p.from * each, top: 6 + p.lane * lane, width: long, height: lane - (p.lanes > 1 ? 1 : 0), borderRadius: Math.min(5, lane / 3), backgroundColor: loose ? piece : height > 20 ? piece : wave, borderWidth: loose || p.lit || height > 20 ? 1.1 : 0, borderStyle: loose && !p.lit ? 'dashed' : 'solid', borderColor: p.lit ? colors.ink : rim, opacity: p.dim ? 0.3 : 1 }]}>
-                {height > 20 && Math.min(long, lane) > 15 ? <Icon name={sign(p)} size={Math.min(14, long * 0.7, lane * 0.6)} color={colors.ink} /> : null}
+                {height > 20 && Math.min(long, lane) > 15 ? <Icon name={sign(p)} size={Math.min(14, long * 0.7, lane * 0.6)} color={word} /> : null}
               </Pressable>
             );
           }) : null}

@@ -15,8 +15,10 @@ import { checkInStatus, stageOf } from '@/features/us/status';
 import { tick } from '@/lib/haptics';
 import type { Moment } from './now';
 import { toTime } from './plan';
-import { bend, beside, degreesOf, fold, freeSpot, low, onRing, ringOf, ringsFor, round, sizes } from './rings';
+import { bend, beside, degreesOf, fold, freeSpot, low, onRing, ringOf, ringsFor, round, sizes, type Ring } from './rings';
 import { said, sign } from './track';
+
+const titles: Record<Ring, string> = { me: 'Me', us: 'Us', household: 'Household', business: 'Business' };
 
 /** What waits for this person between the two of them: it makes the ring of Us pulse. */
 function usePending(): { label: string; href: Href } | null {
@@ -74,15 +76,28 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
           // Two lines lie on both sides of the middle of the ring. In the lower half the first one is on the inside.
           const off = lines.length > 1 ? (l ? -0.56 : 0.56) * font : 0;
           const end = 25;
-          return { text, dim: part.dim, color: accents[ring].bold ? accents[ring].word : colors.ink, id: `${ring}${n}${l}`, d: down ? bend(from + wides[l], from - end, r + font * 0.35 - off, middle) : bend(from, from + wides[l] + end, r - font * 0.35 + off, middle) };
+          return { text, dim: part.dim, color: accents[ring].word, id: `${ring}${n}${l}`, d: down ? bend(from + wides[l], from - end, r + font * 0.35 - off, middle) : bend(from, from + wides[l] + end, r - font * 0.35 + off, middle) };
         }) };
       }),
     };
   });
-  const words = laid.flatMap((l) => l.dots.flatMap((d) => d.words.map((w) => ({ ...w, font: l.font }))));
   const us = laid.find((l) => l.ring === 'us');
   const badge = us && pending ? { ...pending, r: us.r, wide: pending.label.length * 7.2 + 22, at: 0 } : null;
   if (us && badge) badge.at = freeSpot([...us.dots.map((d) => ({ from: (d.at % 360) - (us.bubble / 2) * us.k, to: (d.at % 360) + (us.bubble / 2 + 3) * us.k + d.wide })), { from: now - 4, to: now + 4 }], badge.wide * us.k);
+  // A ring with nothing on it says whose it is.
+  const names = laid.filter((l) => !l.dots.length).map((l) => {
+    const text = titles[l.ring];
+    const font = 13.5 * lettering.bodyScale;
+    const wide = text.length * font * 0.58 * l.k;
+    const over = l === us && badge ? [{ from: badge.at - (badge.wide / 2) * l.k, to: badge.at + (badge.wide / 2) * l.k }] : [];
+    const middleOf = freeSpot([...over, { from: now - 5, to: now + 5 }, { from: time.minute - 3, to: time.minute + 3 }], wide);
+    const down = low(middleOf - wide / 2, wide);
+    const [start, end] = down ? [middleOf + wide / 2, middleOf - wide / 2 - 25] : [middleOf - wide / 2, middleOf + wide / 2 + 25];
+    return { text, dim: false, color: l.accent.word, font, id: `name-${l.ring}`, d: bend(start, end, l.r + (down ? 1 : -1) * font * 0.35, middle) };
+  });
+  const words = [...laid.flatMap((l) => l.dots.flatMap((d) => d.words.map((w) => ({ ...w, font: l.font })))), ...names];
+  // The hands lie on the rings, so they are in the colour of the words there.
+  const line = laid[0]?.accent.word ?? colors.ink;
   const put = (degrees: number, r: number, wide: number, tall: number) => { const [x, y] = onRing(degrees, r, middle); return { position: 'absolute' as const, left: x - wide / 2, top: y - tall / 2, width: wide, height: tall }; };
   return (
     <View testID="day" style={{ width: size, height: size }}>
@@ -103,8 +118,8 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
         {words.map((w) => <SvgText key={w.id} fontSize={w.font} fontFamily={lettering.strong} fill={w.color} fillOpacity={w.dim ? 0.3 : 1}><TextPath href={`#${w.id}`}>{w.text}</TextPath></SvgText>)}
       </Svg>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Line {...hand(time.minute, inner, middle - 17)} stroke={colors.ink} strokeOpacity={0.35} strokeWidth={1.5} strokeLinecap="round" />
-        <Line {...hand(time.hour, inner - 2, outer)} stroke={colors.ink} strokeWidth={2.8} strokeLinecap="round" />
+        <Line {...hand(time.minute, inner, outer)} stroke={line} strokeOpacity={0.35} strokeWidth={1.5} strokeLinecap="round" />
+        <Line {...hand(time.hour, inner - 2, outer)} stroke={line} strokeWidth={2.8} strokeLinecap="round" />
       </Svg>
       <View pointerEvents="none" style={[styles.center, { position: 'absolute', left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }]}>
         <T strong size={Math.min(26, inner * 0.56)} color={colors.ink} allowFontScaling={false}>{toTime(minute)}</T>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { comb, orbit, rows } from './orbit.ts';
+import { comb, orbit, rows, longCell, pointOf } from './orbit.ts';
 
 const middle = (c: { x: number; y: number; width: number; height: number }) => [c.x + c.width / 2, c.y + c.height / 2];
 
@@ -47,4 +47,11 @@ test('rows of cells stay on the page, and lie in each other', () => {
       for (const o of cells.slice(i + 1)) { const [a, b] = middle(o); assert.ok(Math.hypot(x - a, y - b) >= c.width * 0.98, `${count} on ${width}: apart`); }
     }
   }
+});
+
+test('a cell as large as a page keeps its points short enough for what is in it', () => {
+  assert.equal(pointOf(350, 480), 64);
+  assert.ok(pointOf(380, 690) > 80 && pointOf(380, 690) < 95);
+  assert.equal(longCell(300, 500, 80, 80).split('Q').length - 1, 6);
+  assert.equal(longCell(300, 500, 80, 0).split('Q').length - 1, 5);
 });

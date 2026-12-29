@@ -11,24 +11,28 @@ import { tick } from '@/lib/haptics';
 import { themed, useColors } from './look';
 import { Lock } from './premium';
 import { Press } from './motion';
-import { Cell, Crest } from './organic';
+import { Cell, LongCell, useSize } from './organic';
 import { Bare, Brief, Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
 
-/** Bottom sheet for creating and editing. */
-export function Sheet({ title, sign, onClose, children }: { title: string; /** In a cell on the hill, for one that opens from Home. */ sign?: ReactNode; onClose: () => void; children: ReactNode }) {
+const point = 66;
+/** For creating and editing: a cell of the honeycomb that comes up from below. */
+export function Sheet({ title, sign, onClose, children }: { title: string; /** In a cell on the point, for one that opens from Home. */ sign?: ReactNode; onClose: () => void; children: ReactNode }) {
   const colors = useColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { sheet, piece, rim } = useAccent();
+  const [size, measure] = useSize();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <View style={[styles.sheet, { backgroundColor: sheet, paddingBottom: insets.bottom + space.l }]}>
-          <Crest color={sheet} most={680} />
+        <View onLayout={measure} style={[styles.sheet, { paddingBottom: insets.bottom + space.l }]}>
+          {/* Its lower half is below the screen. */}
+          <LongCell size={{ width: size.width, height: size.height + 40 }} top={point} bottom={0} fill={sheet} line={rim} />
           <View style={styles.sheetHead}>
-            {sign ? <View aria-hidden style={{ marginTop: -46, marginRight: space.s + 2 }}><Cell width={66} fill={piece} line={rim}>{sign}</Cell></View> : null}
-            <T kind="heading" style={{ flex: 1 }}>{title}</T>
+            {sign ? <View aria-hidden style={styles.sign}><Cell width={66} fill={piece} line={rim}>{sign}</Cell></View> : null}
+            <View style={{ width: 44 }} />
+            <T kind="heading" style={{ flex: 1, textAlign: 'center' }}>{title}</T>
             <IconButton name="x" label="Close" onPress={onClose} color={colors.muted} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.l }}><Bare value={false}><Brief value={false}>{children}</Brief></Bare></ScrollView>
@@ -309,8 +313,9 @@ export function TimeField({ label, value, onChange }: { label: string; value: st
 
 const useStyles = themed((colors) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.shade },
-  sheet: { maxHeight: '86%', width: '100%', maxWidth: 680, alignSelf: 'center', padding: space.l, paddingTop: 0, gap: space.m },
-  sheetHead: { flexDirection: 'row', alignItems: 'center' },
+  sheet: { maxHeight: '91%', width: '100%', maxWidth: 680, alignSelf: 'center', padding: space.l, paddingTop: 0, gap: space.m },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', paddingTop: point - 16 },
+  sign: { position: 'absolute', top: -38, left: 0, right: 0, alignItems: 'center' },
   input: { outlineWidth: 0, minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: 24, backgroundColor: colors.surface, paddingHorizontal: space.l, color: colors.ink },
   multiline: { minHeight: 110, paddingVertical: space.m, lineHeight: 23 },
   picker: { flexDirection: 'row', alignItems: 'center', paddingRight: 0 },

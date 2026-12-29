@@ -273,12 +273,13 @@ function paintsOf(palette: string, mode: Mode) {
   if (!paints) {
     const own = readOwn(palette);
     if (kept.size > 40) kept.clear();
-    kept.set(key, paints = paintAll(own ? schemeOf(own, mode) : paletteOf(palette)![mode], mode));
+    const scheme = (of: Mode) => (own ? schemeOf(own, of) : paletteOf(palette)![of]);
+    kept.set(key, paints = paintAll(scheme(mode), mode, mode === 'dark' && !scheme('light').bold ? paintAll(scheme('light'), 'light') : undefined));
   }
   return paints;
 }
 
-function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Scheme, mode: Mode) {
+function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Scheme, mode: Mode, /** The same palette on a light page. */ day?: { accents: Record<Area, Accent> }) {
   const dark = mode === 'dark';
   const colors: Colors = dark ? {
     surface, ink, muted, line: 'rgba(255, 255, 255, 0.1)', danger: '#FF9F95', dangerSoft: over(surface, '#E5342C', 0.2), well: 'rgba(255, 255, 255, 0.07)', off: over(surface, ink, 0.24), shade: 'rgba(0, 0, 0, 0.6)',
@@ -302,13 +303,15 @@ function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Schem
     const piece = nudge(at(mixed, toOklch(mixed).L, dark ? 1.2 : 1.3), -step, (c) => contrast(c, ink) >= 4.9);
     return { piece, rim: over(page, color, dark ? 0.85 : 0.8), mark: nudge(color, step, (c) => contrast(c, piece) >= 4), word: ink, bold: false };
   };
+  /** On a dark page the pieces keep their soft daylight colours, with dark words: made darker they turn muddy. */
+  const soften = (area: Area) => { const { piece, mark, word } = day!.accents[area]; return { piece, rim: piece, mark, word, bold: false }; };
   const space = (area: Area, color: string): Accent => {
     const { soft, strong } = words(color);
     return {
       area, soft, strong, fill: accent, on, solid: { backgroundColor: accent }, glaze: glaze(soft), page, sheet,
       deep: dark ? over(page, color, 0.2) : strong, wash: dark ? over(page, color, 0.3) : strong, wave: dark ? over(page, color, 0.72) : over(surface, color, 0.8),
       ...(bold ? { piece: nudge(area === 'home' ? over(page, color, dark ? 0.42 : 1) : color, -0.01, (c) => contrast(c, white) >= 4.7), rim: over(page, color, dark ? 0.9 : 1), mark: white, word: white, bold }
-        : quiet(color)),
+        : day ? soften(area) : quiet(color)),
     };
   };
   const tones = Object.keys(toneOf) as Tone[];
