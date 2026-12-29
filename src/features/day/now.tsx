@@ -13,7 +13,7 @@ import { tick } from '@/lib/haptics';
 import type { Area } from '@/theme';
 import { freeFrom, isLoose, piecesOf, type Piece } from './pieces';
 import { toTime, type Loose, type Slot } from './plan';
-import { timeAt, type Dot } from './rings';
+import { ringOf, timeAt, type Dot } from './rings';
 import { SlotSheet, useTickSlot } from './slot-sheet';
 import type { Day } from './use-day';
 import { callFlow, useMorning } from './use-morning';
@@ -29,7 +29,7 @@ export interface Part extends Piece { key: string; area: Area; /** Not what some
 
 /** What Home is about at this moment, whatever it looks like: what someone is doing, what comes next, or what they touch. With the words, the buttons and everything that is still to come. */
 export function useMoment(all: Day, onOpen: () => void) {
-  const { me } = useCouple();
+  const { me, couple } = useCouple();
   const view = useAhead(all);
   const busy = useBusy();
   const tickSlot = useTickSlot(today(), all);
@@ -84,7 +84,7 @@ export function useMoment(all: Day, onOpen: () => void) {
   const free = freeFrom(all.slots.filter((s) => !s.done && own(s) && !isLoose(s)), minute);
   const fits: (Slot | Loose)[] = [
     ...found.filter((p) => !p.dot.day && isLoose(p.dot.slot) && own(p.dot.slot)).map((p) => p.dot.slot),
-    ...all.later.filter((l) => own(l) && view.shown.includes(l.kind === 'todo' ? 'business' : 'household')),
+    ...all.later.filter((l) => own(l) && view.shown.includes(ringOf(l, me.id, couple))),
   ].filter((l, i, list) => !said.includes(l.id) && list.findIndex((o) => o.id === l.id) === i);
   const freeSays = !free ? 'A full day' : free.from <= minute ? (free.open ? 'Free from now on' : `Free until ${toTime(free.to)}`) : free.open ? `Free from ${toTime(free.from)}` : `Free from ${toTime(free.from)} to ${toTime(free.to)}`;
 

@@ -1,7 +1,7 @@
 import type { Area } from '../../theme.ts';
 import type { Minute, Slot } from './plan.ts';
 
-/** The parts of life in the day on Home. */
+/** The parts of life in the day on Home, from yourself outwards. The household is closest to the hours, unless the businesses have a ring too. */
 export const rings = ['me', 'us', 'household', 'business'] as const satisfies readonly Area[];
 export type Ring = (typeof rings)[number];
 /** Home looks twelve hours ahead. */
@@ -13,17 +13,15 @@ export function timeAt(now: Minute, away: number): { day: 0 | 1; minute: Minute 
   return { day: at >= 2 * round ? 1 : 0, minute: at % (2 * round) };
 }
 
-/** Which part of life something of the day belongs to. Housemates and people on their own have none of the two. */
+/** The rings of the clock: three, or two for someone without a partner. The businesses have their cell, and a ring only if someone wants that. */
+export const ringsFor = (couple: boolean, work: boolean): Ring[] => rings.filter((r) => (r !== 'us' || couple) && (r !== 'business' || work));
+
+/** Which part of life something of the day belongs to. A to-do that someone took on is only theirs. Housemates and people on their own have none of the two. */
 export function ringOf({ kind, person }: Pick<Slot, 'kind' | 'person'>, me: string, couple: boolean): Ring {
   if (kind === 'work' || kind === 'todo') return 'business';
   if (kind === 'event') return person === me ? 'me' : couple ? 'us' : 'household';
-  return kind === 'routine' && person === me ? 'me' : 'household';
+  return (kind === 'routine' || kind === 'task') && person === me ? 'me' : 'household';
 }
-
-/** The rings of the honeycomb, from yourself outwards: what is only yours, the two of you and the household, closest to the hours. The businesses have their cell. */
-export const wideRings = (couple: boolean): Ring[] => (couple ? ['me', 'us', 'household'] : ['me', 'household']);
-/** There a to-do that someone took on is theirs too. */
-export const wideRingOf = (slot: Pick<Slot, 'kind' | 'person'>, me: string, couple: boolean): Ring => (slot.kind === 'task' && slot.person === me ? 'me' : ringOf(slot, me, couple));
 
 export interface Dot { slot: Slot; /** Which day it is on: 0 for today, 1 for tomorrow. */ day: 0 | 1; /** Minutes from now, for its place. */ away: number }
 /**
@@ -82,16 +80,13 @@ export function freeSpot(taken: { from: number; to: number }[], wide: number): n
   return [0, 180, 270, 90, 30, 330, 150, 210, 60, 300, 120, 240].find(clear) ?? 0;
 }
 
-/** The rings with the space there is. One with nothing on it is only a line, so that the others are wide enough to read. From the middle outwards, each with its middle line. */
-export function sizes(busy: boolean[], size: number) {
+/** The rings with the space there is, all as wide as each other. From the middle outwards, each with its middle line. */
+export function sizes(count: number, size: number) {
   const outer = size / 2 - 17;
-  const [gap, thin] = [2.5, 11];
-  const wide = busy.filter(Boolean).length;
-  const band = wide ? Math.min(54, (outer - size * 0.118 - (busy.length - wide) * (thin + gap)) / wide - gap) : 0;
-  const bands = busy.map((b) => (b ? band : wide ? thin : Math.min(24, (outer - size * 0.118) / busy.length - gap)));
-  let edge = outer;
-  const radii = [...bands].reverse().map((b) => { const r = edge - b / 2; edge -= b + gap; return r; }).reverse();
-  return { bands, radii, outer, inner: edge };
+  const gap = 2.5;
+  const band = Math.min(54, (outer - size * 0.118) / count - gap);
+  const radii = Array.from({ length: count }, (_, i) => outer - (count - 1 - i) * (band + gap) - band / 2);
+  return { band, radii, outer, inner: outer - count * (band + gap) };
 }
 
 /** Places on a ring for things that come after each other, moved apart until none covers another. */

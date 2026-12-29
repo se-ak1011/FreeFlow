@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
-import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, low, nextOf, ringOf, sizes, timeAt, wideRingOf, wideRings, type Dot } from './rings.ts';
+import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, low, nextOf, ringOf, ringsFor, sizes, timeAt, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
 
@@ -11,7 +11,9 @@ test('everything belongs to a part of life', () => {
   assert.equal(ringOf({ kind: 'event', person: null }, 'a', false), 'household');
   assert.equal(ringOf({ kind: 'routine', person: 'a' }, 'a', true), 'me');
   assert.equal(ringOf({ kind: 'routine', person: 'b' }, 'a', true), 'household');
-  assert.equal(ringOf({ kind: 'task', person: 'a' }, 'a', true), 'household');
+  assert.equal(ringOf({ kind: 'task', person: 'a' }, 'a', true), 'me');
+  assert.equal(ringOf({ kind: 'task', person: 'b' }, 'a', true), 'household');
+  assert.equal(ringOf({ kind: 'task', person: null }, 'a', true), 'household');
   assert.equal(ringOf({ kind: 'todo', person: 'a' }, 'a', true), 'business');
 });
 
@@ -68,19 +70,13 @@ test('the badge goes where nothing is', () => {
 
 test('the rings fit on a small phone, with a middle left for the time', () => {
   for (const size of [290, 340, 400]) for (const count of [1, 2, 3, 4]) {
-    const { bands, radii, inner } = sizes(Array(count).fill(true), size);
+    const { band, radii, inner } = sizes(count, size);
     assert.equal(radii.length, count);
-    assert.ok(bands.every((b) => b > 20) && inner >= size * 0.117);
-    assert.ok(radii.at(-1)! + bands.at(-1)! / 2 <= size / 2 - 16);
+    assert.ok(band > 20 && inner >= size * 0.117);
+    assert.ok(radii.at(-1)! + band / 2 <= size / 2 - 16);
+    // None lies over another.
+    radii.slice(1).forEach((r, i) => assert.ok(r - radii[i] > band));
   }
-});
-
-test('a ring with nothing on it leaves its room to the others', () => {
-  const [all, some] = [sizes([true, true, true, true], 400), sizes([false, true, true, false], 400)];
-  assert.ok(some.bands[1] > all.bands[1] * 1.4 && some.bands[0] < 12);
-  // None lies over another.
-  for (let i = 1; i < 4; i++) assert.ok(some.radii[i] - some.bands[i] / 2 > some.radii[i - 1] + some.bands[i - 1] / 2);
-  assert.ok(sizes([false, false, false, false], 400).bands.every((b) => b > 15));
 });
 
 test('things at the same time move apart, and none past the end', () => {
@@ -88,11 +84,8 @@ test('things at the same time move apart, and none past the end', () => {
   assert.ok(beside([0.98, 0.99, 1], 0.1).every((n) => n <= 1));
 });
 
-test('on the wide rings a to-do that is only yours lies with you, and the rest with the household', () => {
-  assert.equal(wideRingOf({ kind: 'task', person: 'a' }, 'a', true), 'me');
-  assert.equal(wideRingOf({ kind: 'task', person: 'b' }, 'a', true), 'household');
-  assert.equal(wideRingOf({ kind: 'task', person: null }, 'a', true), 'household');
-  assert.equal(wideRingOf({ kind: 'event', person: null }, 'a', true), 'us');
-  assert.equal(wideRingOf({ kind: 'todo', person: 'a' }, 'a', true), 'business');
-  assert.deepEqual(wideRings(false), ['me', 'household']);
+test('three rings, and one for the businesses only if someone wants it', () => {
+  assert.deepEqual(ringsFor(true, false), ['me', 'us', 'household']);
+  assert.deepEqual(ringsFor(true, true), ['me', 'us', 'household', 'business']);
+  assert.deepEqual(ringsFor(false, false), ['me', 'household']);
 });

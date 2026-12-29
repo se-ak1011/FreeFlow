@@ -10,6 +10,7 @@ import { Lock } from '@/components/premium';
 import { Button, Icon, Screen, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { shapeOf } from '@/features/day/pieces';
+import { RingChoice, useWorkRing } from '@/features/day/ring-choice';
 import { topOf, tops, type Top } from '@/features/day/tops';
 import { hexagon } from '@/features/spaces/orbit';
 import { tick } from '@/lib/haptics';
@@ -22,11 +23,12 @@ const pages: { value: Page; label: string }[] = [{ value: 'look', label: 'Colour
 export default function YourLook() {
   const { partner } = useCouple();
   const asked = useLocalSearchParams<{ page?: string }>().page;
+  const ring = useWorkRing();
   const [page, setPage] = useState<Page>(asked === 'lettering' ? asked : 'look');
   return (
     <Screen>
       <Chips options={pages} value={page} onChange={setPage} />
-      {page === 'look' ? <><Colours /><HomeLayout /></> : <><Preview /><Letters /></>}
+      {page === 'look' ? <><Colours /><HomeLayout />{ring.asks ? <Group title="Business on the clock" note="It always has its own shape on Home. A ring shows its to-dos and events at their time."><RingChoice /></Group> : null}</> : <><Preview /><Letters /></>}
       <T kind="small" style={{ textAlign: 'center' }}>{`${page === 'look' ? 'Colours of your own, shapes, tabs and cards are behind the three lines at the top of each page. ' : ''}${partner ? `Only your own app changes. ${partner.display_name} picks their own look.` : 'Only your own app changes.'}`}</T>
     </Screen>
   );
@@ -97,7 +99,7 @@ function HomeSketch({ value }: { value: Top }) {
       {value === 'tiles' ? [box(5, 3, 54, 18), box(9, 7, 22, 4, colors.muted, 2), box(43, 9, 12, 6, fill, 3), box(5, 23.5, 25.7, 21), box(33.3, 23.5, 25.7, 21), box(5, 47, 16.3, 11), box(23.8, 47, 16.3, 11), box(42.7, 47, 16.3, 11), box(5, 60.5, 35, 9), box(42.7, 60.5, 16.3, 9)] : null}
       {value === 'honeycomb' ? [ring(15, accents.household.piece, 5), ring(9.5, accents.us.piece, 4.5), ring(4.5, accents.me.piece, 4), <Path key="way" transform="translate(32 22)" d={shapeOf(-20, 40, 12.5, 17.5, 0)} fill={fill} />,
         ...[accents.calendar, accents.money, accents.kids, accents.household, accents.us, accents.business, accents.home].map((a, i) => <Path key={`c${i}`} transform={`translate(${i < 4 ? 5 + i * 13.7 : 11.8 + (i - 4) * 13.7} ${i < 4 ? 41 : 53.2})`} d={hexagon(12.6, 14.5)} fill={a.piece} stroke={a.rim} strokeWidth={0.7} />)] : null}
-      {value === 'rings' ? [ring(19, piece, 5), ring(12, piece, 5), <Path key="way" transform="translate(32 36)" d={shapeOf(-20, 50, 16.5, 21.5, 0)} fill={fill} />, <Circle key="dot" cx={24} cy={27} r={2.6} fill={accents.us.rim} />, ...[-1, 1].flatMap((s) => [-27, -9, 9, 27].map((x) => <Circle key={`${s} ${x}`} cx={32 + x * 0.95} cy={36 + s * (Math.abs(x) > 20 ? 21 : 29)} r={5} fill={piece} />))] : null}
+      {value === 'rings' ? [ring(19.5, accents.household.piece, 4.5), ring(14, accents.us.piece, 4.5), ring(8.5, accents.me.piece, 4.5), <Path key="way" transform="translate(32 36)" d={shapeOf(-20, 50, 17.2, 21.8, 0)} fill={fill} />, ...[-1, 1].flatMap((s) => [-27, -9, 9, 27].map((x) => <Circle key={`${s} ${x}`} cx={32 + x * 0.95} cy={36 + s * (Math.abs(x) > 20 ? 21 : 29)} r={5} fill={piece} />))] : null}
       {value === 'now' ? [box(5, 5, 12, 3, fill, 1.5), box(5, 11, 42, 8, colors.ink), box(5, 22, 30, 8, colors.ink), box(5, 34, 16, 6, fill, 3), box(5, 45, 54, 5, piece), ...[0, 1].flatMap((i) => [box(5 + i * 29, 55, 24, 3, colors.muted, 1.5), box(5 + i * 29, 63, 24, 3, colors.muted, 1.5)])] : null}
     </Svg>
   );

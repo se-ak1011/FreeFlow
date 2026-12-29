@@ -16,7 +16,7 @@ import { tick } from '@/lib/haptics';
 import { over } from '@/theme';
 import type { Moment } from './now';
 import { toTime } from './plan';
-import { bend, beside, degreesOf, fold, freeSpot, low, onRing, ringOf, round, sizes, wideRingOf, wideRings } from './rings';
+import { bend, beside, degreesOf, fold, freeSpot, low, onRing, ringOf, ringsFor, round, sizes } from './rings';
 import { said, sign } from './track';
 
 /** What waits for this person between the two of them: it makes the ring of Us pulse. */
@@ -33,26 +33,26 @@ function usePending(): { label: string; href: Href } | null {
 }
 
 /** The next twelve hours on a clock with a ring for each part of life. The long line is now, and what is still to come lies at its time with its name. */
-export function RingClock({ of, size, wide: few }: { of: Moment; size: number; /** Only three, always as wide as each other. */ wide?: boolean }) {
+export function RingClock({ of, size }: { of: Moment; size: number }) {
   const { accents, colors, lettering } = useLook();
-  const { me, couple } = useCouple();
+  const { me, couple, settings } = useCouple();
   const time = hands(useNow(false));
   const breath = useBreath();
   const waits = usePending();
   const { minute } = of;
-  const chosen = few ? wideRings(couple).filter((r) => of.shown.includes(r)) : of.shown;
-  const shown = chosen.length ? chosen : wideRings(couple);
-  const lies = few ? wideRingOf : ringOf;
+  const mine = ringsFor(couple, settings.business && Boolean(settings.style.workRing));
+  const chosen = mine.filter((r) => of.shown.includes(r));
+  const shown = chosen.length ? chosen : mine;
   const pending = shown.includes('us') ? waits : null;
   const middle = size / 2;
-  const on = shown.map((ring) => of.parts.filter((p) => lies(p.dot.slot, me.id, couple) === ring));
-  const { bands, radii, outer, inner } = sizes(shown.map((ring, i) => few || on[i].length > 0 || (ring === 'us' && pending !== null)), size);
+  const on = shown.map((ring) => of.parts.filter((p) => ringOf(p.dot.slot, me.id, couple) === ring));
+  const { band, radii, outer, inner } = sizes(shown.length, size);
   const now = degreesOf(minute);
   const next = of.pick ? undefined : of.about;
   const large = (key: string) => key === (of.pick ?? next?.key);
   const hand = (degrees: number, from: number, to: number) => { const [[x1, y1], [x2, y2]] = [onRing(degrees, from, middle), onRing(degrees, to, middle)]; return { x1, y1, x2, y2 }; };
   const laid = shown.map((ring, i) => {
-    const [r, band, parts] = [radii[i], bands[i], on[i]];
+    const [r, parts] = [radii[i], on[i]];
     /** Degrees for each pixel along this ring. */
     const k = 180 / Math.PI / r;
     const bubble = Math.min(34, band - 4);

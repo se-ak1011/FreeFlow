@@ -310,7 +310,7 @@ function Headline({ of }: { of: Moment }) {
   );
 }
 
-/** A clock with a ring for each part of life, and every space as a cell around it. */
+/** The clock with its rings, and every space as a cell around it. */
 function RingsHome({ of, cells, width, room, hold }: Layout) {
   const { page } = useLook();
   // A little wider than other things on the page: the clock needs it.
@@ -330,7 +330,7 @@ function RingsHome({ of, cells, width, room, hold }: Layout) {
   );
 }
 
-/** Three wide rings, and every space in a honeycomb under them. */
+/** The clock with its rings, and every space in a honeycomb under them. */
 function HoneycombHome({ of, cells, width, room, hold }: Layout) {
   const { page } = useLook();
   const wide = width + 2 * (page - 8);
@@ -338,7 +338,7 @@ function HoneycombHome({ of, cells, width, room, hold }: Layout) {
   const free = room - topRow - space.s;
   const places = comb(every.length, wide, free);
   const spare = Math.max(0, free - places.height);
-  // Work isn't on these rings, so its cell says what is next.
+  // Work often has no ring, so its cell says what is next.
   const work = of.parts.find((p) => p.area === 'business');
   const small = (places.cells[0]?.width ?? 0) < 76;
   const says = (c: Cell) => (small ? undefined : c.id === 'sticky' ? 'Write one' : c.id === 'flow' ? 'Ask me' : c.id === 'business' && work && !work.dot.day ? `Next at ${toTime(work.dot.slot.from)}` : c.summary?.short ?? '');
@@ -346,7 +346,7 @@ function HoneycombHome({ of, cells, width, room, hold }: Layout) {
     <View style={{ gap: space.s }}>
       <Headline of={of} />
       <View style={{ marginHorizontal: 8 - page, marginTop: Math.floor(spare * 0.4), height: places.height }}>
-        <View style={{ position: 'absolute', left: (wide - places.size) / 2, top: 0 }}><Spot name="today"><RingClock wide of={of} size={places.size} /></Spot></View>
+        <View style={{ position: 'absolute', left: (wide - places.size) / 2, top: 0 }}><Spot name="today"><RingClock of={of} size={places.size} /></Spot></View>
         {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} says={says(c)} onHold={hold(c)} />)}
       </View>
     </View>

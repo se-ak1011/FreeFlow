@@ -6,7 +6,7 @@ import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
 import type { Area } from '@/theme';
 import type { Slot } from './plan';
-import { ahead, nextOf, ringOf, rings, type Dot, type Ring } from './rings';
+import { ahead, nextOf, ringOf, ringsFor, type Dot, type Ring } from './rings';
 import { useDay, type Day } from './use-day';
 
 export const kindOf = { event: 'event', work: 'event', task: 'task', todo: 'todo', routine: 'reminder', want: 'event' } as const;
@@ -16,7 +16,7 @@ export const names: Record<Area, string> = { home: 'Home', me: 'Me', us: 'Us', h
 function useShown() {
   const { couple, settings } = useCouple();
   const { change } = useSettings();
-  const mine = rings.filter((r) => (r !== 'us' || couple) && (r !== 'business' || settings.business));
+  const mine = ringsFor(couple, settings.business);
   const off = settings.style.rings ?? [];
   const seen = mine.filter((r) => !off.includes(r));
   // There is always one left.

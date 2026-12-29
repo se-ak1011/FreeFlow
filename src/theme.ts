@@ -147,6 +147,8 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   top?: 'honeycomb' | 'horizon' | 'tiles' | 'now' | 'rings';
   /** Which parts of life are left out of the day on Home. */
   rings?: Area[];
+  /** Whether the businesses have a ring of their own on the clock, next to their cell. */
+  workRing?: boolean;
   /** Which clock they look at, and whether they shop from a list or from the fridge. */
   clock?: 'analog' | 'digital' | 'sand' | 'cuckoo'; shop?: 'list' | 'fridge';
   /** Whether tabs have their name under the icon. They do unless this is false. */
