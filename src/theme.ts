@@ -275,7 +275,7 @@ function calmed({ page, surface, accent, spaces, depth }: Scheme, mode: Mode): S
   const grey = (hex: string, L: number) => fromOklch(L, 0.012, toOklch(hex).hue);
   const [quietPage, quietSurface] = dark ? [grey(page, 0.27), grey(page, 0.315)] : [grey(page, 0.76), grey(surface === '#FFFFFF' ? page : surface, 0.805)];
   const step = dark ? 0.01 : -0.01;
-  const faded = (hex: string) => at(hex, dark ? 0.68 : 0.44, 0.5);
+  const faded = (hex: string) => at(hex, dark ? 0.68 : 0.44, dark ? 0.6 : 0.5);
   return {
     // With so little colour left, how dark they are tells the spaces apart.
     depth, page: quietPage, surface: quietSurface, ink: grey(page, dark ? 0.83 : 0.27), muted: nudge(grey(page, dark ? 0.7 : 0.4), step, (c) => contrast(c, quietSurface) >= 4.6 && contrast(c, quietPage) >= 4.6),
