@@ -2,6 +2,11 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 29 December 2026: softer shadows
+
+- The shadows around the honeycomb fade out smoothly, without stripes, and are a little quieter.
+- The outer ring keeps one colour. A fine line leads to what's next once it is near.
+
 ## 29 December 2026: shorter to-dos, new colours
 
 - Adding a to-do is one line: type it and press return. Say when with Whenever, Today, Tomorrow, Day or Deadline, or just write "laundry friday" or "form by friday".
