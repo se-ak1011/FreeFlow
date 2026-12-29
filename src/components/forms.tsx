@@ -11,15 +11,15 @@ import { tick } from '@/lib/haptics';
 import { themed, useColors } from './look';
 import { Lock } from './premium';
 import { Press } from './motion';
-import { Crest } from './organic';
-import { Bare, Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
+import { Cell, Crest } from './organic';
+import { Bare, Brief, Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
 
 /** Bottom sheet for creating and editing. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, sign, onClose, children }: { title: string; /** In a cell on the hill, for one that opens from Home. */ sign?: ReactNode; onClose: () => void; children: ReactNode }) {
   const colors = useColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { sheet } = useAccent();
+  const { sheet, piece, rim } = useAccent();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -27,10 +27,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         <View style={[styles.sheet, { backgroundColor: sheet, paddingBottom: insets.bottom + space.l }]}>
           <Crest color={sheet} most={680} />
           <View style={styles.sheetHead}>
+            {sign ? <View aria-hidden style={{ marginTop: -46, marginRight: space.s + 2 }}><Cell width={66} fill={piece} line={rim}>{sign}</Cell></View> : null}
             <T kind="heading" style={{ flex: 1 }}>{title}</T>
             <IconButton name="x" label="Close" onPress={onClose} color={colors.muted} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.l }}><Bare value={false}>{children}</Bare></ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.l }}><Bare value={false}><Brief value={false}>{children}</Brief></Bare></ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

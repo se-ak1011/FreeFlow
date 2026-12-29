@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useUrgency } from '@/components/badge';
 import { Press } from '@/components/motion';
+import { rounded } from '@/components/organic';
 import { Icon, IconButton, T, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { openTodos, TodoSheet } from '@/features/business/todos';
@@ -52,7 +53,7 @@ export function SeriousBanner() {
         const loud = t.how !== 'coming';
         const ink = loud ? (mode === 'dark' ? '#FFC9C2' : '#FFFFFF') : strong;
         return (
-          <Animated.View key={t.id} entering={FadeInDown.duration(250)} exiting={FadeOut.duration(150)} testID="serious" style={[styles.banner, { borderRadius: corner, borderColor: fill, backgroundColor: loud ? (mode === 'dark' ? '#380F0D' : '#9E231C') : soft }]}>
+          <Animated.View key={t.id} entering={FadeInDown.duration(250)} exiting={FadeOut.duration(150)} testID="serious" style={[styles.banner, rounded(corner), { borderColor: fill, backgroundColor: loud ? (mode === 'dark' ? '#380F0D' : '#9E231C') : soft }]}>
             <Press accessibilityRole="button" accessibilityLabel={`${t.title}. ${alarmText(t.due, now)}`} onPress={() => { tick(); setOpen(t.open); }} style={styles.words}>
               <Icon name="alert-triangle" size={loud ? 26 : 20} color={ink} />
               <View style={{ flex: 1 }}>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { AccountButton } from '@/components/account-button';
 import { Wholes } from '@/components/board';
@@ -28,9 +28,8 @@ import { LockedCard } from '@/features/locked/card';
 import { WalletBoard } from '@/features/wallet/card';
 import { NotesCard } from '@/features/notes/notes-card';
 import { SuggestionsCard } from '@/features/us/suggestions';
-import { useStart } from '@/features/spaces/start';
-import { Over, Panel, type Opened } from '@/features/spaces/panel';
-import { useDocked } from '@/features/home/dock';
+import { SpacesComb, useStart } from '@/features/spaces/start';
+import { WithPanels } from '@/features/spaces/panel';
 import { wholes } from '@/features/spaces/whole';
 import { useSpot } from '@/features/tour/spots';
 import { UpdateCard } from '@/features/update/card';
@@ -58,13 +57,9 @@ function Start() {
   const { arrange, page } = useStart((banners ? banners + gap : 0) + (serious ? serious + between : 0), (
     <View onLayout={(e) => setSerious(e.nativeEvent.layout.height)} style={{ gap: between, marginTop: serious ? 0 : -between }}><SeriousBanner /></View>
   ));
-  const docked = useDocked();
-  const [over, setOver] = useState<{ all: Opened[]; id: string | null }>({ all: [], id: null });
-  const show = useCallback((next: Opened) => setOver(({ all }) => ({ all: [...all.filter((o) => o.id !== next.id), next], id: next.id })), []);
-  const shut = useCallback(() => setOver(({ all }) => ({ all, id: null })), []);
   const date = fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
-    <Over value={show}><View style={{ flex: 1 }}>
+    <WithPanels>
     <Screen root fill="snug" note={(color) => <T kind="small" size={14} color={color} numberOfLines={1}>{date}</T>} title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
       {/* The picture takes what these leave. Without any of them there is no gap either. */}
       <View onLayout={(e) => setBanners(e.nativeEvent.layout.height)} style={{ gap, marginBottom: banners ? 0 : -gap }}>
@@ -73,10 +68,9 @@ function Start() {
         <PartnerTag />
       </View>
       <View ref={spaces} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
-      <BirthdaySoon /><NewsCard />{docked ? null : <View style={{ height: 50 }} />}
+      <BirthdaySoon /><NewsCard />
     </Screen>
-    {over.all.map((o) => <Panel key={o.id} of={o} shown={o.id === over.id} onClose={shut} />)}
-    </View></Over>
+    </WithPanels>
   );
 }
 
@@ -110,15 +104,18 @@ function OwnMix() {
     goals: { title: 'Goals', icon: 'flag', node: <GoalsCard /> },
   }, quiet ? 'energy' : undefined);
   return (
+    <WithPanels>
     <Screen root title={`${greeting()}, ${me.display_name}`} action={<>{arrange}<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></>} loads={loads}>
       <UpdateCard />
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
       <SeriousBanner />
+      <View ref={useSpot('spaces')} collapsable={false}><SpacesComb /></View>
       <BirthdaySoon />
       <PartnerTag />
       <NewsCard />
-      <View ref={useSpot('spaces')} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
+      {page}
     </Screen>
+    </WithPanels>
   );
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BoardCard, Few, Hint, Item } from '@/components/board';
+import { BoardCard, Few, Hint, Item, More } from '@/components/board';
 import { Chips, DateField, Field, Sheet, TimeField } from '@/components/forms';
-import { Button, T, useAccent } from '@/components/ui';
+import { Button, Icon, T, useAccent } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useSuggestions } from '@/features/dashboard/data';
 import { AskFlow } from './alone';
@@ -18,7 +18,7 @@ import { ideaStage, ideaStatus, isLive, saidText, whenText } from './ideas';
 const examples = ['Date night', 'A film on the sofa', 'A walk', 'Takeaway', 'An early night'];
 interface When { day: string | null; starts: string | null }
 
-function WhenFields({ value, onChange, needed }: { value: When; onChange: (value: When) => void; /** It needs a day. */ needed?: boolean }) {
+function WhenFields({ value, onChange, needed, plain }: { /** Without the time. */ plain?: boolean; value: When; onChange: (value: When) => void; /** It needs a day. */ needed?: boolean }) {
   const [other, setOther] = useState(false);
   const [now, tomorrow] = [today(), addDays(today(), 1)];
   const chosen = other || (value.day && value.day !== now && value.day !== tomorrow) ? 'other' : value.day ?? 'any';
@@ -27,13 +27,14 @@ function WhenFields({ value, onChange, needed }: { value: When; onChange: (value
       <Chips label="When?" value={chosen} options={[{ value: now, label: 'Today' }, { value: tomorrow, label: 'Tomorrow' }, { value: 'other', label: 'Another day' }, ...(needed ? [] : [{ value: 'any', label: 'Any time' }])]}
         onChange={(v) => { setOther(v === 'other'); onChange(v === 'any' || v === 'other' ? { day: null, starts: null } : { ...value, day: v }); }} />
       {chosen === 'other' ? <DateField label="Which day?" value={value.day} onChange={(day) => onChange({ ...value, day })} /> : null}
-      {value.day ? <TimeField label="What time? (optional)" value={value.starts?.slice(0, 5) ?? null} onChange={(starts) => onChange({ ...value, starts })} /> : null}
+      {value.day && !plain ? <TimeField label="What time? (optional)" value={value.starts?.slice(0, 5) ?? null} onChange={(starts) => onChange({ ...value, starts })} /> : null}
     </View>
   );
 }
 
 /** A sticky note on the other's Home: something nice to say yes or no to, or just a few words. */
 export function SuggestSheet({ onClose, start }: { onClose: () => void; start?: 'note' }) {
+  const { mark } = useAccent();
   const { partnerName, relationshipId } = useCouple();
   const { act, busy } = useAction();
   const [asks, setAsks] = useState(start !== 'note');
@@ -44,14 +45,17 @@ export function SuggestSheet({ onClose, start }: { onClose: () => void; start?: 
     if (await act(() => suggest(relationshipId, asks ? { title: title.trim(), note: note.trim(), asks, ...when } : { title: title.trim(), note: '', asks, day: null, starts: null }))) { success(); onClose(); }
   };
   return (
-    <Sheet title={`Sticky note for ${partnerName}`} onClose={onClose}>
+    <Sheet sign={<Icon name="edit-3" size={28} color={mark} />} title={`Sticky note for ${partnerName}`} onClose={onClose}>
       <Chips label="What kind?" value={asks} options={[{ value: true, label: 'A suggestion' }, { value: false, label: 'Just a note' }]} onChange={setAsks} />
       <Field label={asks ? 'What would be nice?' : 'What do you want to say?'} value={title} onChangeText={setTitle} maxLength={200} {...(!asks && { multiline: true, style: { minHeight: 84 } })} />
       {title || !asks ? null : <Chips options={examples.map((e) => ({ value: e, label: e }))} value="" onChange={setTitle} />}
       {asks ? (
         <>
-          <WhenFields value={when} onChange={setWhen} />
-          <Field label="A note (optional)" value={note} onChangeText={setNote} maxLength={2000} multiline style={{ minHeight: 64 }} />
+          <WhenFields plain value={when} onChange={setWhen} />
+          <More label="Add a time or a note">
+            {when.day ? <TimeField label="What time?" value={when.starts} onChange={(starts) => setWhen({ ...when, starts })} /> : null}
+            <Field label="A note" value={note} onChangeText={setNote} maxLength={2000} multiline style={{ minHeight: 64 }} />
+          </More>
         </>
       ) : null}
       <T kind="small">It hangs on {partnerName}’s Home until {asks ? 'you have an answer' : 'they swipe it away'}, and isn’t kept after that.</T>

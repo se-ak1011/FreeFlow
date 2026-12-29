@@ -3,12 +3,12 @@ import { use, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Marker } from '@/components/badge';
-import { useWayIn } from '@/components/board';
+import { Whole as PageInside, Wholes } from '@/components/board';
 import { LookContext } from '@/components/look';
 import { Press } from '@/components/motion';
-import { usePin } from '@/components/pinned';
 import { Lock, usePremium } from '@/components/premium';
-import { Button, Card, Icon, Room, T, useAccent, useLook, type IconName } from '@/components/ui';
+import { stone } from '@/components/organic';
+import { Button, Icon, Room, T, useAccent, useLook, type IconName } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { Caption, Fit, MomentButtons, Tick, useMoment, type Moment } from '@/features/day/now';
 import { isLoose } from '@/features/day/pieces';
@@ -20,7 +20,7 @@ import { useDay } from '@/features/day/use-day';
 import { kindOf } from '@/features/day/view';
 import { signOf } from '@/features/calendar/picture';
 import { Octopus } from '@/features/flow/octopus';
-import { openDocked, useReading } from '@/features/home/dock';
+import { openDocked } from '@/features/home/dock';
 import { useMoneyNow, useNextBills } from '@/features/money/current';
 import type { Dot } from '@/features/news/api';
 import { useSpot } from '@/features/tour/spots';
@@ -30,10 +30,11 @@ import { pounds } from '@/lib/money';
 import { glow, space, type Accent, type Area } from '@/theme';
 import { ClockFace, MoneyRing, Sign } from './faces';
 import { Ink, Sign as Drawing } from './minis';
-import { comb, hexagon, orbit, type Place } from './orbit';
+import { comb, hexagon, orbit, rows, type Place } from './orbit';
+import { Over } from './panel';
 import type { Summary } from './summaries';
 
-export interface Cell { id: string; title: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; open: boolean; onPress: () => void }
+export interface Cell { id: string; title: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; onPress: () => void }
 
 const line = 19;
 const round = 42;
@@ -46,7 +47,7 @@ const things = ['calendar', 'clock', 'money', 'tax', 'notes'];
 export interface OnClock { says: string; open: () => void }
 
 /** Home in one picture: what matters now, the day around it and every space. It is made for the room there is, so on most phones nothing has to scroll. `above`: how tall what comes before and right after it is. `after`: what can't wait. */
-export function HomeView(props: { clock: OnClock; cells: Cell[]; above: number; busy: boolean; after: ReactNode }) {
+export function HomeView(props: { clock: OnClock; cells: Cell[]; above: number; after: ReactNode }) {
   const look = useLook();
   // Small words are clearer in printed letters. Whoever chose those has their own.
   const plain = useMemo(() => (look.lettering.style === 'hand' ? { ...look, lettering: look.workLettering } : look), [look]);
@@ -55,19 +56,18 @@ export function HomeView(props: { clock: OnClock; cells: Cell[]; above: number; 
 
 interface Layout { clock: OnClock; of: Moment; cells: Cell[]; width: number; room: number; hold: (cell: Cell) => (() => void) | undefined; sticky: ReactNode; flow: ReactNode }
 
-function Whole({ clock, cells, above, busy, after }: { clock: OnClock; cells: Cell[]; above: number; after: ReactNode; /** Something is unfolded under it, so the page scrolls. */ busy: boolean }) {
+function Whole({ clock, cells, above, after }: { clock: OnClock; cells: Cell[]; above: number; after: ReactNode }) {
   const { gap, colors } = useLook();
   const accent = useAccent();
   const room = use(Room);
+  const over = use(Over);
+  const Day = use(Wholes)['/day'];
   const [width, setWidth] = useState(0);
   const { partner, couple, settings } = useCouple();
   const locked = usePremium().flow;
   const all = useDay(today());
-  const { open: whole, go, all: day } = useWayIn('/day');
+  const go = () => { tick(); over({ id: 'day', title: 'Today', icon: 'sun', accent, node: <PageInside page={Day} /> }); };
   const of = useMoment(all, go);
-  const box = usePin(whole, { title: 'Today', icon: 'sun', color: accent.strong, glaze: accent.glaze, fold: go, seek: true });
-  const inside = !busy && !whole;
-  useReading(!inside);
   const empty = !all.loads.some((l) => l.isPending) && !all.routine.length;
   const allDay = all.allDay.length ? `All day: ${all.allDay.map((e) => e.title).join(', ')}` : '';
   const dock = (what: 'flow' | 'sticky') => () => { tick(); openDocked(what); };
@@ -75,8 +75,8 @@ function Whole({ clock, cells, above, busy, after }: { clock: OnClock; cells: Ce
   const props: Layout = {
     clock, of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0),
     hold: (cell) => (canHold.includes(cell.id) ? () => of.hold(cell.id as Area) : undefined),
-    sticky: couple && partner ? <Round spot="sticky" label={inside ? `Sticky note for ${partner.display_name}` : 'Write a sticky note'} onPress={dock('sticky')}><Icon name="edit-3" size={18} color={accent.strong} /></Round> : null,
-    flow: settings.style.flow?.off ? null : <Round spot="flow" label={inside ? 'Talk to Flow' : 'Ask Flow'} onPress={dock('flow')} locked={locked}><Octopus size={27} color={accent.strong} eyes={colors.surface} /></Round>,
+    sticky: couple && partner ? <Round spot="sticky" label={`Sticky note for ${partner.display_name}`} onPress={dock('sticky')}><Icon name="edit-3" size={18} color={accent.strong} /></Round> : null,
+    flow: settings.style.flow?.off ? null : <Round spot="flow" label="Talk to Flow" onPress={dock('flow')} locked={locked}><Octopus size={27} color={accent.strong} eyes={colors.surface} /></Round>,
   };
   return (
     <View style={{ gap }}>
@@ -87,17 +87,6 @@ function Whole({ clock, cells, above, busy, after }: { clock: OnClock; cells: Ce
       </View>
       {after}
       {of.sheets}
-      {whole ? (
-        <View ref={box} collapsable={false}>
-          <Card>
-            <Press accessibilityRole="button" accessibilityLabel="Fold up today" aria-expanded onPress={go} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
-              <T kind="heading" size={19} accessibilityRole="none" style={{ flex: 1 }}>Today</T>
-              <Icon name="chevron-up" size={19} color={accent.strong} />
-            </Press>
-            {day}
-          </Card>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -290,7 +279,7 @@ function useEvery(cells: Cell[], size: number): Cell[] {
   const { accents } = useLook();
   const { partner, couple, settings } = useCouple();
   const locked = usePremium().flow;
-  const extra = (id: 'flow' | 'sticky', title: string, label: string, draw: ReactNode): Cell => ({ id, title, label, icon: 'edit-3', accent: accents.home, summary: { detail: '', lines: [], draw }, premium: id === 'flow' && locked, open: false, onPress: () => { tick(); openDocked(id); } });
+  const extra = (id: 'flow' | 'sticky', title: string, label: string, draw: ReactNode): Cell => ({ id, title, label, icon: 'edit-3', accent: accents.home, summary: { detail: '', lines: [], draw }, premium: id === 'flow' && locked, onPress: () => { tick(); openDocked(id); } });
   return [
     ...cells.filter((c) => c.id !== 'clock').map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: <Drawing name={c.icon} /> } })),
     ...(couple && partner ? [extra('sticky', 'Sticky', `Sticky note for ${partner.display_name}`, <Drawing name="edit-3" />)] : []),
@@ -361,12 +350,12 @@ function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A
   const { mode } = useLook();
   const { width, height } = place;
   const { accent, title } = cell;
-  const line = cell.dot?.level === 'red' && !cell.open ? glow[mode].line : cell.open ? accent.strong : accent.rim;
+  const line = cell.dot?.level === 'red' ? glow[mode].line : accent.rim;
   const draws = height * (says === undefined ? 0.42 : 0.38);
   const body = (
     <>
       <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}><Path d={hexagon(width, height, 1)} fill={accent.piece} stroke={line} strokeWidth={line === accent.rim ? 1.1 : 1.9} /></Svg>
-      <Press accessibilityRole="button" accessibilityLabel={cell.label} accessibilityState={{ expanded: cell.open }} aria-expanded={cell.open} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
+      <Press accessibilityRole="button" accessibilityLabel={cell.label} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
         <Ink value={accent.mark}><View style={{ height: draws, justifyContent: 'center', transform: [{ scale: draws / 46 }] }}>{cell.summary?.draw}</View></Ink>
         <T strong size={Math.min(says === undefined ? 12.5 : 13.5, (width - 10) / (title.length * 0.58))} color={accent.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 4, lineHeight: 16 }}>{title}</T>
         {says ? <T size={10.5} color={accent.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 7, lineHeight: 13, opacity: 0.85 }}>{says}</T> : null}
@@ -380,6 +369,18 @@ function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A
 }
 const Pointed = ({ name, style, children }: { name: 'flow' | 'sticky'; style: ViewStyle; children: ReactNode }) => <View ref={useSpot(name)} collapsable={false} style={style}>{children}</View>;
 
+/** Cells in rows that lie in each other, for a page that has more than a picture. */
+export function CellRows({ cells }: { cells: Cell[] }) {
+  const [wide, setWide] = useState(0);
+  const every = cells.map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: <Drawing name={c.icon} /> } }));
+  const { cells: places, height } = rows(every.length, wide);
+  return (
+    <View testID="spaces" onLayout={(e) => setWide(Math.floor(e.nativeEvent.layout.width))} style={{ width: '100%', maxWidth: 480, alignSelf: 'center', height }}>
+      {wide ? every.map((c, i) => <Around key={c.id} cell={c} place={places[i]} says={places[i].width < 76 ? undefined : c.summary?.short ?? ''} />) : null}
+    </View>
+  );
+}
+
 const ways: Record<Top, (props: Layout) => ReactNode> = { honeycomb: HoneycombHome, horizon: HorizonHome, tiles: TilesHome, now: NowHome, rings: RingsHome };
 
 /** A space, whatever it looks like: what can't wait has a gold line. */
@@ -387,10 +388,10 @@ function Tile({ cell, bare, style, onHold, onWidth, children }: { cell: Cell; /*
   const { colors, mode } = useLook();
   const urgent = cell.dot?.level === 'red';
   return (
-    <Press accessibilityRole="button" accessibilityLabel={cell.label} accessibilityState={{ expanded: cell.open }} aria-expanded={cell.open} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} onLayout={onWidth && ((e) => onWidth(e.nativeEvent.layout.width))}
-      style={[bare ? { borderTopWidth: urgent ? 1.6 : 1, borderColor: colors.line } : [styles.tile, { backgroundColor: colors.surface, borderColor: colors.line }], cell.open && { borderColor: cell.accent.strong }, urgent && !cell.open && { borderColor: glow[mode].line }, style]}>
+    <Press accessibilityRole="button" accessibilityLabel={cell.label} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} onLayout={onWidth && ((e) => onWidth(e.nativeEvent.layout.width))}
+      style={[bare ? { borderTopWidth: urgent ? 1.6 : 1, borderColor: colors.line } : [styles.tile, { backgroundColor: colors.surface, borderColor: colors.line }], urgent && { borderColor: glow[mode].line }, style]}>
       {children}
-      {cell.premium ? <View pointerEvents="none" style={bare ? { alignSelf: 'center' } : { position: 'absolute', right: 6, bottom: 4 }}><Lock size={9.5} color={colors.muted} /></View> : null}
+      {cell.premium ? <View pointerEvents="none" style={bare ? { alignSelf: 'center' } : { position: 'absolute', right: 11, bottom: 7 }}><Lock size={9.5} color={colors.muted} /></View> : null}
       <Marker dot={cell.dot} style={bare ? { position: 'relative' } : { position: 'absolute', right: 4, top: 4 }} />
     </Press>
   );
@@ -409,7 +410,7 @@ function Round({ spot, label, locked, onPress, children }: { spot: 'flow' | 'sti
 const Spot = ({ name, children }: { name: 'today'; children: ReactNode }) => <View ref={useSpot(name)} collapsable={false}>{children}</View>;
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: 14, borderWidth: 1 },
+  tile: { ...stone, borderWidth: 1 },
   round: { width: round, height: round, borderRadius: round / 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   next: { flexDirection: 'row', alignItems: 'center' },
   word: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, height: '100%' },

@@ -6,7 +6,8 @@ import { UrgencyDot } from '@/components/badge';
 import { AddsBelow, BoardCard, Few, Hint, Item, QuickAdd, useWayIn } from '@/components/board';
 import { Chips } from '@/components/forms';
 import { Moving } from '@/components/motion';
-import { Button, Card, IconButton, Row, Section, T } from '@/components/ui';
+import { Cells } from '@/components/cells';
+import { Brief, Button, Card, IconButton, Row, Section, T } from '@/components/ui';
 import { useBusinesses } from '@/features/dashboard/data';
 import { readReceipt } from '@/features/ai/api';
 import { useAction } from '@/lib/data';
@@ -112,26 +113,27 @@ export function IncomeCard({ business }: { business: Business }) {
 
 export function TaxCard({ business }: { business: Business }) {
   const { act } = useAction();
+  const brief = use(Brief);
   const owner = useOwnerOf()(business.id);
   const pot = taxPot(business.business_entries, business.tax_rate);
   return (
     <Card tint>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+      {brief ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Logo business={business} size={34} />
         <T kind="heading" style={{ flex: 1 }}>{`Tax pot for ${business.name}`}</T>
-      </View>
+      </View>}
       <View>
         <T kind="title" size={38} accessibilityRole="none">{pounds(pot.pot)}</T>
         <T kind="small">to have put aside, tax year {pot.year.label}</T>
       </View>
-      <View>
+      {brief ? null : <View>
         <Line label="Earned" amount={pot.income} />
         <Line label="Expenses you may claim" amount={-pot.expenses} />
         <Line label="Taxable profit, estimated" amount={pot.profit} strong />
         <Line label={`Tax on that at ${business.tax_rate}%`} amount={pot.estimate} strong />
         {pot.waiting ? <Line label="Still to be paid to you" amount={pot.waiting} /> : null}
-      </View>
-      {pot.income ? <T kind="small">At this pace you’ll earn about {pounds(pot.yearIncome)} by {dayLabel(pot.year.to)}, with about {pounds(pot.yearTax)} in tax.</T> : null}
+      </View>}
+      {pot.income && !brief ? <T kind="small">At this pace you’ll earn about {pounds(pot.yearIncome)} by {dayLabel(pot.year.to)}, with about {pounds(pot.yearTax)} in tax.</T> : null}
       {owner ? <OnlyThey owner={owner} /> : <Chips label="Put aside from new income" options={taxRates} value={business.tax_rate} onChange={(tax_rate) => void act(() => updateBusiness(business.id, { tax_rate }))} />}
       <T kind="small" size={12}>These are estimates, not tax advice. Check with an accountant what you owe and may claim.</T>
     </Card>
@@ -139,6 +141,7 @@ export function TaxCard({ business }: { business: Business }) {
 }
 
 export function ReceiptsCard({ business }: { business: Business }) {
+  const brief = use(Brief);
   const [entry, setEntry] = useState<{ draft: EntryDraft; note?: string } | null>(null);
   const [scanning, setScanning] = useState<'camera' | 'library' | null>(null);
   const owner = useOwnerOf()(business.id);
@@ -171,6 +174,21 @@ export function ReceiptsCard({ business }: { business: Business }) {
       setScanning(null);
     }
   };
+  const sheet = entry ? <EntrySheet initial={entry.draft} note={entry.note} onClose={() => setEntry(null)} /> : null;
+  if (brief) {
+    return (
+      <View style={{ gap: space.m }}>
+        {owner ? null : <Cells of={[
+          { icon: 'camera', label: scanning === 'camera' ? 'Reading…' : 'Scan', name: 'Scan a receipt', premium: true, busy: Boolean(scanning), onPress: () => void scan('camera') },
+          { icon: 'image', label: scanning === 'library' ? 'Reading…' : 'Photo', name: 'A receipt from your photos', premium: true, busy: Boolean(scanning), onPress: () => void scan('library') },
+          { icon: 'plus', label: 'Type it', name: 'An expense without a receipt', busy: Boolean(scanning), onPress: () => setEntry({ draft: newExpense(business) }) },
+        ]} />}
+        {toReview ? <T kind="label">{toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`}</T> : null}
+        <View>{[...expenses].sort((a, b) => Number(b.needs_review) - Number(a.needs_review)).slice(0, 3).map((e) => <Moving key={e.id}><ExpenseRow entry={e} onPress={() => setEntry({ draft: e })} /></Moving>)}</View>
+        {sheet}
+      </View>
+    );
+  }
   return (
     <Section title="Receipt vault">
       <Card>
@@ -183,7 +201,7 @@ export function ReceiptsCard({ business }: { business: Business }) {
         {toReview ? <T kind="label">{toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`}</T> : null}
         <Few items={expenses} max={5}>{(e) => <Moving key={e.id}><ExpenseRow entry={e} onPress={() => setEntry({ draft: e })} /></Moving>}</Few>
       </Card>
-      {entry ? <EntrySheet initial={entry.draft} note={entry.note} onClose={() => setEntry(null)} /> : null}
+      {sheet}
     </Section>
   );
 }

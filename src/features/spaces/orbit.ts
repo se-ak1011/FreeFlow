@@ -63,6 +63,25 @@ export function comb(count: number, width: number, room: number): { size: number
   return { size, cells, height: size + under + high(one) };
 }
 
+/** Only cells, in rows of at most five that lie in each other. */
+export function rows(count: number, width: number): { cells: Place[]; height: number } {
+  if (!count || !width) return { cells: [], height: 0 };
+  const gap = 5;
+  const most = count <= 5 ? count : count === 6 ? 3 : count <= 7 ? 4 : 5;
+  // Every other row is one shorter, so that it falls between the cells above it.
+  const each: number[] = [];
+  for (let left = count; left > 0;) { const n = Math.min(left, each.length % 2 ? most - 1 : most); each.push(n); left -= n; }
+  const one = Math.min(96, (width + gap) / most - gap);
+  const step = tallOf(one) * 0.75 + gap * 0.87;
+  // Every other row begins half a cell in. A short last one keeps to that, in the middle.
+  const cells = each.flatMap((n, row) => {
+    const first = row % 2 ? 0.5 + Math.floor((most - 1 - n) / 2) : Math.floor((most - n) / 2);
+    const left = (width - most * one - (most - 1) * gap) / 2 + first * (one + gap);
+    return Array.from({ length: n }, (_, i) => ({ x: left + i * (one + gap), y: row * step, width: one, height: tallOf(one) }));
+  });
+  return { cells, height: tallOf(one) + (each.length - 1) * step };
+}
+
 /** A cell with a point at the top and round corners, `inside` its edge by so much. */
 export function hexagon(width: number, height: number, inside = 0, round = 0.17): string {
   const [w, h] = [width / 2 - inside, height / 2 - inside];

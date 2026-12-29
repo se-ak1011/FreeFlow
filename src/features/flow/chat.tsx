@@ -144,7 +144,7 @@ export function FlowChat({ path, onClose, onSnap, hat, first }: { path: string; 
   const before = turns.at(-2);
   const question = asked ? asked.text : before?.from === 'me' ? before.text : '';
   return (
-    <Sheet title="Flow" onClose={onClose}>
+    <Sheet sign={<Octopus size={36} color={accent.mark} eyes={accent.piece} />} title="Flow" onClose={onClose}>
       {said.length ? <More label="Earlier in this chat"><View style={{ gap: space.s }}>{said.map((t, i) => <Line key={i} turn={t} name={me.display_name} />)}</View></More> : null}
       {question ? <View style={{ alignSelf: 'flex-end', maxWidth: '88%' }}><Bubble text={question} /></View> : null}
       {talk.loading ? <T kind="small">Opening your chat…</T> : asked?.error ? <Failed error={asked.error} onAgain={() => say(asked.text)} /> : busy ? <T kind="small" accessibilityLiveRegion="polite">{`Flow is thinking. ${thinking} You can close this, the answer will be here.`}</T> : flow ? (
@@ -157,10 +157,7 @@ export function FlowChat({ path, onClose, onSnap, hat, first }: { path: string; 
           {lead ? <Button small kind="soft" icon="arrow-right" label={`Open ${lead.name}`} onPress={() => { onClose(); router.push(lead.href as Href, { withAnchor: true }); }} /> : null}
         </View>
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-          <Octopus size={52} color={accent.strong} eyes={colors.surface} />
-          <View style={{ flex: 1 }}><T color={colors.ink}>{`Hi ${me.display_name}! Ask me anything, or tell me what to add, move or tick off. You’re on ${page}.`}</T></View>
-        </View>
+        <T color={colors.ink}>{`Hi ${me.display_name}! Ask me anything, or tell me what to add, move or tick off. You’re on ${page}.`}</T>
       )}
       {busy || talk.loading ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
@@ -171,7 +168,7 @@ export function FlowChat({ path, onClose, onSnap, hat, first }: { path: string; 
       <NoteField label={flow ? 'Say something back' : 'What’s on your mind?'} value={text} onChangeText={setText} maxLength={2000} style={{ minHeight: 64 }} editable={!busy} />
       <Button premium={premium} label={busy ? 'Thinking…' : 'Send'} busy={busy} disabled={!text.trim() || talk.loading} onPress={() => say(text)} />
       {onSnap && !busy ? <Button small kind="plain" icon="camera" premium={premium} label="Show Flow a photo" onPress={() => { tick(); onSnap(); }} /> : null}
-      {turns.length ? <More label="What Flow can look at">{allowed}</More> : <View style={{ gap: space.s }}><T kind="label">What Flow can look at</T>{allowed}</View>}
+      <More label="What Flow can look at">{allowed}</More>
       {memory.length ? (
         <More label={`What Flow remembers (${memory.length})`}>
           <View>

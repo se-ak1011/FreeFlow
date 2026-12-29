@@ -75,7 +75,7 @@ function Colours() {
           return (
             <Press key={value} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); void change({ palette: value, style: now.style }); }}
               style={[styles.option, { flexBasis: '42%', backgroundColor: accents.home.page, borderColor: on ? accent.strong : colors.line, gap: 9 }]}>
-              <View style={{ flexDirection: 'row', gap: 4 }}>{[accents.household, accents.us, accents.kids, accents.me].map((a) => <View key={a.area} style={{ width: 16, height: 26, borderRadius: 4, borderWidth: 1, borderColor: a.rim, backgroundColor: a.piece }} />)}</View>
+              <View style={{ flexDirection: 'row', gap: 4 }}>{[accents.me, accents.us, accents.household, accents.business].map((a) => <View key={a.area} style={{ width: 16, height: 26, borderRadius: 4, borderWidth: 1, borderColor: a.rim, backgroundColor: a.piece }} />)}</View>
               <View style={{ width: 56, height: 16, borderRadius: 8, backgroundColor: accents.home.fill }} />
               <T kind="label" size={13.5} color={colors.ink} style={{ textAlign: 'center' }}>{label}</T>
             </Press>

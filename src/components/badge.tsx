@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn } from 'react-native-reanimated';
 import type { Dot } from '@/features/news/api';
 import { glow, urgencies, type Urgency } from '@/theme';
+import { rounded } from './organic';
 import { Icon, T, useAccent, useLook } from './ui';
 
 export const useUrgency = () => {
@@ -38,10 +39,10 @@ export function useBreath() {
   }, [light]);
   return useAnimatedStyle(() => ({ opacity: light.value }));
 }
-export function Halo({ radius }: { radius: number }) {
+export function Halo({ corner }: { corner: number }) {
   const { line } = glow[useLook().mode];
   const style = useBreath();
-  return <Animated.View testID="halo" aria-hidden style={[{ position: 'absolute', inset: 0, borderRadius: radius, borderWidth: 2.5, borderColor: line, pointerEvents: 'none' }, style]} />;
+  return <Animated.View testID="halo" aria-hidden style={[{ position: 'absolute', inset: 0, ...rounded(corner), borderWidth: 2.5, borderColor: line, pointerEvents: 'none' }, style]} />;
 }
 
 /** Something you haven't seen yet. */

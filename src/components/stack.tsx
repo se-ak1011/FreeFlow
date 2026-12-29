@@ -4,7 +4,8 @@ import { Connect } from '@/features/account/connect';
 import { useCouple } from '@/features/account/session';
 import type { Area } from '@/theme';
 import { LookContext } from './look';
-import { AccentProvider, useLook } from './ui';
+import { tabs } from './tabs';
+import { AccentProvider, Sign, useLook } from './ui';
 
 /** Stack for one area of the app: plain header with a back button, in the area's colour. The `root` screen has none. */
 export function AreaStack({ area, root }: { area: Area; root: string }) {
@@ -13,7 +14,7 @@ export function AreaStack({ area, root }: { area: Area; root: string }) {
   const look = useMemo(() => (work ? { ...everyday, lettering: everyday.workLettering } : everyday), [everyday, work]);
   const accent = look.accents[area];
   return (
-    <LookContext value={look}><AccentProvider value={accent}>
+    <LookContext value={look}><AccentProvider value={accent}><Sign value={area === 'home' ? null : tabs.find((t) => t.area === area)!.icon}>
       <Stack
         screenOptions={{
           title: '',
@@ -26,7 +27,7 @@ export function AreaStack({ area, root }: { area: Area; root: string }) {
       >
         <Stack.Screen name={root} options={{ headerShown: false }} />
       </Stack>
-    </AccentProvider></LookContext>
+    </Sign></AccentProvider></LookContext>
   );
 }
 

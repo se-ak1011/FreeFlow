@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 import { useSettings } from '@/features/account/session';
 import { standardStyle } from '@/theme';
 
@@ -10,21 +10,9 @@ export function useOnePicture() {
 
 /** Flow and the sticky notes float on Home, or have a place of their own in its one picture. Then nothing covers anything. */
 type Docked = 'flow' | 'sticky';
-/** Someone reads something under the picture, so they float again. */
-let reading = false;
-const listeners = new Set<() => void>();
 const openers: Partial<Record<Docked, () => void>> = {};
 
-const listen = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
-export function useDocked() {
-  const one = useOnePicture();
-  const now = useSyncExternalStore(listen, () => reading, () => reading);
-  return one && !now;
-}
-const put = (value: boolean) => { reading = value; listeners.forEach((l) => l()); };
-export function useReading(on: boolean) {
-  useEffect(() => { put(on); return () => put(false); }, [on]);
-}
+export const useDocked = useOnePicture;
 export const openDocked = (what: Docked) => openers[what]?.();
 /** For the buttons themselves: how to open what is behind them. */
 export function useOpener(what: Docked, open: () => void) {

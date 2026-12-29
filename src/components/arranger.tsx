@@ -143,11 +143,11 @@ function Tools({ card, widget, first, last, fixedWidth, foldable, bottom, onMove
 }) {
   const colors = useColors();
   const styles = useStyles();
-  const { picks } = useLook();
+  const { tones } = useLook();
   const accent = useAccent();
   const { title } = widget;
   const colour = useCardColour(card);
-  const choices: { tone?: Tone; name: string }[] = [{ name: 'Its own colour' }, ...(Object.keys(picks) as Tone[]).map((tone, i) => ({ tone, name: `Colour ${i + 1}` }))];
+  const choices: { tone?: Tone; name: string }[] = [{ name: 'Its own colour' }, ...(Object.keys(tones) as Tone[]).map((tone, i) => ({ tone, name: `Colour ${i + 1}` }))];
   return (
     <View style={[styles.tools, { paddingBottom: bottom + space.m }]}>
       <View style={styles.tileHead}>
@@ -172,7 +172,7 @@ function Tools({ card, widget, first, last, fixedWidth, foldable, bottom, onMove
             return (
               <Press key={name} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => onChange({ tone })}
                 style={[styles.tone, { borderColor: on ? colors.ink : 'transparent' }]}>
-                <View style={[styles.toneFill, { backgroundColor: tone ? picks[tone].strong : accent.soft }]}>{tone ? null : <Icon name="rotate-ccw" size={14} />}</View>
+                <View style={[styles.toneFill, { backgroundColor: tone ? tones[tone].strong : accent.soft }]}>{tone ? null : <Icon name="rotate-ccw" size={14} />}</View>
               </Press>
             );
           })}

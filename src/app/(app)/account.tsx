@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
 import { Field, Group, Sheet } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
+import { rounded } from '@/components/organic';
 import { Button, Card, FitTitle, Icon, IconButton, List, Row, Screen, T, useAccent, useLook } from '@/components/ui';
 import { deleteAccount, leaveRelationship, openWith, setPassword, signOut } from '@/features/account/api';
 import { EnterCode, Invite, Kinds, KindSheet, kindTitle } from '@/features/account/connect';
@@ -45,7 +46,7 @@ export default function Account() {
 
   return (
     <Screen>
-      <View style={[styles.profile, accent.solid, { borderRadius: corner }]}>
+      <View style={[styles.profile, accent.solid, rounded(corner)]}>
         <View style={{ flexDirection: 'row' }}>
           <Avatar id={me.id} size={60} ring={colors.surface} />
           {partner ? <View style={{ marginLeft: -16 }}><Avatar id={partner.id} size={60} ring={colors.surface} /></View> : null}

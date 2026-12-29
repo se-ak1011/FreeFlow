@@ -13,7 +13,6 @@ import { bridgeStage } from '@/features/us/bridge';
 import { ideaStage } from '@/features/us/ideas';
 import { checkInStatus, stageOf } from '@/features/us/status';
 import { tick } from '@/lib/haptics';
-import { over } from '@/theme';
 import type { Moment } from './now';
 import { toTime } from './plan';
 import { bend, beside, degreesOf, fold, freeSpot, low, onRing, ringOf, ringsFor, round, sizes } from './rings';
@@ -91,7 +90,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
         <Circle cx={middle} cy={middle} r={middle - 0.6} fill={colors.surface} stroke={colors.line} strokeWidth={1} />
         {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 4.5, middle - 2.5)} stroke={colors.ink} strokeOpacity={0.3} strokeWidth={1} /> : null))}
         {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9.5, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 12.5 : 10.5} fontFamily={i % 3 === 2 ? lettering.strong : lettering.body} fill={i % 3 === 2 ? colors.ink : colors.muted} textAnchor="middle">{i + 1}</SvgText>; })}
-        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.bold ? l.accent.piece : over(colors.surface, l.accent.rim, 0.2)} strokeWidth={l.band} />)}
+        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.piece} strokeWidth={l.band} />)}
         {/* A fine line around each says whose it is. */}
         {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.rim} strokeWidth={1.1} />)}
         {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={accents.home.fill} strokeOpacity={0.26} strokeWidth={l.band} /> : null; })}

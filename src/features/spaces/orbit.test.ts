@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { comb, orbit } from './orbit.ts';
+import { comb, orbit, rows } from './orbit.ts';
 
 const middle = (c: { x: number; y: number; width: number; height: number }) => [c.x + c.width / 2, c.y + c.height / 2];
 
@@ -34,5 +34,17 @@ test('the honeycomb and its clock fit without scrolling, and no cell covers anot
       const [dx, dy] = [Math.abs(a.x - b.x), Math.abs(a.y - b.y)];
       assert.ok(dx >= a.width || dy >= a.height * 0.75, `${count} at ${width}: over each other`);
     }));
+  }
+});
+
+test('rows of cells stay on the page, and lie in each other', () => {
+  for (const width of [328, 361, 404]) for (let count = 1; count <= 13; count++) {
+    const { cells, height } = rows(count, width);
+    assert.equal(cells.length, count);
+    for (const [i, c] of cells.entries()) {
+      assert.ok(c.x >= -0.5 && c.x + c.width <= width + 0.5 && c.y + c.height <= height + 0.5, `${count} on ${width}: on the page`);
+      const [x, y] = middle(c);
+      for (const o of cells.slice(i + 1)) { const [a, b] = middle(o); assert.ok(Math.hypot(x - a, y - b) >= c.width * 0.98, `${count} on ${width}: apart`); }
+    }
   }
 });

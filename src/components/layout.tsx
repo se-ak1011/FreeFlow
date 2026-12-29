@@ -13,6 +13,7 @@ import { railWidth } from './tab-bar';
 import { renew } from './renew';
 import { Lock } from './premium';
 import { cardSpaces, cardTones, pageTemplates, type PageKey } from './templates';
+import { rounded } from './organic';
 import { Card, Icon, T, useAccent, useLook, type IconName } from './ui';
 
 /** A card that people can put on a page. */
@@ -97,7 +98,7 @@ function Folded({ widget, card, children }: { widget: Widget; card: Placed; chil
   return (
     <View style={{ gap: 4 }}>
       <Press accessibilityRole="button" accessibilityLabel={`${open ? 'Fold up' : 'Unfold'} ${widget.title}`} accessibilityState={{ expanded: open }} onPress={() => { tick(); setOpen(!open); }}
-        style={[styles.folded, { borderRadius: corner, paddingHorizontal: pad }, colour.glaze]}>
+        style={[styles.folded, rounded(corner), { paddingHorizontal: pad }, colour.glaze]}>
         <Icon name={widget.icon} size={17} color={colour.strong} />
         <T kind="label" size={14} color={colour.strong} numberOfLines={2} style={{ flex: 1 }}>{widget.title}</T>
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colour.strong} />

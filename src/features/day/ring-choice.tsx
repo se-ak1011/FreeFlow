@@ -32,7 +32,7 @@ export function RingChoice() {
           <Press key={label} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on === work }} aria-checked={on === work} onPress={() => set(work)}
             style={[styles.option, { backgroundColor: colors.surface, borderColor: on === work ? accent.strong : colors.line }]}>
             <Svg width={84} height={84}>
-              {rings.map((r, i) => <Circle key={r} cx={42} cy={42} r={10 + band * (i + 0.5)} fill="none" stroke={r === 'business' ? accents.business.strong : accents[r].piece} strokeWidth={band - 1.5} />)}
+              {rings.map((r, i) => <Circle key={r} cx={42} cy={42} r={10 + band * (i + 0.5)} fill="none" stroke={accents[r].piece} strokeWidth={band - 1.5} />)}
             </Svg>
             <T kind="label" size={13.5} style={{ textAlign: 'center' }}>{label}</T>
           </Press>

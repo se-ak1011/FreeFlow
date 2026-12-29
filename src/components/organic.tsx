@@ -8,6 +8,9 @@ export const pebble = { borderTopLeftRadius: 58, borderTopRightRadius: 40, borde
 /** The same, for something as tall as one line. */
 export const stone = { borderTopLeftRadius: 24, borderTopRightRadius: 18, borderBottomRightRadius: 26, borderBottomLeftRadius: 20 } as const;
 
+/** A card, as round as someone chose, and a little uneven, as if it was drawn by hand. Square stays square. */
+export const rounded = (corner: number) => (corner < 8 ? { borderRadius: corner } : { borderTopLeftRadius: corner * 1.5, borderTopRightRadius: corner * 0.95, borderBottomRightRadius: corner * 1.65, borderBottomLeftRadius: corner * 1.15 });
+
 export const crestHeight = 46;
 /** The top of a sheet: a hill on the left that rolls down to the right. It lies on top of what it belongs to. */
 export function Crest({ color, most = Infinity }: { color: string; /** How wide the sheet can get. */ most?: number }) {
@@ -29,7 +32,7 @@ export function Cell({ width, fill, line, children }: { width: number; fill: str
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}><Path d={hexagon(width, height, 1, 0.24)} fill={fill} stroke={line} strokeWidth={line ? 1.2 : 0} /></Svg>
-      {children}
+      <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>{children}</View>
     </View>
   );
 }

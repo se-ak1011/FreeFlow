@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contrast, hueOf, makeLook, ownPalette, palettes, readOwn, settled, strengths, urgencies, type Paint } from './theme.ts';
+import { contrast, difference, hueOf, makeLook, ownPalette, palettes, readOwn, settled, strengths, urgencies, type Paint } from './theme.ts';
 
 const checkReadable = (palette: string) => {
   for (const mode of ['light', 'dark'] as const) {
@@ -11,7 +11,7 @@ const checkReadable = (palette: string) => {
         ...[a.soft, a.page, a.sheet, surface].flatMap((behind) => [[a.strong, behind], [ink, behind], [muted, behind]]),
         [a.on, a.fill], ['#FFFFFF', a.deep], [a.word, a.piece],
       ]),
-      ...[...Object.values(look.tones), ...Object.values(look.picks)].flatMap((t: Paint) => [
+      ...[...Object.values(look.tones)].flatMap((t: Paint) => [
         ...[t.soft, surface].flatMap((behind) => [[t.strong, behind], [muted, behind], [danger, behind]]),
         [t.on, t.fill],
       ]),
@@ -69,6 +69,7 @@ test('whoever had an earlier palette starts afresh, with the shapes too, but kee
   const style = { mode: 'light', header: 'waves', corners: 'extra', text: 'big', tabs: 'left' } as const;
   assert.deepEqual(settled('jewels', style), { palette: 'confetti', style: { mode: 'light', text: 'big', tabs: 'left' } });
   assert.deepEqual(settled('espresso', style), { palette: 'espresso', style });
+  assert.deepEqual(settled('graphite', style), { palette: 'forest', style });
   assert.equal(makeLook({ palette: 'purple', style }).corner, makeLook().corner);
 });
 
@@ -77,10 +78,24 @@ test('the same colours are the same object, because style sheets are kept by the
   assert.notEqual(makeLook({ palette: 'aubergine' }).colors, makeLook({ palette: 'espresso' }).colors);
 });
 
-test('every space has a colour of its own, except where all of them are grey', () => {
+test('every space has a colour of its own', () => {
   const areas = ['household', 'calendar', 'us', 'money', 'me', 'kids', 'business', 'tax'] as const;
-  for (const palette of ['confetti', 'aubergine', 'espresso', 'own:300,300,300,100', 'own:10,20,30,60']) for (const mode of ['dark', 'light'] as const) {
+  for (const palette of ['confetti', 'forest', 'aubergine', 'espresso', 'own:300,300,300,100', 'own:10,20,30,60']) for (const mode of ['dark', 'light'] as const) {
     const { accents } = makeLook({ palette, style: { mode } });
     for (const key of ['strong', 'rim'] as const) assert.equal(new Set(areas.map((a) => accents[a][key])).size, areas.length, `${palette} ${mode} ${key}`);
+  }
+});
+
+test('the rings on the clock can be told apart in every palette', () => {
+  const rings = ['me', 'us', 'household', 'business'] as const;
+  for (const { value } of palettes) for (const mode of ['dark', 'light'] as const) {
+    const { accents } = makeLook({ palette: value, style: { mode } });
+    for (const [i, a] of rings.entries()) for (const b of rings.slice(i + 1)) {
+      const by = difference(accents[a].piece, accents[b].piece);
+      assert.ok(by >= 0.08, `${value} ${mode}: ${a} and ${b} differ by ${by.toFixed(3)}`);
+    }
+    // The cells also have a name and a drawing.
+    const all = Object.values(accents).filter((a) => a.area !== 'home');
+    for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(difference(a.piece, b.piece) >= 0.045, `${value} ${mode}: ${a.area} and ${b.area}: ${difference(a.piece, b.piece).toFixed(3)}`);
   }
 });

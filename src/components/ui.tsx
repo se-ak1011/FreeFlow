@@ -13,6 +13,7 @@ import { success, tick } from '@/lib/haptics';
 import { glow, lift, radius, space, type Tone } from '@/theme';
 import { fitWords } from './fit';
 import { AccentContext, useAccent, useLook, themed, useColors, useTint } from './look';
+import { Cell, rounded } from './organic';
 import { PinScroll } from './pinned';
 import { Burst, Press, Waves } from './motion';
 
@@ -151,8 +152,10 @@ export function Screen({ title, note, premium, audience, locked = audience === '
   const hero = Boolean(root && title) && header !== 'light';
   const [seen, setSeen] = useState(0);
   const [head, setHead] = useState(0);
+  const sign = use(Sign);
   const heading = title ? (
     <View style={styles.titleRow} onLayout={hero ? undefined : (e) => setHead(e.nativeEvent.layout.height)}>
+      {root && sign ? <View aria-hidden style={{ marginTop: -5, marginRight: -4 }}><Cell width={46} fill={accent.piece} line={accent.rim}><Icon name={sign} size={21} color={accent.mark} /></Cell></View> : null}
       <View style={styles.fill}>
         <FitTitle key={title} title={title!} size={sizes.title} color={hero ? '#FFFFFF' : undefined} end={premium ? <View testID="lock" aria-hidden><Icon name="lock" size={14} color={hero ? '#FFFFFF' : accent.strong} /></View> : null} />
         {note?.(hero ? '#FFFFFF' : accent.strong)}
@@ -207,6 +210,11 @@ export function Screen({ title, note, premium, audience, locked = audience === '
   );
 }
 
+/** In a pop-up over Home, only what someone needs most: the rest is on its page. */
+export const Brief = createContext(false);
+/** What a page is about, for the cell in front of its title. */
+export const Sign = createContext<IconName | null>(null);
+
 /** Inside something that already has a title and a background of its own, a card is only what is in it. */
 export const Bare = createContext(false);
 
@@ -216,7 +224,7 @@ export function Card({ children, style, tint }: { children: ReactNode; style?: S
   const { corner, cards, mode, colors } = useLook();
   if (use(Bare)) return <Bare value={false}><View style={{ gap: space.m }}>{children}</View></Bare>;
   return (
-    <View style={[styles.card, { borderRadius: corner }, { borderWidth: 1, borderColor: colors.line }, mode === 'light' && { boxShadow: lift }, cards === 'outline' && { borderWidth: 1.5, borderColor: accent.soft }, tint && accent.glaze, style]}>{children}</View>
+    <View style={[styles.card, rounded(corner), { borderWidth: 1, borderColor: colors.line }, mode === 'light' && { boxShadow: lift }, cards === 'outline' && { borderWidth: 1.5, borderColor: accent.soft }, tint && accent.glaze, style]}>{children}</View>
   );
 }
 
