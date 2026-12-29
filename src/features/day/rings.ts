@@ -20,6 +20,11 @@ export function ringOf({ kind, person }: Pick<Slot, 'kind' | 'person'>, me: stri
   return kind === 'routine' && person === me ? 'me' : 'household';
 }
 
+/** The rings of the honeycomb, from yourself outwards: what is only yours, the two of you and the household, closest to the hours. The businesses have their cell. */
+export const wideRings = (couple: boolean): Ring[] => (couple ? ['me', 'us', 'household'] : ['me', 'household']);
+/** There a to-do that someone took on is theirs too. */
+export const wideRingOf = (slot: Pick<Slot, 'kind' | 'person'>, me: string, couple: boolean): Ring => (slot.kind === 'task' && slot.person === me ? 'me' : ringOf(slot, me, couple));
+
 export interface Dot { slot: Slot; /** Which day it is on: 0 for today, 1 for tomorrow. */ day: 0 | 1; /** Minutes from now, for its place. */ away: number }
 /**
  * What is still to come within twelve hours. In the afternoon that goes on into tomorrow.

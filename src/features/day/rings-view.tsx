@@ -16,7 +16,7 @@ import { tick } from '@/lib/haptics';
 import { over } from '@/theme';
 import type { Moment } from './now';
 import { toTime } from './plan';
-import { bend, beside, degreesOf, fold, freeSpot, low, onRing, ringOf, round, sizes } from './rings';
+import { bend, beside, degreesOf, fold, freeSpot, low, onRing, ringOf, round, sizes, wideRingOf, wideRings } from './rings';
 import { said, sign } from './track';
 
 /** What waits for this person between the two of them: it makes the ring of Us pulse. */
@@ -33,17 +33,20 @@ function usePending(): { label: string; href: Href } | null {
 }
 
 /** The next twelve hours on a clock with a ring for each part of life. The long line is now, and what is still to come lies at its time with its name. */
-export function RingClock({ of, size }: { of: Moment; size: number }) {
+export function RingClock({ of, size, wide: few }: { of: Moment; size: number; /** Only three, always as wide as each other. */ wide?: boolean }) {
   const { accents, colors, lettering } = useLook();
   const { me, couple } = useCouple();
   const time = hands(useNow(false));
   const breath = useBreath();
   const waits = usePending();
-  const { shown, minute } = of;
+  const { minute } = of;
+  const chosen = few ? wideRings(couple).filter((r) => of.shown.includes(r)) : of.shown;
+  const shown = chosen.length ? chosen : wideRings(couple);
+  const lies = few ? wideRingOf : ringOf;
   const pending = shown.includes('us') ? waits : null;
   const middle = size / 2;
-  const on = shown.map((ring) => of.parts.filter((p) => ringOf(p.dot.slot, me.id, couple) === ring));
-  const { bands, radii, outer, inner } = sizes(shown.map((ring, i) => on[i].length > 0 || (ring === 'us' && pending !== null)), size);
+  const on = shown.map((ring) => of.parts.filter((p) => lies(p.dot.slot, me.id, couple) === ring));
+  const { bands, radii, outer, inner } = sizes(shown.map((ring, i) => few || on[i].length > 0 || (ring === 'us' && pending !== null)), size);
   const now = degreesOf(minute);
   const next = of.pick ? undefined : of.about;
   const large = (key: string) => key === (of.pick ?? next?.key);
@@ -72,7 +75,7 @@ export function RingClock({ of, size }: { of: Moment; size: number }) {
           // Two lines lie on both sides of the middle of the ring. In the lower half the first one is on the inside.
           const off = lines.length > 1 ? (l ? -0.56 : 0.56) * font : 0;
           const end = 25;
-          return { text, dim: part.dim, id: `${ring}${n}${l}`, d: down ? bend(from + wides[l], from - end, r + font * 0.35 - off, middle) : bend(from, from + wides[l] + end, r - font * 0.35 + off, middle) };
+          return { text, dim: part.dim, color: accents[ring].bold ? accents[ring].word : colors.ink, id: `${ring}${n}${l}`, d: down ? bend(from + wides[l], from - end, r + font * 0.35 - off, middle) : bend(from, from + wides[l] + end, r - font * 0.35 + off, middle) };
         }) };
       }),
     };
@@ -96,7 +99,7 @@ export function RingClock({ of, size }: { of: Moment; size: number }) {
         <Circle cx={middle} cy={middle} r={middle - 0.6} fill={colors.surface} stroke={colors.line} strokeWidth={1} />
         {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 4.5, middle - 2.5)} stroke={colors.ink} strokeOpacity={0.3} strokeWidth={1} /> : null))}
         {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9.5, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 12.5 : 10.5} fontFamily={i % 3 === 2 ? lettering.strong : lettering.body} fill={i % 3 === 2 ? colors.ink : colors.muted} textAnchor="middle">{i + 1}</SvgText>; })}
-        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={over(colors.surface, l.accent.rim, 0.2)} strokeWidth={l.band} />)}
+        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.bold ? l.accent.piece : over(colors.surface, l.accent.rim, 0.2)} strokeWidth={l.band} />)}
         {/* A fine line around each says whose it is. */}
         {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.rim} strokeWidth={1.1} />)}
         {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={accents.home.fill} strokeOpacity={0.26} strokeWidth={l.band} /> : null; })}
@@ -106,7 +109,7 @@ export function RingClock({ of, size }: { of: Moment; size: number }) {
       {/* A drawing of its own for every arrangement: on Android, words stay where they were when only their line moves. */}
       <Svg key={words.map((w) => w.d + w.text).join()} width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>{words.map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
-        {words.map((w) => <SvgText key={w.id} fontSize={w.font} fontFamily={lettering.strong} fill={colors.ink} fillOpacity={w.dim ? 0.3 : 1}><TextPath href={`#${w.id}`}>{w.text}</TextPath></SvgText>)}
+        {words.map((w) => <SvgText key={w.id} fontSize={w.font} fontFamily={lettering.strong} fill={w.color} fillOpacity={w.dim ? 0.3 : 1}><TextPath href={`#${w.id}`}>{w.text}</TextPath></SvgText>)}
       </Svg>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Line {...hand(time.minute, inner, middle - 17)} stroke={colors.ink} strokeOpacity={0.35} strokeWidth={1.5} strokeLinecap="round" />
@@ -118,10 +121,10 @@ export function RingClock({ of, size }: { of: Moment; size: number }) {
       {laid.flatMap((l) => l.dots.map(({ part, at }) => {
         const now_ = part === next;
         const wide = large(part.key) ? l.big : l.bubble;
-        const its = accents[part.area];
+        const its = l.accent;
         return (
           <Press key={part.key} testID="piece" accessibilityRole="button" accessibilityLabel={said(part, now_)} accessibilityState={{ selected: part.lit }} hitSlop={8} onPress={() => of.look(part.lit ? null : part.key)}
-            style={[put(at, l.r, wide, wide), styles.center, { borderRadius: 99, borderWidth: part.lit ? 2 : 1.2, backgroundColor: now_ ? accents.home.fill : accents.home.page, borderColor: part.lit ? colors.ink : now_ ? accents.home.fill : its.rim, opacity: part.dim ? 0.35 : 1 }, part.dot.day === 1 && !now_ && styles.tomorrow]}>
+            style={[put(at, l.r, wide, wide), styles.center, { borderRadius: 99, borderWidth: part.lit ? 2 : now_ && its.bold ? 2.5 : 1.2, backgroundColor: now_ ? accents.home.fill : accents.home.page, borderColor: part.lit ? colors.ink : now_ ? (its.bold ? '#FFFFFF' : accents.home.fill) : its.rim, opacity: part.dim ? 0.35 : 1 }, part.dot.day === 1 && !now_ && styles.tomorrow]}>
             <Icon name={sign(part)} size={wide * 0.54} color={now_ ? accents.home.on : its.strong} />
           </Press>
         );

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
-import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, low, nextOf, ringOf, sizes, timeAt, type Dot } from './rings.ts';
+import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, low, nextOf, ringOf, sizes, timeAt, wideRingOf, wideRings, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
 
@@ -86,4 +86,13 @@ test('a ring with nothing on it leaves its room to the others', () => {
 test('things at the same time move apart, and none past the end', () => {
   assert.deepEqual(beside([0.1, 0.1, 0.5], 0.1).map((n) => Math.round(n * 10)), [1, 2, 5]);
   assert.ok(beside([0.98, 0.99, 1], 0.1).every((n) => n <= 1));
+});
+
+test('on the wide rings a to-do that is only yours lies with you, and the rest with the household', () => {
+  assert.equal(wideRingOf({ kind: 'task', person: 'a' }, 'a', true), 'me');
+  assert.equal(wideRingOf({ kind: 'task', person: 'b' }, 'a', true), 'household');
+  assert.equal(wideRingOf({ kind: 'task', person: null }, 'a', true), 'household');
+  assert.equal(wideRingOf({ kind: 'event', person: null }, 'a', true), 'us');
+  assert.equal(wideRingOf({ kind: 'todo', person: 'a' }, 'a', true), 'business');
+  assert.deepEqual(wideRings(false), ['me', 'household']);
 });

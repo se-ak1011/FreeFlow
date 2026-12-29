@@ -38,6 +38,31 @@ export function orbit(count: number, width: number, room: number): { size: numbe
   };
 }
 
+/** How many cells there are in each row, so that every row falls between the cells of the one above. */
+const rowsFor: Record<number, number[]> = { 5: [3, 2], 6: [3, 3], 7: [4, 3], 8: [3, 2, 3], 9: [3, 3, 3], 10: [3, 4, 3], 11: [4, 3, 4], 12: [4, 4, 4] };
+/** Cells like a honeycomb, and a clock above it with what is left. The cells give way first, then the clock, and then the cells again. */
+export function comb(count: number, width: number, room: number): { size: number; cells: Place[]; height: number } {
+  const rows = count <= 4 ? [count] : rowsFor[count] ?? Array.from({ length: Math.ceil(count / 4) }, (_, i) => Math.min(4, count - i * 4));
+  const gap = 5;
+  // Rows that are as long as the one above move half a cell to a side.
+  const shifts = rows.some((n, i) => i > 0 && n === rows[i - 1]);
+  const across = Math.max(...rows) + (shifts ? 0.5 : 0);
+  const at = (one: number) => ({ tall: tallOf(one), step: tallOf(one) * 0.75 + gap * 0.87 });
+  const high = (one: number) => at(one).tall + (rows.length - 1) * at(one).step;
+  let one = Math.min(106, (width + gap) / across - gap);
+  const under = 10;
+  while (one > 78 && room - high(one) - under < Math.min(width, 320)) one -= 1;
+  while (one > 64 && room - high(one) - under < 262) one -= 1;
+  const size = Math.max(230, Math.min(width, 400, room - high(one) - under));
+  const { tall, step } = at(one);
+  const cells = rows.flatMap((n, row) => {
+    const wide = n * one + (n - 1) * gap;
+    const left = (width - wide) / 2 + (shifts ? ((row % 2 ? 1 : -1) * (one + gap)) / 4 : 0);
+    return Array.from({ length: n }, (_, i) => ({ x: left + i * (one + gap), y: size + under + row * step, width: one, height: tall }));
+  });
+  return { size, cells, height: size + under + high(one) };
+}
+
 /** A cell with a point at the top and round corners, `inside` its edge by so much. */
 export function hexagon(width: number, height: number, inside = 0, round = 0.17): string {
   const [w, h] = [width / 2 - inside, height / 2 - inside];

@@ -11,6 +11,7 @@ import { Button, Icon, Screen, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
 import { shapeOf } from '@/features/day/pieces';
 import { topOf, tops, type Top } from '@/features/day/tops';
+import { hexagon } from '@/features/spaces/orbit';
 import { tick } from '@/lib/haptics';
 import { included, letterings, makeLook, palettes, radius, settled, space, standardStyle, styleOptions } from '@/theme';
 
@@ -55,7 +56,7 @@ function Preview() {
   );
 }
 
-/** Three palettes, each on a dark or a light background. */
+/** The palettes, each on a dark or a light background. */
 function Colours() {
   const styles = useStyles();
   const { settings, change } = useSettings();
@@ -71,8 +72,8 @@ function Colours() {
           const on = now.palette === value;
           return (
             <Press key={value} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); void change({ palette: value, style: now.style }); }}
-              style={[styles.option, { backgroundColor: accents.home.page, borderColor: on ? accent.strong : colors.line, gap: 9 }]}>
-              <View style={{ flexDirection: 'row', gap: 4 }}>{[accents.household, accents.us, accents.kids].map((a) => <View key={a.area} style={{ width: 16, height: 26, borderRadius: 4, borderWidth: 1, borderColor: a.rim, backgroundColor: a.piece }} />)}</View>
+              style={[styles.option, { flexBasis: '42%', backgroundColor: accents.home.page, borderColor: on ? accent.strong : colors.line, gap: 9 }]}>
+              <View style={{ flexDirection: 'row', gap: 4 }}>{[accents.household, accents.us, accents.kids, accents.me].map((a) => <View key={a.area} style={{ width: 16, height: 26, borderRadius: 4, borderWidth: 1, borderColor: a.rim, backgroundColor: a.piece }} />)}</View>
               <View style={{ width: 56, height: 16, borderRadius: 8, backgroundColor: accents.home.fill }} />
               <T kind="label" size={13.5} color={colors.ink} style={{ textAlign: 'center' }}>{label}</T>
             </Press>
@@ -87,13 +88,15 @@ function Colours() {
 function HomeSketch({ value }: { value: Top }) {
   const { accents, colors } = useLook();
   const { fill, piece } = accents.home;
-  const ring = (r: number, color: string, wide: number) => <Circle key={r} cx={32} cy={36} r={r} fill="none" stroke={color} strokeWidth={wide} />;
+  const ring = (r: number, color: string, wide: number) => <Circle key={r} cx={32} cy={value === 'honeycomb' ? 22 : 36} r={r} fill="none" stroke={color} strokeWidth={wide} />;
   const box = (x: number, y: number, width: number, height: number, color = piece, r = 2.5) => <Rect key={`${x} ${y}`} {...{ x, y, width, height }} rx={r} fill={color} />;
   const arc = (a: number, b: number, color: string) => <Path key={a} transform="translate(32 27)" d={shapeOf(a, b, 15, 23, 0)} fill={color} />;
   return (
     <Svg width={64} height={72}>
       {value === 'horizon' ? [arc(-90, 90, piece), arc(-78, -50, fill), arc(-12, 14, accents.us.rim), arc(46, 70, accents.kids.rim), box(24, 21, 16, 4, fill), box(6, 33, 52, 3, colors.muted, 1.5), box(6, 40, 40, 3, piece, 1.5), ...[0, 1, 2, 3].flatMap((i) => [box(6 + i * 13.5, 49, 11.5, 9), box(6 + i * 13.5, 60, 11.5, 9)])] : null}
       {value === 'tiles' ? [box(5, 3, 54, 18), box(9, 7, 22, 4, colors.muted, 2), box(43, 9, 12, 6, fill, 3), box(5, 23.5, 25.7, 21), box(33.3, 23.5, 25.7, 21), box(5, 47, 16.3, 11), box(23.8, 47, 16.3, 11), box(42.7, 47, 16.3, 11), box(5, 60.5, 35, 9), box(42.7, 60.5, 16.3, 9)] : null}
+      {value === 'honeycomb' ? [ring(15, accents.household.piece, 5), ring(9.5, accents.us.piece, 4.5), ring(4.5, accents.me.piece, 4), <Path key="way" transform="translate(32 22)" d={shapeOf(-20, 40, 12.5, 17.5, 0)} fill={fill} />,
+        ...[accents.calendar, accents.money, accents.kids, accents.household, accents.us, accents.business, accents.home].map((a, i) => <Path key={`c${i}`} transform={`translate(${i < 4 ? 5 + i * 13.7 : 11.8 + (i - 4) * 13.7} ${i < 4 ? 41 : 53.2})`} d={hexagon(12.6, 14.5)} fill={a.piece} stroke={a.rim} strokeWidth={0.7} />)] : null}
       {value === 'rings' ? [ring(19, piece, 5), ring(12, piece, 5), <Path key="way" transform="translate(32 36)" d={shapeOf(-20, 50, 16.5, 21.5, 0)} fill={fill} />, <Circle key="dot" cx={24} cy={27} r={2.6} fill={accents.us.rim} />, ...[-1, 1].flatMap((s) => [-27, -9, 9, 27].map((x) => <Circle key={`${s} ${x}`} cx={32 + x * 0.95} cy={36 + s * (Math.abs(x) > 20 ? 21 : 29)} r={5} fill={piece} />))] : null}
       {value === 'now' ? [box(5, 5, 12, 3, fill, 1.5), box(5, 11, 42, 8, colors.ink), box(5, 22, 30, 8, colors.ink), box(5, 34, 16, 6, fill, 3), box(5, 45, 54, 5, piece), ...[0, 1].flatMap((i) => [box(5 + i * 29, 55, 24, 3, colors.muted, 1.5), box(5 + i * 29, 63, 24, 3, colors.muted, 1.5)])] : null}
     </Svg>

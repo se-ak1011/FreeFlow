@@ -30,7 +30,7 @@ import { pounds } from '@/lib/money';
 import { glow, space, type Accent, type Area } from '@/theme';
 import { ClockFace, MoneyRing, Sign } from './faces';
 import { Hands, Ink, Sign as Drawing } from './minis';
-import { hexagon, orbit, type Place } from './orbit';
+import { comb, hexagon, orbit, type Place } from './orbit';
 import type { Summary } from './summaries';
 
 export interface Cell { id: string; title: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; open: boolean; onPress: () => void }
@@ -282,33 +282,46 @@ function NowHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
   );
 }
 
-/** A clock with a ring for each part of life, and every space as a cell around it. */
-function RingsHome({ of, cells, width, room, hold }: Layout) {
-  const { accents, colors, page } = useLook();
+/** Every space as a cell, with those for a sticky note and Flow. */
+function useEvery(cells: Cell[], size: number): Cell[] {
+  const { accents } = useLook();
   const { partner, couple, settings } = useCouple();
   const locked = usePremium().flow;
-  const row = 50;
-  // A little wider than other things on the page: the clock needs it.
-  const wide = width + 2 * (page - 5);
   const extra = (id: 'flow' | 'sticky', title: string, label: string, draw: ReactNode): Cell => ({ id, title, label, icon: 'edit-3', accent: accents.home, summary: { detail: '', lines: [], draw }, premium: id === 'flow' && locked, open: false, onPress: () => { tick(); openDocked(id); } });
-  const every = [
+  return [
     ...cells.map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: c.id === 'clock' ? <Hands /> : <Drawing name={c.icon} /> } })),
     ...(couple && partner ? [extra('sticky', 'Sticky', `Sticky note for ${partner.display_name}`, <Drawing name="edit-3" />)] : []),
-    ...(settings.style.flow?.off ? [] : [extra('flow', 'Flow', 'Talk to Flow', <Octopus size={46} color={accents.home.strong} eyes={accents.home.piece} />)]),
+    ...(settings.style.flow?.off ? [] : [extra('flow', 'Flow', 'Talk to Flow', <Octopus size={size} color={accents.home.mark} eyes={accents.home.piece} />)]),
   ];
-  const free = room - row - space.s;
+}
+
+const topRow = 50;
+/** What it is about, in full: on the rings there isn't always room for all of its name. On top, because it is the first thing to see. */
+function Headline({ of }: { of: Moment }) {
+  const { colors } = useLook();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, height: topRow }}>
+      <Press accessibilityRole="button" accessibilityLabel={of.label} onPress={of.press} style={{ flex: 1 }}>
+        <Caption of={of} />
+        <T strong size={of.title.length > 18 ? 18 : 22} color={colors.ink} numberOfLines={1} allowFontScaling={false}>{of.title}</T>
+      </Press>
+      <MomentButtons of={of} />
+    </View>
+  );
+}
+
+/** A clock with a ring for each part of life, and every space as a cell around it. */
+function RingsHome({ of, cells, width, room, hold }: Layout) {
+  const { page } = useLook();
+  // A little wider than other things on the page: the clock needs it.
+  const wide = width + 2 * (page - 5);
+  const every = useEvery(cells, 46);
+  const free = room - topRow - space.s;
   const places = orbit(every.length, wide, free);
   const spare = Math.max(0, free - places.height);
   return (
     <View style={{ gap: space.s }}>
-      {/* What it is about, in full: on the rings there isn't always room for all of its name. On top, because it is the first thing to see. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, height: row }}>
-        <Press accessibilityRole="button" accessibilityLabel={of.label} onPress={of.press} style={{ flex: 1 }}>
-          <Caption of={of} />
-          <T strong size={of.title.length > 18 ? 18 : 22} color={colors.ink} numberOfLines={1} allowFontScaling={false}>{of.title}</T>
-        </Press>
-        <MomentButtons of={of} />
-      </View>
+      <Headline of={of} />
       <View style={{ marginHorizontal: 5 - page, marginTop: Math.floor(spare * 0.4), height: places.height }}>
         <View style={{ position: 'absolute', left: places.clock.x, top: places.clock.y }}><Spot name="today"><RingClock of={of} size={places.size} /></Spot></View>
         {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} onHold={hold(c)} />)}
@@ -317,20 +330,45 @@ function RingsHome({ of, cells, width, room, hold }: Layout) {
   );
 }
 
+/** Three wide rings, and every space in a honeycomb under them. */
+function HoneycombHome({ of, cells, width, room, hold }: Layout) {
+  const { page } = useLook();
+  const wide = width + 2 * (page - 8);
+  const every = useEvery(cells, 46);
+  const free = room - topRow - space.s;
+  const places = comb(every.length, wide, free);
+  const spare = Math.max(0, free - places.height);
+  // Work isn't on these rings, so its cell says what is next.
+  const work = of.parts.find((p) => p.area === 'business');
+  const small = (places.cells[0]?.width ?? 0) < 76;
+  const says = (c: Cell) => (small ? undefined : c.id === 'sticky' ? 'Write one' : c.id === 'flow' ? 'Ask me' : c.id === 'business' && work && !work.dot.day ? `Next at ${toTime(work.dot.slot.from)}` : c.summary?.short ?? '');
+  return (
+    <View style={{ gap: space.s }}>
+      <Headline of={of} />
+      <View style={{ marginHorizontal: 8 - page, marginTop: Math.floor(spare * 0.4), height: places.height }}>
+        <View style={{ position: 'absolute', left: (wide - places.size) / 2, top: 0 }}><Spot name="today"><RingClock wide of={of} size={places.size} /></Spot></View>
+        {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} says={says(c)} onHold={hold(c)} />)}
+      </View>
+    </View>
+  );
+}
+
 /** A space as a cell, with a drawing of how it is doing. */
-function Around({ cell, place, onHold }: { cell: Cell; place: Place; onHold?: () => void }) {
-  const { colors, mode } = useLook();
+function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A word or two under its name. */ says?: string; onHold?: () => void }) {
+  const { mode } = useLook();
   const { width, height } = place;
   const { accent, title } = cell;
   const line = cell.dot?.level === 'red' && !cell.open ? glow[mode].line : cell.open ? accent.strong : accent.rim;
+  const draws = height * (says === undefined ? 0.42 : 0.38);
   const body = (
     <>
       <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}><Path d={hexagon(width, height, 1)} fill={accent.piece} stroke={line} strokeWidth={line === accent.rim ? 1.1 : 1.9} /></Svg>
       <Press accessibilityRole="button" accessibilityLabel={cell.label} accessibilityState={{ expanded: cell.open }} aria-expanded={cell.open} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-        <Ink value={accent.strong}><View style={{ height: height * 0.42, justifyContent: 'center', transform: [{ scale: (height * 0.42) / 46 }] }}>{cell.summary?.draw}</View></Ink>
-        <T strong size={Math.min(12.5, (width - 10) / (title.length * 0.58))} color={colors.ink} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 4, lineHeight: 16 }}>{title}</T>
+        <Ink value={accent.mark}><View style={{ height: draws, justifyContent: 'center', transform: [{ scale: draws / 46 }] }}>{cell.summary?.draw}</View></Ink>
+        <T strong size={Math.min(says === undefined ? 12.5 : 13.5, (width - 10) / (title.length * 0.58))} color={accent.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 4, lineHeight: 16 }}>{title}</T>
+        {says ? <T size={10.5} color={accent.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 7, lineHeight: 13, opacity: 0.85 }}>{says}</T> : null}
       </Press>
-      {cell.premium ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: height * 0.07, alignItems: 'center' }}><Lock size={9} color={colors.muted} /></View> : null}
+      {cell.premium ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, ...(says ? { top: height * 0.05 } : { bottom: height * 0.07 }), alignItems: 'center' }}><Lock size={9} color={accent.word} /></View> : null}
       <View pointerEvents="none" style={{ position: 'absolute', right: width * 0.08, top: height * 0.13 }}><Marker dot={cell.dot} style={{ position: 'relative' }} /></View>
     </>
   );
@@ -339,7 +377,7 @@ function Around({ cell, place, onHold }: { cell: Cell; place: Place; onHold?: ()
 }
 const Pointed = ({ name, style, children }: { name: 'flow' | 'sticky'; style: ViewStyle; children: ReactNode }) => <View ref={useSpot(name)} collapsable={false} style={style}>{children}</View>;
 
-const ways: Record<Top, (props: Layout) => ReactNode> = { horizon: HorizonHome, tiles: TilesHome, now: NowHome, rings: RingsHome };
+const ways: Record<Top, (props: Layout) => ReactNode> = { honeycomb: HoneycombHome, horizon: HorizonHome, tiles: TilesHome, now: NowHome, rings: RingsHome };
 
 /** A space, whatever it looks like: what can't wait has a gold line. */
 function Tile({ cell, bare, style, onHold, onWidth, children }: { cell: Cell; /** Only a line above it. */ bare?: boolean; style: ViewStyle; onHold?: () => void; onWidth?: (width: number) => void; children: ReactNode }) {
