@@ -9,6 +9,7 @@ export interface Aim { kind: Kind; /** What someone can choose from there, if th
 export interface Understood {
   kind: Kind; title: string; day: string | null; minute: Minute | null;
   /** The time someone tapped. A to-do only takes it if they say so: most of them fit in anywhere. */ offer: Minute | null;
+  /** By that day, not on it. */ by: boolean;
   amount: number | null; direction: 'in' | 'out'; repeats: Repeats;
   /** Of a timer, in minutes. */ length: number | null;
   /** Things to buy: several can be on one line. */ items: string[];
@@ -20,6 +21,8 @@ const month = `(${months.join('|')})[a-z]*`;
 const occasions = /\b(appointment|appt|dentist|doctors?|gp|hospital|scan|physio|optician|vet|party|birthday|wedding|meeting|interview|dinner|lunch|brunch|breakfast|date night|gig|concert|cinema|film|theatre|show|holiday|trip|flight|train|visit|class|lesson|training|match|haircut|nails|playdate|parents evening|school play|coffee with|drinks with|market|fair)\b/i;
 const foods = new Set('milk,cream,yoghurt,yogurt,butter,cheese,eggs,egg,juice,water,wine,beer,ketchup,mayo,jam,honey,beans,tuna,meat,mince,beef,steak,chicken,sausages,ham,bacon,fish,salmon,bread,rolls,wraps,bananas,banana,apples,oranges,lemons,lemon,grapes,strawberries,berries,tomatoes,potatoes,onions,onion,garlic,carrots,peppers,cucumber,lettuce,salad,broccoli,mushrooms,avocado,pasta,rice,noodles,flour,sugar,salt,pepper,oil,cereal,oats,crisps,biscuits,chocolate,cake,pizza,chips,peas,sweetcorn,tea,coffee,nappies,wipes,toilet roll,loo roll,kitchen roll,toothpaste,shampoo,soap,washing powder,washing up liquid,bin bags,cat food,dog food'.split(','));
 const isFood = (item: string) => foods.has(item.toLowerCase().replace(/^(some|a|an|the|more|\d+x?|x\d+)\s+/, '').trim());
+/** What makes a day the last one. */
+const until = new RegExp(`\\b(?:by|due|deadline)\\s+(?:by |on )?(?:the |this |next )?(?:\\d|today|tonight|tomorrow|tmrw|week\\b|${[...weekdays.map((d) => d.slice(0, 3)), ...months].join('|')})`, 'i');
 const comesIn = /\b(salary|wages?|payslip|pay day|payday|refund|paid me|got paid|benefits?|child benefit|universal credit|pip|commission|sold|sale|income|invoice)\b/i;
 const atWork: Partial<Record<Kind, Kind>> = { todo: 'work', event: 'plan', money: 'entry', buy: 'work' };
 
@@ -92,7 +95,7 @@ export function understand(text: string, { today, now, aim, chosen, partner }: {
     }
   }
 
-  const clean = rest.replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').trim().replace(/^[,.;:\-\s]+|[,;:\-\s]+$/g, '').replace(/\s(?:on|at|by|for|from)$/i, '').trim();
+  const clean = rest.replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').trim().replace(/^[,.;:\-\s]+|[,;:\-\s]+$/g, '').replace(/\s(?:on|at|by|for|from|due|due by|deadline)$/i, '').trim();
   const shop = /^(?:we |i )?(?:need to |need |must )?(?:buy|get|order|pick up|need)\s+(.+)$/i.exec(clean);
   const goods = (shop && /\bbuy\b/i.test(clean.split(' ').slice(0, 4).join(' ')) ? shop[1] : shop && split(shop[1]).every(isFood) ? shop[1] : null) ?? (split(clean).every(isFood) ? clean : null);
   const partners = partner ? new RegExp(`^(?:tell|ask|remind|note (?:for|to)|@)\\s*${partner.replace(/[^\p{L}\p{N} ]/gu, '.')}\\b[\\s,:]*(?:to |that )?`, 'iu') : null;
@@ -114,7 +117,7 @@ export function understand(text: string, { today, now, aim, chosen, partner }: {
     kind, title: upper(words), amount, repeats, length,
     direction: comesIn.test(whole) || /\+\s?£/.test(whole) ? 'in' : 'out',
     day: day ?? (dated ? aim.day : null) ?? (dated || kind === 'money' || kind === 'entry' ? today : null),
-    minute: minute ?? (dated ? aim.minute : null) ?? null, offer: aim.minute ?? null,
+    minute: minute ?? (dated ? aim.minute : null) ?? null, by: day !== null && minute === null && until.test(whole), offer: aim.minute ?? null,
     items: kind === 'buy' ? split(goods ?? shop?.[1] ?? clean).map(upper) : [],
   };
 }

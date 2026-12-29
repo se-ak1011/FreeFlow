@@ -8,6 +8,7 @@ import { Chips } from '@/components/forms';
 import { Moving } from '@/components/motion';
 import { Cells } from '@/components/cells';
 import { Brief, Button, Card, IconButton, Row, Section, T } from '@/components/ui';
+import { useQuickTodo } from '@/features/add/quick';
 import { useBusinesses } from '@/features/dashboard/data';
 import { readReceipt } from '@/features/ai/api';
 import { useAction } from '@/lib/data';
@@ -78,13 +79,13 @@ export function TodosCard({ business }: { business: Business }) {
   const { act } = useAction();
   const [todo, setTodo] = useState<TodoDraft | null>(null);
   const owner = useOwnerOf()(business.id);
+  const quick = useQuickTodo(business);
   const open = openTodos([{ ...business, stage: 'running' }]);
   const done = business.business_tasks.filter((t) => t.completed_at);
   return (
     <BoardCard title="To do" icon="check-square" tone="violet" addsInside urgent={!owner && open.some((t) => todoUrgency(t) === 'red')} addLabel="New to-do" onAdd={owner ? undefined : () => setTodo(newTodo(business.id))}>
       <Few items={open} max={6}>{(t) => <TodoLine key={t.id} todo={t} onPress={() => setTodo(t)} />}</Few>
-      {/* The sheet asks how long it may take. */}
-      {owner ? open.length ? null : <Hint>Nothing left to do.</Hint> : adds ? <QuickAdd label="Add a to-do" onAdd={async (title) => { setTodo(newTodo(business.id, title)); return true; }} /> : null}
+      {owner ? open.length ? null : <Hint>Nothing left to do.</Hint> : adds ? <QuickAdd label="Add a to-do" onAdd={quick} /> : null}
       {done.length ? (
         <>
           <Few items={done} max={2}>{(t) => <Item key={t.id} done title={t.title} check={`Reopen ${t.title}`} onCheck={owner ? undefined : () => tickTodo(t.id, false)} />}</Few>
@@ -236,6 +237,7 @@ const styles = StyleSheet.create({
 /** On the home dashboard: what is left to do in every business, and what is in their tax pots together. */
 export function AllTodosCard() {
   const list = useBusinesses().data ?? [];
+  const quick = useQuickTodo(list[0]);
   const ownerOf = useOwnerOf();
   const [todo, setTodo] = useState<TodoDraft | null>(null);
   const pots = list.map((b) => taxPot(b.business_entries, b.tax_rate));
@@ -246,7 +248,7 @@ export function AllTodosCard() {
   return (
     <BoardCard title="Business" icon="briefcase" tone="aubergine" href="/business" urgent={open.some((t) => t.urgency === 'red' && !ownerOf(t.business_id))}>
       <Few items={open}>{(t) => <TodoLine key={t.id} todo={t} business={list.length > 1 ? t.business : undefined} onPress={() => setTodo(t)} />}</Few>
-      {list.length === 1 && !ownerOf(list[0].id) ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={async (title) => { setTodo(newTodo(list[0].id, title)); return true; }} />
+      {list.length === 1 && !ownerOf(list[0].id) ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={quick} />
         : open.length ? null : <Hint>{list.length ? 'Nothing left to do.' : 'Add your first business idea.'}</Hint>}
       {pot || toReview ? <Item title={`${pounds(pot)} in the tax pot`} detail={toReview ? (toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`) : undefined} onPress={tax.go} /> : null}
       {tax.all}

@@ -74,7 +74,7 @@ test('things go on the right list or business', () => {
 
 test('a change holds only what is different, and how it was', () => {
   const moved = step({ does: 'change', ref: 'K1', title: 'Post the parcel', day: '2026-05-14', who: 'reader' });
-  assert.deepEqual([moved?.values, moved?.before], [{ due_on: '2026-05-14', limit_from: now, start_urgency: 'orange' }, { due_on: '2026-05-10', limit_from: '2026-05-07', start_urgency: 'green' }]);
+  assert.deepEqual([moved?.values, moved?.before], [{ due_on: '2026-05-14', limit_from: '2026-05-14', start_urgency: 'orange' }, { due_on: '2026-05-10', limit_from: '2026-05-07', start_urgency: 'green' }]);
   assert.deepEqual(step({ does: 'change', ref: 'K1', clear: ['day'], who: 'both' })?.values, { due_on: null, limit_from: null, assigned_to: null });
   assert.equal(step({ does: 'change', ref: 'K1', title: 'Post the parcel' }), null);
   assert.equal(step({ does: 'change', ref: 'K9', title: 'x' }), null);

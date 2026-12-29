@@ -6,6 +6,11 @@ import type { Urgency } from '../../theme.ts';
 export type Limit = 0 | 3 | 7 | 'date' | null;
 export type Timed = Pick<Task, 'due_on' | 'limit_from' | 'start_urgency'>;
 
+/** For a day that is still to come: not something to do before it. `limit_from` is the first day it can be done, and `due_on` the last. */
+export const waits = ({ limit_from }: { limit_from?: string | null }, now = today()) => Boolean(limit_from && limit_from > now);
+/** On that day, not by it. */
+export const onDayOnly = (day: string) => ({ due_on: day, limit_from: day });
+
 const rank: Record<Urgency, number> = { red: 0, orange: 1, green: 2 };
 /** Days left when a task turns that colour. A week turns orange after two days, three days after one, and both turn red the day before. */
 const atHome = { orange: 5, red: 1 };
@@ -14,6 +19,7 @@ export type Turns = typeof atHome;
 /** How urgent a task is by now. It starts as you set it and only goes up. */
 export function urgencyNow({ due_on, limit_from, start_urgency }: Timed, now = today(), turns: Turns = atHome): Urgency {
   if (!due_on) return start_urgency;
+  if (waits({ limit_from }, now)) return start_urgency;
   const left = daysBetween(now, due_on);
   // The day you set it, it stays as you set it, unless it has to be done that day.
   if (left > 0 && limit_from === now) return start_urgency;

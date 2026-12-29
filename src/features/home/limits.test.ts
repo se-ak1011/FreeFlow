@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '../../lib/dates.ts';
 import type { Urgency } from '../../theme.ts';
-import { daysToMove, forecast, limitOf, urgencyNow, withLimit } from './limits.ts';
+import { daysToMove, forecast, limitOf, onDayOnly, urgencyNow, waits, withLimit } from './limits.ts';
 
 const day = '2026-05-04';
 const colors = (days: number, start: Urgency = 'green') => Array.from({ length: days + 2 }, (_, i) =>
@@ -20,6 +20,13 @@ test('it only goes up from how you set it', () => {
 test('without a limit it stays, and for today it is urgent', () => {
   assert.equal(urgencyNow({ due_on: null, limit_from: null, start_urgency: 'orange' }, '2030-01-01'), 'orange');
   assert.equal(urgencyNow({ due_on: day, limit_from: day, start_urgency: 'green' }, day), 'red');
+});
+test('what is for a later day waits for it, and doesn’t hurry before', () => {
+  const friday = { ...onDayOnly(addDays(day, 4)), start_urgency: 'green' as const };
+  assert.deepEqual([0, 3, 4, 5].map((i) => waits(friday, addDays(day, i))), [true, true, false, false]);
+  assert.deepEqual([0, 3, 4, 5].map((i) => urgencyNow(friday, addDays(day, i))), ['green', 'green', 'red', 'red']);
+  assert.equal(waits(withLimit(7, day), day), false);
+  assert.equal(waits({ limit_from: null }, day), false);
 });
 test('a new limit starts again', () => {
   const later = addDays(day, 6);

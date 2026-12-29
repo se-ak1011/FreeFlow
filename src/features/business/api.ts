@@ -99,4 +99,4 @@ export async function removeBusinessFiles(which: 'private' | 'shared' | 'all', m
   await removePhotos('receipts', filesOf((await businesses()).filter((b) => (b.owner_id ? which !== 'shared' && b.owner_id === me : which !== 'private' && (!space || b.relationship_id === space)))));
 }
 /** Another day for a to-do of a business, or none. */
-export const moveBusinessTask = (id: string, due_on: string | null) => moveOn('business_tasks', id, due_on);
+export const moveBusinessTask = (id: string, due_on: string | null, deadline = false) => moveOn('business_tasks', id, due_on, deadline);

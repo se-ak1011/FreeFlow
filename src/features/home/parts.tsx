@@ -10,7 +10,7 @@ import { StartButton } from '@/features/busy/provider';
 import { useMarkSeen } from '@/features/news/api';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
-import { stampLabel, today } from '@/lib/dates';
+import { stampLabel } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { NewDot, UrgencyDot, UrgencyTag, urgencyWords } from '@/components/badge';
 import { Ring } from '@/components/ring';
@@ -129,7 +129,7 @@ export function useSheet(onClose: () => void) {
 export type { TaskDraft };
 /** Switches itself on for things that sound like it, until someone says otherwise. */
 export const SeriousRow = ({ of, onChange }: { of: Parameters<typeof isSerious>[0]; onChange: (on: boolean) => void }) =>
-  <SwitchRow icon="alert-triangle" title="There’s trouble if it’s late" detail="A fine, a cost or a lost place. It then shows on Home, under the day." on={isSerious(of)} onChange={onChange} />;
+  <SwitchRow icon="alert-triangle" title="It’s a deadline" detail="It stays off your day and in a banner on Home, until you add it to a day." on={isSerious(of)} onChange={onChange} />;
 /** A week, until you say otherwise. */
 export const newTask = (): TaskDraft => ({ title: '', description: '', assigned_to: null, voice_path: null, start_urgency: 'green', let_go: false, ...withLimit(7) });
 const limits: { value: Limit; label: string }[] = [{ value: 0, label: 'Today' }, { value: 3, label: '3 days' }, { value: 7, label: '7 days' }, { value: 'date', label: 'A date' }, { value: null, label: 'No limit' }];
@@ -168,7 +168,7 @@ export function TaskSheet({ initial, at, onClose }: { initial: TaskDraft; /** Th
     // A date starts empty, so nobody saves one they didn't choose.
     else setTask({ ...task, due_on: null, limit_from: null });
   };
-  if (moving && id) return <MoveSheet item={{ kind: 'task', id, title: initial.title, due_on: initial.due_on }} onClose={onClose} />;
+  if (moving && id) return <MoveSheet item={{ ...initial, kind: 'task', id }} onClose={onClose} />;
   return (
     <Sheet title={initial.id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
       {id && task === initial && !typed && (!assigned_to || assigned_to === me.id) ? <StartButton item={{ kind: 'task', item_id: id, title: initial.title }} onDone={onClose} /> : null}
@@ -180,7 +180,7 @@ export function TaskSheet({ initial, at, onClose }: { initial: TaskDraft; /** Th
       <NoteField label="Notes (optional)" value={description} onChangeText={(v) => setTask((t) => ({ ...t, description: v }))} maxLength={4000} style={{ minHeight: 76 }}
         voice={voice_path} onVoice={(path) => setTask((t) => ({ ...t, voice_path: path }))} />
       <Chips label="Time limit" options={limits} value={limit} onChange={choose} />
-      {limit === 'date' ? <DateField label="Which day?" value={due_on} onChange={(v) => setTask({ ...task, due_on: v, limit_from: today() })} /> : null}
+      {limit === 'date' ? <DateField label="Which day?" value={due_on} onChange={(v) => setTask({ ...task, due_on: v, limit_from: v })} /> : null}
       {due_on ? <Segments label="If it isn’t done by then" options={[{ value: false, label: 'Keep it' }, { value: true, label: 'Let it go' }]} value={let_go} onChange={(v) => setTask({ ...task, let_go: v })} /> : null}
       {due_on && let_go ? null : <SeriousRow of={task} onChange={(v) => setTask({ ...task, serious: v })} />}
       <UrgencyPicker always label="How urgent is it now?" words={urgencyWords} value={start_urgency} onChange={(v) => setTask({ ...task, start_urgency: v ?? 'green' })} />

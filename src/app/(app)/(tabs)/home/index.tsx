@@ -19,6 +19,7 @@ import { BusyCard } from '@/features/busy/card';
 import { BirthdaySoon } from '@/features/profile/birthday';
 import { DayCard } from '@/features/day/card';
 import { useDays, useToday } from '@/features/energy/api';
+import { useAddDocked } from '@/features/home/dock';
 import { SeriousBanner } from '@/features/home/serious-banner';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
 import { isLow } from '@/features/energy/plan';
@@ -52,10 +53,12 @@ function Start() {
   const [banners, setBanners] = useState(0);
   const [serious, setSerious] = useState(0);
   const between = useLook().gap;
+  // The + floats in that corner, and must not lie on the banner.
+  const corner = useAddDocked() ? 0 : 46;
   const gap = between + 4;
   // What can't wait is loud enough to stand under the day, so that what comes next is the first thing to see.
-  const page = useStart((banners ? banners + gap : 0) + (serious ? serious + between : 0), (
-    <View onLayout={(e) => setSerious(e.nativeEvent.layout.height)} style={{ gap: between, marginTop: serious ? 0 : -between }}><SeriousBanner /></View>
+  const page = useStart((banners ? banners + gap : 0) + (serious ? serious + between + corner : 0), (
+    <View style={{ marginTop: serious ? 0 : -between, marginBottom: serious ? corner : 0 }}><View onLayout={(e) => setSerious(e.nativeEvent.layout.height)} style={{ gap: between }}><SeriousBanner /></View></View>
   ));
   const date = fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (

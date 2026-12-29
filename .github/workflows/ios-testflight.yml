@@ -3,11 +3,9 @@ name: iOS to TestFlight
 # Sets up signing on Expo if it is missing, builds the production app here with EAS's own tool and sends it to TestFlight.
 # Not on Expo's servers, which only do a few builds a month for free.
 # Needs the secrets EXPO_TOKEN, ASC_API_KEY_ID, ASC_API_KEY_ISSUER_ID and ASC_API_KEY_PRIVATE_KEY.
+# Only when someone starts it: while the looks are still changing, a new version goes to the Android phone alone.
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/focused-albattani-7w4ecs']
-    paths: ['docs/CHANGELOG.md', '.github/workflows/ios-testflight.yml']
 
 permissions:
   contents: read

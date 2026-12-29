@@ -68,6 +68,14 @@ test('what someone chose, or tapped, counts', () => {
   assert.deepEqual(pick(understand('meeting with school', { today, now: 660, aim: { kind: 'todo', day: today, minute: 930 } })), ['event', 'Meeting with school', today, 930]);
   assert.equal(understand('bins out at 5pm', { today, now: 660, aim: { kind: 'todo', day: today, minute: 930 } }).minute, 1020);
 });
+test('on a day, or by it', () => {
+  const by = (line: string) => { const u = say(line); return [u.title, u.by]; };
+  assert.deepEqual(by('laundry friday'), ['Laundry', false]);
+  assert.deepEqual(by('send the form by friday'), ['Send the form', true]);
+  assert.deepEqual(by('tax return due 31 january'), ['Tax return', true]);
+  assert.deepEqual(by('drop by the shop friday'), ['Drop by the shop', false]);
+  assert.deepEqual(by('call the bank by friday at 3pm'), ['Call the bank', false]);
+});
 test('when, in short', () => {
   assert.equal(whenText(today, 930, today), 'Today 15:30');
   assert.equal(whenText('2026-12-29', null, today), 'Tomorrow');

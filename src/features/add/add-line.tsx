@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, TextInput, View } from 'react-native';
-import { DateField, Segments, TimeField } from '@/components/forms';
+import { DateField, TimeField } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Icon, T, useAccent, useLook, type IconName } from '@/components/ui';
@@ -17,6 +17,7 @@ import { toMinute, toTime } from '@/features/day/plan';
 import { useDay } from '@/features/day/use-day';
 import { useAsk } from '@/features/clock/allowed';
 import { TaskSheet } from '@/features/home/parts';
+import { isSerious } from '@/features/home/serious';
 import { useChildren } from '@/features/kids/api';
 import { MoneySheet } from '@/features/money/money-sheet';
 import { GoalSheet } from '@/features/us/goal-sheet';
@@ -49,6 +50,10 @@ const business = (kind: Kind) => kind === 'work' || kind === 'plan' || kind === 
 /** What gets done whenever there is room, unless someone gives it a time. */
 const loose = (kind: Kind) => kind === 'todo' || kind === 'work';
 
+/** When a to-do is for. `by`: that is the last day, and nobody plans it but them. */
+type When = 'any' | 'today' | 'tomorrow' | 'day' | 'by';
+const whens: { value: When; label: string }[] = [{ value: 'any', label: 'Whenever' }, { value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }, { value: 'day', label: 'Day' }, { value: 'by', label: 'Deadline' }];
+
 /** One line that adds anything: type it, press return, and it is where it belongs. `sheet` is the full form, for who wants more. */
 export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** Only the line itself, until someone is in it. */ quiet?: boolean; autoFocus?: boolean; /** Next to More. */ extra?: ReactNode; /** For what has a form of its own elsewhere. */ onFull?: (u: Understood) => void } = {}): { line: ReactNode; sheet: ReactNode } {
   const colors = useColors();
@@ -69,9 +74,9 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   const [text, setText] = useState('');
   const [chosen, setChosen] = useState<Kind | null>(null);
   /** What someone set by hand goes before what the words say. */
-  const [set, setSet] = useState<{ day?: string | null; minute?: number | null; fixed?: boolean; who?: string | null; direction?: 'in' | 'out'; child?: string | null }>({});
+  const [set, setSet] = useState<{ day?: string | null; minute?: number | null; when?: When; who?: string | null; direction?: 'in' | 'out'; child?: string | null }>({});
   const say = useSay({ value: text, onChangeText: setText, maxLength: 2000 });
-  const [added, setAdded] = useState<{ says: string; undo: (() => Promise<unknown>) | null; id?: string; loose?: boolean } | null>(null);
+  const [added, setAdded] = useState<{ says: string; undo: (() => Promise<unknown>) | null; id?: string; loose?: boolean; by?: boolean } | null>(null);
   const [full, setFull] = useState(false);
   const [inIt, setInIt] = useState(false);
 
@@ -80,13 +85,18 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   const possible = (kind: Kind) => (business(kind) ? Boolean(settings.business && firm) : kind === 'sticky' ? Boolean(couple && partner) : kind === 'job' ? children.length > 0 : true);
   const kind: Kind = possible(read.kind) ? read.kind : read.kind === 'plan' ? 'event' : read.kind === 'entry' ? 'money' : 'todo';
   const free = loose(kind);
-  const fixed = free ? set.fixed ?? read.minute !== null : true;
-  const day = set.day !== undefined ? set.day : read.day ?? (free && fixed ? aim.day ?? now : null);
-  const at = free && !fixed ? null : set.minute !== undefined ? set.minute : read.minute ?? (free ? read.offer : null);
-  const u: Understood = { ...read, kind, day, minute: at, direction: set.direction ?? read.direction };
+  const tomorrow = addDays(now, 1);
+  // Someone who looks at another day means that day.
+  const said = read.day ?? (aim.day && aim.day !== now ? aim.day : null);
+  const when: When = set.when ?? (read.by || (read.minute === null && isSerious({ title: read.title, due_on: null })) ? 'by' : !said ? 'any' : said === now ? 'today' : said === tomorrow ? 'tomorrow' : 'day');
+  const day = !free ? (set.day !== undefined ? set.day : read.day) : when === 'any' ? null : when === 'today' ? now : when === 'tomorrow' ? tomorrow : set.day ?? said;
+  const timed = when !== 'any' && when !== 'by';
+  // The time someone tapped only counts once they say it is for a day.
+  const at = free && !timed ? null : set.minute !== undefined ? set.minute : read.minute ?? (free && set.when && day === (aim.day ?? now) ? read.offer : null);
+  const u: Understood = { ...read, kind, day, minute: at, by: free && when === 'by', direction: set.direction ?? read.direction };
   const who = set.who !== undefined ? set.who : aim.who ?? null;
   const child = set.child !== undefined ? set.child : null;
-  const can = ready(u);
+  const can = ready(u) && (!free || when === 'any' || day !== null);
   const order = (business(aim.kind) ? atWork : atHome).filter(possible);
   // What it is stands first, so nobody has to look for it.
   const shown = [kind, ...order.filter((k) => k !== kind && (!aim.only || aim.only.includes(k)))];
@@ -99,8 +109,8 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
     success();
     if (kind === 'timer') void ask('timer');
     const what = kind === 'buy' ? u.items.join(', ') : kind === 'timer' ? `${u.length} min${u.title ? `, ${u.title}` : ''}` : u.amount !== null && (kind === 'money' || kind === 'entry') ? `${u.title}, ${pounds(u.amount)}` : u.title;
-    const when = kind === 'event' || kind === 'plan' || at !== null ? `. ${whenText(day, at, now)}` : '';
-    setAdded({ says: `${kinds[kind].label}: ${what}${when}`, undo: made?.undo ?? null, id: made?.id, loose: free && at === null });
+    const when = kind === 'event' || kind === 'plan' || (free && day) ? `. ${u.by ? 'By ' : ''}${whenText(day, at, now)}` : '';
+    setAdded({ says: `${kinds[kind].label}: ${what}${when}`, undo: made?.undo ?? null, id: made?.id, loose: free && at === null && (day === null || day === now), by: u.by });
     // The next one can be anything again. Only shopping goes on: that comes in rows.
     if (kind !== 'buy') setChosen(null);
     clear();
@@ -124,7 +134,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
           <Icon name="check-circle" size={17} color={urgencies[0][mode].strong} />
           <View style={{ flex: 1 }}>
             <T kind="small" size={13.5} color={colors.ink} numberOfLines={2}>{added.says}</T>
-            {added.loose && added.id ? <Fitted id={added.id} /> : null}
+            {added.by ? <T kind="small" size={12.5}>It waits in a banner on Home until you add it to a day.</T> : added.loose && added.id ? <Fitted id={added.id} /> : null}
           </View>
           {added.undo ? <Press accessibilityRole="button" accessibilityLabel="Undo" hitSlop={10} disabled={busy} onPress={() => void undo()}><T kind="small" strong size={13.5} color={accent.strong}>Undo</T></Press> : null}
         </View>
@@ -148,12 +158,23 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
           </Press>
         ))}
       </ScrollView>
-      {free ? <Segments name="When" options={[{ value: false, label: 'Fit it in' }, { value: true, label: 'Set a time' }]} value={fixed} onChange={(v) => setSet({ ...set, fixed: v })} /> : null}
-      {free && !fixed ? <T kind="small" size={13}>{day ? `It finds a gap in your day, by ${whenText(day, null, now).toLowerCase().replace(/\b(mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/g, (m) => m[0].toUpperCase() + m.slice(1))}.` : 'It finds a gap in your day this week.'}</T> : null}
-      {(free && fixed) || kind === 'event' || kind === 'plan' ? (
+      {free ? (
+        <View style={styles.whens} accessibilityRole="radiogroup" accessibilityLabel="When">
+          {whens.map(({ value, label }) => {
+            const on = value === when;
+            return (
+              <Press key={value} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); setSet({ ...set, when: value }); }}
+                style={[styles.chip, styles.when, { borderColor: on ? accent.strong : colors.line }, on && { backgroundColor: accent.soft }]}>
+                <T kind="small" size={13} strong={on} color={colors.ink}>{label}</T>
+              </Press>
+            );
+          })}
+        </View>
+      ) : null}
+      {(free && when !== 'any') || kind === 'event' || kind === 'plan' ? (
         <View style={{ flexDirection: 'row', gap: space.s }}>
-          <DateField label="Day" value={day} onChange={(v) => v && setSet({ ...set, day: v })} />
-          <TimeField label="Time" value={at === null ? null : toTime(at)} onChange={(v) => setSet({ ...set, minute: v === null ? null : toMinute(v) })} />
+          {!free || when === 'day' || when === 'by' ? <DateField label={u.by ? 'Until when?' : 'Day'} value={day} onChange={(v) => v && setSet({ ...set, day: v })} /> : null}
+          {free && !timed ? null : <TimeField label={free ? 'Time (optional)' : 'Time'} value={at === null ? null : toTime(at)} onChange={(v) => setSet({ ...set, minute: v === null ? null : toMinute(v) })} />}
         </View>
       ) : null}
       <View style={styles.row}>
@@ -196,4 +217,7 @@ const useStyles = themed(() => ({
   send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 12, borderRadius: 19, borderWidth: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  /** All five next to each other, also on a small phone. */
+  whens: { flexDirection: 'row', gap: 4 },
+  when: { flexGrow: 1, flexShrink: 1, justifyContent: 'center', paddingHorizontal: 3 },
 }));

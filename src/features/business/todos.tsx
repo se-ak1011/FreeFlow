@@ -13,7 +13,6 @@ import { DueChip, dueText, MoveSheet } from '@/features/home/move';
 import { SeriousRow } from '@/features/home/parts';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { mark, useAction } from '@/lib/data';
-import { today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { success } from '@/lib/haptics';
 import type { Business, BusinessTask } from '@/lib/types';
@@ -58,14 +57,14 @@ export function TodoSheet({ initial, at, onClose }: { initial: TodoDraft; /** Th
   const owner = useOwnerOf()(todo.business_id);
   const run = async (change: () => Promise<unknown>) => { if (await act(change)) { success(); onClose(); } };
   if (owner) return <LookSheet title={title} owner={owner} onClose={onClose} lines={[['When', due_on && dueText(due_on)], ['How urgent', urgencyWords[todoUrgency(todo)]], ['For', initial.id && (initial as BusinessTask).event?.title], ['Notes', description]]} />;
-  if (moving && id) return <MoveSheet item={{ kind: 'todo', id, title: initial.title, due_on: initial.due_on }} onClose={onClose} />;
+  if (moving && id) return <MoveSheet item={{ ...initial, kind: 'todo', id }} onClose={onClose} />;
   return (
     <Sheet title={id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
       {id && todo === initial ? <StartButton item={{ kind: 'todo', item_id: id, title }} onDone={onClose} /> : null}
       {id && todo === initial ? <Button kind="soft" icon="calendar" label="Move to another day" onPress={() => setMoving(true)} /> : null}
       <Field label="What needs doing?" value={title} onChangeText={(v) => setTodo({ ...todo, title: v })} maxLength={200} />
       <Chips label="How long may it take?" options={options} value={length} onChange={choose} />
-      {length === 'date' ? <DateField label="Which day?" value={due_on} onChange={(day) => setTodo({ ...todo, due_on: day, limit_from: today() })} /> : null}
+      {length === 'date' ? <DateField label="Which day?" value={due_on} onChange={(day) => setTodo({ ...todo, due_on: day, limit_from: day })} /> : null}
       <SeriousRow of={todo} onChange={(serious) => setTodo({ ...todo, serious })} />
       <UrgencyPicker always label="How urgent is it now?" words={urgencyWords} value={start_urgency} onChange={(v) => setTodo({ ...todo, start_urgency: v ?? 'green' })} />
       {length === 'date' && !due_on ? null : <T kind="small">{todoForecast(todo)}</T>}

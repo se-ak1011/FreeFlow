@@ -8,10 +8,12 @@ import { useColors } from '@/components/look';
 import { Ring } from '@/components/ring';
 import { Icon, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { openAdd } from '@/features/add/open';
+import { useQuickTodo } from '@/features/add/quick';
 import { saveItem, saveListWithItem, setPurchased, setReminderDone, showPurchased } from '@/features/home/api';
 import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
 import { DueChip, dueText } from '@/features/home/move';
-import { newTask, NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
+import { NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
 import { howFar, partOf } from '@/features/home/inside';
 import { FridgeGlance } from '@/features/fridge/glance';
 import { shopFar } from '@/features/home/shop';
@@ -26,6 +28,7 @@ export function TasksCard({ own, page = '/household/tasks' }: { own?: boolean; /
   const adds = !use(AddsBelow);
   const { me } = useCouple();
   const finish = useFinishTask();
+  const quick = useQuickTodo();
   const all = useOpenTasks().data ?? [];
   const reminders = (useHouseholdNotes().data ?? []).filter((n) => n.kind === 'reminder' && !n.done_at);
   const { act } = useAction();
@@ -46,10 +49,9 @@ export function TasksCard({ own, page = '/household/tasks' }: { own?: boolean; /
     ) })),
   ].sort(byUrgency);
   return (
-    <BoardCard title="To-do list" icon="check-square" tone="violet" href={page ?? undefined} addsInside urgent={urgent} addLabel="New to-do" onAdd={() => setTask(newTask())}>
+    <BoardCard title="To-do list" icon="check-square" tone="violet" href={page ?? undefined} addsInside urgent={urgent} addLabel="New to-do" onAdd={() => openAdd({ kind: 'todo' })}>
       <Few items={lines} max={adds ? 4 : 40}>{(l) => l.line}</Few>
-      {/* The sheet asks who it is for, and has room for notes. */}
-      {adds ? <QuickAdd label="Add a to-do" onAdd={async (title) => { setTask({ ...newTask(), title }); return true; }} /> : null}
+      {adds ? <QuickAdd label="Add a to-do" onAdd={quick} /> : null}
       {task ? <TaskSheet initial={task} onClose={() => setTask(null)} /> : null}
       {note ? <NoteSheet initial={note} onClose={() => setNote(null)} /> : null}
     </BoardCard>

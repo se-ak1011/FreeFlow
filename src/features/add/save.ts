@@ -3,7 +3,8 @@ import { newEvent } from '@/features/calendar/sheets';
 import { deleteEvent, deleteTask, saveEvent, saveTask, type Draft } from '@/features/home/api';
 import { saveMark } from '@/features/day/api';
 import { toTime } from '@/features/day/plan';
-import { withLimit } from '@/features/home/limits';
+import { onDayOnly, withLimit } from '@/features/home/limits';
+import { isSerious } from '@/features/home/serious';
 import { newTask } from '@/features/home/parts';
 import { deleteBusinessEvent, deleteBusinessTask, saveBusinessEvent, saveBusinessTask } from '@/features/business/api';
 import { withLength } from '@/features/business/limits';
@@ -27,9 +28,10 @@ const insert = async (table: string, values: object): Promise<Undo> => {
   return () => run(supabase.from(table).delete().eq('id', id));
 };
 export const eventOf = (u: Understood, who: string | null): Draft<HouseEvent> => ({ ...newEvent(u.day ?? today()), title: u.title, start_time: u.minute === null ? null : toTime(u.minute), assigned_to: who });
-/** With a time it is for that day. Without, it only has to be done by then, or within a week. */
-export const taskOf = (u: Understood, who: string | null) => ({ ...newTask(), title: u.title, assigned_to: who, ...(u.day ? { due_on: u.day, limit_from: today() } : withLimit(7)) });
-export const todoOf = (u: Understood, business: string) => ({ ...newTodo(business, u.title), ...(u.day ? { due_on: u.day, limit_from: today() } : withLength(7)) });
+/** On its day, or by it if that is the last one. Without a day it is done within a week, unless that would make up a deadline. */
+const dayOf = (u: Understood, week: object) => (u.day ? (u.by ? { due_on: u.day, limit_from: today(), serious: true } : onDayOnly(u.day)) : isSerious({ title: u.title, due_on: null }) ? { due_on: null, limit_from: null } : week);
+export const taskOf = (u: Understood, who: string | null) => ({ ...newTask(), title: u.title, assigned_to: who, ...dayOf(u, withLimit(7)) });
+export const todoOf = (u: Understood, business: string) => ({ ...newTodo(business, u.title), ...dayOf(u, withLength(7)) });
 export const entryOf = (u: Understood, business: Business) => ({ ...(u.direction === 'in' ? newIncome(business) : newExpense(business)), title: u.title, amount: u.amount ?? 0, happened_on: u.day ?? today() });
 export const moneyOf = (u: Understood) => ({
   direction: u.direction, title: u.title, amount: u.amount ?? 0, category: u.direction === 'in' && /salary|wage|pay/i.test(u.title) ? 'salary' : 'other', repeats: u.repeats, starts_on: u.day ?? today(), ends_on: null, paid_by: null,

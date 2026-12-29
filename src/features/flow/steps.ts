@@ -4,6 +4,7 @@ import { inOrder } from '../home/inside.ts';
 import { whenText } from '../us/ideas.ts';
 import { ingredientsFrom } from '../meals/plan.ts';
 import { higher, urgencyFor, withLimit } from '../home/limits.ts';
+import { isSerious } from '../home/serious.ts';
 
 /** Money only comes from a photo: in a talk, Flow can't change it. */
 export type Kind = FlowAction['kind'] | 'bill' | 'income' | 'earned' | 'spent';
@@ -97,7 +98,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   if (a.does === 'add') {
     if (!title) return null;
     const add = (values: Values, ...words: (string | false | null | undefined)[]) => step(a.kind, title, words, { id: null, values, before: null });
-    const limit = day ? { due_on: day, limit_from: now } : a.clear.includes('day') ? { due_on: null, limit_from: null } : withLimit(7, now);
+    const limit = day ? { due_on: day, limit_from: a.let_go ? day : now } : a.clear.includes('day') ? { due_on: null, limit_from: null } : withLimit(7, now);
     const weight = typeof a.serious === 'boolean' && { serious: a.serious };
     switch (a.kind) {
       case 'task': return { ...add({ relationship_id: place, title, description: details, assigned_to: alone ? null : who, start_urgency: higher(urgencyFor(limit.due_on, now), a.urgency), ...limit, ...(a.let_go && limit.due_on && { let_go: true }), ...weight }, limit.due_on && (a.let_go ? `only ${label(limit.due_on, now)}` : `by ${label(limit.due_on, now)}`), forWhom, inner.length > 0 && tasksInside(inner.length)), ...(inner.length && { inside: { titles: inner, from: 0 } }) };
@@ -161,7 +162,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   if (details && (kind === 'task' || kind === 'todo' || kind === 'event')) set('description', details, 'with notes');
   if (details && kind === 'reminder') set('body', details, 'with notes');
   if (kind === 'task' || kind === 'todo') {
-    if (day && day !== row.due_on) { set('due_on', day, `now by ${label(day, now)}`); set('limit_from', now); if (!a.urgency) set('start_urgency', urgencyFor(day, now)); }
+    if (day && day !== row.due_on) { const last = isSerious({ title: title ?? name, due_on: day, serious: a.serious ?? row.serious }); set('due_on', day, `now ${last ? 'by' : 'on'} ${label(day, now)}`); set('limit_from', last ? now : day); if (!a.urgency) set('start_urgency', urgencyFor(day, now)); }
     else if (a.clear.includes('day')) { set('due_on', null, 'no date'); set('limit_from', null); }
     if (kind === 'task' && typeof a.let_go === 'boolean') set('let_go', a.let_go, a.let_go ? 'gone if it’s missed' : 'stays until it’s done');
     if (typeof a.serious === 'boolean') set('serious', a.serious, a.serious ? 'trouble if it’s late' : 'no trouble if it’s late');

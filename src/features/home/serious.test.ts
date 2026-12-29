@@ -14,8 +14,8 @@ test('knows what is trouble when it is late, unless someone says otherwise', () 
   assert.equal(isSerious(task('Tax return', 0, { let_go: true })), false);
 });
 
-test('says so from a week before, and louder at the end', () => {
-  assert.deepEqual([null, 9, 7, 2, 1, 0, -3].map((d) => alarmOf(task('Tax return', d), now)), [null, null, 'coming', 'coming', 'now', 'now', 'late']);
+test('says so from a month before, and louder at the end', () => {
+  assert.deepEqual([null, 40, 31, 9, 7, 2, 1, 0, -3].map((d) => alarmOf(task('Tax return', d), now)), [null, null, 'far', 'far', 'coming', 'coming', 'now', 'now', 'late']);
   assert.equal(alarmOf(task('Laundry', -3), now), null);
   assert.match(alarmText(addDays(now, -1), now), /^1 day late/);
   assert.match(alarmText(addDays(now, 3), now), /^3 days left/);

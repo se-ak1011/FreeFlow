@@ -8,7 +8,8 @@ import { useCalendar } from '@/features/calendar/use-calendar';
 import { useEvents, useEventTags, useHouseholdNotes, useOpenTasks } from '@/features/dashboard/data';
 import { useDays } from '@/features/energy/api';
 import { leftToday } from '@/features/energy/plan';
-import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
+import { byUrgency, timed, urgencyNow, waits } from '@/features/home/limits';
+import { isDeadline } from '@/features/home/serious';
 import { today } from '@/lib/dates';
 import type { Startable } from '@/features/busy/api';
 import { useBusy } from '@/features/busy/provider';
@@ -90,9 +91,12 @@ export function useDay(day: string, stretch: Stretch | null = null, /** What did
   home.forEach(add('event', calendar.open));
   atWork.forEach(add('work', work.open));
 
-  const open = (tasks.data ?? []).filter((t) => isToday || t.due_on === day);
+  // What only has to be done by a day is in a banner, until someone adds it to this one. What was moved to a later day isn't here before.
+  const added = (id: string) => known.some((m) => m.item_id === id && m.at && m.state !== 'skipped');
+  const isFor = (t: Parameters<typeof isDeadline>[0] & Parameters<typeof waits>[0] & { id: string }) => added(t.id) || (!isDeadline(t) && (isToday ? !waits(t, day) : t.due_on === day));
+  const open = (tasks.data ?? []).filter(isFor);
   // Also what isn't urgent: that is just what fits in between other things.
-  const todos = settings.business ? openTodos(businesses).filter((t) => isToday || t.due_on === day || carried.some((c) => c.id === t.id)) : [];
+  const todos = settings.business ? openTodos(businesses).filter((t) => isFor(t) || carried.some((c) => c.id === t.id)) : [];
   const loose: Loose[] = [
     ...open.map((t) => ({ id: t.id, title: t.title, urgency: urgencyNow(timed(t)), due: t.due_on, person: t.assigned_to, since: t.created_at, kind: 'task' as const })),
     ...todos.map((t) => ({ id: t.id, title: t.title, urgency: t.urgency, due: t.due_on, person: me.id, kind: 'todo' as const })),
