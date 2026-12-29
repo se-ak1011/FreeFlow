@@ -2,6 +2,10 @@
 
 Adding an entry here and pushing it also builds the app for both phones (`.github/workflows/android-apk.yml` and `ios-testflight.yml`).
 
+## 29 December 2026: what's next comes first
+
+- What's next is at the top of Home. What costs you when it's late now stands under your day, so it no longer shouts over breakfast.
+
 ## 28 December 2026: a calmer look, and Home you can do everything from
 
 - Three new colours, each dark or light: Graphite, Aubergine and Espresso. Matt and quiet, with one colour for what matters now.
