@@ -2,6 +2,12 @@
 
 Adding an entry here and pushing it also builds the app for both phones (`.github/workflows/android-apk.yml` and `ios-testflight.yml`).
 
+## 29 December 2026: Honeycomb and Confetti
+
+- Honeycomb is a new layout for Home: three wide rings, with you in the middle, then the two of you, then the household. Every space is a cell under it.
+- Confetti is a new palette, with a bright colour for every space, dark or light. It works on every layout.
+- Both are how Free-Flow looks until you choose. If you already chose colours or a layout, yours stay. Everything is under Settings, Make it yours.
+
 ## 29 December 2026: what's next comes first
 
 - What's next is at the top of Home. What costs you when it's late now stands under your day, so it no longer shouts over breakfast.
