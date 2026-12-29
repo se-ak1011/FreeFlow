@@ -32,7 +32,7 @@ export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | '
 
 type Space = Exclude<Area, 'home'>;
 /** A palette on one background. Everything is flat and quiet: nearly all of it is `page` and `surface`, and `accent` is the one colour that stands out, for what matters now and for buttons. */
-interface Scheme { page: string; surface: string; ink: string; muted: string; accent: string; /** Words on a button. */ on: string; /** Which space something belongs to. */ spaces: Record<Space, string>; /** Pieces in the full colour of their space, with white on them. */ bold?: boolean }
+interface Scheme { page: string; surface: string; ink: string; muted: string; accent: string; /** Words on a button. */ on: string; /** Which space something belongs to. */ spaces: Record<Space, string>; /** Pieces in the full colour of their space, with white on them. */ bold?: boolean; /** How light a dark piece of a space is, where it isn't as usual. */ depth?: Partial<Record<Space, number>> }
 
 const inSpaces = (household: string, us: string, me: string, business: string, kids: string, calendar: string, money: string, tax: string): Record<Space, string> => ({ household, us, me, business, kids, calendar, money, tax });
 
@@ -58,7 +58,8 @@ export const palettes: Palette[] = [
   },
   {
     value: 'aubergine', label: 'Aubergine', about: 'Deep purple with rose gold', recipe: { hues: [310, 285, 10], strength: 0.8 },
-    dark: { page: '#17101E', surface: '#231930', ink: '#F5EFF7', muted: '#B0A1BA', accent: '#D9A894', on: '#21131B', spaces: inSpaces('#A37FE8', '#45B3AC', '#F08A66', '#E6BE4E', '#8CC25C', '#E672B4', '#6CA3F0', '#B5A395') },
+    // From rose in the middle to the blue of the night outside. Orange, yellow and green would turn brown and olive this dark.
+    dark: { page: '#17101E', surface: '#231930', ink: '#F5EFF7', muted: '#B0A1BA', accent: '#D9A894', on: '#21131B', spaces: inSpaces('#A5A6FF', '#DB93DE', '#F090AB', '#EA91BC', '#81B4F6', '#CE99E5', '#B7A1F5', '#AFAFC4'), depth: { me: 0.53, us: 0.41, household: 0.32, calendar: 0.46, money: 0.4, kids: 0.5, business: 0.33 } },
     light: { page: '#F8F4F9', surface: '#FFFFFF', ink: '#2A1B35', muted: '#62536B', accent: '#92503F', on: '#FFFFFF', spaces: inSpaces('#6E45BD', '#0C7A72', '#C0471E', '#967000', '#4C7C14', '#B22F7C', '#245FBA', '#72635A') },
   },
   {
@@ -295,7 +296,7 @@ function paintsOf(palette: string, mode: Mode, calm: boolean) {
   return paints;
 }
 
-function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Scheme, mode: Mode, white = '#FFFFFF') {
+function paintAll({ page, surface, ink, muted, accent, on, spaces, bold, depth }: Scheme, mode: Mode, white = '#FFFFFF') {
   const dark = mode === 'dark';
   const colors: Colors = dark ? {
     knob: white, surface, ink, muted, line: 'rgba(255, 255, 255, 0.1)', danger: '#FF9F95', dangerSoft: over(surface, '#E5342C', 0.2), well: 'rgba(255, 255, 255, 0.07)', off: over(surface, ink, 0.24), shade: 'rgba(0, 0, 0, 0.6)',
@@ -315,9 +316,9 @@ function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Schem
     return { soft, strong, fill, on: white, solid: { backgroundColor: fill }, glaze: glaze(soft) };
   };
   /** Matt, but strong enough to tell one space from the next, with words that can be read on it. */
-  const quiet = (color: string) => {
+  const quiet = (area: Area, color: string) => {
     // On a dark page deep and full, like dyed cloth: halfway is muddy, and light is a lot of light at once.
-    const base = dark ? at(color, 0.42, 0.82) : over(page, color, 0.46);
+    const base = dark ? at(color, depth?.[area as Space] ?? 0.42, 0.9) : over(page, color, 0.46);
     const piece = nudge(dark ? base : at(base, toOklch(base).L, 1.3), -step, (c) => contrast(c, ink) >= 4.9);
     return { piece, rim: dark ? at(color, 0.54, 0.85) : over(page, color, 0.8), mark: nudge(color, step, (c) => contrast(c, piece) >= 4), word: ink, bold: false };
   };
@@ -327,7 +328,7 @@ function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Schem
       area, soft, strong, fill: accent, on, solid: { backgroundColor: accent }, glaze: glaze(soft), page, sheet,
       deep: dark ? over(page, color, 0.2) : strong, wash: dark ? over(page, color, 0.3) : strong, wave: dark ? over(page, color, 0.72) : over(surface, color, 0.8),
       ...(bold ? { piece: nudge(area === 'home' ? over(page, color, dark ? 0.42 : 1) : color, -0.01, (c) => contrast(c, white) >= 4.7), rim: over(page, color, dark ? 0.9 : 1), mark: white, word: white, bold }
-        : quiet(color)),
+        : area === 'home' && dark ? { piece: over(page, ink, 0.17), rim: over(page, ink, 0.3), mark: accent, word: ink, bold: false } : quiet(area, color)),
     };
   };
   const tones = Object.keys(toneOf) as Tone[];
