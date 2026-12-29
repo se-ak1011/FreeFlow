@@ -53,18 +53,18 @@ export const palettes: Palette[] = [
   },
   {
     value: 'forest', label: 'Forest', about: 'Deep green with cream', recipe: { hues: [155, 85, 35], strength: 0.8 },
-    dark: { page: '#0E1A14', surface: '#182920', ink: '#F3F1E7', muted: '#9DB0A5', accent: '#DCCBA0', on: '#1A2018', spaces: inSpaces('#4FB37C', '#D67BA4', '#EBA24A', '#9A8DEB', '#A6CB58', '#E5846A', '#5CA6E0', '#B3A596') },
+    dark: { page: '#0E1A14', surface: '#182920', ink: '#F3F1E7', muted: '#9DB0A5', accent: '#DCCBA0', on: '#1A2018', spaces: inSpaces('#6DC88F', '#6EB8F9', '#F090AB', '#E093CF', '#9BABFD', '#CE99E5', '#66C0D2', '#A7B5AD'), depth: { me: 0.53, us: 0.44, household: 0.37, calendar: 0.46, money: 0.4, kids: 0.5, business: 0.37 } },
     light: { page: '#F1F5EF', surface: '#FFFFFF', ink: '#17271E', muted: '#4B5F54', accent: '#2C6849', on: '#FFFFFF', spaces: inSpaces('#1F7F52', '#A93A6E', '#AD6200', '#6552C4', '#5F7F00', '#BE4326', '#2468A8', '#70675C') },
   },
   {
     value: 'aubergine', label: 'Aubergine', about: 'Deep purple with rose gold', recipe: { hues: [310, 285, 10], strength: 0.8 },
-    // From rose in the middle to the blue of the night outside. Orange, yellow and green would turn brown and olive this dark.
-    dark: { page: '#17101E', surface: '#231930', ink: '#F5EFF7', muted: '#B0A1BA', accent: '#D9A894', on: '#21131B', spaces: inSpaces('#A5A6FF', '#DB93DE', '#F090AB', '#EA91BC', '#81B4F6', '#CE99E5', '#B7A1F5', '#AFAFC4'), depth: { me: 0.53, us: 0.41, household: 0.32, calendar: 0.46, money: 0.4, kids: 0.5, business: 0.33 } },
+    // A night sky: lilac in the middle, then blue, then navy. No orange or yellow in the dark palettes: this deep they turn brown and olive.
+    dark: { page: '#17101E', surface: '#231930', ink: '#F5EFF7', muted: '#B0A1BA', accent: '#D9A894', on: '#21131B', spaces: inSpaces('#90AEFE', '#73B6FA', '#C09CF6', '#EA91BC', '#6ABCE6', '#D695E4', '#A9A6FA', '#A9B1C5'), depth: { me: 0.53, us: 0.43, household: 0.33, calendar: 0.47, money: 0.4, kids: 0.5, business: 0.4 } },
     light: { page: '#F8F4F9', surface: '#FFFFFF', ink: '#2A1B35', muted: '#62536B', accent: '#92503F', on: '#FFFFFF', spaces: inSpaces('#6E45BD', '#0C7A72', '#C0471E', '#967000', '#4C7C14', '#B22F7C', '#245FBA', '#72635A') },
   },
   {
     value: 'espresso', label: 'Espresso', about: 'Warm brown with copper', recipe: { hues: [55, 25, 90], strength: 0.7 },
-    dark: { page: '#1A1411', surface: '#271F1A', ink: '#F6EFE8', muted: '#B3A498', accent: '#D19A72', on: '#22150D', spaces: inSpaces('#B08BDD', '#46ACA5', '#EC7040', '#E0AE48', '#93C050', '#7F9BEB', '#E07FA0', '#AD9C90') },
+    dark: { page: '#1A1411', surface: '#271F1A', ink: '#F6EFE8', muted: '#B3A498', accent: '#D19A72', on: '#22150D', spaces: inSpaces('#B0A4F8', '#DF92D8', '#F290A2', '#EB90B9', '#79B6F4', '#CB9AE8', '#93ADFE', '#B9AFA8'), depth: { me: 0.53, us: 0.42, household: 0.34, calendar: 0.47, money: 0.41, kids: 0.5, business: 0.33 } },
     light: { page: '#F8F4EF', surface: '#FFFFFF', ink: '#2B1F18', muted: '#66564B', accent: '#8E4F28', on: '#FFFFFF', spaces: inSpaces('#7446B4', '#0E7972', '#C03D14', '#946800', '#4F7D10', '#2F62BC', '#B2356A', '#70635A') },
   },
 ];
@@ -270,14 +270,15 @@ export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudg
 export const over = (under: string, top: string, share: number) => { const [a, b] = [channels(under), channels(top)]; return `#${a.map((c, i) => Math.round(c + (b[i] - c) * share).toString(16).padStart(2, '0')).join('')}`.toUpperCase(); };
 
 /** For a migraine: greyish, with little colour, nothing white, nothing black and no more contrast than reading needs. */
-function calmed({ page, surface, accent, spaces }: Scheme, mode: Mode): Scheme {
+function calmed({ page, surface, accent, spaces, depth }: Scheme, mode: Mode): Scheme {
   const dark = mode === 'dark';
   const grey = (hex: string, L: number) => fromOklch(L, 0.012, toOklch(hex).hue);
   const [quietPage, quietSurface] = dark ? [grey(page, 0.27), grey(page, 0.315)] : [grey(page, 0.76), grey(surface === '#FFFFFF' ? page : surface, 0.805)];
   const step = dark ? 0.01 : -0.01;
   const faded = (hex: string) => at(hex, dark ? 0.68 : 0.44, 0.5);
   return {
-    page: quietPage, surface: quietSurface, ink: grey(page, dark ? 0.83 : 0.27), muted: nudge(grey(page, dark ? 0.7 : 0.4), step, (c) => contrast(c, quietSurface) >= 4.6 && contrast(c, quietPage) >= 4.6),
+    // With so little colour left, how dark they are tells the spaces apart.
+    depth, page: quietPage, surface: quietSurface, ink: grey(page, dark ? 0.83 : 0.27), muted: nudge(grey(page, dark ? 0.7 : 0.4), step, (c) => contrast(c, quietSurface) >= 4.6 && contrast(c, quietPage) >= 4.6),
     accent: at(accent, dark ? 0.7 : 0.4, 0.5), on: grey(page, dark ? 0.2 : 0.86), spaces: Object.fromEntries(Object.entries(spaces).map(([area, color]) => [area, faded(color)])) as Record<Space, string>,
   };
 }

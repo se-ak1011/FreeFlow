@@ -105,7 +105,9 @@ test('migraine mode is greyish and still readable, in every palette', () => {
     const { colors, accents, calm } = makeLook({ palette, style: { mode, migraine: true } });
     const page = accents.home.page;
     assert.ok(calm);
-    for (const c of [page, colors.surface, colors.ink]) assert.ok(luminance(c) < 0.72 && luminance(c) > 0.01, `${palette} ${mode}: ${c}`);
+    const [a, b, c] = [accents.me.piece, accents.us.piece, accents.household.piece];
+    if (!palette.startsWith('own')) for (const by of [difference(a, b), difference(b, c), difference(a, c)]) assert.ok(by >= 0.04, `${palette} ${mode}: rings differ by ${by.toFixed(3)}`);
+    for (const shade of [page, colors.surface, colors.ink]) assert.ok(luminance(shade) < 0.72 && luminance(shade) > 0.01, `${palette} ${mode}: ${shade}`);
     const by = contrast(colors.ink, page);
     assert.ok(by > 5.5 && by < 10.5, `${palette} ${mode}: ${by.toFixed(1)}`);
     assert.ok(contrast(colors.muted, colors.surface) >= 4.5 && contrast(accents.home.fill, accents.home.on) >= 4.5, `${palette} ${mode}`);
