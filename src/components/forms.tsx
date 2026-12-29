@@ -11,6 +11,7 @@ import { tick } from '@/lib/haptics';
 import { themed, useColors } from './look';
 import { Lock } from './premium';
 import { Press } from './motion';
+import { Crest } from './organic';
 import { Bare, Button, Icon, IconButton, T, useAccent, useLook, type IconName } from './ui';
 
 /** Bottom sheet for creating and editing. */
@@ -24,6 +25,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
         <View style={[styles.sheet, { backgroundColor: sheet, paddingBottom: insets.bottom + space.l }]}>
+          <Crest color={sheet} most={680} />
           <View style={styles.sheetHead}>
             <T kind="heading" style={{ flex: 1 }}>{title}</T>
             <IconButton name="x" label="Close" onPress={onClose} color={colors.muted} />
@@ -306,9 +308,9 @@ export function TimeField({ label, value, onChange }: { label: string; value: st
 
 const useStyles = themed((colors) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.shade },
-  sheet: { maxHeight: '90%', width: '100%', maxWidth: 680, alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.l, gap: space.m },
+  sheet: { maxHeight: '86%', width: '100%', maxWidth: 680, alignSelf: 'center', padding: space.l, paddingTop: 0, gap: space.m },
   sheetHead: { flexDirection: 'row', alignItems: 'center' },
-  input: { outlineWidth: 0, minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: radius.s, backgroundColor: colors.surface, paddingHorizontal: space.m, color: colors.ink },
+  input: { outlineWidth: 0, minHeight: 50, borderWidth: 1, borderColor: colors.line, borderRadius: 24, backgroundColor: colors.surface, paddingHorizontal: space.l, color: colors.ink },
   multiline: { minHeight: 110, paddingVertical: space.m, lineHeight: 23 },
   picker: { flexDirection: 'row', alignItems: 'center', paddingRight: 0 },
   pickerHit: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s },

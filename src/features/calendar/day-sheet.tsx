@@ -23,7 +23,7 @@ export function DaySheet({ day, calendar, onClose }: { day: string; calendar: Ca
       {calendar.fixed ? null : (
         <View style={{ gap: space.m }}>
           <Field label="Add something" placeholder="What’s happening?" value={title} onChangeText={setTitle} maxLength={200} />
-          <TimeField label="Time, if it has one" value={time} onChange={setTime} />
+          <TimeField label="Time (optional)" value={time} onChange={setTime} />
           <Button label="Add to calendar" busy={busy} disabled={!title.trim()} onPress={() => void save()} />
           <Button small kind="plain" label="Place, reminder, repeats and more" onPress={() => { onClose(); calendar.add(day, time ?? undefined, title.trim()); }} />
         </View>

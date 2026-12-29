@@ -50,7 +50,7 @@ export function CalendarPopup() {
   return (
     <Bare value={false}>
       <View style={{ gap: space.m }}>
-        <CalendarBoard calendar={calendar} views={['week', 'month', 'year']} view={view} onView={setView} day={day} onDay={setDay} />
+        <CalendarBoard open calendar={calendar} views={['week', 'month', 'year']} view={view} onView={setView} day={day} onDay={setDay} />
         <Ways ways={[{ icon: 'calendar', label: 'Tags and pictures', href: '/calendar' }]} />
       </View>
     </Bare>

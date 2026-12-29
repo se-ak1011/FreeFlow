@@ -93,7 +93,7 @@ export const Icon = ({ name, size = 20, color }: { name: IconName; size?: number
 };
 
 /** How something that can't wait lights up inside a card or list: lighter than the light around the card itself. */
-export const useLit = (): ViewStyle => { const { inner, tint } = glow[useLook().mode]; return { backgroundColor: tint, borderColor: inner, borderWidth: 1, borderRadius: 12, marginHorizontal: -7, paddingHorizontal: 6, marginVertical: 2 }; };
+export const useLit = (): ViewStyle => { const { inner, tint } = glow[useLook().mode]; return { backgroundColor: tint, borderColor: inner, borderWidth: 1, borderRadius: 22, marginHorizontal: -7, paddingHorizontal: 6, marginVertical: 2 }; };
 
 /** Who can see what is on this screen. Shown under every title. */
 function Audience({ of, locked, color }: { of: 'me' | string; locked: boolean; color: string }) {

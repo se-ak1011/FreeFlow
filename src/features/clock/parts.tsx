@@ -4,6 +4,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Field, Sheet } from '@/components/forms';
 import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
+import { Cell } from '@/components/organic';
 import { Button, IconButton, T, useAccent, useLook } from '@/components/ui';
 import { confirm } from '@/lib/dialogs';
 import { success, tick } from '@/lib/haptics';
@@ -67,17 +68,17 @@ export function QuickTimers() {
   const ask = useAsk();
   const { settings } = useSettings();
   const [own, setOwn] = useState(false);
-  const chip = (text: string, label: string, onPress: () => void) => (
-    <Press key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.preset, { backgroundColor: accent.soft }]}>
-      <T strong size={17} color={accent.strong}>{text}</T>
+  const chip = (text: string, label: string, onPress: () => void, low = false) => (
+    <Press key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.preset, low && { marginTop: 18 }]}>
+      <Cell width={56} fill={accent.soft}><T strong size={18} color={accent.strong}>{text}</T></Cell>
     </Press>
   );
   return (
     <View style={{ gap: space.s }}>
       <T kind="small">{lookOf(settings.style.clock) === 'analog' ? 'Pull the long hand, or tap the minutes' : 'Start a timer, in minutes'}</T>
       <View style={styles.presets}>
-        {presets.map((m) => chip(String(m), `${m} minute timer`, () => { success(); void startTimer(m * minute).then(() => ask('timer')); }))}
-        {chip('…', 'Another timer', () => { tick(); setOwn(true); })}
+        {presets.map((m, i) => chip(String(m), `${m} minute timer`, () => { success(); void startTimer(m * minute).then(() => ask('timer')); }, i % 2 === 1))}
+        {chip('…', 'Another timer', () => { tick(); setOwn(true); }, presets.length % 2 === 1)}
       </View>
       {own ? <TimerSheet onClose={() => setOwn(false)} /> : null}
     </View>
@@ -193,8 +194,8 @@ function Dial({ label, value, count, step, onChange }: { label: string; value: n
 }
 
 const useStyles = themed((colors) => ({
-  presets: { flexDirection: 'row', gap: 6 },
-  preset: { flex: 1, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  presets: { flexDirection: 'row', justifyContent: 'center' },
+  preset: { alignItems: 'center', justifyContent: 'center' },
   alarm: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   switch: { width: 50, height: 30, borderRadius: 15, padding: 3 },
   knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },

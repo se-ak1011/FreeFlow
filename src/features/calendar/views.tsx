@@ -11,7 +11,7 @@ import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
 import { dayLabel, fromDay, monthGrid, monthLabel, today } from '@/lib/dates';
 import { pounds } from '@/lib/money';
-import { radius, space } from '@/theme';
+import { space } from '@/theme';
 import { DirectionsButton } from './directions';
 import { lanes, onDay, spanLabel, weekOf, type Entry } from './entries';
 
@@ -90,7 +90,7 @@ export function MonthView({ month, selected, entries, onSelect, chosen }: {
       {monthGrid(month).map((week, i) => {
         const rows = lanes(entries, week);
         return (
-          <View key={i} style={[styles.monthRow, styles.rule]}>
+          <View key={i} style={styles.monthRow}>
             {week.map((d, j) => {
               if (!d) return <View key={j} style={{ flex: 1 }} />;
               const on = d === selected;
@@ -173,14 +173,14 @@ const useStyles = themed((colors) => ({
   number: { minWidth: 32, height: 32, borderRadius: 16, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   weekday: { flex: 1, textAlign: 'center', paddingBottom: 4 },
   monthRow: { flexDirection: 'row' },
-  monthDay: { flex: 1, minHeight: 58, paddingTop: 3, paddingBottom: 5, gap: 2.5, borderRadius: radius.s },
+  monthDay: { flex: 1, minHeight: 58, paddingTop: 3, paddingBottom: 5, gap: 2.5, borderRadius: 20 },
   smallNumber: { alignSelf: 'center', minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   bar: { height: 6 },
   barStart: { marginLeft: 3, borderTopLeftRadius: 3, borderBottomLeftRadius: 3 },
   barEnd: { marginRight: 3, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
   year: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.s },
-  yearMonth: { width: '33.33%', padding: 6, gap: 1.5, borderRadius: radius.s },
+  yearMonth: { width: '33.33%', padding: 8, gap: 1.5, borderRadius: 24 },
   yearDay: { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
-  yearDot: { width: '82%', height: '82%', borderRadius: 4 },
+  yearDot: { width: '82%', height: '82%', borderRadius: 9 },
   yearFree: { opacity: 0.55 },
 }));

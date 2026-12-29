@@ -3,6 +3,7 @@ import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Sty
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { AddsBelow } from '@/components/board';
 import { useColors } from '@/components/look';
+import { Cell, Crest, crestHeight } from '@/components/organic';
 import { AccentProvider, Icon, IconButton, Seen, T, useLook, type IconName } from '@/components/ui';
 import { useAddLine } from '@/features/add/add-line';
 import type { Aim } from '@/features/add/sort';
@@ -28,11 +29,12 @@ export function Panel({ of, shown, onClose }: { of: Opened; /** Closed ones stay
         <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
       </Animated.View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={styles.frame}>
-        <Animated.View entering={SlideInDown.duration(220)} style={[styles.panel, { backgroundColor: accent.sheet, borderColor: colors.line }]}>
+        <Animated.View entering={SlideInDown.duration(220)} style={[styles.panel, { backgroundColor: accent.sheet }]}>
+          <Crest color={accent.sheet} />
           <AccentProvider value={accent}>
             <View style={styles.head}>
-              <Icon name={icon} size={21} color={accent.strong} />
-              <T kind="heading" size={22} accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</T>
+              <View style={{ marginTop: -52 }}><Cell width={66} fill={accent.piece} line={accent.rim}><Icon name={icon} size={28} color={accent.mark} /></Cell></View>
+              <T kind="heading" size={24} accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</T>
               {page ? <Press accessibilityRole="button" accessibilityLabel={`Open the ${title} page`} hitSlop={6} onPress={() => { tick(); page(); }} style={styles.page}><T kind="small" strong size={13.5} color={accent.strong}>Open page</T><Icon name="chevron-right" size={16} color={accent.strong} /></Press> : null}
               <IconButton name="x" label={`Fold up ${title}`} color={colors.muted} onPress={() => { tick(); onClose(); }} />
             </View>
@@ -48,17 +50,16 @@ export function Panel({ of, shown, onClose }: { of: Opened; /** Closed ones stay
 }
 
 function Adding({ aim }: { aim: Aim }) {
-  const colors = useColors();
   // The button of Home stands out above the bar.
   const under = useLook().tabs === 'home' ? 26 : space.m;
   const { line, sheet } = useAddLine(aim, { quiet: true });
-  return <View style={[styles.add, { borderColor: colors.line, paddingBottom: under }]}>{line}{sheet}</View>;
+  return <View style={[styles.add, { paddingBottom: under }]}>{line}{sheet}</View>;
 }
 
 const styles = StyleSheet.create({
-  frame: { flex: 1, justifyContent: 'flex-end', paddingTop: 74 },
-  panel: { flex: 1, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderBottomWidth: 0, overflow: 'hidden' },
+  frame: { flex: 1, justifyContent: 'flex-end', paddingTop: 74 + crestHeight },
+  panel: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.s + 2, paddingLeft: space.l, paddingRight: space.s, minHeight: 58 },
   page: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 40 },
-  add: { borderTopWidth: 1, paddingHorizontal: space.m, paddingTop: space.m },
+  add: { paddingHorizontal: space.m, paddingTop: space.m },
 });

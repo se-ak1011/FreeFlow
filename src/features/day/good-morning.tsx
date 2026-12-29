@@ -7,7 +7,8 @@ import { Sheet, TimeField } from '@/components/forms';
 import { useColors } from '@/components/look';
 import { usePremium } from '@/components/premium';
 import { Press } from '@/components/motion';
-import { Button, Icon, T, useAccent, useLook } from '@/components/ui';
+import { pebble, stone } from '@/components/organic';
+import { Button, Icon, T, useAccent } from '@/components/ui';
 import { useCouple, useMine } from '@/features/account/session';
 import { useRings } from '@/features/clock/store';
 import { useSaveDay, useToday } from '@/features/energy/api';
@@ -32,7 +33,6 @@ export function GoodMorning() {
   const colors = useColors();
   const accent = useAccent();
   const insets = useSafeAreaInsets();
-  const { corner } = useLook();
   const { me, settings } = useCouple();
   const { waiting, started, usual, minute } = useMorning();
   const { called, quiet } = useCalled();
@@ -107,7 +107,7 @@ export function GoodMorning() {
       style={[StyleSheet.absoluteFill, { zIndex: 45, justifyContent: 'flex-end', alignItems: 'center', padding: 14, paddingBottom: insets.bottom + 28, backgroundColor: 'rgba(0, 0, 0, 0.62)' }]}>
       <Swims><Octopus size={132} color={accent.strong} eyes={colors.surface} /></Swims>
       <Animated.View key={step ?? 'ask'} entering={FadeInDown.duration(260)} accessibilityRole="alert"
-        style={{ width: '100%', maxWidth: 460, gap: space.m, padding: space.xl, borderRadius: corner, borderWidth: 1.5, borderColor: accent.strong, backgroundColor: colors.surface }}>
+        style={{ width: '100%', maxWidth: 460, gap: space.m, padding: space.xl, paddingTop: 34, paddingBottom: 30, ...pebble, backgroundColor: colors.surface }}>
         <T kind="heading" size={27}>{say.title}</T>
         <T size={17}>{say.text}</T>
         {step === null ? (
@@ -140,7 +140,7 @@ export function GoodMorning() {
                 const on = already.did.includes(r.id);
                 return (
                   <Press key={r.id} accessibilityRole="checkbox" accessibilityLabel={r.title} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => flip(r.id)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 50, paddingHorizontal: space.m, borderRadius: 14, borderWidth: 1.5, borderColor: on ? accent.strong : colors.line, backgroundColor: on ? accent.soft : undefined }}>
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 54, paddingHorizontal: space.l, ...stone, backgroundColor: on ? accent.soft : accent.sheet }}>
                     <Icon name={on ? 'check-circle' : 'circle'} size={22} color={on ? accent.strong : colors.muted} />
                     <T size={17} strong={on} style={{ flex: 1 }}>{r.title}</T>
                   </Press>

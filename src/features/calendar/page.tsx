@@ -21,12 +21,13 @@ type Span = (typeof views)[number]['value'];
 export interface Shown { id: string; name: string; fill: string; /** Not in the year. */ short?: boolean }
 
 /** A calendar to leaf through. Pressing a day shows what is on it, and adds to it. */
-export function CalendarBoard({ calendar, views: some = ['week', 'month', 'year', 'pictures'], view, onView, picture, onPicture, day, onDay: setDay }: {
-  calendar: CalendarOf; views?: Span[]; view: Span; onView: (view: Span) => void; picture?: Picture; onPicture?: (picture: Picture) => void; day: string; onDay: (day: string) => void;
+export function CalendarBoard({ calendar, open: loose = false, views: some = ['week', 'month', 'year', 'pictures'], view, onView, picture, onPicture, day, onDay: setDay }: {
+  calendar: CalendarOf; /** Without a card around it. */ open?: boolean; views?: Span[]; view: Span; onView: (view: Span) => void; picture?: Picture; onPicture?: (picture: Picture) => void; day: string; onDay: (day: string) => void;
 }) {
   const styles = useStyles();
   const [open, setOpen] = useState<string | null>(null);
   const { between, events, sheets } = calendar;
+  const Around = loose ? View : Card;
   const two = fortnightOf(day, today());
   const month = day.slice(0, 7);
   const year = day.slice(0, 4);
@@ -46,7 +47,7 @@ export function CalendarBoard({ calendar, views: some = ['week', 'month', 'year'
   return (
     <>
       <Segments name="How much to see" options={views.filter((v) => some.includes(v.value))} value={view} onChange={onView} />
-      <Card style={styles.card}>
+      <Around style={loose ? { gap: space.s } : styles.card}>
         <View style={styles.head}>
           <IconButton name="chevron-left" label={`Previous ${what}`} onPress={() => turn(-1)} />
           <T kind="heading" size={19} style={{ flex: 1, textAlign: 'center' }}>{view === 'week' ? weekLabel(day) : view === 'month' ? monthLabel(month) : view === 'pictures' ? twoLabel(two) : year}</T>
@@ -61,7 +62,7 @@ export function CalendarBoard({ calendar, views: some = ['week', 'month', 'year'
         {atNow ? null : <Button small kind="plain" label="Back to today" onPress={() => setDay(today())} />}
         {events.isPending ? <T kind="small" style={{ textAlign: 'center' }}>Loading {year}…</T> : null}
         {(view === 'month' || view === 'week') && !calendar.fixed ? <T kind="small" size={13} style={{ textAlign: 'center' }}>Press a day to add something.</T> : null}
-      </Card>
+      </Around>
       {open ? <DaySheet key={open} day={open} calendar={calendar} onClose={() => setOpen(null)} /> : null}
       {sheets}
     </>
