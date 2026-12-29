@@ -368,7 +368,7 @@ function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A
         <T strong size={Math.min(says === undefined ? 12.5 : 13.5, (width - 10) / (title.length * 0.58))} color={accent.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 4, lineHeight: 16 }}>{title}</T>
         {says ? <T size={10.5} color={accent.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 7, lineHeight: 13, opacity: 0.85 }}>{says}</T> : null}
       </Press>
-      {cell.premium ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, ...(says ? { top: height * 0.05 } : { bottom: height * 0.07 }), alignItems: 'center' }}><Lock size={9} color={accent.word} /></View> : null}
+      {cell.premium ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: height * 0.04, alignItems: 'center' }}><Lock size={9} color={accent.word} /></View> : null}
       <View pointerEvents="none" style={{ position: 'absolute', right: width * 0.08, top: height * 0.13 }}><Marker dot={cell.dot} style={{ position: 'relative' }} /></View>
     </>
   );
