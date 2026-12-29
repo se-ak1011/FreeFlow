@@ -123,7 +123,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
       lines: [...(energy ? [{ text: `${energy.label} energy today` }] : []), { text: mood && felt ? `${mood.label}, ${stampLabel(felt.created_at).toLowerCase()}` : 'How do you feel?' }],
       mini: <Skull mood={felt?.mood ?? 3} size={27} color={accents.me.strong} behind={accents.me.soft} />,
       short: energy ? energy.label : mood?.label ?? 'How are you?',
-      draw: energy ? <Battery level={energy.value} /> : <Face mood={felt?.mood ?? 3} behind={accents.me.piece} />,
+      draw: energy ? <Battery level={energy.value} /> : <Face mood={felt?.mood ?? 3} behind={accents.me.cell.fill} />,
     },
     business: {
       detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : planned[0] ? say(planned[0]) : count(open.length, 'to-do')) : planned[0] ? say(planned[0]) : 'Nothing to do', owed ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),

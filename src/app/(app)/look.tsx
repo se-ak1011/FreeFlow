@@ -83,7 +83,7 @@ function Colours() {
   const accent = useAccent();
   const { mode, calm } = useLook();
   const now = settled(settings.palette, settings.style);
-  const samples = useMemo(() => palettes.map((p) => ({ ...p, ...(mode === 'dark' ? p.inDark : null), look: makeLook({ palette: p.value, style: { mode, migraine: calm } }) })), [mode, calm]);
+  const samples = useMemo(() => palettes.map((p) => ({ ...p, look: makeLook({ palette: p.value, style: { mode, migraine: calm } }) })), [mode, calm]);
   return (
     <Group title="Colours" note={samples.find((p) => p.value === now.palette)?.about ?? 'Your own colours'}>
       <Segments label="Background" options={styleOptions.mode} value={settings.style.mode ?? standardStyle.mode} onChange={(mode) => void change({ style: { ...settings.style, mode } })} />
@@ -94,7 +94,7 @@ function Colours() {
           return (
             <Press key={value} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tick(); void change({ palette: value, style: now.style }); }}
               style={[styles.option, { flexBasis: '42%', backgroundColor: accents.home.page, borderColor: on ? accent.strong : colors.line, gap: 9 }]}>
-              <View style={{ flexDirection: 'row', gap: 4 }}>{[accents.me, accents.us, accents.household, accents.business].map((a) => <View key={a.area} style={{ width: 16, height: 26, borderRadius: 4, borderWidth: 1, borderColor: a.rim, backgroundColor: a.piece }} />)}</View>
+              <View style={{ flexDirection: 'row', gap: 4 }}>{[accents.me, accents.us, accents.household, accents.business].map((a) => <View key={a.area} style={{ width: 16, height: 26, borderRadius: 4, borderWidth: 1, borderColor: a.edge, backgroundColor: a.piece }} />)}</View>
               <View style={{ width: 56, height: 16, borderRadius: 8, backgroundColor: accents.home.fill }} />
               <T kind="label" size={13.5} color={colors.ink} style={{ textAlign: 'center' }}>{label}</T>
             </Press>

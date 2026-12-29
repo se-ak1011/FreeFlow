@@ -7,7 +7,7 @@ import { Whole as PageInside, Wholes } from '@/components/board';
 import { LookContext } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Lock } from '@/components/premium';
-import { stone } from '@/components/organic';
+import { Shadow, stone } from '@/components/organic';
 import { Button, Icon, Room, T, useAccent, useLook, type IconName } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { Caption, Fit, MomentButtons, Tick, useMoment, type Moment } from '@/features/day/now';
@@ -310,6 +310,7 @@ function RingsHome({ clock, of, cells, width, room, hold }: Layout) {
     <View style={{ gap: space.s }}>
       <Headline of={of} />
       <View style={{ marginHorizontal: 5 - page, marginTop: Math.floor(spare * 0.4), height: places.height }}>
+        <Shadows cells={every} places={places.cells} />
         <View style={{ position: 'absolute', left: places.clock.x, top: places.clock.y }}><Spot name="today"><RingClock of={of} size={places.size} clock={clock} /></Spot></View>
         {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} onHold={hold(c)} />)}
       </View>
@@ -333,6 +334,7 @@ function HoneycombHome({ clock, of, cells, width, room, hold }: Layout) {
     <View style={{ gap: space.s }}>
       <Headline of={of} />
       <View style={{ marginHorizontal: 8 - page, marginTop: Math.floor(spare * 0.4), height: places.height }}>
+        <Shadows cells={every} places={places.cells} />
         <View style={{ position: 'absolute', left: (wide - places.size) / 2, top: 0 }}><Spot name="today"><RingClock of={of} size={places.size} clock={clock} /></Spot></View>
         {every.map((c, i) => <Around key={c.id} cell={c} place={places.cells[i]} says={says(c)} onHold={hold(c)} />)}
       </View>
@@ -340,22 +342,25 @@ function HoneycombHome({ clock, of, cells, width, room, hold }: Layout) {
   );
 }
 
+/** The colour of each space lies softly around its cell. They are drawn together, so that none falls on another cell. */
+const Shadows = ({ cells, places }: { cells: Cell[]; places: Place[] }) => cells.map((c, i) => (c.accent.cell.shadow ? <Shadow key={c.id} {...places[i]} color={c.accent.cell.shadow} /> : null));
+
 /** A space as a cell, with a drawing of how it is doing. */
 function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A word or two under its name. */ says?: string; onHold?: () => void }) {
   const { mode } = useLook();
   const { width, height } = place;
   const { accent, title } = cell;
-  const line = cell.dot?.level === 'red' ? glow[mode].line : accent.rim;
+  const line = cell.dot?.level === 'red' ? glow[mode].line : accent.cell.line;
   const draws = height * (says === undefined ? 0.42 : 0.38);
   const body = (
     <>
-      <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}><Path d={hexagon(width, height, 1)} fill={accent.piece} stroke={line} strokeWidth={line === accent.rim ? 1.1 : 1.9} /></Svg>
+      <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}><Path d={hexagon(width, height, 1)} fill={accent.cell.fill} stroke={line} strokeWidth={line === accent.cell.line ? 1.1 : 1.9} /></Svg>
       <Press accessibilityRole="button" accessibilityLabel={cell.label} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-        <Ink value={accent.mark}><View style={{ height: draws, justifyContent: 'center', transform: [{ scale: draws / 46 }] }}>{cell.summary?.draw}</View></Ink>
-        <T strong size={Math.min(says === undefined ? 12.5 : 13.5, (width - 10) / (title.length * 0.58))} color={accent.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 4, lineHeight: 16 }}>{title}</T>
-        {says ? <T size={10.5} color={accent.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 7, lineHeight: 13, opacity: 0.85 }}>{says}</T> : null}
+        <Ink value={accent.cell.mark}><View style={{ height: draws, justifyContent: 'center', transform: [{ scale: draws / 46 }] }}>{cell.summary?.draw}</View></Ink>
+        <T strong size={Math.min(says === undefined ? 12.5 : 13.5, (width - 10) / (title.length * 0.58))} color={accent.cell.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 4, lineHeight: 16 }}>{title}</T>
+        {says ? <T size={10.5} color={accent.cell.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 7, lineHeight: 13, opacity: 0.85 }}>{says}</T> : null}
       </Press>
-      {cell.premium ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: height * 0.04, alignItems: 'center' }}><Lock size={9} color={accent.word} /></View> : null}
+      {cell.premium ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: height * 0.04, alignItems: 'center' }}><Lock size={9} color={accent.cell.word} /></View> : null}
       <View pointerEvents="none" style={{ position: 'absolute', right: width * 0.08, top: height * 0.13 }}><Marker dot={cell.dot} style={{ position: 'relative' }} /></View>
     </>
   );
@@ -371,6 +376,7 @@ export function CellRows({ cells }: { cells: Cell[] }) {
   const { cells: places, height } = rows(every.length, wide);
   return (
     <View testID="spaces" onLayout={(e) => setWide(Math.floor(e.nativeEvent.layout.width))} style={{ width: '100%', maxWidth: 480, alignSelf: 'center', height }}>
+      {wide ? <Shadows cells={every} places={places} /> : null}
       {wide ? every.map((c, i) => <Around key={c.id} cell={c} place={places[i]} says={places[i].width < 76 ? undefined : c.summary?.short ?? ''} />) : null}
     </View>
   );
@@ -382,9 +388,10 @@ const ways: Record<Top, (props: Layout) => ReactNode> = { honeycomb: HoneycombHo
 function Tile({ cell, bare, style, onHold, onWidth, children }: { cell: Cell; /** Only a line above it. */ bare?: boolean; style: ViewStyle; onHold?: () => void; onWidth?: (width: number) => void; children: ReactNode }) {
   const { colors, mode } = useLook();
   const urgent = cell.dot?.level === 'red';
+  const { shadow } = cell.accent.cell;
   return (
     <Press accessibilityRole="button" accessibilityLabel={cell.label} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} onLayout={onWidth && ((e) => onWidth(e.nativeEvent.layout.width))}
-      style={[bare ? { borderTopWidth: urgent ? 1.6 : 1, borderColor: colors.line } : [styles.tile, { backgroundColor: colors.surface, borderColor: colors.line }], urgent && { borderColor: glow[mode].line }, style]}>
+      style={[bare ? { borderTopWidth: urgent ? 1.6 : 1, borderColor: colors.line } : [styles.tile, { backgroundColor: colors.surface, borderColor: colors.line }, shadow && { borderColor: cell.accent.cell.line, boxShadow: `0 3px 12px ${shadow}8C` }], urgent && { borderColor: glow[mode].line }, style]}>
       {children}
       {cell.premium ? <View pointerEvents="none" style={bare ? { alignSelf: 'center' } : { position: 'absolute', right: 11, bottom: 7 }}><Lock size={9.5} color={colors.muted} /></View> : null}
       <Marker dot={cell.dot} style={bare ? { position: 'relative' } : { position: 'absolute', right: 4, top: 4 }} />

@@ -110,7 +110,7 @@ export function GoodMorning() {
       <Swims><Octopus size={118} color={accent.strong} eyes={colors.surface} /></Swims>
       <Animated.View key={step ?? 'ask'} entering={FadeInDown.duration(260)} accessibilityRole="alert" onLayout={measure}
         style={{ width: '100%', maxWidth: 460, gap: space.m, paddingHorizontal: space.l + 4, paddingTop: 46, paddingBottom: point - 6 }}>
-        <LongCell size={size} top={point} bottom={point} fill={colors.surface} line={accent.rim} />
+        <LongCell size={size} top={point} bottom={point} fill={colors.surface} line={accent.frame} />
         <T kind="heading" size={26} style={{ textAlign: 'center' }}>{say.title}</T>
         <T size={17} style={{ textAlign: 'center' }}>{say.text}</T>
         {step === null ? (

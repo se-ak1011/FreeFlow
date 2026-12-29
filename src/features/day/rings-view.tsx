@@ -107,7 +107,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
         {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9.5, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 12.5 : 10.5} fontFamily={i % 3 === 2 ? lettering.strong : lettering.body} fill={i % 3 === 2 ? colors.ink : colors.muted} textAnchor="middle">{i + 1}</SvgText>; })}
         {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.piece} strokeWidth={l.band} />)}
         {/* A fine line around each says whose it is. */}
-        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.rim} strokeWidth={1.1} />)}
+        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.edge} strokeWidth={1.1} />)}
         {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r, middle)} fill="none" stroke={accents.home.fill} strokeOpacity={0.26} strokeWidth={l.band} /> : null; })}
       </Svg>
       {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.accent.rim}38`, pointerEvents: 'none' }, breath]} /> : null}

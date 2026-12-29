@@ -9,7 +9,7 @@ const checkReadable = (palette: string) => {
     const pairs = [
       ...Object.values(look.accents).flatMap((a) => [
         ...[a.soft, a.page, a.sheet, surface].flatMap((behind) => [[a.strong, behind], [ink, behind], [muted, behind]]),
-        [a.on, a.fill], ['#FFFFFF', a.deep], [a.word, a.piece],
+        [a.on, a.fill], ['#FFFFFF', a.deep], [a.word, a.piece], [a.cell.word, a.cell.fill],
       ]),
       ...[...Object.values(look.tones)].flatMap((t: Paint) => [
         ...[t.soft, surface].flatMap((behind) => [[t.strong, behind], [muted, behind], [danger, behind]]),
@@ -18,7 +18,7 @@ const checkReadable = (palette: string) => {
       ...look.people.map((p) => [p.text, p.background]),
     ];
     // Drawings are large, so less will do.
-    for (const a of Object.values(look.accents)) assert.ok(contrast(a.mark, a.piece) >= 3, `${palette} ${mode}: ${a.area} drawing`);
+    for (const a of Object.values(look.accents)) assert.ok(contrast(a.mark, a.piece) >= 3 && contrast(a.cell.mark, a.cell.fill) >= 3, `${palette} ${mode}: ${a.area} drawing`);
     for (const [text, behind] of pairs) assert.ok(contrast(text, behind) >= 4.5, `${palette} ${mode}: ${text} on ${behind}: ${contrast(text, behind).toFixed(2)}`);
   }
 };
@@ -67,20 +67,20 @@ test('titles can have their own lettering', () => {
 
 test('whoever had an earlier palette starts afresh, with the shapes too, but keeps what is a need or a habit', () => {
   const style = { mode: 'light', header: 'waves', corners: 'extra', text: 'big', tabs: 'left' } as const;
-  assert.deepEqual(settled('jewels', style), { palette: 'espresso', style: { mode: 'light', text: 'big', tabs: 'left', migraine: true } });
-  assert.deepEqual(settled('espresso', style), { palette: 'espresso', style });
-  assert.deepEqual(settled('graphite', style), { palette: 'forest', style });
+  assert.deepEqual(settled('jewels', style), { palette: 'blacktie', style: { mode: 'light', text: 'big', tabs: 'left', migraine: true } });
+  assert.deepEqual(settled('peach', style), { palette: 'peach', style });
+  assert.deepEqual(settled('aubergine', style).palette, 'blacktie');
   assert.equal(makeLook({ palette: 'purple', style }).corner, makeLook().corner);
 });
 
 test('the same colours are the same object, because style sheets are kept by them', () => {
-  assert.equal(makeLook({ palette: 'aubergine' }).colors, makeLook({ palette: 'aubergine', style: { text: 'big' } }).colors);
-  assert.notEqual(makeLook({ palette: 'aubergine' }).colors, makeLook({ palette: 'espresso' }).colors);
+  assert.equal(makeLook({ palette: 'rose' }).colors, makeLook({ palette: 'rose', style: { text: 'big' } }).colors);
+  assert.notEqual(makeLook({ palette: 'rose' }).colors, makeLook({ palette: 'blacktie' }).colors);
 });
 
 test('every space has a colour of its own', () => {
   const areas = ['household', 'calendar', 'us', 'money', 'me', 'kids', 'business', 'tax'] as const;
-  for (const palette of ['confetti', 'forest', 'aubergine', 'espresso', 'own:300,300,300,100', 'own:10,20,30,60']) for (const mode of ['dark', 'light'] as const) {
+  for (const palette of [...palettes.map((p) => p.value), 'own:300,300,300,100', 'own:10,20,30,60']) for (const mode of ['dark', 'light'] as const) {
     const { accents } = makeLook({ palette, style: { mode } });
     for (const key of ['strong', 'rim'] as const) assert.equal(new Set(areas.map((a) => accents[a][key])).size, areas.length, `${palette} ${mode} ${key}`);
   }
@@ -118,9 +118,9 @@ test('migraine mode is greyish and still readable, in every palette', () => {
   }
 });
 
-test('until someone chooses it is Dusty pastels in Migraine mode, which they can switch off', () => {
+test('until someone chooses it is Black tie in Migraine mode, which they can switch off', () => {
   assert.equal(makeLook().calm, true);
-  assert.deepEqual(makeLook(), makeLook({ palette: 'espresso', style: { migraine: true } }));
+  assert.deepEqual(makeLook(), makeLook({ palette: 'blacktie', style: { migraine: true } }));
   assert.equal(makeLook({ palette: 'purple', style: { migraine: false } }).calm, false);
   assert.equal(makeLook({ palette: 'confetti' }).calm, false);
 });

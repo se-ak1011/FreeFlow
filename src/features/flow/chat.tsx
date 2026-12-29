@@ -142,7 +142,7 @@ export function FlowChat({ path, onClose, onSnap, hat, first }: { path: string; 
   const before = turns.at(-2);
   const question = asked ? asked.text : before?.from === 'me' ? before.text : '';
   return (
-    <Sheet sign={<Octopus size={36} color={accent.mark} eyes={accent.piece} />} title="Flow" onClose={onClose}>
+    <Sheet sign={<Octopus size={36} color={accent.cell.mark} eyes={accent.cell.fill} />} title="Flow" onClose={onClose}>
       {said.length ? <More label="Earlier in this chat"><View style={{ gap: space.s }}>{said.map((t, i) => <Line key={i} turn={t} name={me.display_name} />)}</View></More> : null}
       {question ? <View style={{ alignSelf: 'flex-end', maxWidth: '88%' }}><Bubble text={question} /></View> : null}
       {talk.loading ? <T kind="small">Opening your chat…</T> : asked?.error ? <Failed error={asked.error} onAgain={() => say(asked.text)} /> : busy ? <T kind="small" accessibilityLiveRegion="polite">{`Flow is thinking. ${thinking} You can close this, the answer will be here.`}</T> : flow ? (

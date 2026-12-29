@@ -32,7 +32,7 @@ export type Area = 'home' | 'household' | 'us' | 'money' | 'me' | 'calendar' | '
 
 type Space = Exclude<Area, 'home'>;
 /** A palette on one background. Everything is flat and quiet: nearly all of it is `page` and `surface`, and `accent` is the one colour that stands out, for what matters now and for buttons. */
-interface Scheme { page: string; surface: string; ink: string; muted: string; accent: string; /** Words on a button. */ on: string; /** Which space something belongs to. */ spaces: Record<Space, string>; /** Pieces in the full colour of their space, with white on them. */ bold?: boolean; /** How light a dark piece of a space is, where it isn't as usual. */ depth?: Partial<Record<Space, number>>; /** Light pieces with dark words, or nearly black ones with a coloured line around them, instead of deep ones. For dark pages. */ kind?: 'soft' | 'lines' }
+interface Scheme { page: string; surface: string; ink: string; muted: string; accent: string; /** Words on a button. */ on: string; /** Which space something belongs to. */ spaces: Record<Space, string>; /** Pieces in the full colour of their space, with white on them. */ bold?: boolean; /** What the rings are painted with. The cells of the honeycomb stay as quiet as a card then, each with a soft shadow in the colour of its space. */ pieces?: Record<Space, string>; /** A thin line around rings and cells. */ edge?: string }
 
 const inSpaces = (household: string, us: string, me: string, business: string, kids: string, calendar: string, money: string, tax: string): Record<Space, string> => ({ household, us, me, business, kids, calendar, money, tax });
 
@@ -43,28 +43,28 @@ const toneOf: Record<Tone, Space> = { violet: 'household', lilac: 'tax', periwin
 /** Hue angles for the main, second and third colour, and how strong the colours are. */
 export interface Recipe { hues: [number, number, number]; strength: number }
 
-interface Palette extends Record<Mode, Scheme> { value: string; label: string; about: string; /** What its dark side is called, which has colours of its own. */ inDark?: { label: string; about: string }; /** To start someone's own from. */ recipe: Recipe }
+interface Palette extends Record<Mode, Scheme> { value: string; label: string; about: string; /** To start someone's own from. */ recipe: Recipe }
 /** The first is how it is until someone chooses, with Migraine mode on. */
 export const palettes: Palette[] = [
   {
-    value: 'espresso', label: 'Espresso', about: 'Warm brown with copper', inDark: { label: 'Dusty pastels', about: 'Powdery colours on charcoal' }, recipe: { hues: [55, 25, 90], strength: 0.7 },
-    dark: { page: '#222127', surface: '#2D2C33', ink: '#EEECEF', muted: '#BCB8C2', accent: '#E9DCC6', on: '#262019', kind: 'soft', spaces: inSpaces('#C0B6E4', '#9BC5DB', '#E8ACAD', '#D0BB96', '#A4C7B7', '#DBAFC7', '#A9BFE5', '#BFBCC4'), depth: { me: 0.77, us: 0.74, household: 0.68, money: 0.67 } },
-    light: { page: '#F8F4EF', surface: '#FFFFFF', ink: '#2B1F18', muted: '#66564B', accent: '#8E4F28', on: '#FFFFFF', spaces: inSpaces('#7446B4', '#0E7972', '#C03D14', '#946800', '#4F7D10', '#2F62BC', '#B2356A', '#70635A') },
+    value: 'blacktie', label: 'Black tie', about: 'Nearly black, with thin gold lines', recipe: { hues: [85, 260, 10], strength: 0.8 },
+    dark: { page: '#0C0C0F', surface: '#17171B', ink: '#EDEEF5', muted: '#B0B0B9', accent: '#D5BA86', on: '#1A150B', edge: '#D6BA83', spaces: inSpaces('#72C9C3', '#98B9EE', '#E8A1AB', '#DBAE7B', '#9BC591', '#D0A6DA', '#7CC2E4', '#B6AFEB'), pieces: inSpaces('#092725', '#182437', '#391D21', '#402C12', '#1F2F1C', '#332137', '#0F2A36', '#262339') },
+    light: { page: '#F3F0E7', surface: '#FCFAF6', ink: '#181A22', muted: '#53555C', accent: '#262C47', on: '#FCFAF6', edge: '#B49351', spaces: inSpaces('#076662', '#3B5887', '#80424D', '#764F1A', '#3D6335', '#6D4875', '#13607E', '#584F84'), pieces: inSpaces('#092725', '#182437', '#391D21', '#402C12', '#1F2F1C', '#332137', '#0F2A36', '#262339') },
+  },
+  {
+    value: 'peach', label: 'Peach and teal', about: 'Warm peach against cool teal, with plum', recipe: { hues: [195, 320, 50], strength: 0.8 },
+    dark: { page: '#161619', surface: '#242428', ink: '#EEEDF5', muted: '#B4B3BC', accent: '#E5DAC1', on: '#19160E', spaces: inSpaces('#D3A4DD', '#6CC9C9', '#EEA37A', '#FA9A87', '#88C99E', '#D2B46A', '#8BBCEF', '#BFABE6'), pieces: inSpaces('#6E4677', '#349090', '#ECA57D', '#C46857', '#6CA881', '#D7BB74', '#416C98', '#A595C4') },
+    light: { page: '#F6F3EE', surface: '#FDFCFA', ink: '#1C1921', muted: '#56545B', accent: '#453E53', on: '#FDFCF9', spaces: inSpaces('#6F4579', '#076565', '#854419', '#8F392A', '#276641', '#6E5400', '#2D5B88', '#5F4C80'), pieces: inSpaces('#794D83', '#329B9A', '#FEB992', '#DC7865', '#7ABD91', '#EDCD80', '#4575A6', '#B8A6DC') },
+  },
+  {
+    value: 'rose', label: 'Rose and sage', about: 'Pink and green, like a garden in the evening', recipe: { hues: [280, 150, 5], strength: 0.8 },
+    dark: { page: '#161619', surface: '#242428', ink: '#EEEDF5', muted: '#B4B3BC', accent: '#E5DAC1', on: '#19160E', spaces: inSpaces('#ACB2ED', '#90C79B', '#EB9EAF', '#E69EC6', '#F0A27F', '#D6B174', '#79C3E0', '#72C9C3'), pieces: inSpaces('#4F5284', '#6E9C77', '#E299A9', '#894C70', '#D9906F', '#DBB87E', '#3C819B', '#84BEB9') },
+    light: { page: '#F6F3EE', surface: '#FDFCFA', ink: '#1C1921', muted: '#56545B', accent: '#453E53', on: '#FDFCF9', spaces: inSpaces('#4F5287', '#31653E', '#833F51', '#7E3F65', '#874220', '#72520E', '#07617C', '#076662'), pieces: inSpaces('#575A91', '#7CB086', '#FBA9BB', '#955279', '#F1A17D', '#F1CB8A', '#3C8BA8', '#90D3CE') },
   },
   {
     value: 'confetti', label: 'Confetti', about: 'Playful: every space in a bright colour of its own', recipe: { hues: [285, 235, 28], strength: 1.1 },
     dark: { page: '#0E0C17', surface: '#1B1828', ink: '#F7F5FC', muted: '#ABA5BF', accent: '#A99BFF', on: '#17112E', bold: true, spaces: inSpaces('#7468F0', '#2394C4', '#DD5546', '#C47A1A', '#1F9F6E', '#B546BE', '#958B1C', '#64748F') },
     light: { page: '#F6F4FD', surface: '#FFFFFF', ink: '#211B36', muted: '#5C5573', accent: '#5B49D6', on: '#FFFFFF', bold: true, spaces: inSpaces('#5F50DC', '#0F78A6', '#C8412F', '#9A5A08', '#0F7F55', '#A033AA', '#716A0C', '#566580') },
-  },
-  {
-    value: 'forest', label: 'Forest', about: 'Deep green with cream', inDark: { label: 'Colour lines', about: 'Nearly black, with thin lines of colour' }, recipe: { hues: [155, 85, 35], strength: 0.8 },
-    dark: { page: '#121215', surface: '#1B1B1F', ink: '#F1F0F3', muted: '#A3A1AA', accent: '#F1EDE6', on: '#17161A', kind: 'lines', spaces: inSpaces('#C3AFFF', '#70CCEE', '#FE9EAD', '#E4B572', '#82D2A8', '#EEA0DC', '#95C0FE', '#BFBBC9') },
-    light: { page: '#F1F5EF', surface: '#FFFFFF', ink: '#17271E', muted: '#4B5F54', accent: '#2C6849', on: '#FFFFFF', spaces: inSpaces('#1F7F52', '#A93A6E', '#AD6200', '#6552C4', '#5F7F00', '#BE4326', '#2468A8', '#70675C') },
-  },
-  {
-    value: 'aubergine', label: 'Aubergine', about: 'Deep purple with rose gold', inDark: { label: 'Lavender haze', about: 'Soft purples, light in the middle' }, recipe: { hues: [310, 285, 10], strength: 0.8 },
-    dark: { page: '#1C1A24', surface: '#282533', ink: '#F0EDF6', muted: '#ABA5BC', accent: '#CDBDF2', on: '#1D1730', spaces: inSpaces('#B6A6E1', '#C4B4E5', '#CFC0F9', '#C8AADB', '#C2BDEF', '#C7AEE4', '#BFB6E7', '#B9B4C5'), depth: { me: 0.52, us: 0.41, household: 0.305, calendar: 0.376, money: 0.447, kids: 0.483, business: 0.34, tax: 0.33 } },
-    light: { page: '#F8F4F9', surface: '#FFFFFF', ink: '#2A1B35', muted: '#62536B', accent: '#92503F', on: '#FFFFFF', spaces: inSpaces('#6E45BD', '#0C7A72', '#C0471E', '#967000', '#4C7C14', '#B22F7C', '#245FBA', '#72635A') },
   },
 ];
 export type Shine = { backgroundColor: string; borderWidth?: number; borderColor?: string; boxShadow?: string };
@@ -73,7 +73,7 @@ export const lift = '0 3px 12px rgba(30, 24, 36, 0.06)';
 /** `strong` is for words and icons, `soft` for what is behind them. `fill` goes behind words in `on`. `solid` and `glaze` are `fill` and `soft` as a style. */
 export interface Paint { strong: string; soft: string; fill: string; on: string; solid: Shine; glaze: Shine }
 /** `sheet` is for what lies over a page, `deep` for the top of a header, `wash` for its other end and `wave` for a chart. `piece` and `rim` are for something of this space in a drawing of the day, with a drawing in `mark` and words in `word` on it. */
-export type Accent = Paint & { area: Area; page: string; sheet: string; deep: string; wash: string; wave: string; piece: string; rim: string; mark: string; word: string; bold: boolean };
+export type Accent = Paint & { area: Area; page: string; sheet: string; deep: string; wash: string; wave: string; piece: string; rim: string; mark: string; word: string; bold: boolean; /** The line around a ring, and around what opens for this space. */ edge: string; frame: string; /** A cell of the honeycomb. */ cell: { fill: string; line: string; mark: string; word: string; /** The colour that lies softly around it. */ shadow?: string } };
 
 export const strengths = [
   { value: 0.3, label: 'Whisper' }, { value: 0.6, label: 'Soft' }, { value: 1, label: 'Full' }, { value: 1.25, label: 'Vivid' },
@@ -254,22 +254,24 @@ const nudge = (hex: string, step: number, enough: (hex: string) => boolean) => {
   return result;
 };
 /** A colour of someone's calendar or list, light enough to stand out on any dark card. */
-export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudge(hex, 0.02, (c) => contrast(c, paletteOf('espresso')!.dark.surface) >= 5) : hex);
+export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudge(hex, 0.02, (c) => contrast(c, paletteOf('peach')!.dark.surface) >= 5) : hex);
 
 /** Somewhere between two colours, as if one lies over the other. */
 export const over = (under: string, top: string, share: number) => { const [a, b] = [channels(under), channels(top)]; return `#${a.map((c, i) => Math.round(c + (b[i] - c) * share).toString(16).padStart(2, '0')).join('')}`.toUpperCase(); };
 
 /** For a migraine: greyish, with little colour, nothing white, nothing black and no more contrast than reading needs. */
-function calmed({ page, surface, accent, spaces, depth, kind }: Scheme, mode: Mode): Scheme {
+function calmed({ page, surface, accent, spaces, pieces, edge }: Scheme, mode: Mode): Scheme {
   const dark = mode === 'dark';
   const grey = (hex: string, L: number) => fromOklch(L, 0.012, toOklch(hex).hue);
-  const [quietPage, quietSurface] = dark ? [grey(page, 0.27), grey(page, 0.315)] : [grey(page, 0.76), grey(surface === '#FFFFFF' ? page : surface, 0.805)];
+  const [quietPage, quietSurface] = dark ? [grey(page, 0.27), grey(page, 0.315)] : pieces ? [grey(page, 0.82), grey(page, 0.865)] : [grey(page, 0.76), grey(surface === '#FFFFFF' ? page : surface, 0.805)];
   const step = dark ? 0.01 : -0.01;
-  const faded = (hex: string) => at(hex, dark ? 0.68 : 0.44, dark ? 0.6 : 0.5);
+  const faded = (hex: string) => at(hex, dark ? (pieces ? 0.75 : 0.68) : 0.44, pieces ? 0.75 : dark ? 0.6 : 0.5);
+  const each = (colors: Record<Space, string>, change: (hex: string) => string) => Object.fromEntries(Object.entries(colors).map(([area, color]) => [area, change(color)])) as Record<Space, string>;
+  // Closer together, but still colours.
+  const softer = (hex: string) => at(hex, dark ? 0.29 + (toOklch(hex).L - 0.29) * 0.82 : 0.3 + (toOklch(hex).L - 0.3) * 0.86, 0.72);
   return {
-    // With so little colour left, how dark they are tells the spaces apart.
-    kind, depth: kind === 'soft' ? Object.fromEntries((Object.keys(spaces) as Space[]).map((area) => [area, (depth?.[area] ?? 0.73) - 0.07])) : depth, page: quietPage, surface: quietSurface, ink: grey(page, dark ? 0.83 : 0.27), muted: nudge(grey(page, dark ? 0.7 : 0.4), step, (c) => contrast(c, quietSurface) >= 4.6 && contrast(c, quietPage) >= 4.6),
-    accent: at(accent, dark ? 0.7 : 0.4, 0.5), on: grey(page, dark ? 0.2 : 0.86), spaces: Object.fromEntries(Object.entries(spaces).map(([area, color]) => [area, faded(color)])) as Record<Space, string>,
+    pieces: pieces && each(pieces, softer), edge: edge && at(edge, dark ? 0.71 : 0.62, 0.75), page: quietPage, surface: quietSurface, ink: grey(page, dark ? 0.83 : 0.27), muted: nudge(grey(page, dark ? 0.7 : 0.4), step, (c) => contrast(c, quietSurface) >= 4.6 && contrast(c, quietPage) >= 4.6),
+    accent: at(accent, dark ? 0.7 : 0.4, 0.5), on: grey(page, dark ? 0.2 : 0.86), spaces: each(spaces, faded),
   };
 }
 
@@ -287,7 +289,7 @@ function paintsOf(palette: string, mode: Mode, calm: boolean) {
   return paints;
 }
 
-function paintAll({ page, surface, ink, muted, accent, on, spaces, bold, depth, kind }: Scheme, mode: Mode, white = '#FFFFFF') {
+function paintAll({ page, surface, ink, muted, accent, on, spaces, bold, pieces, edge }: Scheme, mode: Mode, white = '#FFFFFF') {
   const dark = mode === 'dark';
   const colors: Colors = dark ? {
     knob: white, surface, ink, muted, line: 'rgba(255, 255, 255, 0.1)', danger: '#FF9F95', dangerSoft: over(surface, '#E5342C', 0.2), well: 'rgba(255, 255, 255, 0.07)', off: over(surface, ink, 0.24), shade: 'rgba(0, 0, 0, 0.6)',
@@ -308,20 +310,28 @@ function paintAll({ page, surface, ink, muted, accent, on, spaces, bold, depth, 
   };
   /** Matt, but strong enough to tell one space from the next, with words that can be read on it. */
   const quiet = (area: Area, color: string) => {
-    if (kind === 'soft') return { piece: at(color, depth?.[area as Space] ?? 0.73), rim: at(color, depth?.[area as Space] ?? 0.73), mark: at(color, 0.33, 1.3), word: '#141218', bold: false };
-    if (kind === 'lines') return { piece: at(color, 0.255, 0.2), rim: at(color, 0.72), mark: color, word: ink, bold: false };
+    if (pieces && area !== 'home') {
+      // Whichever words read best on it, dark or light.
+      const [night, day] = ['#17151C', white];
+      const light = contrast(pieces[area], day) >= contrast(pieces[area], night);
+      const word = light ? day : night;
+      const piece = nudge(pieces[area], light ? -0.01 : 0.01, (c) => contrast(c, word) >= 4.6);
+      return { piece, rim: at(color, dark ? 0.66 : 0.58), mark: word, word, bold: false };
+    }
     // On a dark page deep and full, like dyed cloth: halfway is muddy, and light is a lot of light at once.
-    const base = dark ? at(color, depth?.[area as Space] ?? 0.42, 0.9) : over(page, color, 0.46);
+    const base = dark ? at(color, 0.42, 0.9) : over(page, color, 0.46);
     const piece = nudge(dark ? base : at(base, toOklch(base).L, 1.3), -step, (c) => contrast(c, ink) >= 4.9);
-    return { piece, rim: dark ? at(color, (depth?.[area as Space] ?? 0.44) + 0.1, 0.85) : over(page, color, 0.8), mark: nudge(color, step, (c) => contrast(c, piece) >= 4), word: ink, bold: false };
+    return { piece, rim: dark ? at(color, 0.54, 0.85) : over(page, color, 0.8), mark: nudge(color, step, (c) => contrast(c, piece) >= 4), word: ink, bold: false };
   };
   const space = (area: Area, color: string): Accent => {
     const { soft, strong } = words(color);
+    const drawn = bold ? { piece: nudge(area === 'home' ? over(page, color, dark ? 0.42 : 1) : color, -0.01, (c) => contrast(c, white) >= 4.7), rim: over(page, color, dark ? 0.9 : 1), mark: white, word: white, bold }
+      : area === 'home' && dark ? { piece: over(page, ink, 0.17), rim: over(page, ink, 0.3), mark: accent, word: ink, bold: false } : quiet(area, color);
     return {
       area, soft, strong, fill: accent, on, solid: { backgroundColor: accent }, glaze: glaze(soft), page, sheet,
       deep: dark ? over(page, color, 0.2) : strong, wash: dark ? over(page, color, 0.3) : strong, wave: dark ? over(page, color, 0.72) : over(surface, color, 0.8),
-      ...(bold ? { piece: nudge(area === 'home' ? over(page, color, dark ? 0.42 : 1) : color, -0.01, (c) => contrast(c, white) >= 4.7), rim: over(page, color, dark ? 0.9 : 1), mark: white, word: white, bold }
-        : area === 'home' && dark && kind !== 'soft' ? { piece: over(page, ink, 0.17), rim: over(page, ink, 0.3), mark: accent, word: ink, bold: false } : quiet(area, color)),
+      ...drawn, edge: edge ?? (pieces ? drawn.piece : drawn.rim), frame: edge ?? drawn.rim,
+      cell: pieces ? { fill: surface, line: edge ?? surface, mark: strong, word: ink, shadow: at(color, dark ? 0.6 : 0.62, area === 'home' ? 0.6 : 1.1) } : { fill: drawn.piece, line: drawn.rim, mark: drawn.mark, word: drawn.word },
     };
   };
   const tones = Object.keys(toneOf) as Tone[];
@@ -341,8 +351,6 @@ export interface LookSettings { palette?: string; lettering?: string; work_lette
 
 /** The palette and the shapes that go with it. Whoever had a palette from an earlier version starts afresh, also with the shapes: those were made for it. */
 export function settled(palette: string | undefined, style: Style): { palette: string; style: Style } {
-  // It took the place of the grey one.
-  if (palette === 'graphite') return { palette: 'forest', style };
   if (palette && (paletteOf(palette) || readOwn(palette))) return { palette, style };
   const { header: _header, cards: _cards, corners: _corners, spacing: _spacing, ...rest } = style;
   return { palette: palettes[0].value, style: { ...rest, migraine: rest.migraine ?? true } };

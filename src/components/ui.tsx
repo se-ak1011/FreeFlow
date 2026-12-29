@@ -155,7 +155,7 @@ export function Screen({ title, note, premium, audience, locked = audience === '
   const sign = use(Sign);
   const heading = title ? (
     <View style={styles.titleRow} onLayout={hero ? undefined : (e) => setHead(e.nativeEvent.layout.height)}>
-      {root && sign ? <View aria-hidden style={{ marginTop: -5, marginRight: -4 }}><Cell width={46} fill={accent.piece} line={accent.rim}><Icon name={sign} size={21} color={accent.mark} /></Cell></View> : null}
+      {root && sign ? <View aria-hidden style={{ marginTop: -5, marginRight: -4 }}><Cell width={46} fill={accent.cell.fill} line={accent.cell.line} shadow={accent.cell.shadow}><Icon name={sign} size={21} color={accent.cell.mark} /></Cell></View> : null}
       <View style={styles.fill}>
         <FitTitle key={title} title={title!} size={sizes.title} color={hero ? '#FFFFFF' : undefined} end={premium ? <View testID="lock" aria-hidden><Icon name="lock" size={14} color={hero ? '#FFFFFF' : accent.strong} /></View> : null} />
         {note?.(hero ? '#FFFFFF' : accent.strong)}

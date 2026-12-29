@@ -47,10 +47,10 @@ function Panel({ of, shown, onClose }: { of: Opened & { from: Accents }; /** Clo
       </Animated.View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={[styles.frame, { paddingTop: top + 44, paddingBottom: short ? 4 : tabs === 'home' ? 28 : 8 }]}>
         <Animated.View entering={SlideInDown.duration(220)} onLayout={measure} style={styles.panel}>
-          <LongCell size={size} top={point} bottom={short ? 0 : point} fill={accent.sheet} line={accent.rim} />
+          <LongCell size={size} top={point} bottom={short ? 0 : point} fill={accent.sheet} line={accent.frame} />
           <AccentProvider value={accent}>
             <View style={[styles.head, { height: point }]}>
-              <View style={styles.sign}><Cell width={66} fill={accent.piece} line={accent.rim}><Icon name={icon} size={28} color={accent.mark} /></Cell></View>
+              <View style={styles.sign}><Cell width={66} fill={accent.cell.fill} line={accent.frame} shadow={accent.cell.shadow}><Icon name={icon} size={28} color={accent.cell.mark} /></Cell></View>
               <T kind="heading" size={24} accessibilityRole="header" numberOfLines={1} style={{ maxWidth: '68%', paddingHorizontal: 10, textAlign: 'center' }}>{title}</T>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.l }}>

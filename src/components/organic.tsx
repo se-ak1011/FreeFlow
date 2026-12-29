@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import { hexagon, longCell } from '@/features/spaces/orbit';
 
 /** Uneven like a pebble instead of a box, for something as tall as one line. */
@@ -21,11 +21,26 @@ export function useSize(): [Size, (e: LayoutChangeEvent) => void] {
   return [size, (e) => { const { width, height } = e.nativeEvent.layout; setSize((was) => (was.width === width && was.height === height ? was : { width, height })); }];
 }
 
+/** How far a shadow reaches beyond its cell. */
+export const reach = 14;
+/** Soft, without a filter, which not every phone can draw: see-through shapes that lie on top of each other. */
+const softly = [[22, 0.055], [17, 0.08], [12, 0.11], [7, 0.16], [3, 0.24]] as const;
+/** The colour that lies around a cell like a shadow. Next to others, all shadows go under all cells. */
+export function Shadow({ width, height, color, x = 0, y = 0 }: { width: number; height: number; color: string; x?: number; y?: number }) {
+  const shape = hexagon(width - 4, height - 4);
+  return (
+    <Svg pointerEvents="none" width={width + 2 * reach} height={height + 2 * reach} style={{ position: 'absolute', left: x - reach, top: y - reach }}>
+      <G transform={`translate(${reach + 2} ${reach + 5})`}>{softly.map(([wide, share]) => <Path key={wide} d={shape} fill={color} fillOpacity={share} stroke={color} strokeOpacity={share} strokeWidth={wide} strokeLinejoin="round" />)}</G>
+    </Svg>
+  );
+}
+
 /** A cell of the honeycomb with something in it. */
-export function Cell({ width, fill, line, children }: { width: number; fill: string; line?: string; children: ReactNode }) {
+export function Cell({ width, fill, line, shadow, children }: { width: number; fill: string; line?: string; shadow?: string; children: ReactNode }) {
   const height = width * 1.15;
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
+      {shadow ? <Shadow width={width} height={height} color={shadow} /> : null}
       <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}><Path d={hexagon(width, height, 1, 0.24)} fill={fill} stroke={line} strokeWidth={line ? 1.2 : 0} /></Svg>
       <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>{children}</View>
     </View>

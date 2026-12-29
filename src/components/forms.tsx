@@ -20,7 +20,7 @@ export function Sheet({ title, sign, onClose, children }: { title: string; /** I
   const colors = useColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { sheet, piece, rim } = useAccent();
+  const { sheet, frame, cell } = useAccent();
   const [size, measure] = useSize();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
@@ -28,9 +28,9 @@ export function Sheet({ title, sign, onClose, children }: { title: string; /** I
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
         <View onLayout={measure} style={[styles.sheet, { paddingBottom: insets.bottom + space.l }]}>
           {/* Its lower half is below the screen. */}
-          <LongCell size={{ width: size.width, height: size.height + 40 }} top={point} bottom={0} fill={sheet} line={rim} />
+          <LongCell size={{ width: size.width, height: size.height + 40 }} top={point} bottom={0} fill={sheet} line={frame} />
           <View style={styles.sheetHead}>
-            {sign ? <View aria-hidden style={styles.sign}><Cell width={66} fill={piece} line={rim}>{sign}</Cell></View> : null}
+            {sign ? <View aria-hidden style={styles.sign}><Cell width={66} fill={cell.fill} line={frame} shadow={cell.shadow}>{sign}</Cell></View> : null}
             <View style={{ width: 44 }} />
             <T kind="heading" style={{ flex: 1, textAlign: 'center' }}>{title}</T>
             <IconButton name="x" label="Close" onPress={onClose} color={colors.muted} />
