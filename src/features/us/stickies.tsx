@@ -37,12 +37,12 @@ function usePapers() {
 export function Stickies() {
   const styles = useStyles();
   const spot = useSpot('sticky');
-  const { me, partner, settings } = useCouple();
+  const { me, partner } = useCouple();
   const { tabs } = useLook();
   const { papers, ink, paperOf } = usePapers();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { bottom, right, typing } = useCorner();
+  const { bottom, right, plus, typing } = useCorner();
   const home = usePathname() === '/home';
   const all = useSuggestions(20_000).data;
   const [writing, setWriting] = useState<'new' | 'note' | null>(null);
@@ -60,15 +60,17 @@ export function Stickies() {
   const nudge = waiting?.here && !answered ? waiting : null;
   const under = notes.filter((s) => s !== top).slice(0, 2);
   const left = insets.left + space.l + (tabs === 'left' ? railWidth : 0);
-  const above = bottom + noteSize + 10 + (settings.style.flow?.off ? 0 : size + 10);
+  const above = plus.right === undefined ? bottom + noteSize + 10 : Math.max(plus.bottom, bottom) + noteSize + 10;
+  // Paper on the left hangs above the +.
+  const paper = (plus.right === undefined ? plus.bottom : bottom) + noteSize + 14;
   return (
     <>
       {nudge && !typing ? (
-        <View pointerEvents="box-none" style={[styles.place, { left, bottom: bottom + noteSize + 22, width: Math.min(300, width - left - right - noteSize - space.m) }]}>
+        <View pointerEvents="box-none" style={[styles.place, { left, bottom: paper, width: Math.min(300, width - left - right - noteSize - space.m) }]}>
           <NudgeNote key={nudge.id} nudge={nudge} more={notes.length} />
         </View>
       ) : top && !typing ? (
-        <View pointerEvents="box-none" style={[styles.place, { left, bottom: bottom + noteSize + 22, width: Math.min(300, width - left - right - noteSize - space.m) }]}>
+        <View pointerEvents="box-none" style={[styles.place, { left, bottom: paper, width: Math.min(300, width - left - right - noteSize - space.m) }]}>
           {under.map((s, i) => <View key={s.id} aria-hidden style={[styles.note, styles.under, { backgroundColor: paperOf(s.id), transform: [{ rotate: i ? '-4deg' : '3.5deg' }] }]} />)}
           <Sticky key={top.id} note={top} answered={answered?.text} more={notes.length - (answered ? 0 : 1)}
             onAnswered={(text) => setAnswered({ of: top, text })} onOpen={(how) => setOpen({ of: top, how })} onWrite={() => setWriting('note')}

@@ -14,24 +14,28 @@ import { space, type Accent } from '@/theme';
 
 export interface Opened { id: string; title: string; icon: IconName; accent: Accent; node: ReactNode; /** What the line at the bottom adds. Without it there is none: it has a way to add of its own. */ aim?: Aim }
 
+type Accents = ReturnType<typeof useLook>['accents'];
 /** Opens one of these over Home. */
 export const Over = createContext<(what: Opened) => void>(() => {});
 
 /** Home, whichever way it looks, with what opens over it. */
 export function WithPanels({ children }: { children: ReactNode }) {
-  const [over, setOver] = useState<{ all: Opened[]; id: string | null }>({ all: [], id: null });
-  const show = useCallback((next: Opened) => setOver(({ all }) => ({ all: [...all.filter((o) => o.id !== next.id), next], id: next.id })), []);
+  const { accents } = useLook();
+  const [over, setOver] = useState<{ all: (Opened & { from: Accents })[]; id: string | null }>({ all: [], id: null });
+  const show = useCallback((next: Opened) => setOver(({ all }) => ({ all: [...all.filter((o) => o.id !== next.id), { ...next, from: accents }], id: next.id })), [accents]);
   const shut = useCallback(() => setOver(({ all }) => ({ all, id: null })), []);
   return <Over value={show}><View style={{ flex: 1 }}>{children}{over.all.map((o) => <Panel key={o.id} of={o} shown={o.id === over.id} onClose={shut} />)}</View></Over>;
 }
 
 /** One space over Home, in a cell of the honeycomb as large as the page: what is in it, open already, and a line to add to it at the bottom, under the thumb. */
-function Panel({ of, shown, onClose }: { of: Opened; /** Closed ones stay alive, to keep half a sentence. */ shown: boolean; onClose: () => void }) {
+function Panel({ of, shown, onClose }: { of: Opened & { from: Accents }; /** Closed ones stay alive, to keep half a sentence. */ shown: boolean; onClose: () => void }) {
   const colors = useColors();
-  const { mode, tabs } = useLook();
+  const { mode, tabs, accents } = useLook();
   const top = useSafeAreaInsets().top;
   const [size, measure] = useSize();
-  const { title, icon, accent, node, aim } = of;
+  const { title, icon, node, aim } = of;
+  // The colours can change while it is open, with Migraine mode in there.
+  const accent = of.from === accents ? of.accent : accents[of.accent.area];
   const point = pointOf(size.width, size.height);
   // Above the keyboard every line counts, so there the cell ends flat.
   const short = size.height > 0 && size.height < 400;

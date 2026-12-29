@@ -8,6 +8,7 @@ import { themed } from '@/components/look';
 import { Press, Waves } from '@/components/motion';
 import { Lock } from '@/components/premium';
 import { Button, Icon, Screen, T, useAccent, useLook } from '@/components/ui';
+import { MigraineSwitch } from '@/features/account/migraine';
 import { useCouple, useSettings } from '@/features/account/session';
 import { shapeOf } from '@/features/day/pieces';
 import { RingChoice, useWorkRing } from '@/features/day/ring-choice';
@@ -63,12 +64,13 @@ function Colours() {
   const styles = useStyles();
   const { settings, change } = useSettings();
   const accent = useAccent();
-  const { mode } = useLook();
+  const { mode, calm } = useLook();
   const now = settled(settings.palette, settings.style);
-  const samples = useMemo(() => palettes.map((p) => ({ ...p, look: makeLook({ palette: p.value, style: { mode } }) })), [mode]);
+  const samples = useMemo(() => palettes.map((p) => ({ ...p, look: makeLook({ palette: p.value, style: { mode, migraine: calm } }) })), [mode, calm]);
   return (
     <Group title="Colours" note={palettes.find((p) => p.value === now.palette)?.about ?? 'Your own colours'}>
       <Segments label="Background" options={styleOptions.mode} value={settings.style.mode ?? standardStyle.mode} onChange={(mode) => void change({ style: { ...settings.style, mode } })} />
+      <MigraineSwitch />
       <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Colours">
         {samples.map(({ value, label, look: { accents, colors } }) => {
           const on = now.palette === value;

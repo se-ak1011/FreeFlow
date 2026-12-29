@@ -3,6 +3,8 @@ export interface Colors {
   surface: string; ink: string; muted: string; line: string; danger: string; dangerSoft: string;
   /** A box to type in, on a coloured card. */
   well: string;
+  /** The round part of a switch. */
+  knob: string;
   /** A switch that is off. */
   off: string;
   shade: string;
@@ -128,6 +130,8 @@ type Options = typeof styleOptions;
 export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** Lettering for titles, if it differs from the text. */
   titles?: string;
+  /** Everything greyish and still, for a migraine. */
+  migraine?: boolean;
   /** Whose day they look at. Everybody's, unless they chose. */
   day?: 'me' | 'partner';
   /** Whether they had the walk through the app. */
@@ -238,7 +242,6 @@ function schemeOf({ hues, strength }: Recipe, mode: Mode): Scheme {
   return { ...plain[mode], accent: fromOklch(L, own * strength, (hues[0] * Math.PI) / 180), spaces: spaces as Record<Space, string> };
 }
 
-const white = '#FFFFFF';
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 export const luminance = (hex: string) => channels(hex).map((c) => toLinear(c / 255)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
 /** How well two colours stand apart: 4.5 is enough for text. */
@@ -265,27 +268,41 @@ export const onBackground = (hex: string, mode: Mode) => (mode === 'dark' ? nudg
 /** Somewhere between two colours, as if one lies over the other. */
 export const over = (under: string, top: string, share: number) => { const [a, b] = [channels(under), channels(top)]; return `#${a.map((c, i) => Math.round(c + (b[i] - c) * share).toString(16).padStart(2, '0')).join('')}`.toUpperCase(); };
 
+/** For a migraine: greyish, with little colour, nothing white, nothing black and no more contrast than reading needs. */
+function calmed({ page, surface, accent, spaces }: Scheme, mode: Mode): Scheme {
+  const dark = mode === 'dark';
+  const grey = (hex: string, L: number) => fromOklch(L, 0.012, toOklch(hex).hue);
+  const [quietPage, quietSurface] = dark ? [grey(page, 0.27), grey(page, 0.315)] : [grey(page, 0.76), grey(surface === '#FFFFFF' ? page : surface, 0.805)];
+  const step = dark ? 0.01 : -0.01;
+  const faded = (hex: string) => at(hex, dark ? 0.68 : 0.44, 0.5);
+  return {
+    page: quietPage, surface: quietSurface, ink: grey(page, dark ? 0.83 : 0.27), muted: nudge(grey(page, dark ? 0.7 : 0.4), step, (c) => contrast(c, quietSurface) >= 4.6 && contrast(c, quietPage) >= 4.6),
+    accent: at(accent, dark ? 0.7 : 0.4, 0.5), on: grey(page, dark ? 0.2 : 0.86), spaces: Object.fromEntries(Object.entries(spaces).map(([area, color]) => [area, faded(color)])) as Record<Space, string>,
+  };
+}
+
 const kept = new Map<string, ReturnType<typeof paintAll>>();
 /** Everything that follows from a palette. It is made once, because the style sheets are kept by it. */
-function paintsOf(palette: string, mode: Mode) {
-  const key = `${palette} ${mode}`;
+function paintsOf(palette: string, mode: Mode, calm: boolean) {
+  const key = `${palette} ${mode} ${calm}`;
   let paints = kept.get(key);
   if (!paints) {
     const own = readOwn(palette);
     if (kept.size > 40) kept.clear();
-    const scheme = (of: Mode) => (own ? schemeOf(own, of) : paletteOf(palette)![of]);
-    kept.set(key, paints = paintAll(scheme(mode), mode, mode === 'dark' && !scheme('light').bold ? paintAll(scheme('light'), 'light') : undefined));
+    const scheme = own ? schemeOf(own, mode) : paletteOf(palette)![mode];
+    kept.set(key, paints = calm ? paintAll(calmed(scheme, mode), mode, '#DDD9D3') : paintAll(scheme, mode));
   }
   return paints;
 }
 
-function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Scheme, mode: Mode, /** The same palette on a light page. */ day?: { accents: Record<Area, Accent> }) {
+function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Scheme, mode: Mode, white = '#FFFFFF') {
   const dark = mode === 'dark';
   const colors: Colors = dark ? {
-    surface, ink, muted, line: 'rgba(255, 255, 255, 0.1)', danger: '#FF9F95', dangerSoft: over(surface, '#E5342C', 0.2), well: 'rgba(255, 255, 255, 0.07)', off: over(surface, ink, 0.24), shade: 'rgba(0, 0, 0, 0.6)',
+    knob: white, surface, ink, muted, line: 'rgba(255, 255, 255, 0.1)', danger: '#FF9F95', dangerSoft: over(surface, '#E5342C', 0.2), well: 'rgba(255, 255, 255, 0.07)', off: over(surface, ink, 0.24), shade: 'rgba(0, 0, 0, 0.6)',
   } : {
-    surface, ink, muted, line: `${ink}20`, danger: '#A31F18', dangerSoft: '#FCE4E1', well: 'rgba(255, 255, 255, 0.75)', off: muted, shade: `${ink}73`,
+    knob: white, surface, ink, muted, line: `${ink}20`, danger: '#A31F18', dangerSoft: '#FCE4E1', well: 'rgba(255, 255, 255, 0.75)', off: muted, shade: `${ink}73`,
   };
+  if (white !== '#FFFFFF') Object.assign(colors, dark ? { danger: '#E3A79F' } : { dangerSoft: over(surface, '#A31F18', 0.14), danger: '#6E1A14', well: 'rgba(255, 255, 255, 0.16)' });
   const step = dark ? 0.01 : -0.01;
   const readable = (color: string, ...behind: string[]) => nudge(color, step, (c) => behind.every((b) => contrast(c, b) >= 4.7));
   const sheet = dark ? over(page, surface, 0.6) : page;
@@ -299,19 +316,18 @@ function paintAll({ page, surface, ink, muted, accent, on, spaces, bold }: Schem
   };
   /** Matt, but strong enough to tell one space from the next, with words that can be read on it. */
   const quiet = (color: string) => {
-    const mixed = over(page, color, dark ? 0.52 : 0.46);
-    const piece = nudge(at(mixed, toOklch(mixed).L, dark ? 1.2 : 1.3), -step, (c) => contrast(c, ink) >= 4.9);
-    return { piece, rim: over(page, color, dark ? 0.85 : 0.8), mark: nudge(color, step, (c) => contrast(c, piece) >= 4), word: ink, bold: false };
+    // On a dark page deep and full, like dyed cloth: halfway is muddy, and light is a lot of light at once.
+    const base = dark ? at(color, 0.42, 0.82) : over(page, color, 0.46);
+    const piece = nudge(dark ? base : at(base, toOklch(base).L, 1.3), -step, (c) => contrast(c, ink) >= 4.9);
+    return { piece, rim: dark ? at(color, 0.54, 0.85) : over(page, color, 0.8), mark: nudge(color, step, (c) => contrast(c, piece) >= 4), word: ink, bold: false };
   };
-  /** On a dark page the pieces keep their soft daylight colours, with dark words: made darker they turn muddy. */
-  const soften = (area: Area) => { const { piece, mark, word } = day!.accents[area]; return { piece, rim: piece, mark, word, bold: false }; };
   const space = (area: Area, color: string): Accent => {
     const { soft, strong } = words(color);
     return {
       area, soft, strong, fill: accent, on, solid: { backgroundColor: accent }, glaze: glaze(soft), page, sheet,
       deep: dark ? over(page, color, 0.2) : strong, wash: dark ? over(page, color, 0.3) : strong, wave: dark ? over(page, color, 0.72) : over(surface, color, 0.8),
       ...(bold ? { piece: nudge(area === 'home' ? over(page, color, dark ? 0.42 : 1) : color, -0.01, (c) => contrast(c, white) >= 4.7), rim: over(page, color, dark ? 0.9 : 1), mark: white, word: white, bold }
-        : day ? soften(area) : quiet(color)),
+        : quiet(color)),
     };
   };
   const tones = Object.keys(toneOf) as Tone[];
@@ -341,7 +357,8 @@ export function settled(palette: string | undefined, style: Style): { palette: s
 /** One person's version of the app. Unknown names, from a newer version perhaps, fall back to the defaults. */
 export function makeLook({ palette: asked, lettering = 'handwritten', work_lettering = 'clean', style: given = {} }: LookSettings = {}) {
   const { palette, style } = settled(asked, given);
-  const paints = paintsOf(palette, style.mode === 'light' ? 'light' : 'dark');
+  const calm = Boolean(style.migraine);
+  const paints = paintsOf(palette, style.mode === 'light' ? 'light' : 'dark', calm);
   const size = textSizes[style.text!] ?? textSizes[standardStyle.text];
   const find = (value?: string) => letterings.find((l) => l.value === value);
   const letters = (text: Lettering, titles: Lettering = text): Lettering => ({
@@ -349,6 +366,8 @@ export function makeLook({ palette: asked, lettering = 'handwritten', work_lette
   });
   return {
     ...paints,
+    /** For a migraine: greyish colours, and nothing that keeps moving or glowing. */
+    calm,
     lettering: letters(find(lettering) ?? letterings[0], find(style.titles)),
     /** For the business spaces. */
     workLettering: letters(find(work_lettering) ?? find('clean')!),

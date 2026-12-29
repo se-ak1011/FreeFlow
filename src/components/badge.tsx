@@ -33,10 +33,12 @@ export const useHalo = () => ({ boxShadow: glow[useLook().mode].halo });
 /** Slowly breathes, so that even half asleep you see where to go. It stands still for who has motion switched off. */
 export function useBreath() {
   const light = useSharedValue(1);
+  const { calm } = useLook();
   useEffect(() => {
+    if (calm) { light.set(0.8); return; }
     light.set(withRepeat(withTiming(0.4, { duration: 1700 }), -1, true));
     return () => cancelAnimation(light);
-  }, [light]);
+  }, [light, calm]);
   return useAnimatedStyle(() => ({ opacity: light.value }));
 }
 export function Halo({ corner }: { corner: number }) {

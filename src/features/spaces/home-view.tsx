@@ -6,7 +6,7 @@ import { Marker } from '@/components/badge';
 import { Whole as PageInside, Wholes } from '@/components/board';
 import { LookContext } from '@/components/look';
 import { Press } from '@/components/motion';
-import { Lock, usePremium } from '@/components/premium';
+import { Lock } from '@/components/premium';
 import { stone } from '@/components/organic';
 import { Button, Icon, Room, T, useAccent, useLook, type IconName } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
@@ -16,10 +16,10 @@ import { toTime } from '@/features/day/plan';
 import { topOf, type Top } from '@/features/day/tops';
 import { RingClock } from '@/features/day/rings-view';
 import { arcSizes, Horizon, Strip } from '@/features/day/track';
+import { openAdd } from '@/features/add/open';
 import { useDay } from '@/features/day/use-day';
 import { kindOf } from '@/features/day/view';
 import { signOf } from '@/features/calendar/picture';
-import { Octopus } from '@/features/flow/octopus';
 import { openDocked } from '@/features/home/dock';
 import { useMoneyNow, useNextBills } from '@/features/money/current';
 import type { Dot } from '@/features/news/api';
@@ -54,29 +54,27 @@ export function HomeView(props: { clock: OnClock; cells: Cell[]; above: number; 
   return <LookContext value={plain}><Whole {...props} /></LookContext>;
 }
 
-interface Layout { clock: OnClock; of: Moment; cells: Cell[]; width: number; room: number; hold: (cell: Cell) => (() => void) | undefined; sticky: ReactNode; flow: ReactNode }
+interface Layout { clock: OnClock; of: Moment; cells: Cell[]; width: number; room: number; hold: (cell: Cell) => (() => void) | undefined; sticky: ReactNode; plus: ReactNode }
 
 function Whole({ clock, cells, above, after }: { clock: OnClock; cells: Cell[]; above: number; after: ReactNode }) {
-  const { gap, colors } = useLook();
+  const { gap } = useLook();
   const accent = useAccent();
   const room = use(Room);
   const over = use(Over);
   const Day = use(Wholes)['/day'];
   const [width, setWidth] = useState(0);
   const { partner, couple, settings } = useCouple();
-  const locked = usePremium().flow;
   const all = useDay(today());
   const go = () => { tick(); over({ id: 'day', title: 'Today', icon: 'sun', accent, node: <PageInside page={Day} /> }); };
   const of = useMoment(all, go);
   const empty = !all.loads.some((l) => l.isPending) && !all.routine.length;
   const allDay = all.allDay.length ? `All day: ${all.allDay.map((e) => e.title).join(', ')}` : '';
-  const dock = (what: 'flow' | 'sticky') => () => { tick(); openDocked(what); };
   const Way = ways[topOf(settings.style.top)];
   const props: Layout = {
     clock, of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0),
     hold: (cell) => (canHold.includes(cell.id) ? () => of.hold(cell.id as Area) : undefined),
-    sticky: couple && partner ? <Round spot="sticky" label={`Sticky note for ${partner.display_name}`} onPress={dock('sticky')}><Icon name="edit-3" size={18} color={accent.strong} /></Round> : null,
-    flow: settings.style.flow?.off ? null : <Round spot="flow" label="Talk to Flow" onPress={dock('flow')} locked={locked}><Octopus size={27} color={accent.strong} eyes={colors.surface} /></Round>,
+    sticky: couple && partner ? <Round spot="sticky" label={`Sticky note for ${partner.display_name}`} onPress={() => { tick(); openDocked('sticky'); }}><Icon name="edit-3" size={18} color={accent.strong} /></Round> : null,
+    plus: <Round spot="note" full label="Add something" onPress={() => { tick(); openAdd({ kind: 'todo' }); }}><Icon name="plus" size={24} color={accent.on} /></Round>,
   };
   return (
     <View style={{ gap }}>
@@ -92,7 +90,7 @@ function Whole({ clock, cells, above, after }: { clock: OnClock; cells: Cell[]; 
 }
 
 /** Half a ring with what matters now in it, what comes next by name, and the spaces. */
-function HorizonHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
+function HorizonHome({ of, cells, width, room, hold, sticky, plus }: Layout) {
   const { accents, colors } = useLook();
   const gap = 8;
   const rows = rowsOf(cells);
@@ -109,7 +107,7 @@ function HorizonHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
       <Spot name="today">
         <Horizon of={of} width={width} />
         <View style={{ position: 'absolute', left: 0, top: 0 }}>{sticky}</View>
-        <View style={{ position: 'absolute', right: 0, top: 0 }}>{flow}</View>
+        <View style={{ position: 'absolute', right: 0, top: 0 }}>{plus}</View>
       </Spot>
       <View testID="next" style={{ minHeight: count * lines, marginBottom: Math.floor(spare * 0.3) }}>
         {next.map((p, i) => (
@@ -155,7 +153,7 @@ function Small({ cell, height, onHold }: { cell: Cell; height: number; onHold?: 
 }
 
 /** Everything on tiles, the most important the largest. */
-function TilesHome({ of, cells, room, hold, sticky, flow }: Layout) {
+function TilesHome({ of, cells, room, hold, sticky, plus }: Layout) {
   const { colors } = useLook();
   const gap = 9;
   const [calendar, money, clock] = ['calendar', 'money', 'clock'].map((id) => cells.find((c) => c.id === id));
@@ -224,14 +222,14 @@ function TilesHome({ of, cells, room, hold, sticky, flow }: Layout) {
           {fit.map((item) => <Fit key={item.id} of={of} item={item} />)}
         </View>
         {clock ? <Tile cell={clock} style={{ width: unit * 0.95, minHeight: unit * 0.95, alignItems: 'center', justifyContent: 'center' }}><ClockFace size={unit * 0.66} color={clock.accent.strong} ink={colors.ink} /></Tile> : null}
-        {sticky || flow ? <View style={{ justifyContent: 'space-evenly' }}>{sticky}{flow}</View> : null}
+        {sticky || plus ? <View style={{ justifyContent: 'space-evenly' }}>{sticky}{plus}</View> : null}
       </View>
     </View>
   );
 }
 
 /** One thing, in letters that can be read from across the room. */
-function NowHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
+function NowHome({ of, cells, width, room, hold, sticky, plus }: Layout) {
   const { colors } = useLook();
   const rows = Math.ceil(cells.length / 2);
   const small = room < 540;
@@ -255,7 +253,7 @@ function NowHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
             </Press>
             <View style={{ marginTop: space.m }}><MomentButtons of={of} large /></View>
           </View>
-          <View style={{ gap: space.s }}>{sticky}{flow}</View>
+          <View style={{ gap: space.s }}>{sticky}{plus}</View>
         </View>
         <Strip of={of} height={26} hours />
       </Spot>
@@ -274,16 +272,13 @@ function NowHome({ of, cells, width, room, hold, sticky, flow }: Layout) {
   );
 }
 
-/** Every space as a cell, with those for a sticky note and Flow. The clock is the one with the rings. */
-function useEvery(cells: Cell[], size: number): Cell[] {
+/** Every space as a cell, with one for a sticky note. */
+function useEvery(cells: Cell[]): Cell[] {
   const { accents } = useLook();
-  const { partner, couple, settings } = useCouple();
-  const locked = usePremium().flow;
-  const extra = (id: 'flow' | 'sticky', title: string, label: string, draw: ReactNode): Cell => ({ id, title, label, icon: 'edit-3', accent: accents.home, summary: { detail: '', lines: [], draw }, premium: id === 'flow' && locked, onPress: () => { tick(); openDocked(id); } });
+  const { partner, couple } = useCouple();
   return [
-    ...cells.filter((c) => c.id !== 'clock').map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: <Drawing name={c.icon} /> } })),
-    ...(couple && partner ? [extra('sticky', 'Sticky', `Sticky note for ${partner.display_name}`, <Drawing name="edit-3" />)] : []),
-    ...(settings.style.flow?.off ? [] : [extra('flow', 'Flow', 'Talk to Flow', <Octopus size={size} color={accents.home.mark} eyes={accents.home.piece} />)]),
+    ...cells.map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: <Drawing name={c.icon} /> } })),
+    ...(couple && partner ? [{ id: 'sticky', title: 'Sticky', label: `Sticky note for ${partner.display_name}`, icon: 'edit-3' as const, accent: accents.home, summary: { detail: '', lines: [], draw: <Drawing name="edit-3" /> }, premium: false, onPress: () => { tick(); openDocked('sticky'); } }] : []),
   ];
 }
 
@@ -307,7 +302,7 @@ function RingsHome({ clock, of, cells, width, room, hold }: Layout) {
   const { page } = useLook();
   // A little wider than other things on the page: the clock needs it.
   const wide = width + 2 * (page - 5);
-  const every = useEvery(cells, 46);
+  const every = useEvery(cells);
   const free = room - topRow - space.s;
   const places = orbit(every.length, wide, free);
   const spare = Math.max(0, free - places.height);
@@ -326,14 +321,14 @@ function RingsHome({ clock, of, cells, width, room, hold }: Layout) {
 function HoneycombHome({ clock, of, cells, width, room, hold }: Layout) {
   const { page } = useLook();
   const wide = width + 2 * (page - 8);
-  const every = useEvery(cells, 46);
+  const every = useEvery(cells);
   const free = room - topRow - space.s;
   const places = comb(every.length, wide, free);
   const spare = Math.max(0, free - places.height);
   // Work often has no ring, so its cell says what is next.
   const work = of.parts.find((p) => p.area === 'business');
   const small = (places.cells[0]?.width ?? 0) < 76;
-  const says = (c: Cell) => (small ? undefined : c.id === 'sticky' ? 'Write one' : c.id === 'flow' ? 'Ask me' : c.id === 'business' && work && !work.dot.day ? `Next at ${toTime(work.dot.slot.from)}` : c.summary?.short ?? '');
+  const says = (c: Cell) => (small ? undefined : c.id === 'sticky' ? 'Write one' : c.id === 'business' && work && !work.dot.day ? `Next at ${toTime(work.dot.slot.from)}` : c.summary?.short ?? '');
   return (
     <View style={{ gap: space.s }}>
       <Headline of={of} />
@@ -365,9 +360,9 @@ function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A
     </>
   );
   const at = { position: 'absolute' as const, left: place.x, top: place.y, width, height };
-  return cell.id === 'flow' || cell.id === 'sticky' ? <Pointed name={cell.id} style={at}>{body}</Pointed> : <View style={at} pointerEvents="box-none">{body}</View>;
+  return cell.id === 'sticky' ? <Pointed style={at}>{body}</Pointed> : <View style={at} pointerEvents="box-none">{body}</View>;
 }
-const Pointed = ({ name, style, children }: { name: 'flow' | 'sticky'; style: ViewStyle; children: ReactNode }) => <View ref={useSpot(name)} collapsable={false} style={style}>{children}</View>;
+const Pointed = ({ style, children }: { style: ViewStyle; children: ReactNode }) => <View ref={useSpot('sticky')} collapsable={false} style={style}>{children}</View>;
 
 /** Cells in rows that lie in each other, for a page that has more than a picture. */
 export function CellRows({ cells }: { cells: Cell[] }) {
@@ -398,12 +393,11 @@ function Tile({ cell, bare, style, onHold, onWidth, children }: { cell: Cell; /*
 }
 
 /** A quiet round button. The walk through the app points at some of them. */
-function Round({ spot, label, locked, onPress, children }: { spot: 'flow' | 'sticky'; label: string; locked?: boolean; onPress: () => void; children: ReactNode }) {
-  const { colors } = useLook();
+function Round({ spot, label, full, onPress, children }: { spot: 'note' | 'sticky'; label: string; full?: boolean; onPress: () => void; children: ReactNode }) {
+  const { colors, accents } = useLook();
   return (
     <View ref={useSpot(spot)} collapsable={false}>
-      <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={3} onPress={onPress} style={[styles.round, { backgroundColor: colors.surface, borderColor: colors.line }]}>{children}</Press>
-      {locked ? <View pointerEvents="none" style={{ position: 'absolute', right: -1, top: -1 }}><Lock size={10} color={colors.muted} /></View> : null}
+      <Press accessibilityRole="button" accessibilityLabel={label} hitSlop={3} onPress={onPress} style={[styles.round, full ? { backgroundColor: accents.home.fill, borderColor: accents.home.fill } : { backgroundColor: colors.surface, borderColor: colors.line }]}>{children}</Press>
     </View>
   );
 }

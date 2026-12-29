@@ -1,7 +1,7 @@
 import { useSpot } from '@/features/tour/spots';
 import { router, usePathname, type Href } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, Text } from 'react-native';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { FlowNote, Safety, thinking } from '@/components/ai';
 import { More } from '@/components/board';
@@ -22,7 +22,6 @@ import { useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
 import type { FlowAnswer } from '@/lib/types';
 import { space } from '@/theme';
-import { useDocked, useOpener } from '@/features/home/dock';
 import { describe, doneWords, leadsTo, looksFor, looksOn, pageAt, spoken, type Look, type Said } from './about';
 import { doStep, forget, gather, undoStep, useMemories } from './gather';
 import { Octopus } from './octopus';
@@ -33,31 +32,30 @@ import { Failed, Talks } from './talks-list';
 
 const size = 44;
 
-/** Flow, on every page: right above the +, or in its place where there is none. Not on the locked notes, so nobody wonders whether it reads along. */
+/** Flow, on every page: at the end of the tabs, or in that corner where there are none. Not on the locked notes, so nobody wonders whether it reads along. */
 export function FlowButton() {
   const colors = useColors();
   const spot = useSpot('flow');
   const styles = useStyles();
-  const { accents } = useLook();
+  const { accents, tabs, tabNames, lettering, textSize } = useLook();
   const { me, settings } = useCouple();
   const { business } = useBusinessChoice();
   const path = usePathname();
-  const { bottom, right, typing, hidden } = useCorner();
+  const { bottom, right, onBar, typing } = useCorner();
+  const named = onBar && tabs === 'home' && tabNames;
   const premium = usePremium().flow;
   const [open, setOpen] = useState<'talk' | 'consult' | 'snap' | null>(null);
   const close = () => setOpen(null);
-  // On Home it can have its place in the picture.
-  const docked = useDocked() && path === '/home';
-  useOpener('flow', () => setOpen('talk'));
   // Around the business, Flow can also be its consultant.
   const consults = settings.business && business && canChange(business, me.id) && /^\/(business|tax)(\/|$)/.test(path) ? business : null;
   if (settings.style.flow?.off) return null;
   return (
     <>
-      {typing || docked || path === '/locked' || path === '/wallet' ? null : (
-        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: bottom + (hidden ? 0 : noteSize + 10), right: right + (noteSize - size) / 2 }]}>
-          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={[styles.button, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }]}>
-            <Octopus size={29} color={accents.home.strong} eyes={colors.surface} />
+      {typing || path === '/locked' || path === '/wallet' ? null : (
+        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: onBar ? bottom - 7 : bottom, right: right + (noteSize - size) / 2 }]}>
+          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={onBar ? styles.tab : [styles.button, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }]}>
+            <Octopus size={onBar ? (named ? 32 : 38) : 29} color={accents.home.strong} eyes={colors.surface} />
+            {named ? <Text allowFontScaling={false} style={{ marginTop: 2, color: colors.muted, fontFamily: lettering.strong, fontSize: 11 * (lettering.bodyScale / textSize) }}>Flow</Text> : null}
           </Press></View>
           {premium ? <View pointerEvents="none" style={[styles.lock, { backgroundColor: colors.surface }]}><Lock size={10} color={colors.muted} /></View> : null}
         </Animated.View>
@@ -195,6 +193,7 @@ function Line({ turn, name }: { turn: Said; name: string }) {
 
 const useStyles = themed((colors) => ({
   place: { position: 'absolute' },
+  tab: { width: size + 12, height: 60, marginHorizontal: -6, alignItems: 'center', justifyContent: 'center' },
   lock: { position: 'absolute', top: -3, right: -3, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   button: {
     width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: colors.surface,

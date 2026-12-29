@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips, Sheet } from '@/components/forms';
 import { themed } from '@/components/look';
 import { Press } from '@/components/motion';
-import { railWidth } from '@/components/tab-bar';
+import { barHeight, railWidth } from '@/components/tab-bar';
 import { Button, Icon, T, useLook } from '@/components/ui';
 import { NoteField } from '@/components/voice';
 import { usePremium } from '@/components/premium';
@@ -15,6 +15,7 @@ import { useBusinessChoice } from '@/features/business/choice';
 import { SnapSheet } from '@/features/snap/sheet';
 import { useAddLine } from '@/features/add/add-line';
 import { useAddOpener } from '@/features/add/open';
+import { useAddDocked } from '@/features/home/dock';
 import type { Aim, Kind } from '@/features/add/sort';
 import { useSpot } from '@/features/tour/spots';
 import { useAction } from '@/lib/data';
@@ -77,6 +78,7 @@ export function useCorner() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { tabs } = useLook();
+  const { settings, relationship } = useCouple();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const path = usePathname();
   const hidden = path === '/account' || path === '/look' || path === '/personal' || path === '/habits' || path === '/kids-setup' || path === '/locked' || path === '/wallet' || path === '/clock' || path === '/reminders';
@@ -88,7 +90,13 @@ export function useCorner() {
   // On the bar if it is there, in the corner otherwise.
   const onBar = inTabs && (tabs === 'home' || tabs === 'all' || tabs === 'grouped');
   const right = onBar && tabs === 'home' ? (width / 5 - size) / 2 : onBar ? 10 : inTabs && tabs === 'right' ? (railWidth - size) / 2 : space.l;
-  return { typing, hidden, bottom: insets.bottom + (onBar ? 7 : inTabs && tabs === 'right' ? space.s : space.l), right: insets.right + right };
+  const bottom = insets.bottom + (onBar ? 7 : inTabs && tabs === 'right' ? space.s : space.l);
+  // The + is on the other side, above the bar. Where the button of the menu is there already, it goes above Flow. Without Flow it takes the corner.
+  const taken = !settings.style.flow?.off && Boolean(relationship);
+  const plus = !taken ? { bottom, right: insets.right + right }
+    : inTabs && tabs === 'menu' ? { bottom: bottom + size + 10, right: insets.right + right }
+      : { bottom: onBar ? insets.bottom + barHeight + 3 : bottom, left: insets.left + (onBar ? 5 : inTabs && tabs === 'left' ? railWidth + space.m : space.l) };
+  return { typing, hidden, onBar, bottom, right: insets.right + right, plus };
 }
 
 /** What the + starts with on a page. The words can still make it something else. */
@@ -101,7 +109,7 @@ function AddSheet({ aim, onClose, onSnap, onNote }: { aim: Aim; onClose: () => v
   return sheet ?? <Sheet title="Add" onClose={onClose}>{line}</Sheet>;
 }
 
-/** The + in the corner of every page but the settings, where it would cover things: next to the tabs, so it covers nothing, or floating where there are none. An unfinished note is still there when you open it again. */
+/** The + at the bottom left of every page but the settings, where it would cover things. Flow has the other corner. An unfinished note is still there when you open it again. */
 export function QuickNoteButton() {
   const styles = useStyles();
   const { accents } = useLook();
@@ -111,7 +119,9 @@ export function QuickNoteButton() {
   // Around the business, a photo is probably about that.
   const { business } = useBusinessChoice();
   const here = /^\/(business|tax)(\/|$)/.test(path) ? business?.id : undefined;
-  const { bottom, right, typing, hidden } = useCorner();
+  const { plus, typing, hidden } = useCorner();
+  // Some pictures of Home have a place for it, so that it covers nothing.
+  const docked = useAddDocked() && path === '/home';
   const [open, setOpen] = useState<boolean | 'snap' | 'add'>(false);
   const [aim, setAim] = useState<Aim>({ kind: 'todo' });
   useAddOpener((next) => { setAim(next); setOpen('add'); });
@@ -123,8 +133,8 @@ export function QuickNoteButton() {
   if (asked && asked !== answered) { setAnswered(asked); setOpen(true); }
   return (
     <>
-      {typing || hidden ? null : (
-        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom, right }]}>
+      {typing || hidden || docked ? null : (
+        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, plus]}>
           <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Add something" onPress={() => { tick(); setAim({ kind: here ? 'work' : aimOf[path.split('/')[1]] ?? 'todo' }); setOpen('add'); }} style={[styles.button, accents.home.solid]}>
             <Icon name="plus" size={28} color={accents.home.on} />
           </Press></View>

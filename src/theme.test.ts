@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contrast, difference, hueOf, makeLook, ownPalette, palettes, readOwn, settled, strengths, urgencies, type Paint } from './theme.ts';
+import { contrast, difference, hueOf, luminance, makeLook, ownPalette, palettes, readOwn, settled, strengths, urgencies, type Paint } from './theme.ts';
 
 const checkReadable = (palette: string) => {
   for (const mode of ['light', 'dark'] as const) {
@@ -97,5 +97,18 @@ test('the rings on the clock can be told apart in every palette', () => {
     // The cells also have a name and a drawing.
     const all = Object.values(accents).filter((a) => a.area !== 'home');
     for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(difference(a.piece, b.piece) >= 0.045, `${value} ${mode}: ${a.area} and ${b.area}: ${difference(a.piece, b.piece).toFixed(3)}`);
+  }
+});
+
+test('migraine mode is greyish and still readable, in every palette', () => {
+  for (const palette of [...palettes.map((p) => p.value), 'own:300,120,30,100']) for (const mode of ['dark', 'light'] as const) {
+    const { colors, accents, calm } = makeLook({ palette, style: { mode, migraine: true } });
+    const page = accents.home.page;
+    assert.ok(calm);
+    for (const c of [page, colors.surface, colors.ink]) assert.ok(luminance(c) < 0.72 && luminance(c) > 0.01, `${palette} ${mode}: ${c}`);
+    const by = contrast(colors.ink, page);
+    assert.ok(by > 5.5 && by < 10.5, `${palette} ${mode}: ${by.toFixed(1)}`);
+    assert.ok(contrast(colors.muted, colors.surface) >= 4.5 && contrast(accents.home.fill, accents.home.on) >= 4.5, `${palette} ${mode}`);
+    for (const a of Object.values(accents)) assert.ok(contrast(a.word, a.piece) >= 4.5 && contrast(a.mark, a.piece) >= 3 && contrast(a.strong, colors.surface) >= 4.5, `${palette} ${mode} ${a.area}: ${[contrast(a.word, a.piece), contrast(a.mark, a.piece), contrast(a.strong, colors.surface)].map((n) => n.toFixed(1))}`);
   }
 });

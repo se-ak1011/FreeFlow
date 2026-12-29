@@ -17,6 +17,7 @@ import { AlarmRow, AlarmSheet, QuickTimers, TimerRow } from '@/features/clock/pa
 import { useClock } from '@/features/clock/store';
 import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { useBridges, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useSplits, useSubmissions, useSuggestions } from '@/features/dashboard/data';
+import { MigraineSwitch } from '@/features/account/migraine';
 import { useCouple } from '@/features/account/session';
 import { Picker, ReceiptsCard, TaxCard, TodosCard } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
@@ -236,6 +237,7 @@ export function MePopup() {
         {settings.energy ? <EnergyCard /> : null}
         <MoodCard />
         <Bare value><JournalCard /></Bare>
+        <MigraineSwitch />
         <Ways ways={[{ icon: 'book-open', label: 'My journal', href: '/me/journal' }, { icon: 'smile', label: 'Earlier feelings', href: '/me/reflections' }, { icon: 'compass', label: 'Patterns', href: '/me/insights', premium: true }, ...(couple ? [] : [{ icon: 'flag' as const, label: 'Goals', href: '/us/goals' as const }])]} />
       </View>
     </Bare></Brief>

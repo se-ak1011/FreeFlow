@@ -327,7 +327,7 @@ const useStyles = themed((colors) => ({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingVertical: space.s },
   switchIcon: { width: 40, height: 40, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
   switch: { width: 50, height: 30, borderRadius: 15, padding: 3 },
-  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' },
+  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.knob },
   caption: { paddingHorizontal: space.s },
   step: { flex: 1, height: 48, borderRadius: radius.s, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   weekday: { flex: 1, textAlign: 'center' },
