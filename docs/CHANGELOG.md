@@ -1,6 +1,18 @@
 # What's new
 
-Adding an entry here and pushing it also builds the app for both phones (`.github/workflows/android-apk.yml` and `ios-testflight.yml`).
+Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
+
+## 29 December 2026: shorter to-dos, new colours
+
+- Adding a to-do is one line: type it and press return. Say when with Whenever, Today, Tomorrow, Day or Deadline, or just write "laundry friday" or "form by friday".
+- Ticking one off is one tap, with a few seconds to undo it or add a word about it.
+- Moving a to-do to another day takes it off today, and it comes back on its day.
+- Deadlines, like taxes, are no longer in the plan of your day. They wait in a banner on Home, and Add puts one in your next free time.
+- Every space opens over Home with one tap, on every layout, as a honeycomb cell. Flow is in the tabs, and the + is at the bottom left.
+- New colours: Black tie, Peach and teal, and Rose and sage, with a soft shadow around quiet cells. Confetti is still there.
+- Migraine mode takes the brightness and contrast down, in dark and light.
+- Three rings of the same width, and an empty one says whose it is. Business can be a fourth.
+- The three lines at the top of the page are gone. Everything is under Settings, Make it yours, with Personalised for the details, and nine fonts instead of eighteen.
 
 ## 29 December 2026: Honeycomb and Confetti
 
