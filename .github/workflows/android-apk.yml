@@ -2,6 +2,7 @@ name: Android to our phones
 
 # Builds the preview app here with EAS's own tool instead of on Expo's servers, which only do a few a month for free,
 # and puts the APK on Expo, where it gets an install page. It has the same test signature, so it installs over the last one.
+# When Expo takes no more this month, it goes in a draft release, which only people who can push to this repository can open.
 # Needs the secret EXPO_TOKEN.
 on:
   workflow_dispatch:
@@ -10,7 +11,7 @@ on:
     paths: ['docs/CHANGELOG.md', '.github/workflows/android-apk.yml']
 
 permissions:
-  contents: read
+  contents: write # For the draft release.
 
 concurrency: android-apk
 
@@ -35,4 +36,11 @@ jobs:
       - name: Build
         run: eas build --local --platform android --profile preview --non-interactive --output "$RUNNER_TEMP/free-flow.apk"
       - name: Put it where the phone can get it
+        id: expo
+        continue-on-error: true
         run: eas upload --platform android --build-path "$RUNNER_TEMP/free-flow.apk" --non-interactive
+      - name: Or keep it in a draft here
+        if: steps.expo.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "preview-$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/free-flow.apk" --draft --target "$GITHUB_SHA" --title "Android preview $GITHUB_RUN_NUMBER" --notes "For our phones. Stays a draft."
