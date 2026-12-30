@@ -49,13 +49,16 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
   const shown = chosen.length ? chosen : mine;
   const pending = shown.includes('us') && !silent ? waits : null;
   const middle = size / 2;
-  const on = shown.map((ring) => of.parts.filter((p) => ringOf(p.dot.slot, me.id, couple) === ring));
+  const on = shown.map((ring) => of.ring.filter((p) => ringOf(p.dot.slot, me.id, couple) === ring));
   const { band, radii, outer, inner } = sizes(shown.length, size);
   const now = degreesOf(minute);
   const next = of.pick ? undefined : of.about;
   /** From so near on, a fine line leads from now to what is next. */
   const near = 45;
   const large = (key: string) => key === (of.pick ?? next?.key);
+  const isNext = (part: { key: string }) => part.key === next?.key;
+  /** Ticked off: small, and without its name. */
+  const over = ({ dot }: { dot: Moment['ring'][number]['dot'] }) => dot.past === 'done';
   const hand = (degrees: number, from: number, to: number) => { const [[x1, y1], [x2, y2]] = [onRing(degrees, from, middle), onRing(degrees, to, middle)]; return { x1, y1, x2, y2 }; };
   const laid = shown.map((ring, i) => {
     const [r, parts] = [radii[i], on[i]];
@@ -64,6 +67,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
     const bubble = Math.min(34, band - 4);
     /** What it is about now is a little bigger. */
     const big = Math.min(bubble * 1.2, band + 2);
+    const wideOf = (part: Moment['ring'][number]) => (large(part.key) ? big : over(part) ? bubble * 0.62 : bubble);
     const font = (band >= 34 ? 12.5 : 11.5) * lettering.bodyScale;
     const each = font * 0.56;
     // Not further than just before the hand, or it would seem to be now.
@@ -71,13 +75,13 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
     const at = beside(parts.map((p) => p.dot.away / round), ((bubble + 2) * k) / 360).map((p) => now + Math.min(p, last) * 360);
     return {
       ring, r, k, band, bubble, big, font, accent: accents[ring], dots: parts.map((part, n) => {
-        const from = at[n] + ((large(part.key) ? big : bubble) / 2 + 3) * k;
-        const to = (at[n + 1] ?? now + 360) - ((parts[n + 1] && large(parts[n + 1].key) ? big : bubble) / 2 + 3) * k;
-        const lines = fold(part.dot.slot.title, Math.min((to - from) / k, r * 2.6), each, band >= 2.1 * font ? 2 : 1);
+        const from = at[n] + (wideOf(part) / 2 + 3) * k;
+        const to = (at[n + 1] ?? now + 360) - ((parts[n + 1] ? wideOf(parts[n + 1]) : bubble) / 2 + 3) * k;
+        const lines = over(part) && !large(part.key) ? [] : fold(part.dot.slot.title, Math.min((to - from) / k, r * 2.6), each, band >= 2.1 * font ? 2 : 1);
         const wides = lines.map((l) => l.length * each * k);
         const wide = Math.max(0, ...wides);
         const down = low(from, wide);
-        return { part, at: at[n], wide, words: lines.map((text, l) => {
+        return { part, at: at[n], size: wideOf(part), wide, words: lines.map((text, l) => {
           // Two lines lie on both sides of the middle of the ring. In the lower half the first one is on the inside.
           const off = lines.length > 1 ? (l ? -0.56 : 0.56) * font : 0;
           const end = 25;
@@ -93,7 +97,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
   const pills = laid.flatMap((l) => {
     const count = of.anytime(l.ring).length;
     if (!count) return [];
-    const says = `${count} any time`;
+    const says = `${count} to do`;
     const wide = says.length * 6.6 + 18;
     const taken = [...l.dots.map((d) => ({ from: (d.at % 360) - (l.bubble / 2) * l.k, to: (d.at % 360) + (l.bubble / 2 + 3) * l.k + d.wide })), { from: now - 3, to: now + 3 }];
     return [{ ring: l.ring, r: l.r, k: l.k, count, says, wide, at: freeSpot(taken, wide * l.k), accent: l.accent }];
@@ -120,23 +124,27 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
     <View testID="day" style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Circle cx={middle} cy={middle} r={middle - 0.6} fill={colors.surface} stroke={colors.line} strokeWidth={1} />
-        {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 4.5, middle - 2.5)} stroke={colors.ink} strokeOpacity={0.3} strokeWidth={1} /> : null))}
-        {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9.5, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 12.5 : 10.5} fontFamily={i % 3 === 2 ? lettering.strong : lettering.body} fill={i % 3 === 2 ? colors.ink : colors.muted} textAnchor="middle">{i + 1}</SvgText>; })}
+        {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 6, middle - 2.5)} stroke={colors.ink} strokeOpacity={0.5} strokeWidth={1.1} /> : null))}
+        {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9.5, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 14 : 12.5} fontFamily={lettering.strong} fill={colors.ink} textAnchor="middle">{i + 1}</SvgText>; })}
         {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.piece} strokeWidth={l.band} />)}
         {/* A fine line around each says whose it is. */}
         {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.edge} strokeWidth={1.1} />)}
-        {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 && d.at - now <= near ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r + l.band / 2 - 1.6, middle)} fill="none" stroke={accents.home.fill} strokeWidth={3} /> : null; })}
+        {laid.map((l) => { const d = l.dots.find((x) => isNext(x.part)); return d && !d.part.dot.past && d.at - now > 1 && d.at - now <= near ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r + l.band / 2 - 1.6, middle)} fill="none" stroke={accents.home.fill} strokeWidth={3} /> : null; })}
       </Svg>
       {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.accent.rim}38`, pointerEvents: 'none' }, breath]} /> : null}
-      <Pressable testID="touch" accessibilityRole="button" accessibilityLabel={`${count.says}${clock.says && !count.watch ? `: ${clock.says}` : ''}`} accessibilityHint="Hold it for timers and alarms" style={[StyleSheet.absoluteFill, { borderRadius: middle }]} onPress={count.press} onLongPress={clock.open} />
+      <Pressable testID="ring" accessibilityRole="button" accessibilityLabel="Open today: your schedule and to-dos" style={[StyleSheet.absoluteFill, { borderRadius: middle }]} onPress={of.today} />
+      {/* Only the middle counts, or every touch next to something would. */}
+      <Pressable testID="touch" accessibilityRole="button" accessibilityLabel={`${count.says}${clock.says && !count.watch ? `: ${clock.says}` : ''}`} accessibilityHint="Hold it for timers and alarms" style={{ position: 'absolute', left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }} onPress={count.press} onLongPress={clock.open} />
       {/* A drawing of its own for every arrangement: on Android, words stay where they were when only their line moves. */}
       <Svg key={words.map((w) => w.d + w.text).join()} width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>{words.map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
         {words.map((w) => <SvgText key={w.id} fontSize={w.font} fontFamily={lettering.strong} fill={w.color} fillOpacity={w.dim ? 0.3 : 1}><TextPath href={`#${w.id}`}>{w.text}</TextPath></SvgText>)}
       </Svg>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Line {...hand(time.minute, inner, outer)} stroke={line} strokeOpacity={0.35} strokeWidth={1.5} strokeLinecap="round" />
-        <Line {...hand(time.hour, inner - 2, outer)} stroke={line} strokeWidth={2.8} strokeLinecap="round" />
+        {/* A clock at a glance: the hour short and thick, with a fine point to what is on now, the minutes long. */}
+        <Line {...hand(time.hour, inner, outer)} stroke={line} strokeOpacity={0.45} strokeWidth={1.4} strokeLinecap="round" />
+        <Line testID="hour" {...hand(time.hour, inner - 1, inner + (outer - inner) * 0.58)} stroke={line} strokeWidth={6} strokeLinecap="round" />
+        <Line testID="minutes" {...hand(time.minute, inner - 1, outer + 1)} stroke={line} strokeWidth={3} strokeLinecap="round" />
       </Svg>
       <View pointerEvents="none" style={[styles.center, { position: 'absolute', left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }]}>
         {count.watch ? <Counted size={Math.min(26, inner * 0.56)} color={accents.home.strong} /> : null}
@@ -148,20 +156,20 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
           <Icon name="x" size={16} color={colors.muted} />
         </Press>
       ) : null}
-      {laid.flatMap((l) => l.dots.map(({ part, at }) => {
-        const now_ = part === next;
-        const wide = large(part.key) ? l.big : l.bubble;
+      {laid.flatMap((l) => l.dots.map(({ part, at, size: wide }) => {
+        const now_ = isNext(part);
+        const [ticked, waits_] = [over(part), part.dot.past === 'open'];
         const its = l.accent;
         return (
           <Press key={`${part.key}${now_}`} testID="piece" accessibilityRole="button" accessibilityLabel={said(part, now_)} accessibilityState={{ selected: part.lit }} hitSlop={8} onPress={() => of.look(part.lit ? null : part.key)}
-            style={[put(at, l.r, wide, wide), styles.center, { borderRadius: 99, borderWidth: part.lit ? 2 : now_ && its.bold ? 2.5 : 1.2, backgroundColor: now_ ? accents.home.fill : accents.home.page, borderColor: part.lit ? colors.ink : now_ ? (its.bold ? '#FFFFFF' : accents.home.fill) : its.rim, opacity: part.dim ? 0.35 : 1 }, part.dot.day === 1 && !now_ && styles.tomorrow]}>
-            <Icon name={sign(part)} size={wide * 0.54} color={now_ ? accents.home.on : its.strong} />
+            style={[put(at, l.r, wide, wide), styles.center, { borderRadius: 99, borderWidth: part.lit ? 2 : now_ && its.bold ? 2.5 : waits_ ? 1.8 : 1.2, backgroundColor: now_ ? accents.home.fill : accents.home.page, borderColor: part.lit ? colors.ink : now_ ? (its.bold ? '#FFFFFF' : accents.home.fill) : waits_ ? accents.home.fill : its.rim, opacity: part.dim ? 0.35 : 1 }, part.dot.day === 1 && !now_ && styles.tomorrow]}>
+            <Icon name={ticked ? 'check' : sign(part)} size={wide * (ticked ? 0.66 : 0.54)} color={now_ ? accents.home.on : waits_ ? accents.home.strong : its.strong} />
           </Press>
         );
       }))}
       {pills.map((p) => (
         <View key={p.ring} style={[put(p.at, p.r, p.wide, 24), { transform: [{ rotate: `${turned(p.at)}deg` }] }]}>
-          <Press testID={`any ${p.ring}`} accessibilityRole="button" accessibilityLabel={`${titles[p.ring]}: ${p.count} for any time today`} hitSlop={10} onPress={() => of.list(p.ring)}
+          <Press testID={`any ${p.ring}`} accessibilityRole="button" accessibilityLabel={`${titles[p.ring]}: ${p.count} to do, without a time`} hitSlop={10} onPress={() => of.list(p.ring)}
             style={[styles.center, { height: 24, borderRadius: 12, borderWidth: 1.1, borderColor: p.accent.rim, backgroundColor: accents.home.page }]}>
             <T kind="small" strong size={12} color={p.accent.strong} numberOfLines={1} allowFontScaling={false}>{p.says}</T>
           </Press>

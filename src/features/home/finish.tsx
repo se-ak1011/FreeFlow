@@ -19,7 +19,7 @@ import { finishTask, reopenTask, saveOutcome } from './api';
 import { earned } from './rewards';
 import { Surprise } from './surprise';
 
-type Finish = (task: Pick<Task, 'id' | 'title'>) => Promise<boolean>;
+type Finish = (task: Pick<Task, 'id' | 'title'>, /** A surprise waits for this: a phone can't open a sheet over another one. */ until?: Promise<unknown>) => Promise<boolean>;
 const FinishContext = createContext<Finish>(async () => false);
 /** Ticks a to-do off, right away. Who did it and how it went can be said after that, and nobody has to. Resolves to whether it is done. */
 export const useFinishTask = () => use(FinishContext);
@@ -35,12 +35,12 @@ export function FinishTasks({ children }: { children: ReactNode }) {
   const { act } = useAction();
   const seen = useMarkSeen();
   useEffect(() => { if (!done || saying) return; const timer = setTimeout(() => setDone(null), stays); return () => clearTimeout(timer); }, [done, saying]);
-  const finish: Finish = async (task) => {
+  const finish: Finish = async (task, until) => {
     if (!await act(async () => { await finishTask(task.id, { ...justDone, completed_by: me.id }); await seen([task.id]); }, () => gone(task.id))) return false;
     success();
     setSaying(false); setDone({ id: task.id, title: task.title });
     const found = await earned(task.id, me.id).catch(() => null);
-    if (found) setPrize(found);
+    if (found) void Promise.resolve(until).then(() => setPrize(found));
     return true;
   };
   const undo = async () => { const last = done; if (last && await act(() => reopenTask(last.id))) { tick(); setDone(null); } };
@@ -66,7 +66,7 @@ function Done({ title, onUndo, onSay }: { title: string; onUndo: () => void; onS
     <Press accessibilityRole="button" accessibilityLabel={name} hitSlop={6} onPress={onPress} style={styles.word}><T strong size={14} color={accents.home.strong}>{label}</T></Press>
   );
   return (
-    <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOut.duration(150)} accessibilityLiveRegion="polite" testID="done" style={[styles.done, { bottom: insets.bottom + 84, backgroundColor: colors.surface, borderColor: accents.home.rim }]}>
+    <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOut.duration(150)} accessibilityLiveRegion="polite" testID="done" style={[styles.done, { /* Above the two corners. */ bottom: insets.bottom + 146, backgroundColor: colors.surface, borderColor: accents.home.rim }]}>
       <Icon name="check-circle" size={18} color={urgencies[0][mode].strong} />
       <T size={14.5} numberOfLines={1} style={{ flex: 1 }}>{title}</T>
       {word('Undo', `Not done after all: ${title}`, onUndo)}
@@ -150,6 +150,6 @@ export function UrgencyPicker({ label, value, onChange, words, always }: {
 }
 
 const styles = StyleSheet.create({
-  done: { position: 'absolute', /* Next to the +. */ left: 68, right: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 52, paddingLeft: 16, paddingRight: 8, borderRadius: 26, borderWidth: 1 },
+  done: { position: 'absolute', left: space.m, right: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 52, paddingLeft: 16, paddingRight: 8, borderRadius: 26, borderWidth: 1 },
   word: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
 });

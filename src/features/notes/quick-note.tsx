@@ -16,7 +16,7 @@ import { SnapSheet } from '@/features/snap/sheet';
 import { useAddLine } from '@/features/add/add-line';
 import { useAddOpener } from '@/features/add/open';
 import { useDocked } from '@/features/home/dock';
-import type { Aim, Kind } from '@/features/add/sort';
+import type { Aim } from '@/features/add/sort';
 import { useSpot } from '@/features/tour/spots';
 import { useAction } from '@/lib/data';
 import { confirm } from '@/lib/dialogs';
@@ -25,7 +25,7 @@ import { space } from '@/theme';
 import { deleteQuickNote, saveQuickNote, type NoteValues } from './api';
 import { canPin, isPinned, offerNote, pin } from './shortcut';
 
-export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = true, seeAll, onSnap }: {
+export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = true, seeAll, onSnap, onElse }: {
   note: NoteValues;
   onChange: (note: NoteValues) => void;
   onClose: () => void;
@@ -35,6 +35,8 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
   seeAll?: () => void;
   /** Takes a photo instead of writing. */
   onSnap?: () => void;
+  /** It is something else after all. */
+  onElse?: () => void;
 }) {
   const { me, relationshipId, sharing, forGood } = useCouple();
   // A recording changes the words and the sound shortly after each other.
@@ -59,6 +61,7 @@ export function QuickNoteSheet({ note, onChange, onClose, onSaved, canHide = tru
       ) : <T kind="small">{shared && sharing.length ? 'You can both see this.' : 'Only you can see this.'}</T>}
       <Button label="Save note" busy={busy} disabled={!body} onPress={() => void save()} />
       {onSnap ? <Button icon="camera" kind="soft" premium={premium} label="Snap a letter, bill or payslip" onPress={() => { tick(); onSnap(); }} /> : null}
+      {onElse && !voice ? <Button icon="check-square" kind="soft" label="Make it a to-do, event or shopping" onPress={() => { tick(); onElse(); }} /> : null}
       {offered ? <Button label="Add to my home screen" icon="plus-square" kind="plain" onPress={() => { setOffered(false); void pin().catch(() => {}); }} /> : null}
       {seeAll ? <Button label="See all notes" kind="plain" onPress={seeAll} /> : null}
       {id ? (
@@ -99,9 +102,6 @@ export function useCorner() {
   return { typing, hidden, onBar, bottom, right: insets.right + right, plus };
 }
 
-/** What the + starts with on a page. The words can still make it something else. */
-const aimOf: Record<string, Kind> = { calendar: 'event', money: 'money', notes: 'note', kids: 'job' };
-
 function AddSheet({ aim, onClose, onSnap, onNote }: { aim: Aim; onClose: () => void; onSnap: () => void; onNote: (body: string) => void }) {
   const premium = usePremium().flow;
   const { line, sheet } = useAddLine(aim, { autoFocus: true, onFull: (u) => onNote(u.title), extra: <Button small kind="soft" icon="camera" premium={premium} label="Snap it" onPress={() => { tick(); onSnap(); }} /> });
@@ -109,7 +109,7 @@ function AddSheet({ aim, onClose, onSnap, onNote }: { aim: Aim; onClose: () => v
   return sheet ?? <Sheet title="Add" onClose={onClose}>{line}</Sheet>;
 }
 
-/** The + at the bottom left of every page but the settings, where it would cover things. Flow has the other corner. An unfinished note is still there when you open it again. */
+/** The + for a quick note, at the bottom left of every page but the settings, where it would cover things. Flow has the other corner. An unfinished note is still there when you open it again. */
 export function QuickNoteButton() {
   const styles = useStyles();
   const { accents } = useLook();
@@ -124,7 +124,7 @@ export function QuickNoteButton() {
   const docked = useDocked() && path === '/home';
   const [open, setOpen] = useState<boolean | 'snap' | 'add'>(false);
   const [aim, setAim] = useState<Aim>({ kind: 'todo' });
-  useAddOpener((next) => { setAim(next); setOpen('add'); });
+  useAddOpener((next) => { if (next.kind === 'note' && !next.text) return setOpen(true); setAim(next); setOpen('add'); });
   const [note, setNote] = useState(empty);
   useEffect(() => offerNote(() => setOpen(true)), []);
   // From the shortcut on the phone's home screen.
@@ -135,7 +135,7 @@ export function QuickNoteButton() {
     <>
       {typing || hidden || docked ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, plus]}>
-          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Add something" onPress={() => { tick(); setAim({ kind: here ? 'work' : aimOf[path.split('/')[1]] ?? 'todo' }); setOpen('add'); }} style={[styles.button, accents.home.solid]}>
+          <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Quick note" onPress={() => { tick(); setOpen(true); }} style={[styles.button, accents.home.solid]}>
             <Icon name="plus" size={28} color={accents.home.on} />
           </Press></View>
         </Animated.View>
@@ -143,6 +143,7 @@ export function QuickNoteButton() {
       {open === 'add' ? <AddSheet aim={aim} onClose={() => setOpen(false)} onSnap={() => setOpen('snap')} onNote={(body) => { setNote({ ...empty, body }); setOpen(true); }} /> : open === 'snap' ? <SnapSheet here={here} onClose={() => setOpen(false)} /> : open ? (
         <QuickNoteSheet note={note} onChange={setNote} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); setNote(empty); }}
           onSnap={() => setOpen('snap')}
+          onElse={note.id ? undefined : () => { setAim({ kind: here ? 'work' : 'todo', text: note.body.trim() }); setNote(empty); setOpen('add'); }}
           seeAll={onNotes ? undefined : () => { setOpen(false); router.push('/notes'); }} />
       ) : null}
     </>

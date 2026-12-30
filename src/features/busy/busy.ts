@@ -1,7 +1,7 @@
 import type { Activity, DayMark, RoutineItem } from '../../lib/types.ts';
 import { toTime, type Block, type Minute } from '../day/plan.ts';
 
-/** Somebody forgets to press Stop. After this long it's over anyway. */
+/** Somebody forgets to press End. After this long it's over anyway. */
 const longest = 12 * 3_600_000;
 const start = (a: Pick<Activity, 'started_at'>) => new Date(a.started_at).getTime();
 /** What someone is doing right now, if they said so. */

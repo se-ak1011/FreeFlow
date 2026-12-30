@@ -29,7 +29,7 @@ export default function Routine() {
   const missing = dailyAtFirst.filter((d) => !items.some((i) => i.title === d.title));
   const kids = children.length > 0;
   return (
-    <Screen title="Every day" audience={audience} loads={[routine]}>
+    <Screen title="Regulars" audience={audience} loads={[routine]}>
       <T>Meals, brushing teeth and whatever else comes back. Your day is planned around them, and they move a little when an appointment is in the way.</T>
       {items.length ? (
         <List>{items.map((i) => (
@@ -48,7 +48,7 @@ export default function Routine() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{missing.map((d) => <Button key={d.title + d.starts} small kind="soft" icon="plus" label={d.title} disabled={busy} onPress={() => void act(() => saveRoutine(relationshipId, { ...d, for_kids: kids && d.for_kids }))} />)}</View>
         </Group>
       ) : null}
-      <Button kind={items.length ? 'solid' : 'soft'} icon="plus" label="Something else" onPress={() => setEditing({ title: '', picture: null, starts: '09:00', minutes: 30, any_time: true, open_end: true, earliest: null, latest: null, days: everyDay, for_kids: false, child_id: null })} />
+      <Button kind={items.length ? 'solid' : 'soft'} icon="plus" label="Add a regular" onPress={() => setEditing({ title: '', picture: null, starts: '09:00', minutes: 30, any_time: true, open_end: true, earliest: null, latest: null, days: everyDay, for_kids: false, child_id: null })} />
       {editing ? <ItemSheet start={editing} onClose={() => setEditing(null)} /> : null}
     </Screen>
   );
@@ -69,7 +69,7 @@ function ItemSheet({ start, onClose }: { start: RoutineDraft; onClose: () => voi
   // It has to fit in between, at its own time too.
   const wrong = moves && (toMinute(item.starts) < toMinute(item.earliest!) || toMinute(item.starts) + item.minutes > toMinute(item.latest!));
   return (
-    <Sheet title={start.id ? 'Edit' : 'Every day'} onClose={onClose}>
+    <Sheet title={start.id ? 'Edit' : 'New regular'} onClose={onClose}>
       <Field label="What is it?" placeholder="Dinner, brush teeth, walk the dog" value={item.title} onChangeText={(t) => setItem({ ...item, title: t })} maxLength={80} autoFocus={!start.id} />
       <TimeField label="When? (optional)" value={item.any_time ? null : item.starts} onChange={(starts) => setItem({ ...item, ...(starts ? { starts, any_time: false } : { any_time: true, earliest: null, latest: null, for_kids: false }) })} />
       {item.any_time ? <T kind="small">Without a time it’s simply on your list for the day.</T> : null}

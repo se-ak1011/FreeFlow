@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
-import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, low, nextOf, ringOf, ringsFor, sizes, timeAt, type Dot } from './rings.ts';
+import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, low, nextOf, ringOf, ringsFor, sizes, timeAt, wholeDay, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
 
@@ -90,4 +90,15 @@ test('three rings, and one for the businesses only if someone wants it', () => {
   assert.deepEqual(ringsFor(true, false), ['me', 'us', 'household']);
   assert.deepEqual(ringsFor(true, true), ['me', 'us', 'household', 'business']);
   assert.deepEqual(ringsFor(false, false), ['me', 'household']);
+});
+
+test('all of today stays on the clock until the evening, ticked off or not', () => {
+  const at = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'routine', from, to: from + 30, done: false, ...more });
+  const day = [at('breakfast', 480, { done: true }), at('dentist', 600, { kind: 'event' }), at('lunch', 690), at('dinner', 1080)];
+  const noon = wholeDay(day, [at('early', 480)], 13 * 60 + 44);
+  assert.deepEqual(noon.map((d) => [d.slot.id, d.past]), [['dinner', undefined], ['breakfast', 'done'], ['dentist', 'done'], ['lunch', 'open']]);
+  // Lunch lies at its own time, just behind the hand.
+  assert.equal((13 * 60 + 44 + noon[3].away) % 720, 690);
+  const late = wholeDay(day, [at('early', 480)], 21 * 60);
+  assert.deepEqual(late.map((d) => [d.slot.id, d.day, d.past]), [['lunch', 0, 'open'], ['dinner', 0, 'open'], ['early', 1, undefined]]);
 });

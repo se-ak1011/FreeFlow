@@ -3,7 +3,6 @@ import { use, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Marker } from '@/components/badge';
-import { Whole as PageInside, Wholes } from '@/components/board';
 import { LookContext } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Lock } from '@/components/premium';
@@ -30,8 +29,8 @@ import { glow, space, type Accent, type Area } from '@/theme';
 import { ClockFace, MoneyRing, Sign } from './faces';
 import { Ink, Sign as Drawing } from './minis';
 import { comb, hexagon, orbit, rows, type Place } from './orbit';
-import { Over } from './panel';
 import type { Summary } from './summaries';
+import { useOpenToday } from './today';
 
 export interface Cell { id: string; title: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; onPress: () => void }
 
@@ -59,12 +58,10 @@ function Whole({ clock, cells, above, after }: { clock: OnClock; cells: Cell[]; 
   const { gap } = useLook();
   const accent = useAccent();
   const room = use(Room);
-  const over = use(Over);
-  const Day = use(Wholes)['/day'];
   const [width, setWidth] = useState(0);
   const { partner, couple, settings } = useCouple();
   const all = useDay(today());
-  const go = () => { tick(); over({ id: 'day', title: 'Today', icon: 'sun', accent, node: <PageInside page={Day} /> }); };
+  const go = useOpenToday();
   const of = useMoment(all, go);
   const empty = !all.loads.some((l) => l.isPending) && !all.routine.length;
   const allDay = all.allDay.length ? `All day: ${all.allDay.map((e) => e.title).join(', ')}` : '';
@@ -73,13 +70,14 @@ function Whole({ clock, cells, above, after }: { clock: OnClock; cells: Cell[]; 
     clock, of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0),
     hold: (cell) => (canHold.includes(cell.id) ? () => of.hold(cell.id as Area) : undefined),
     sticky: couple && partner ? <Round spot="sticky" label={`Sticky note for ${partner.display_name}`} onPress={() => { tick(); openDocked('sticky'); }}><Icon name="edit-3" size={18} color={accent.strong} /></Round> : null,
-    plus: <Round spot="note" full label="Add something" onPress={() => { tick(); openAdd({ kind: 'todo' }); }}><Icon name="plus" size={24} color={accent.on} /></Round>,
+    plus: <Round spot="note" full label="Quick note" onPress={() => { tick(); openAdd({ kind: 'note' }); }}><Icon name="plus" size={24} color={accent.on} /></Round>,
   };
   return (
     <View style={{ gap }}>
       <View testID="picture" style={{ gap: space.s, minHeight: 440, alignSelf: 'center', width: '100%', maxWidth: 560 }} onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
         {width > 0 && room > 0 ? <Way {...props} /> : null}
-        {allDay ? <T kind="small" size={13} numberOfLines={1} style={{ height: line, lineHeight: line }}>{allDay}</T> : null}
+        {/* The two corners below the rings are taken. */}
+        {allDay ? <T kind="small" size={13} numberOfLines={1} style={{ height: line, lineHeight: line, ...(Way === ways.rings ? { textAlign: 'center', paddingHorizontal: 56 } : null) }}>{allDay}</T> : null}
         {empty ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
       </View>
       {after}

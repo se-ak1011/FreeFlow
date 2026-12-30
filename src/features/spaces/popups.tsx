@@ -1,12 +1,11 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Item } from '@/components/board';
 import { Cells } from '@/components/cells';
 import { Chips } from '@/components/forms';
-import { Press } from '@/components/motion';
 import { Cell } from '@/components/organic';
-import { Bare, Brief, Button, Icon, T, useAccent, type IconName } from '@/components/ui';
+import { Bare, Brief, Button, T, useAccent } from '@/components/ui';
 import { CalendarBoard } from '@/features/calendar/page';
 import { useCalendar } from '@/features/calendar/use-calendar';
 import { NotAllowed } from '@/features/clock/allowed';
@@ -49,39 +48,16 @@ import { checkInStatus, stageOf } from '@/features/us/status';
 import { SuggestionSheet, SuggestSheet } from '@/features/us/suggestions';
 import { ideaStage, ideaStatus, isLive } from '@/features/us/ideas';
 import type { Suggestion } from '@/lib/types';
+import { Part, Ways } from './part';
 import type { SpaceId } from './summaries';
+import { useOpenToday } from './today';
 import { addDays, dayLabel, today } from '@/lib/dates';
 import { useAction } from '@/lib/data';
-import { success, tick } from '@/lib/haptics';
+import { success } from '@/lib/haptics';
 import { pounds } from '@/lib/money';
 import { space } from '@/theme';
 
 /** What opens over Home, whichever way it looks: what someone needs most of a space, in sight at once, with nothing to unfold. The rest is on its page. */
-
-function Part({ icon, title, note, page, action, children }: { icon: IconName; title: string; note?: string; /** Everything about it. */ page?: Href; action?: ReactNode; children: ReactNode }) {
-  const accent = useAccent();
-  return (
-    <View style={{ gap: space.xs }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        <Press accessibilityRole={page ? 'button' : 'none'} accessibilityLabel={page ? `Open ${title.toLowerCase()}` : undefined} disabled={!page} onPress={() => { tick(); router.push(page!); }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}>
-          <Icon name={icon} size={18} color={accent.strong} />
-          <T kind="heading" size={18} style={{ flex: 1 }}>{title}</T>
-          {note ? <T kind="small" size={13}>{note}</T> : null}
-          {page ? <Icon name="chevron-right" size={17} color={accent.strong} /> : null}
-        </Press>
-        {action}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-/** What is less often needed is a page, one press away. */
-const Ways = ({ ways }: { ways: { icon: IconName; label: string; href: Href; premium?: boolean }[] }) => (
-  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-    {ways.map((w) => <Button key={w.label} small kind="soft" icon={w.icon} label={w.label} premium={w.premium} onPress={() => { tick(); router.push(w.href); }} />)}
-  </View>
-);
 
 /** The month, with the week and the year next to it. */
 export function CalendarPopup() {
@@ -101,9 +77,11 @@ export function CalendarPopup() {
 /** The to-dos and the shopping. */
 export function HouseholdPopup() {
   const tasks = useOpenTasks().data?.length;
+  const openToday = useOpenToday();
   const toBuy = (useLists().data ?? []).flatMap((l) => l.shopping_items).filter((i) => !i.purchased_at).length;
   return (
     <View style={{ gap: space.l }}>
+      <Button kind="soft" icon="list" label="Today’s schedule" onPress={openToday} />
       <Part icon="check-square" title="To-dos" note={tasks ? `${tasks} to do` : 'All done'} page="/household/tasks"><Bare value><TasksCard page={null} /></Bare></Part>
       <Part icon="shopping-cart" title="Shopping" note={toBuy ? `${toBuy} to buy` : 'Nothing to buy'} page="/household/shopping"><Bare value><ShoppingCard page={null} /></Bare></Part>
       <Ways ways={[{ icon: 'coffee', label: 'Meals', href: '/household/meals' }, { icon: 'lock', label: 'Locked notes', href: '/locked' }, { icon: 'credit-card', label: 'Wallet', href: '/wallet' }]} />

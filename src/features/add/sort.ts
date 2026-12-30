@@ -5,7 +5,7 @@ import type { Minute } from '../day/plan.ts';
 /** What can be added from one line. The last three belong to a business. */
 export type Kind = 'todo' | 'event' | 'buy' | 'money' | 'note' | 'sticky' | 'timer' | 'journal' | 'goal' | 'job' | 'work' | 'plan' | 'entry';
 /** What someone was looking at when they started typing: that is what it is, unless the words say otherwise. */
-export interface Aim { kind: Kind; /** What someone can choose from there, if that isn't everything. */ only?: Kind[]; day?: string; minute?: Minute; who?: string | null }
+export interface Aim { kind: Kind; /** What someone wrote already. */ text?: string; /** A to-do from here is for that day, unless someone says otherwise. */ on?: boolean; /** What someone can choose from there, if that isn't everything. */ only?: Kind[]; day?: string; minute?: Minute; who?: string | null }
 export interface Understood {
   kind: Kind; title: string; day: string | null; minute: Minute | null;
   /** The time someone tapped. A to-do only takes it if they say so: most of them fit in anywhere. */ offer: Minute | null;
@@ -19,6 +19,8 @@ const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const month = `(${months.join('|')})[a-z]*`;
 const occasions = /\b(appointment|appt|dentist|doctors?|gp|hospital|scan|physio|optician|vet|party|birthday|wedding|meeting|interview|dinner|lunch|brunch|breakfast|date night|gig|concert|cinema|film|theatre|show|holiday|trip|flight|train|visit|class|lesson|training|match|haircut|nails|playdate|parents evening|school play|coffee with|drinks with|market|fair)\b/i;
+/** Something to do about an occasion, not the occasion. */
+const doing = /^(?:please )?(?:call|ring|phone|text|email|e-mail|message|ask|tell|remind|book|rebook|cancel|confirm|pay|find|send|write|prepare|prep|pack|plan|sort|organi[sz]e|register|sign up|get ready|wrap)\b/i;
 const foods = new Set('milk,cream,yoghurt,yogurt,butter,cheese,eggs,egg,juice,water,wine,beer,ketchup,mayo,jam,honey,beans,tuna,meat,mince,beef,steak,chicken,sausages,ham,bacon,fish,salmon,bread,rolls,wraps,bananas,banana,apples,oranges,lemons,lemon,grapes,strawberries,berries,tomatoes,potatoes,onions,onion,garlic,carrots,peppers,cucumber,lettuce,salad,broccoli,mushrooms,avocado,pasta,rice,noodles,flour,sugar,salt,pepper,oil,cereal,oats,crisps,biscuits,chocolate,cake,pizza,chips,peas,sweetcorn,tea,coffee,nappies,wipes,toilet roll,loo roll,kitchen roll,toothpaste,shampoo,soap,washing powder,washing up liquid,bin bags,cat food,dog food'.split(','));
 const isFood = (item: string) => foods.has(item.toLowerCase().replace(/^(some|a|an|the|more|\d+x?|x\d+)\s+/, '').trim());
 /** What makes a day the last one. */
@@ -106,7 +108,7 @@ export function understand(text: string, { today, now, aim, chosen, partner }: {
     if (partners?.test(whole)) return 'sticky';
     // These are for whole sentences, so nothing in them is taken for something else.
     if (aim.kind === 'note' || aim.kind === 'journal' || aim.kind === 'sticky' || aim.kind === 'goal' || aim.kind === 'job') return aim.kind;
-    const plain: Kind | null = amount !== null ? 'money' : goods && whole ? 'buy' : occasions.test(clean) && (day || minute !== null || aim.day) ? 'event' : null;
+    const plain: Kind | null = amount !== null ? 'money' : goods && whole ? 'buy' : occasions.test(clean) && !doing.test(clean) && (day || minute !== null || aim.day) ? 'event' : null;
     return (business ? plain && atWork[plain] : plain) ?? aim.kind;
   };
   const kind = chosen ?? guess();

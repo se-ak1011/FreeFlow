@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import { Linking, PermissionsAndroid, Platform } from 'react-native';
 import AlarmScheduler, { type AlarmPermissionResponse, type AlarmWeekday } from 'react-native-alarm-scheduler';
 import { minute, moreTime, ringsFor, snoozeFor } from './clock.ts';
@@ -6,6 +7,7 @@ import type { Allowed, Phone } from './ring.types.ts';
 const read = ({ status, canScheduleExactAlarms, canPostNotifications = true, canUseFullScreenIntent = true }: AlarmPermissionResponse): Allowed => (
   status === 'unavailable' ? 'old' : !canScheduleExactAlarms || !canPostNotifications ? 'no' : canUseFullScreenIntent ? 'yes' : 'quiet'
 );
+const quiet = requireOptionalNativeModule<{ openLockScreen?: () => boolean }>('Quiet');
 const allowed = async () => read(await AlarmScheduler.getPermissionsAsync());
 
 /** Android rings like its own clock app, iPhones from iOS 26 on through AlarmKit. */
@@ -17,7 +19,7 @@ export const phone: Phone = {
     return now === 'no' ? read(await AlarmScheduler.requestPermissionsAsync()) : now;
   },
   async openSettings() {
-    if (await allowed() === 'quiet' && await AlarmScheduler.openFullScreenIntentSettingsAsync()) return;
+    if (await allowed() === 'quiet' && (quiet?.openLockScreen?.() || await AlarmScheduler.openFullScreenIntentSettingsAsync())) return;
     await Linking.openSettings();
   },
   async set({ id, kind, title, at, time, days }) {

@@ -23,7 +23,7 @@ export function ringOf({ kind, person, own }: Pick<Slot, 'kind' | 'person' | 'ow
   return own ? 'me' : 'household';
 }
 
-export interface Dot { slot: Slot; /** Which day it is on: 0 for today, 1 for tomorrow. */ day: 0 | 1; /** Minutes from now, for its place. */ away: number }
+export interface Dot { slot: Slot; /** Which day it is on: 0 for today, 1 for tomorrow. */ day: 0 | 1; /** Minutes from now, for its place. */ away: number; /** Of today and over: ticked off, or still waiting for that. */ past?: 'done' | 'open' }
 /**
  * What is still to come within twelve hours. In the afternoon that goes on into tomorrow.
  * It turns with the day: what is further away comes on by itself as soon as it fits. `later` is that, of today, and once nothing of today is left out, of tomorrow.
@@ -39,6 +39,28 @@ export function ahead(today: Slot[], tomorrow: Slot[], now: Minute): { dots: Dot
   ].sort((a, b) => a.away - b.away);
   const rest = open.filter((s) => !fits(s));
   return rest.length ? { dots, later: rest, laterDay: 0 } : { dots, later: next.filter((s) => !soon(s)), laterDay: 1 };
+}
+
+/** What someone ticks off themselves. An appointment is simply over. */
+export const ticks = ({ kind }: Pick<Slot, 'kind'>) => kind === 'routine' || kind === 'task' || kind === 'todo';
+/** From here on tomorrow comes into view, and what is done today makes room for it. */
+export const evening = 20 * 60;
+
+/**
+ * All of today around the clock, each at its own time. What is done stays, and what isn't ticked off yet too, or nobody could find it any more.
+ * Tomorrow only comes on in the evening.
+ */
+export function wholeDay(today: Slot[], tomorrow: Slot[], now: Minute): Dot[] {
+  const late = now >= evening;
+  const turn = (away: number) => ((away % round) + round) % round;
+  return [
+    ...today.flatMap((slot): Dot[] => {
+      const past = slot.done || (slot.to <= now && !ticks(slot)) ? 'done' as const : slot.to <= now ? 'open' as const : undefined;
+      if (past === 'done' && late) return [];
+      return [{ slot, day: 0, away: past ? turn(slot.from - now) : Math.max(0, slot.from - now) % round, ...(past && { past }) }];
+    }),
+    ...(late ? tomorrow.filter((s) => !s.done && s.from + 2 * round - now < round).map((slot): Dot => ({ slot, day: 1, away: slot.from + 2 * round - now })) : []),
+  ].sort((a, b) => a.away - b.away);
 }
 
 /** What lights up: the first thing still to come. Only what is going on now is left? Then that. `dots` start with the soonest. */

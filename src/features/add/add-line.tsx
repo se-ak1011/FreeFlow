@@ -70,7 +70,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   const { act, busy } = useAction();
   const ask = useAsk();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(aim.text ?? '');
   const [chosen, setChosen] = useState<Kind | null>(null);
   /** What someone set by hand goes before what the words say. */
   const [set, setSet] = useState<{ day?: string | null; minute?: number | null; when?: When; who?: string | null; direction?: 'in' | 'out'; child?: string | null }>({});
@@ -86,7 +86,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   const free = loose(kind);
   const tomorrow = addDays(now, 1);
   // Someone who looks at another day means that day.
-  const said = read.day ?? (aim.day && aim.day !== now ? aim.day : null);
+  const said = read.day ?? (aim.day && (aim.on || aim.day !== now) ? aim.day : null);
   const when: When = set.when ?? (read.by || (read.minute === null && isSerious({ title: read.title, due_on: null })) ? 'by' : !said ? 'any' : said === now ? 'today' : said === tomorrow ? 'tomorrow' : 'day');
   const day = !free ? (set.day !== undefined ? set.day : read.day) : when === 'any' ? null : when === 'today' ? now : when === 'tomorrow' ? tomorrow : set.day ?? said;
   const timed = when !== 'any' && when !== 'by';

@@ -33,6 +33,7 @@ import { WalletBoard } from '@/features/wallet/card';
 import { NotesCard } from '@/features/notes/notes-card';
 import { SuggestionsCard } from '@/features/us/suggestions';
 import { SleepButton, SpacesComb, useStart } from '@/features/spaces/start';
+import { TodayButton } from '@/features/spaces/today';
 import { WithPanels } from '@/features/spaces/panel';
 import { wholes } from '@/features/spaces/whole';
 import { useSpot } from '@/features/tour/spots';
@@ -83,8 +84,13 @@ function Start() {
   );
 }
 
-/** The night and the account, at the top of Home. */
-const Corner = () => <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}><SleepButton /><View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></View>;
+/** The night, the account and the list of today, at the top of Home. */
+const Corner = () => (
+  <View style={{ alignItems: 'flex-end', gap: 6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}><SleepButton /><View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></View>
+    <TodayButton />
+  </View>
+);
 
 function OwnMix() {
   const silent = useSilent();

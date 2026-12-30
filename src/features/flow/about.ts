@@ -163,7 +163,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
 
 /** Every page Flow can send someone to. */
 export const pagesOf: Record<FlowPage, { href: string; name: string }> = {
-  home: { href: '/home', name: 'Home' }, day: { href: '/day', name: 'Today' }, routine: { href: '/routine', name: 'Every day' }, household: { href: '/household', name: 'Household' },
+  home: { href: '/home', name: 'Home' }, day: { href: '/day', name: 'Today' }, routine: { href: '/routine', name: 'Regulars' }, household: { href: '/household', name: 'Household' },
   tasks: { href: '/household/tasks', name: 'To-do list' }, shopping: { href: '/household/shopping', name: 'Shopping' }, meals: { href: '/household/meals', name: 'Meals' }, calendar: { href: '/calendar', name: 'Calendar' }, us: { href: '/us', name: 'Us' },
   suggestions: { href: '/us/suggestions', name: 'Suggestions' }, bridge: { href: '/us/bridges', name: 'Bridge' }, help: { href: '/us/help', name: 'Get help' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
   goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },

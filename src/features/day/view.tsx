@@ -6,7 +6,7 @@ import { addDays, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
 import type { Area } from '@/theme';
 import type { Slot } from './plan';
-import { ahead, nextOf, ringOf, ringsFor, type Dot, type Ring } from './rings';
+import { ahead, nextOf, wholeDay, ringOf, ringsFor, type Dot, type Ring } from './rings';
 import { useDay, type Day } from './use-day';
 
 export const kindOf = { event: 'event', work: 'event', task: 'task', todo: 'todo', routine: 'reminder', want: 'event' } as const;
@@ -34,7 +34,7 @@ export function useAhead(all: Day) {
   const on = (ring: Ring) => ({ slot }: { slot: Slot }) => ringOf(slot, me.id, couple) === ring;
   /** What something is about, and with that its colour. Nothing if that part is left out. */
   const areaOf = (dot: Dot): Area | undefined => { const ring = shown.find((r) => on(r)(dot)); return ring && (dot.slot.forKids || dot.slot.kind === 'want') ? 'kids' : ring; };
-  return { shown, tomorrow, dots, areaOf, next: nextOf(dots.filter((d) => { const area = areaOf(d); return area && area !== 'business'; })) };
+  return { shown, tomorrow, dots, whole: wholeDay(all.slots, tomorrow.slots, all.minute ?? 0), areaOf, next: nextOf(dots.filter((d) => { const area = areaOf(d); return area && area !== 'business'; })) };
 }
 export type View_ = ReturnType<typeof useAhead>;
 

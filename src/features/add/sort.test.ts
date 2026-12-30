@@ -24,6 +24,11 @@ test('words that only look like a day or a time stay', () => {
   assert.deepEqual(pick(say('march for peace')), ['todo', 'March for peace', null, null]);
   assert.deepEqual(pick(say('film 31 feb')).slice(2), [null, null]);
 });
+test('calling about an occasion is still something to do', () => {
+  assert.deepEqual(pick(say('call the vet tomorrow')), ['todo', 'Call the vet', '2026-12-29', null]);
+  assert.equal(say('vet tomorrow').kind, 'event');
+  assert.equal(say('call the vet', 'todo', { aim: { kind: 'todo', day: today } }).kind, 'todo');
+});
 test('an occasion with a day is an event', () => {
   assert.deepEqual(pick(say('dentist 12 jan 9:20')), ['event', 'Dentist', '2027-01-12', 9 * 60 + 20]);
   assert.deepEqual(pick(say('Dinner with Alice on Saturday at 7')), ['event', 'Dinner with Alice', '2027-01-02', 19 * 60]);

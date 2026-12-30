@@ -79,9 +79,9 @@ function Mine({ activity }: { activity: Activity }) {
           <T kind="heading" size={19} numberOfLines={2}>{activity.title}</T>
           <T kind="small">{`${sinceUntil(activity, now).split(',')[0]}, ${howLong(activity, now)}${partner && !kept ? `. ${partner.display_name} can see it` : ''}`}</T>
         </View>
-        <Button small icon="square" label="Stop" name={`Stop ${activity.title}`} busy={working} onPress={stop} />
+        <Button small icon="square" label="End" name={`End ${activity.title}`} busy={working} onPress={stop} />
       </View>
-      {forgotten(activity, now) ? <T kind="small" strong color={accent.strong}>Still at it? If not, press Stop.</T> : null}
+      {forgotten(activity, now) ? <T kind="small" strong color={accent.strong}>Still at it? If not, press End.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {chip('meh', 'I don’t enjoy this', bored, enjoy, 'checkbox')}
         {ringing ? null : chip('bell', 'Ring me', choosing, () => { tick(); setChoosing(!choosing); }, 'button')}
@@ -128,8 +128,8 @@ export function FreeSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="What are you doing?" onClose={onClose}>
       <Field label="I’m busy with" value={title} onChangeText={setTitle} maxLength={200} autoFocus placeholder="A call with the bank" />
       <Chips label="For about how long?" options={[{ value: 0, label: 'No idea' }, { value: 15, label: '15 min' }, { value: 30, label: '30 min' }, { value: 60, label: '1 hour' }, { value: 120, label: '2 hours' }]} value={minutes} onChange={setMinutes} />
-      <Button icon="play" label="Start" disabled={!title.trim()} onPress={() => { onClose(); start({ kind: 'free', item_id: null, title: title.trim(), minutes: minutes || undefined }); }} />
-      {partner ? <T kind="small">{`${partner.display_name} sees this until you press Stop.`}</T> : null}
+      <Button icon="play" label="Start the timer" disabled={!title.trim()} onPress={() => { onClose(); start({ kind: 'free', item_id: null, title: title.trim(), minutes: minutes || undefined }); }} />
+      {partner ? <T kind="small">{`${partner.display_name} sees this until you press End.`}</T> : null}
     </Sheet>
   );
 }
