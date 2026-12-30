@@ -5,7 +5,6 @@ What has been decided about a paid version. Everything is still open to everyone
 | | With energy management on | Without |
 | --- | --- | --- |
 | Talking to Flow: adding and moving to-dos, planning meals, present ideas | Free | Paid |
-| The fridge: letting Flow read a photo of it | Free | Paid |
 | Snap it: letting Flow read a letter, bill, payslip or receipt | Free | Paid |
 | Insights, reading receipts, thinking savings targets through | Paid | Paid |
 | Flow as a business consultant | Paid | Paid |
@@ -22,7 +21,7 @@ How the app looks:
 
 Whole parts of the app that will be paid: Business, Tax pot, and in Money the pages Future and Generational. Current, incoming and outgoing stay free, and so do savings targets where they show elsewhere.
 
-The clock is free with hands or digits. Sand and cuckoo are premium. Filling the fridge by hand, and the shopping list, are free.
+The clock is free with hands or digits. Sand and cuckoo are premium. The kitchen that counts down and the shopping list are free.
 
 The three letterings that are easy to read (Wide, Distinct and Simple) are free: a need, not a taste.
 

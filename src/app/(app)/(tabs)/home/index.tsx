@@ -20,6 +20,7 @@ import { BirthdaySoon } from '@/features/profile/birthday';
 import { DayCard } from '@/features/day/card';
 import { useDays, useToday } from '@/features/energy/api';
 import { useDocked } from '@/features/home/dock';
+import { KitchenKeeper } from '@/features/fridge/keeper';
 import { SeriousBanner } from '@/features/home/serious-banner';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
 import { isLow } from '@/features/energy/plan';
@@ -44,7 +45,7 @@ function greeting() {
 /** The day with every space, or your own mix of cards from all of them. */
 export default function HomeDashboard() {
   const { start } = useLook();
-  return <Wholes value={wholes}>{start === 'cards' ? <OwnMix /> : <Start />}</Wholes>;
+  return <Wholes value={wholes}><KitchenKeeper />{start === 'cards' ? <OwnMix /> : <Start />}</Wholes>;
 }
 
 function Start() {

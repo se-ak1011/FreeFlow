@@ -1,14 +1,11 @@
-import type { ImagePickerAsset } from 'expo-image-picker';
-import { readFridge } from '@/features/ai/api';
-import { meals } from '@/features/meals/api';
 import { shoppingLists } from '@/features/home/api';
 import { show, useLive } from '@/lib/data';
-import { photoForFlow } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
-import type { FridgeItem, FridgeReading } from '@/lib/types';
-import { changesFrom, known, usualMeals, type Changes, type FridgeDraft } from './fridge';
+import type { FridgeItem } from '@/lib/types';
+import type { FridgeDraft } from './fridge';
+import type { Settling } from './kitchen';
 
-export const fridge = () => run(supabase.from('fridge_items').select('id, name, picture, place, level, changed_at').order('created_at').order('id').returns<FridgeItem[]>());
+export const fridge = () => run(supabase.from('fridge_items').select('id, name, picture, place, level, changed_at, pack, staple').order('created_at').order('id').returns<FridgeItem[]>());
 export const useFridge = () => useLive(['fridge'], fridge, 15_000);
 
 const now = () => new Date().toISOString();
@@ -18,18 +15,15 @@ export const setLevel = (id: string, level: number) => run(supabase.from('fridge
 export const showLevel = (id: string, level: number) => show<FridgeItem[]>(['fridge'], (all) => all.map((i) => (i.id === id ? { ...i, level } : i)));
 export const removeFoods = (ids: string[]) => run(supabase.from('fridge_items').delete().in('id', ids));
 
-/** Lets Flow look at photos and brings the fridge up to date with what it saw. */
-export async function lookInside(relationship_id: string, photos: ImagePickerAsset[]): Promise<{ reading: FridgeReading; changes: Changes }> {
-  const [pictures, items, planned] = await Promise.all([Promise.all(photos.map((p) => photoForFlow(p))), fridge(), meals()]);
-  const reading = await readFridge({ photos: pictures, known: known(items), meals: usualMeals(planned) });
-  const changes = changesFrom(reading, items);
+/** What someone said they have, all at once. */
+export async function fillKitchen(relationship_id: string, { added, changed, removed }: { added: FridgeDraft[]; changed: (Pick<FridgeItem, 'id' | 'level' | 'pack'>)[]; removed: string[] }) {
   await Promise.all([
-    changes.added.length && run(supabase.from('fridge_items').insert(changes.added.map((a) => ({ ...a, relationship_id })))),
-    changes.dropped.length && removeFoods(changes.dropped),
-    ...changes.changed.map((c) => setLevel(c.id, c.level)),
+    added.length && run(supabase.from('fridge_items').insert(added.map((a) => ({ ...a, staple: true, relationship_id })))),
+    removed.length && removeFoods(removed),
+    ...changed.map(({ id, ...values }) => run(supabase.from('fridge_items').update({ ...values, staple: true, level_before: null, changed_at: now() }).eq('id', id))),
   ]);
-  return { reading, changes };
 }
+export const settleKitchen = (settling: Settling) => run(supabase.rpc('settle_kitchen', settling));
 
 /** Puts these on the first shopping list, or on a new one. */
 export async function shopForFridge(relationship_id: string, names: string[]) {

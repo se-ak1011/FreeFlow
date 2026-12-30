@@ -4,6 +4,8 @@ import { Chips, DateField, Field, Sheet, SwitchRow } from '@/components/forms';
 import { Button, Checkbox, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useLists } from '@/features/dashboard/data';
+import { useFridge } from '@/features/fridge/api';
+import { isKept } from '@/features/fridge/kitchen';
 import { useSheet } from '@/features/home/parts';
 import { today } from '@/lib/dates';
 import { success } from '@/lib/haptics';
@@ -19,6 +21,7 @@ export function MealSheet({ start, onClose }: { start: MealDraft; onClose: () =>
   const [meal, setMeal] = useState(start);
   const [text, setText] = useState(start.ingredients.join('\n'));
   const before = known(useMeals().data ?? [], meal.meal, meal.easy).slice(0, 6);
+  const kept = isKept(useFridge().data ?? []);
   const { id, title } = meal;
   const save = () => {
     const ingredients = ingredientsFrom(text);
@@ -39,7 +42,7 @@ export function MealSheet({ start, onClose }: { start: MealDraft; onClose: () =>
       ) : null}
       <Chips label="Which meal?" options={mealKinds} value={meal.meal} onChange={(v) => setMeal({ ...meal, meal: v })} />
       <DateField label="Which day?" value={meal.day} onChange={(day) => setMeal({ ...meal, day: day ?? meal.day })} />
-      <Field label="What do you need?" hint="One on each line. You can put them on the shopping list later." placeholder={'500 g pasta\nTomato sauce'} value={text} onChangeText={setText} multiline maxLength={3000} style={{ minHeight: 96 }} />
+      <Field label="What do you need?" hint={kept ? 'One on each line. What you don’t have goes on the shopping list by itself, in the week it’s for.' : 'One on each line. You can put them on the shopping list later.'} placeholder={'500 g pasta\nTomato sauce'} value={text} onChangeText={setText} multiline maxLength={3000} style={{ minHeight: 96 }} />
       {people.length ? <Chips label="Who cooks?" options={people} value={meal.cook_id} onChange={(cook_id) => setMeal({ ...meal, cook_id })} /> : null}
       <SwitchRow title="Easy" detail="For days with little energy" icon="battery-charging" on={meal.easy} onChange={(easy) => setMeal({ ...meal, easy })} />
       <Field label="How do you make it? (optional)" value={meal.notes} onChangeText={(notes) => setMeal({ ...meal, notes })} multiline maxLength={4000} style={{ minHeight: 76 }} />

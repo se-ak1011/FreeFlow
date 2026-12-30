@@ -1,22 +1,21 @@
-import type { ImagePickerAsset } from 'expo-image-picker';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Sheet } from '@/components/forms';
-import { usePremium } from '@/components/premium';
 import { Button, Card, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { useLists } from '@/features/dashboard/data';
+import { useMeals } from '@/features/meals/api';
 import { useAction } from '@/lib/data';
-import { notify } from '@/lib/dialogs';
-import { errorMessage } from '@/lib/errors';
+import { today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
-import { pickPhoto, pickPhotos } from '@/lib/photos';
 import type { FridgeItem } from '@/lib/types';
 import { space } from '@/theme';
-import { lookInside, shopForFridge, useFridge } from './api';
+import { settleKitchen, shopForFridge, useFridge } from './api';
 import { Food } from './food';
-import { inWords, missing } from './fridge';
+import { missing } from './fridge';
 import { FridgeView } from './fridge-view';
+import { useMouths } from './keeper';
+import { isKept, takes } from './kitchen';
+import { Questions } from './questions';
 import { FoodSheet, newFood } from './sheets';
 
 /** The kitchen as a drawing, and what is missing from it. The other side of the shopping list. */
@@ -25,61 +24,47 @@ export function Fridge() {
   const items = useFridge();
   const lists = useLists().data ?? [];
   const { act, busy } = useAction();
-  const [looking, setLooking] = useState(false);
   const [editing, setEditing] = useState<FridgeItem | 'new' | null>(null);
-  const [asking, setAsking] = useState(false);
-  const [saw, setSaw] = useState<{ text: string; note: string | null } | null>(null);
-  const premium = usePremium().flow;
+  const [filling, setFilling] = useState(false);
   const all = items.data ?? [];
-  const out = missing(all, lists);
-  const toBuy = out.filter((m) => !m.listed);
-  const look = async (photos: ImagePickerAsset[]) => {
-    setLooking(true);
-    await act(async () => {
-      const { reading, changes } = await lookInside(relationshipId, photos);
-      setSaw({ text: inWords(reading, changes), note: reading.note });
-      success();
-    });
-    setLooking(false);
-  };
-  const choose = async (from: 'camera' | 'library') => {
-    setAsking(false);
-    try {
-      const photos = from === 'camera' ? [await pickPhoto('camera')].filter((p) => p !== null) : (await pickPhotos(4)).slice(0, 4);
-      if (photos.length) await look(photos);
-    } catch (error) { notify(errorMessage(error)); }
-  };
+  // What is always wanted is on the list by itself.
+  const toBuy = missing(all, lists).filter((m) => !m.listed && !m.item.staple);
   return (
     <>
       {all.length ? <FridgeView items={all} onOpen={setEditing} /> : (
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>{([['milk', 100], ['cheese', 50], ['bananas', 0]] as const).map(([p, l]) => <Food key={p} picture={p} level={l} size={64} />)}</View>
-          <T>{items.isPending ? 'Loading…' : 'Take a photo of your fridge and Flow draws it here. As food runs out, its colour goes, until only the outline is left.'}</T>
+          <T>{items.isPending ? 'Loading…' : 'Tap what you have once. After that it counts down as you use it, and what runs low goes on your shopping list by itself.'}</T>
+          {items.isPending ? null : <Button icon="check-square" label="What do you have?" onPress={() => { tick(); setFilling(true); }} />}
         </Card>
       )}
-      {saw ? <Card tint><T>{saw.text}</T>{saw.note ? <T kind="small">{saw.note}</T> : null}<T kind="small">Not quite right? Tap the food to change it.</T></Card> : null}
-      {out.length ? (
-        <Card>
-          <T kind="heading" size={19}>Running out</T>
-          <T>{out.map((m) => m.item.name).join(', ')}</T>
-          {toBuy.length ? <Button icon="shopping-cart" label={`Put ${toBuy.length === 1 ? 'it' : toBuy.length} on the shopping list`} disabled={busy} onPress={() => void act(() => shopForFridge(relationshipId, toBuy.map((m) => m.item.name))).then((ok) => { if (ok) success(); })} />
-            : <T kind="small">On your shopping list. Tick it off there and it fills up here.</T>}
-        </Card>
-      ) : null}
-      {looking ? <T kind="small" style={{ textAlign: 'center' }}>Flow is having a look. That takes up to half a minute.</T> : null}
-      <View style={{ gap: space.s }}>
-        <Button icon="camera" premium={premium} label={all.length ? 'New photo' : 'Photo of the fridge'} busy={looking} disabled={busy && !looking} onPress={() => { tick(); setAsking(true); }} />
-        <Button kind="soft" icon="plus" label="Add something yourself" onPress={() => setEditing('new')} />
+      {toBuy.length ? <Button small kind="soft" icon="shopping-cart" label={`Put ${toBuy.length === 1 ? toBuy[0].item.name.toLowerCase() : `${toBuy.length} more that ran out`} on the list`} disabled={busy} onPress={() => void act(() => shopForFridge(relationshipId, toBuy.map((m) => m.item.name))).then((ok) => { if (ok) success(); })} /> : null}
+      <TodaysMeals items={all} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        {all.length ? <Button small kind="soft" icon="check-square" label="What do you have?" onPress={() => { tick(); setFilling(true); }} /> : null}
+        <Button small kind="soft" icon="plus" label="Add one" name="Add something to the kitchen" onPress={() => setEditing('new')} />
       </View>
-      {asking ? (
-        <Sheet title="Show Flow your fridge" onClose={() => setAsking(false)}>
-          <T>Open the door and take it all in one photo. Drawers closed is fine, but Flow can only draw what it sees.</T>
-          <Button icon="camera" label="Take a photo" onPress={() => void choose('camera')} />
-          <Button kind="soft" icon="image" label="Choose up to 4 photos" onPress={() => void choose('library')} />
-          <T kind="small">Freezer, cupboard and fruit bowl work too. The photos aren’t kept.</T>
-        </Sheet>
-      ) : null}
+      {filling ? <Questions items={all} onClose={() => setFilling(false)} /> : null}
       {editing ? <FoodSheet start={editing === 'new' ? newFood() : editing} onClose={() => setEditing(null)} /> : null}
     </>
   );
+}
+
+/** What is on the table today, to take off right away. Otherwise it comes off by itself tomorrow. */
+function TodaysMeals({ items }: { items: FridgeItem[] }) {
+  const meals = (useMeals().data ?? []).filter((m) => m.day === today() && !m.used && m.ingredients.length);
+  const mouths = useMouths();
+  const { act, busy } = useAction();
+  if (!isKept(items)) return null;
+  return meals.map((m) => {
+    const taken = takes(m, items, mouths);
+    if (!taken.length) return null;
+    const names = taken.map((t) => `${items.find((i) => i.id === t.item)!.name}${t.uses > 1 ? ` ${t.uses}` : ''}`).join(', ');
+    return (
+      <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        <View style={{ flex: 1 }}><T kind="label">{m.title}</T><T kind="small" size={13}>Takes {names}</T></View>
+        <Button small kind="soft" icon="check" label="Made it" name={`Made it: ${m.title}`} disabled={busy} onPress={() => void act(() => settleKitchen({ eaten: [{ meal: m.id, takes: taken }], planned: [] })).then((ok) => { if (ok) success(); })} />
+      </View>
+    );
+  });
 }

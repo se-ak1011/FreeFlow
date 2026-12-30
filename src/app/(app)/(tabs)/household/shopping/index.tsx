@@ -1,11 +1,13 @@
 import { use, useState } from 'react';
 import { View } from 'react-native';
 import { Field, Sheet } from '@/components/forms';
-import { Button, Empty, Icon, Inline, List, Row, Screen, T, useAccent } from '@/components/ui';
+import { Button, Empty, Icon, Inline, List, Row, Screen, useAccent } from '@/components/ui';
 import { Ring } from '@/components/ring';
+import { ToBuy } from '@/features/dashboard/household-cards';
 import { shopFar } from '@/features/home/shop';
 import { useCouple } from '@/features/account/session';
 import { FridgeOffer } from '@/features/fridge/choice';
+import { KitchenKeeper } from '@/features/fridge/keeper';
 import { Fridge } from '@/features/fridge/page';
 import { saveList, shoppingLists } from '@/features/home/api';
 import { useAction, useLive } from '@/lib/data';
@@ -22,13 +24,16 @@ export default function ShoppingLists() {
   const inline = use(Inline);
   const accent = useAccent();
   const [chosen, setChosen] = useState<string | null>(null);
-  const unfolded = inline ? chosen ?? (!fridge && lists.data?.length === 1 ? lists.data[0].id : null) : null;
+  const unfolded = inline ? chosen ?? (lists.data?.length === 1 ? lists.data[0].id : null) : null;
+  const single = fridge && !inline && (lists.data?.length ?? 2) < 2;
   const { act, busy } = useAction();
   return (
     <>
-      <Screen title={fridge ? 'Fridge' : 'Shopping lists'} audience={useCouple().audience} loads={[lists]}>
-        {fridge ? <><Fridge /><T kind="heading">Shopping lists</T></> : <FridgeOffer />}
-        {lists.data?.length ? (
+      <Screen title={fridge ? 'Kitchen' : 'Shopping lists'} audience={useCouple().audience} loads={[lists]}>
+        <KitchenKeeper />
+        {fridge ? <Fridge /> : <FridgeOffer />}
+        {/* An only list is simply there, under the kitchen it is for. */}
+        {single ? <ToBuy title={lists.data?.[0]?.name ?? 'Shopping'} page={lists.data?.[0] ? { pathname: '/household/shopping/[id]', params: { id: lists.data[0].id } } : null} /> : lists.data?.length ? (
           <List>
             {lists.data.map((list) => {
               const open = list.shopping_items.filter((i) => !i.purchased_at).length;
@@ -46,7 +51,7 @@ export default function ShoppingLists() {
             })}
           </List>
         ) : <Empty text="Make a list for groceries, the hardware store or anything else you buy." />}
-        <Button label="New list" kind={fridge ? 'soft' : 'solid'} icon="plus" onPress={() => setName('')} />
+        <Button label={single ? 'Another list' : 'New list'} small={single} kind={fridge ? 'soft' : 'solid'} icon="plus" onPress={() => setName('')} />
       </Screen>
       {name !== null ? (
         <Sheet title="New list" onClose={() => setName(null)}>

@@ -62,6 +62,8 @@ export interface Reward { id: string; task_id: string; made_by: string; words: s
 export type Outcome = Pick<Task, 'completed_by' | 'outcome' | 'urgency' | 'outcome_voice_path'>;
 export interface ShoppingItem {
   id: string; list_id: string; name: string; quantity: string; purchased_at: string | null;
+  /** It came on the list by itself: empty when it ran low, or else the meal it is for. */
+  why?: string | null;
 }
 export interface ShoppingList { id: string; name: string; shopping_items: ShoppingItem[] }
 /** A house bill of two housemates. `payer_share` is the part of the one who pays it, in percent. */
@@ -266,6 +268,8 @@ export interface Meal {
   easy: boolean;
   /** The ingredients were put on a shopping list. */
   shopped: boolean;
+  /** What it took was taken off what is in the kitchen. */
+  used?: boolean;
   /** Nobody means both of you. */
   cook_id: string | null;
 }
@@ -297,17 +301,14 @@ export interface SnapItem {
   /** Of a bill: paid by itself. */
   auto?: boolean | null;
 }
-export interface SnapReading { what: string; items: SnapItem[]; note: string | null; /** Where it belongs instead. */ open: 'wallet' | 'fridge' | null }
+export interface SnapReading { what: string; items: SnapItem[]; note: string | null; /** Where it belongs instead. */ open: 'wallet' | null }
 /** Something Flow keeps in mind for one person. */
 export interface FlowMemory { id: string; body: string; created_at: string }
 
 export type FridgePlace = 'freezer' | 'shelf' | 'drawer' | 'door' | 'cupboard';
 /** Something in the kitchen. `level` is how much is left, in percent. At 0 it is missing. */
-export interface FridgeItem { id: string; name: string; picture: string; place: FridgePlace; level: number; changed_at: string }
-/** What Flow saw in a photo of the fridge. `gone`: refs of what should have been in it. */
-export interface FridgeReading {
-  seen: { ref: string | null; name: string; picture: string; place: FridgePlace; level: number }[];
-  gone: string[];
-  missing: { name: string; picture: string; place: FridgePlace }[];
-  note: string | null;
-}
+export interface FridgeItem { id: string; name: string; picture: string; place: FridgePlace; level: number; changed_at: string;
+  /** How many there are when it is full, or how many times it lasts. */
+  pack: number | null;
+  /** Always wanted here: it goes on the shopping list by itself. */
+  staple: boolean }

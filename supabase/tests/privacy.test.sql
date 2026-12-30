@@ -360,6 +360,34 @@ select pg_temp.become('d');
 select is((select count(*) from fridge_items) + (select count(*) from relationships where balance is not null), 0::bigint, 'nor does the tablet of a child');
 reset role;
 
+-- The kitchen counts down, and the shopping list fills itself
+select pg_temp.become('a');
+insert into fridge_items (relationship_id, name, picture, place, pack, staple) select id, 'Eggs', 'eggs', 'door', 6, true from ids where key = 'rel';
+insert into meals (relationship_id, day, title, ingredients) select id, current_date, 'Omelette', '{"4 eggs"}' from ids where key = 'rel';
+create temp table omelette as select m.id as meal, f.id as eggs from meals m, fridge_items f where m.title = 'Omelette' and f.name = 'Eggs';
+grant select on omelette to authenticated;
+select settle_kitchen(jsonb_build_array(jsonb_build_object('meal', meal, 'takes', jsonb_build_array(jsonb_build_object('item', eggs, 'uses', 4)))), '[]') from omelette;
+select is((select level::int from fridge_items where name = 'Eggs'), 33, 'a meal takes what it needs');
+select is((select count(*) from shopping_items where name = 'Eggs'), 0::bigint, 'two eggs are still enough');
+select pg_temp.become('b');
+select settle_kitchen(jsonb_build_array(jsonb_build_object('meal', meal, 'takes', jsonb_build_array(jsonb_build_object('item', eggs, 'uses', 4)))), jsonb_build_array(jsonb_build_object('meal', meal, 'buy', jsonb_build_array('Chives')))) from omelette;
+select is((select level::int from fridge_items where name = 'Eggs'), 33, 'and only once, whichever phone comes first');
+select is((select why from shopping_items where name = 'Chives'), 'Omelette', 'what a meal needs is on the list, with the meal');
+update fridge_items set level = 17 where name = 'Eggs';
+update fridge_items set level = 0 where name = 'Eggs';
+select results_eq($$ select why from shopping_items where name = 'Eggs' $$, $$ values (''::text) $$, 'what runs low is on the list, once');
+update fridge_items set level = 100 where name = 'Eggs';
+select is((select count(*) from shopping_items where name = 'Eggs'), 0::bigint, 'and off it when there is enough after all');
+update fridge_items set level = 0 where name = 'Eggs';
+update shopping_items set purchased_at = now() where name = 'Eggs';
+select is((select level::int from fridge_items where name = 'Eggs'), 100, 'what is bought is full again, whoever put it on the list');
+select pg_temp.become('c');
+select settle_kitchen(jsonb_build_array(jsonb_build_object('meal', meal, 'takes', jsonb_build_array(jsonb_build_object('item', eggs, 'uses', 1)))), '[]') from omelette;
+select throws_ok($$ select put_on_list((select id from ids where key = 'rel'), 'x', '') $$, '42501', null, 'a stranger puts nothing on the list');
+select pg_temp.become('a');
+select is((select level::int from fridge_items where name = 'Eggs'), 100, 'nor takes anything from the kitchen');
+reset role;
+
 -- The routine and what a child would like to do
 select pg_temp.become('a');
 insert into routine_items (relationship_id, title, starts, for_kids, child_id) select c.relationship_id, 'Teeth ' || c.name, '19:30', true, c.id from children c;

@@ -6,7 +6,7 @@ import type { Meal } from '@/lib/types';
 import type { Needed } from './plan';
 
 /** The last months too, to choose from what you had before. */
-export const meals = () => run(supabase.from('meals').select('id, day, meal, title, ingredients, notes, easy, shopped, cook_id').gte('day', addDays(today(), -120)).order('day').order('created_at').returns<Meal[]>());
+export const meals = () => run(supabase.from('meals').select('id, day, meal, title, ingredients, notes, easy, shopped, used, cook_id').gte('day', addDays(today(), -120)).order('day').order('created_at').returns<Meal[]>());
 export const useMeals = () => useLive(['meals'], meals, 15_000);
 export type MealDraft = Omit<Meal, 'id'> & { id?: string };
 export const saveMeal = (relationship_id: string, { id, ...values }: MealDraft) =>

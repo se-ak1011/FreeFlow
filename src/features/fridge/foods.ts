@@ -8,7 +8,7 @@ const box = (x: number, y: number, w: number, h: number, r = 2) => `M${x + r} ${
 const bottle = 'M20 4h8v8c0 4 6 5 6 12v19a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V24c0-7 6-8 6-12Z';
 const bag = 'M11 10l3-3 3 3 3-3 4 3 4-3 3 3 3-3 3 3v33a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3Z';
 
-/** What Flow and the app can draw. The names are the same in supabase/functions/fridge. */
+/** What the app can draw. */
 export const foods = {
   milk: { label: 'Milk', top: 3, parts: [['M14 18l5-9h10l5 9v25a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3Z', '#F4F7FF'], [box(19, 3, 10, 7), '#3E7BE0'], [box(14, 25, 20, 12, 0), '#7FB0F5']] },
   cream: { label: 'Cream', top: 19, parts: [['M13 24h22l-2 20a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2Z', '#FFF3DC'], [box(11, 19, 26, 6), '#D9A441']] },
@@ -31,6 +31,14 @@ export const foods = {
   ham: { label: 'Ham or bacon', top: 17, parts: [['M6 20c6-5 10 4 17 0s12-3 19 0v10c-7-3-12-4-19 0S12 35 6 30Z', '#F2929C'], ['M6 34c6-5 10 4 17 0s12-3 19 0v8c-7-3-12-4-19 0S12 47 6 42Z', '#E36F7E'], ['M6 25c6-5 10 4 17 0s12-3 19 0v3c-7-3-12-4-19 0S12 33 6 28Z', '#FFE4E1']] },
   fish: { label: 'Fish', top: 23, parts: [['M32 33l12-9v19Z', '#4E8CB0'], ['M3 33c6-10 24-14 33 0-9 14-27 10-33 0Z', '#7DB9D6'], [round(12, 31, 1.8), '#1E3A4C'], ['M18 26c4 4 4 10 0 14 7-1 9-13 0-14Z', '#A7D5E8']] },
   bread: { label: 'Bread', top: 14, parts: [['M6 26c-4-6 2-12 9-11h18c7-1 13 5 9 11v17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3Z', '#C98B4A'], ['M11 27c-3-4 1-7 5-7h16c4 0 8 3 5 7v14H11Z', '#F3D6A4']] },
+  baguette: { label: 'Baguette', top: 6, parts: [['M5 43c-4-4-2-9 2-13L29 9c5-4 11-4 14-1s2 8-2 13L18 42c-4 4-10 5-13 1Z', '#C98B4A'], ['M13 31l3-3 4 7-3 3Z', '#F3D6A4'], ['M21 23l3-3 4 7-3 3Z', '#F3D6A4'], ['M29 15l3-3 4 7-3 3Z', '#F3D6A4']] },
+  buns: { label: 'Buns', top: 16, parts: [['M7 38h34v4a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4Z', '#D79A55'], ['M5 38c0-14 8-22 19-22s19 8 19 22Z', '#C98B4A'], [round(17, 25, 1.6, 1.1), '#FBEBCB'], [round(25, 21, 1.6, 1.1), '#FBEBCB'], [round(32, 27, 1.6, 1.1), '#FBEBCB'], [round(23, 30, 1.6, 1.1), '#FBEBCB']] },
+  wraps: { label: 'Wraps', top: 18, parts: [[round(24, 38, 20, 8), '#D9A867'], [round(24, 33, 20, 8), '#E6BE84'], [round(24, 27, 20, 8.5), '#F5DDB0'], [round(17, 26, 3, 1.4), '#CF9A58'], [round(29, 24, 2.4, 1.1), '#CF9A58'], [round(30, 30, 3, 1.4), '#CF9A58']] },
+  naan: { label: 'Naan', top: 10, parts: [['M34 10c8 2 12 12 7 21-5 10-17 16-27 15C6 45 3 38 8 31c6-9 16-23 26-21Z', '#EBC68C'], [round(30, 20, 3.4, 2.4), '#B97B3E'], [round(20, 31, 3.4, 2.4), '#B97B3E'], [round(32, 31, 2.4, 1.8), '#C98B4A'], [round(15, 39, 2.4, 1.8), '#C98B4A']] },
+  tacos: { label: 'Tacos', top: 14, parts: [['M7 30c3-5 5-2 8-7 3-4 6-1 9-5 4-3 6 1 9 3 3 3 6 3 9 9v8H7Z', '#6DB557'], [round(17, 25, 3.4), '#E5432F'], [round(32, 24, 3.4), '#E5432F'], ['M3 46c0-13 9-22 21-22s21 9 21 22Z', '#F2B84B'], [round(17, 37, 1.5), '#D18E22'], [round(27, 33, 1.5), '#D18E22'], [round(33, 40, 1.5), '#D18E22']] },
+  spice: { label: 'Seasoning', top: 9, parts: [[box(14, 18, 20, 28, 3), '#C8553D'], [box(13, 9, 22, 10), '#8E98A8'], [box(14, 27, 20, 11, 0), '#FBEBCB'], [round(20, 13, 1), '#F4F7FF'], [round(24, 13, 1), '#F4F7FF'], [round(28, 13, 1), '#F4F7FF']] },
+  saltpot: { label: 'Salt', top: 9, parts: [[box(14, 18, 20, 28, 3), '#DDE4EE'], [box(13, 9, 22, 10), '#8E98A8'], [box(14, 27, 20, 11, 0), '#6FA8DC'], [round(20, 13, 1), '#F4F7FF'], [round(24, 13, 1), '#F4F7FF'], [round(28, 13, 1), '#F4F7FF']] },
+  pepperpot: { label: 'Pepper', top: 9, parts: [[box(14, 18, 20, 28, 3), '#4A4654'], [box(13, 9, 22, 10), '#8E98A8'], [box(14, 27, 20, 11, 0), '#D9D4E4'], [round(20, 13, 1), '#F4F7FF'], [round(24, 13, 1), '#F4F7FF'], [round(28, 13, 1), '#F4F7FF']] },
   bananas: { label: 'Bananas', top: 2, parts: [['M36 8c5 14-2 32-24 35-4 0-6-3-4-5 14-4 21-14 23-29Z', '#FFD93B'], ['M31 9c-1 13-10 21-25 21-3 0-4-3-1-4 12-1 18-8 20-18Z', '#FFE873'], ['M25 7l2-5h7l3 6Z', '#8A6B2A']] },
   apples: { label: 'Apples', top: 7, parts: [['M24 20c5-4 17-4 17 9 0 9-7 17-12 17-2 0-3-1-5-1s-3 1-5 1C14 46 7 38 7 29c0-13 12-13 17-9Z', '#DB3B42'], ['M23 20c0-5 1-9 4-13l3 2c-3 3-4 6-4 11Z', '#7A4E2A'], ['M28 12c3-5 8-5 11-4-1 5-6 7-11 4Z', '#5FB04D']] },
   oranges: { label: 'Oranges', top: 8, parts: [[round(24, 30, 16), '#FF9A2E'], [round(18, 24, 4, 3), '#FFC27A'], ['M24 15c1-5 6-7 10-6-1 5-5 7-10 6Z', '#4FA34A']] },
@@ -68,8 +76,8 @@ export function pictureFor(name: string): Picture {
   const text = name.toLowerCase();
   const also: [RegExp, Picture][] = [
     [/ice ?cream/, 'icecream'], [/peanut|jam|honey|pickle|olive|pesto|curry paste/, 'jar'], [/ketchup|mayo|mustard|sauce|dressing/, 'sauce'], [/cheddar|mozzarella|feta|parmesan|brie/, 'cheese'], [/yog/, 'yoghurt'], [/margarine|spread/, 'butter'], [/hummus|dip|coleslaw/, 'tub'],
-    [/mince|beef|steak|lamb|pork|burger/, 'meat'], [/bacon|salami|chorizo|turkey slices/, 'ham'], [/hot ?dog/, 'sausages'], [/salmon|tuna|prawn|cod/, 'fish'], [/wrap|bagel|toast|roll|pitta/, 'bread'], [/strawberr|raspberr|blueberr/, 'berries'], [/satsuma|clementine|mandarin/, 'oranges'], [/lime/, 'lemons'],
-    [/courgette/, 'cucumber'], [/spinach|cabbage|rocket|kale/, 'lettuce'], [/cauliflower/, 'broccoli'], [/basil|coriander|parsley|mint/, 'herbs'], [/cola|soda|lemonade|tonic/, 'can'], [/beer|cider|prosecco/, 'wine'], [/beans|soup|chickpea/, 'tin'], [/spaghetti|noodle|macaroni/, 'pasta'], [/frozen|sweetcorn/, 'peas'], [/fries/, 'chips'], [/oats|muesli|granola/, 'cereal'],
+    [/\bbuns?\b|\brolls?\b|bagel/, 'buns'], [/mince|beef|steak|lamb|pork|burger/, 'meat'], [/bacon|salami|chorizo|turkey slices/, 'ham'], [/hot ?dog/, 'sausages'], [/salmon|tuna|prawn|cod/, 'fish'], [/wrap|tortilla|fajita/, 'wraps'], [/taco/, 'tacos'], [/naan|nan bread|pitta|flatbread/, 'naan'], [/baguette|french stick/, 'baguette'], [/toast/, 'bread'], [/^(sea |table )?salt$/, 'saltpot'], [/^(ground )?(black |white )?pepper(corns)?$/, 'pepperpot'], [/paprika|powder|seasoning|mixed herbs|spice|cumin|oregano|cinnamon|chilli flakes/, 'spice'], [/strawberr|raspberr|blueberr/, 'berries'], [/satsuma|clementine|mandarin/, 'oranges'], [/lime/, 'lemons'],
+    [/courgette/, 'cucumber'], [/spinach|cabbage|rocket|kale/, 'lettuce'], [/cauliflower/, 'broccoli'], [/basil|coriander|parsley|mint/, 'herbs'], [/cola|soda|lemonade|tonic/, 'can'], [/beer|cider|prosecco/, 'wine'], [/beans|soup|chickpea/, 'tin'], [/spaghetti|noodle|macaroni|penne|fusilli|lasagne|tagliatelle/, 'pasta'], [/frozen|sweetcorn/, 'peas'], [/fries/, 'chips'], [/oats|muesli|granola/, 'cereal'],
   ];
   const hit = also.find(([words]) => words.test(text))?.[1];
   if (hit) return hit;

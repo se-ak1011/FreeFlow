@@ -6,6 +6,7 @@ import { Button, Card, IconButton, Screen, T, useAccent } from '@/components/ui'
 import { useCouple } from '@/features/account/session';
 import { useLists } from '@/features/dashboard/data';
 import { FlowChat } from '@/features/flow/chat';
+import { KitchenKeeper } from '@/features/fridge/keeper';
 import { useMeals, type MealDraft } from '@/features/meals/api';
 import { MealLine } from '@/features/meals/card';
 import { mealsOn, needed } from '@/features/meals/plan';
@@ -36,6 +37,7 @@ export default function MealsPage() {
   return (
     <>
       <Screen title="Meals" audience={useCouple().audience} loads={[meals, lists]}>
+        <KitchenKeeper />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           <Button small premium={flow} icon="message-circle" label="Plan with Flow" onPress={() => { tick(); setSheet('flow'); }} />
           {count ? <Button small kind="soft" icon="shopping-cart" label={`Shopping for these days (${count})`} onPress={() => { tick(); setSheet('shop'); }} /> : null}

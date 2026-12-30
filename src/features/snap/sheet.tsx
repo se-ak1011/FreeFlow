@@ -25,7 +25,7 @@ import { readPhotos } from './api';
 import { draftsFrom, inShort, isMoney, kindIcons, lacks, stepOf, type Draft, type Shop } from './snap';
 
 const places: Record<NonNullable<SnapReading['open']>, { href: Href; label: string }> = {
-  wallet: { href: '/wallet', label: 'Open the wallet' }, fridge: { href: '/household/shopping', label: 'Open the fridge' },
+  wallet: { href: '/wallet', label: 'Open the wallet' },
 };
 
 /** Does something from a photo. A receipt goes in the vault of the business with it. */

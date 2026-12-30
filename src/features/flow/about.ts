@@ -14,7 +14,7 @@ import { timed, urgencyNow } from '../home/limits.ts';
 import { ideaStage, isLive, saidText } from '../us/ideas.ts';
 import { ages } from '../kids/ages.ts';
 import { known, mealKinds } from '../meals/plan.ts';
-import { levelWords } from '../fridge/fridge.ts';
+import { muchOf } from '../fridge/fridge.ts';
 import { moneyNow, type Balance } from '../money/now.ts';
 import { openDues, type Due } from '../money/split.ts';
 import { monthRange, paymentDates, paymentsBetween } from '../money/schedule.ts';
@@ -96,7 +96,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
       up ? `${who.me}’s day started at ${up.up.slice(0, 5)} today${later.length ? `, so today only: ${later.slice(0, 8).map((r) => `${short(r.title, 60)} at ${r.starts.slice(0, 5)}`).join(', ')}` : ''}.` : '',
       who.sleep ? `${who.me}’s sleep schedule: ${sleepParts.map((p) => `${p.label.toLowerCase()} from ${who.sleep![p.value].bed} to ${who.sleep![p.value].up}`).join(', ')}.` : '',
       ...list('Meals, from a week ago on', home.meals.filter((m) => m.day >= before).map((m) => words(`${ref(m.id)}${m.day} ${m.meal}: ${short(m.title, 100)}`, m.easy && 'easy', m.cook_id && `${nameOf(m.cook_id) === 'You' ? who.me : nameOf(m.cook_id)} cooks`, m.day >= now && m.ingredients.length > 0 && `needs ${short(m.ingredients.join('; '), 300)}${m.shopped ? ' (put on the shopping list)' : ''}`)), 60),
-      ...list('In the fridge, freezer and cupboard', home.fridge.map((f) => `${short(f.name, 60)}, ${levelWords(f.level)}`), 80),
+      ...list('In the fridge, freezer and cupboard', home.fridge.map((f) => `${short(f.name, 60)}, ${muchOf(f)}${f.staple ? ', always wanted' : ''}`), 100),
       ...list('Meals they have had before', mealKinds.flatMap((k) => known(home.meals, k.value).slice(0, k.value === 'dinner' ? 25 : 8).map((m) => words(short(m.title, 80), k.value, m.easy && 'easy'))), 50));
   }
   if (us) {

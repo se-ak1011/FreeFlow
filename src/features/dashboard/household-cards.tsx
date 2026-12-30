@@ -16,7 +16,8 @@ import { DueChip, dueText } from '@/features/home/move';
 import { NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
 import { howFar, partOf } from '@/features/home/inside';
 import { FridgeGlance } from '@/features/fridge/glance';
-import { shopFar } from '@/features/home/shop';
+import { Kitchen } from '@/features/fridge/small';
+import { shopFar, whyOf } from '@/features/home/shop';
 import { useFinishTask } from '@/features/home/finish';
 import { mark, useAction } from '@/lib/data';
 import { today } from '@/lib/dates';
@@ -59,20 +60,26 @@ export function TasksCard({ own, page = '/household/tasks' }: { own?: boolean; /
 }
 
 export function ShoppingCard({ page = '/household/shopping' }: { page?: Href | null }) {
+  const kitchen = useCouple().settings.style.shop === 'fridge';
+  // A small card of its own has room for what matters. Where it is unfolded, everything is there.
+  if (kitchen && page) return <BoardCard title="Kitchen" icon="shopping-cart" tone="lilac" href={page}><FridgeGlance /></BoardCard>;
+  return <>{kitchen ? <Kitchen /> : null}<ToBuy page={page} /></>;
+}
+
+/** What is on all the lists, to tick off and to add to. */
+export function ToBuy({ page, title = 'Shopping' }: { page: Href | null; title?: string }) {
   const { relationshipId } = useCouple();
   const lists = useLists().data ?? [];
   const toBuy = lists.flatMap((list) => list.shopping_items.map((item) => ({ ...item, list: list.name }))).filter((i) => !i.purchased_at);
   const { act } = useAction();
   const adds = !use(AddsBelow);
   const far = shopFar(lists.flatMap((l) => l.shopping_items));
-  const { settings } = useCouple();
-  if (settings.style.shop === 'fridge') return <BoardCard title="Fridge" icon="shopping-cart" tone="lilac" href={page ?? undefined}><FridgeGlance /></BoardCard>;
   return (
-    <BoardCard title="Shopping" icon="shopping-cart" tone="lilac" href={page ?? undefined}>
+    <BoardCard title={title} icon="shopping-cart" tone="lilac" href={page ?? undefined}>
       {far ? <Far {...far} /> : null}
       <Few items={toBuy} max={adds ? 5 : 40}>
         {(i) => (
-          <Item key={i.id} title={i.quantity ? `${i.name}, ${i.quantity}` : i.name} detail={lists.length > 1 ? i.list : undefined}
+          <Item key={i.id} title={i.quantity ? `${i.name}, ${i.quantity}` : i.name} detail={[whyOf(i.why), lists.length > 1 && i.list].filter(Boolean).join(', ') || undefined}
             check={`Bought ${i.name}`} onCheck={() => void mark(() => setPurchased(i.id, true), () => showPurchased(i.id, true))} />
         )}
       </Few>

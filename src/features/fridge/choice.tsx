@@ -6,7 +6,7 @@ import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
 import { Food } from './food';
 
-const ways = [{ value: 'list', label: 'List' }, { value: 'fridge', label: 'Fridge' }] as const;
+const ways = [{ value: 'list', label: 'List' }, { value: 'fridge', label: 'Fridge and cupboard' }] as const;
 
 function useShop() {
   const { settings, change } = useSettings();
@@ -19,11 +19,11 @@ export function FridgeOffer() {
   if (shop) return null;
   return (
     <Card tint>
-      <T kind="heading">See it as a fridge?</T>
+      <T kind="heading">See your kitchen instead?</T>
       <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>{([['milk', 100], ['cheese', 50], ['bananas', 0]] as const).map(([p, l]) => <Food key={p} picture={p} level={l} size={64} />)}</View>
-      <T>If you think in pictures: a drawing of your own fridge, where food loses its colour as it runs out. Your shopping list stays underneath.</T>
+      <T>Tap what you have once. Your fridge and cupboard count down as you use things, and the shopping list fills itself.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        <Button small label="Show me the fridge" onPress={() => { tick(); choose('fridge'); }} />
+        <Button small label="Fill my kitchen" onPress={() => { tick(); choose('fridge'); }} />
         <Button small kind="soft" label="Just the list" onPress={() => { tick(); choose('list'); }} />
       </View>
       <T kind="small">You can change this any time in Make it yours, under Personalised.</T>

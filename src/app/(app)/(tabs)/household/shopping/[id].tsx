@@ -3,7 +3,7 @@ import { use, useState } from 'react';
 import { Field, Sheet } from '@/components/forms';
 import { Button, Card, Checkbox, Empty, Inline, List, Row, Screen, Section } from '@/components/ui';
 import { Far } from '@/features/dashboard/household-cards';
-import { shopFar } from '@/features/home/shop';
+import { shopFar, whyOf } from '@/features/home/shop';
 import { useCouple } from '@/features/account/session';
 import { clearPurchased, deleteItem, deleteList, saveItem, saveList, setPurchased, shoppingLists, showPurchased } from '@/features/home/api';
 import { mark, useAction, useLive } from '@/lib/data';
@@ -29,7 +29,7 @@ export function ShoppingList({ id }: { id: string }) {
   };
   const row = (item: ShoppingItem) => {
     const done = Boolean(item.purchased_at);
-    return <Row key={item.id} title={item.name} detail={item.quantity || undefined} done={done} onPress={() => setEditing(item)}
+    return <Row key={item.id} title={item.name} detail={[item.quantity, whyOf(item.why)].filter(Boolean).join(', ') || undefined} done={done} onPress={() => setEditing(item)}
       right={<Checkbox checked={done} label={`${done ? 'Put back' : 'Bought'} ${item.name}`} onPress={() => void mark(() => setPurchased(item.id, !done), () => showPurchased(item.id, !done))} />} />;
   };
   const items = list?.shopping_items ?? [];

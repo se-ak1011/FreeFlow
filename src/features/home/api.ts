@@ -62,7 +62,7 @@ export async function deleteTask(id: string) {
   await tidyRewards().catch(() => {});
 }
 
-const listFields = 'id, name, shopping_items(id, list_id, name, quantity, purchased_at)';
+const listFields = 'id, name, shopping_items(id, list_id, name, quantity, purchased_at, why)';
 export const shoppingLists = () =>
   run(supabase.from('shopping_lists').select(listFields).order('created_at')
     .order('created_at', { referencedTable: 'shopping_items' }).returns<ShoppingList[]>());
