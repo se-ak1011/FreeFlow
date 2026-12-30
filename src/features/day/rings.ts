@@ -89,6 +89,9 @@ export function fold(title: string, room: number, each: number, most: number): s
   return [title.slice(0, end), cut(title.slice(end + 1), room, each)].filter(Boolean);
 }
 
+/** How wide a letter of this name is on average, for letters of one high: an l takes less than an m. */
+export const letter = (title: string) => (title ? [...title].reduce((sum, c) => sum + (/[fijlrtI.,’' ]/.test(c) ? 0.36 : /[mwMW]/.test(c) ? 0.86 : /[A-Z]/.test(c) ? 0.68 : 0.57), 0) / title.length : 0.56);
+
 /** As much of a name as there is room for, or nothing if that says too little. `each`: the width of a letter. */
 export function cut(title: string, room: number, each: number): string {
   const most = Math.floor(room / each);

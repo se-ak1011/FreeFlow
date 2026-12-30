@@ -32,7 +32,7 @@ import { comb, hexagon, orbit, rows, type Place } from './orbit';
 import type { Summary } from './summaries';
 import { useOpenToday } from './today';
 
-export interface Cell { id: string; title: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; onPress: () => void }
+export interface Cell { id: string; title: string; /** The rest of its name. */ under?: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; onPress: () => void }
 
 const line = 19;
 const round = 42;
@@ -296,7 +296,8 @@ function Headline({ of }: { of: Moment }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, height: topRow }}>
       <Press accessibilityRole="button" accessibilityLabel={of.label} onPress={of.press} style={{ flex: 1 }}>
         <Caption of={of} />
-        <T strong size={of.title.length > 18 ? 18 : 22} color={colors.ink} numberOfLines={1} allowFontScaling={false}>{of.title}</T>
+        {/* Three buttons leave less room for a long name. */}
+        <T strong size={of.asked && of.title.length > 12 ? 15 : of.title.length > 18 ? 18 : 22} color={colors.ink} numberOfLines={of.asked ? 2 : 1} allowFontScaling={false} style={of.asked && of.title.length > 12 && { lineHeight: 17 }}>{of.title}</T>
       </Press>
       <MomentButtons of={of} />
     </View>
@@ -332,10 +333,8 @@ function HoneycombHome({ clock, of, cells, width, room, hold }: Layout) {
   const free = room - topRow - space.s;
   const places = comb(every.length, wide, free);
   const spare = Math.max(0, free - places.height);
-  // Work often has no ring, so its cell says what is next.
-  const work = of.parts.find((p) => p.area === 'business');
   const small = (places.cells[0]?.width ?? 0) < 76;
-  const says = (c: Cell) => (small ? undefined : c.id === 'business' && work && !work.dot.day ? `Next at ${toTime(work.dot.slot.from)}` : c.summary?.short ?? '');
+  const says = (c: Cell) => (small || !c.summary?.short ? undefined : c.summary.short);
   return (
     <View style={{ gap: space.s }}>
       <Headline of={of} />
@@ -352,10 +351,11 @@ function HoneycombHome({ clock, of, cells, width, room, hold }: Layout) {
 const Shadows = ({ cells, places }: { cells: Cell[]; places: Place[] }) => cells.map((c, i) => (c.accent.cell.shadow ? <Shadow key={c.id} {...places[i]} color={c.accent.cell.shadow} /> : null));
 
 /** A space as a cell, with a drawing of how it is doing. */
-function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A word or two under its name. */ says?: string; onHold?: () => void }) {
+function Around({ cell, place, says: word, onHold }: { cell: Cell; place: Place; /** A word or two under its name. */ says?: string; onHold?: () => void }) {
   const { mode } = useLook();
   const { width, height } = place;
   const { accent, title } = cell;
+  const says = cell.under ?? word;
   const line = cell.dot?.level === 'red' ? glow[mode].line : accent.cell.line;
   const draws = height * (says === undefined ? 0.42 : 0.38);
   const body = (

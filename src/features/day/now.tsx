@@ -20,7 +20,6 @@ import { saveMark } from './api';
 import { freeFrom, piecesOf, type Piece } from './pieces';
 import { toTime, type Loose, type Slot } from './plan';
 import { evening, ringOf, ticks, timeAt, type Dot, type Ring } from './rings';
-import { sayNotYet, useNotYet } from './not-yet';
 import { asSlot, SlotSheet, useTickSlot } from './slot-sheet';
 import type { Day } from './use-day';
 import { callFlow, useMorning } from './use-morning';
@@ -42,7 +41,7 @@ export function useMoment(all: Day, onOpen: () => void) {
   const tickSlot = useTickSlot(today(), all);
   const clock = useNow(false);
   const { waiting } = useMorning();
-  const [notYet, silent] = [useNotYet(), useSilent()];
+  const silent = useSilent();
   const [pick, setPick] = useState<string | null>(null);
   const [focus, setFocus] = useState<Area | null>(null);
   const [sheet, setSheet] = useState<{ slot: Slot; day: 0 | 1 } | null>(null);
@@ -76,9 +75,9 @@ export function useMoment(all: Day, onOpen: () => void) {
   const next = focus ? found.find(inFocus) : found.find((p) => view.next && p.key === keyOf(view.next));
   const own = (s: Pick<Slot, 'person'>) => !s.person || s.person === me.id;
   const greet = waiting && all.routine.length > 0 && !chosen && !focus && !running;
-  // Over, and nobody ticked it off: Flow asks, what was last first. Never about work, and not again for an hour after "not yet".
-  const asked = greet || chosen || focus || running || silent || !notYet ? undefined
-    : whole.filter((p) => p.dot.past === 'open' && p.area !== 'business' && own(p.dot.slot) && !((notYet[`${today()} ${p.dot.slot.id}`] ?? 0) > clock)).sort((a, b) => b.dot.slot.to - a.dot.slot.to)[0];
+  // Over, and nobody ticked it off: Flow asks, what was last first. Never about work.
+  const asked = greet || chosen || focus || running || silent ? undefined
+    : whole.filter((p) => p.dot.past === 'open' && p.area !== 'business' && own(p.dot.slot)).sort((a, b) => b.dot.slot.to - a.dot.slot.to)[0];
   const ringOfIt = (l: Loose) => ringOf(l, me.id, couple);
   const anytime = all.anytime.filter((l) => view.shown.includes(ringOfIt(l)));
   const untimed = [...anytime, ...all.later.filter((l) => view.shown.includes(ringOfIt(l)))];
@@ -95,15 +94,15 @@ export function useMoment(all: Day, onOpen: () => void) {
 
   const slot = about?.dot.slot;
   const title = greet ? 'Start my day' : slot?.title ?? running?.title ?? loose?.title ?? (focus ? 'Nothing to come' : 'Nothing planned');
-  const caption = greet ? 'Good morning' : asked ? 'Flow asks: done yet?' : shifted ? `Moved to ${shifted.to}` : chosen ? `${chosen.dot.day ? 'Tomorrow ' : ''}${toTime(slot!.from)}${slot!.open ? '' : ` to ${toTime(slot!.to)}`}` : running ? `You’re on: ${forgotten(running, clock) ? 'still at it?' : howLongSince(running, clock)}` : loose ? 'Any time today' : focus && !slot ? names[focus]
+  const caption = greet ? 'Good morning' : asked ? 'Done?' : shifted ? `Moved to ${shifted.to}` : chosen ? `${chosen.dot.day ? 'Tomorrow ' : ''}${toTime(slot!.from)}${slot!.open ? '' : ` to ${toTime(slot!.to)}`}` : running ? `You’re on: ${forgotten(running, clock) ? 'still at it?' : howLongSince(running, clock)}` : loose ? 'Any time today' : focus && !slot ? names[focus]
     : !slot ? 'Today' : about!.dot.away <= 0 ? 'Now' : `${about!.dot.day ? 'Tomorrow' : 'At'} ${toTime(slot.from)}`;
   const says = greet ? '' : running ? (forgotten(running, clock) ? 'Still at it?' : howLongSince(running, clock)) : slot ? [slot.open ? '' : howLong(slot.to - slot.from), names[about!.area]].filter(Boolean).join(', ') : loose ? names[ringOfIt(loose)] : focus ? '' : 'Tap an empty time to add something';
-  const startable = slot && !about!.dot.day && !asked ? all.startable(slot) : loose ? all.startable(asSlot(loose)) : null;
+  const startable = slot && !about!.dot.day ? all.startable(slot) : loose ? all.startable(asSlot(loose)) : null;
   const start = () => { tick(); callFlow(); };
   const press = greet ? start : chosen ? () => open(chosen.dot) : running ? () => setMore(true) : asked ? onOpen : loose ? () => openLoose(loose) : onOpen;
   const label = greet ? 'Start my day' : chosen ? `Open ${title}` : running ? `More about ${title}` : asked ? `Is ${title} done? Open today` : loose ? `Open ${title}` : `Unfold your day. ${caption}: ${title}`;
   const buttons: Button_[] = greet ? [{ label: 'Start', name: 'Start the day', full: true, onPress: start }]
-    : asked ? [{ label: 'Yes', name: `Yes, ${title} is done`, full: true, onPress: () => done(slot!) }, { label: 'Not yet', name: `${title}: not yet`, onPress: () => { tick(); void sayNotYet(`${today()} ${slot!.id}`); } }]
+    : asked ? [{ label: 'Yes', name: `Yes, ${title} is done`, full: true, onPress: () => done(slot!) }, { label: 'Move', name: `Move ${title} an hour`, onPress: () => void move(asked.key, asked.dot) }, ...(startable ? [{ label: 'Doing it', name: `Doing ${title} now`, onPress: () => { tick(); busy.start(startable); } }] : [])]
     : shifted ? [{ label: 'Undo', name: `Put ${title} back`, onPress: () => void putBack() }, { label: 'OK', name: 'That’s fine', full: true, onPress: () => { tick(); setPick(null); } }]
     : chosen ? [...(chosen.dot.slot.done && own(chosen.dot.slot) && ticks(chosen.dot.slot) ? [{ label: 'Not done', name: `${title} isn’t done after all`, onPress: () => { tick(); setPick(null); void tickSlot({ ...slot!, done: true }); } }] : []), ...(canTick(chosen.dot) ? [{ label: 'Done', name: `Complete ${title}`, full: true, onPress: () => done(slot!) }] : []), { label: 'Open', name: `Open ${title}`, onPress: () => open(chosen.dot) }]
       : focus ? [{ label: 'Show all', onPress: () => { tick(); setFocus(null); } }]
@@ -162,9 +161,9 @@ export function MomentButtons({ of, most = 2, large }: { of: Moment; most?: numb
   const { home } = accents;
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      {of.buttons.slice(0, of.asked ? 2 : most).map((b) => (
+      {of.buttons.slice(0, of.asked ? 3 : most).map((b) => (
         <Press key={b.label} accessibilityRole="button" accessibilityLabel={b.name ?? b.label} hitSlop={7} onPress={b.onPress}
-          style={[styles.button, large && styles.large, b.full ? { backgroundColor: home.fill, borderColor: home.fill } : { borderColor: home.rim }]}>
+          style={[styles.button, large && styles.large, of.asked && (large ? styles.three : styles.tight), b.full ? { backgroundColor: home.fill, borderColor: home.fill } : { borderColor: home.rim }]}>
           <T strong size={large ? 14.5 : 13.5} color={b.full ? home.on : colors.ink} allowFontScaling={false}>{b.label}</T>
         </Press>
       ))}
@@ -196,5 +195,8 @@ export function Tick({ label, color, onPress }: { label: string; color: string; 
 const styles = StyleSheet.create({
   button: { minHeight: 32, paddingHorizontal: 17, borderRadius: 17, borderWidth: 1.2, alignItems: 'center', justifyContent: 'center' },
   large: { minHeight: 40, paddingHorizontal: 24, borderRadius: 20 },
+  /** Three next to each other. */
+  tight: { paddingHorizontal: 12 },
+  three: { paddingHorizontal: 18 },
   tick: { width: 30, height: 36, justifyContent: 'center' },
 });

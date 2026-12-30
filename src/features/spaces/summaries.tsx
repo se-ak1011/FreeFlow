@@ -129,8 +129,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
       draw: energy ? <Battery level={energy.value} /> : <Face mood={felt?.mood ?? 3} behind={accents.me.cell.fill} />,
     },
     business: {
-      detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : planned[0] ? say(planned[0]) : count(open.length, 'to-do')) : planned[0] ? say(planned[0]) : 'Nothing to do', owed && can ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
-      lines: [...open.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...planned.slice(0, 1).map((e) => ({ text: say(e) })), ...(owed && can ? [{ text: `${pounds(owed)} to come in` }] : [])],
+      detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : planned[0] ? say(planned[0]) : count(open.length, 'to-do')) : planned[0] ? say(planned[0]) : 'Nothing to do', owed && can ? `${pounds(owed)} owed` : '', review ? `${count(review, 'receipt')} to check` : ''].filter(Boolean).join(', '),
+      lines: [...open.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...planned.slice(0, 1).map((e) => ({ text: say(e) })), ...(owed && can ? [{ text: `${pounds(owed)} to come in` }] : []), ...(review ? [{ text: `${count(review, 'receipt')} to check` }] : [])],
       mini: <Dots of={open} />,
       short: open.length ? `${open.length} to do` : businesses.length ? 'All done' : 'Your ideas',
       draw: businesses.length ? <Around of={open} /> : <Sign name="briefcase" />,

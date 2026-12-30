@@ -20,7 +20,7 @@ import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { useBridges, useCheckIns, useGoals, useLists, useMoney, useOpenTasks, useSplits, useSubmissions, useSuggestions } from '@/features/dashboard/data';
 import { MigraineSwitch } from '@/features/account/migraine';
 import { useCouple } from '@/features/account/session';
-import { Picker, ReceiptsCard, TaxCard, TodosCard } from '@/features/business/cards';
+import { Picker, TaxCard, TodosCard } from '@/features/business/cards';
 import { useBusinessChoice } from '@/features/business/choice';
 import { Logo } from '@/features/business/logo';
 import { EntrySheet, newExpense, newIncome } from '@/features/business/sheets';
@@ -263,7 +263,7 @@ function Which() {
   return list.length > 1 ? <Chips options={list.map((b) => ({ value: b.id, label: b.name, picture: b.logo_path ? <Logo business={b} size={24} /> : null }))} value={business.id} onChange={choose} /> : null;
 }
 
-/** What to do, what comes up and who still has to pay. */
+/** What to do, what comes up, who still has to pay and what to put aside for tax. */
 export function BusinessPopup() {
   const { business } = useBusinessChoice();
   const calendar = useBusinessCalendar();
@@ -292,7 +292,8 @@ export function BusinessPopup() {
         {soon.map((e) => <Item key={e.key} title={e.title} detail={dayLabel(e.from)} onPress={() => calendar.open(e)} />)}
         {soon.length ? null : <T kind="small">Nothing in the next two weeks.</T>}
       </Part>
-      <Ways ways={[{ icon: 'map', label: 'Plan, photos and notes', href: '/business' }, { icon: 'percent', label: 'Tax pot', href: '/tax' }]} />
+      <Part icon="percent" title="Tax pot" page="/tax"><Bare value><Brief value><TaxCard key={`tax ${business.id}`} business={business} /></Brief></Bare></Part>
+      <Ways ways={[{ icon: 'map', label: 'Plan, photos and notes', href: '/business' }, { icon: 'camera', label: 'Receipts', href: '/tax' }]} />
       {calendar.sheets}
       {snapping ? <SnapSheet here={business.id} onClose={() => setSnapping(false)} /> : null}
       {entry ? <EntrySheet initial={entry} onClose={() => setEntry(null)} /> : null}
@@ -300,24 +301,8 @@ export function BusinessPopup() {
   );
 }
 
-/** What to put aside, and the receipts. */
-export function TaxPopup() {
-  const { business } = useBusinessChoice();
-  if (!business) return <Which />;
-  return (
-    <Brief value>
-      <View style={{ gap: space.l, paddingTop: space.s }}>
-        <Which />
-        <Bare value><TaxCard key={`tax ${business.id}`} business={business} /></Bare>
-        <Part icon="camera" title="Receipts" page="/tax"><ReceiptsCard key={business.id} business={business} /></Part>
-        <Ways ways={[{ icon: 'percent', label: 'How it adds up', href: '/tax' }]} />
-      </View>
-    </Brief>
-  );
-}
-
 /** Behind the PIN. */
 const gated = (Inside: () => ReactNode) => function Gated() { return <MoneyGate><Inside /></MoneyGate>; };
-export const popups: Record<SpaceId, () => ReactNode> = {
-  household: HouseholdPopup, calendar: CalendarPopup, kids: KidsPopup, us: UsPopup, money: gated(MoneyPopup), me: MePopup, business: gated(BusinessPopup), tax: gated(TaxPopup),
+export const popups: Record<Exclude<SpaceId, 'tax'>, () => ReactNode> = {
+  household: HouseholdPopup, calendar: CalendarPopup, kids: KidsPopup, us: UsPopup, money: gated(MoneyPopup), me: MePopup, business: gated(BusinessPopup),
 };

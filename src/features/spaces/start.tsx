@@ -12,28 +12,32 @@ import { PileCard } from '@/features/dashboard/pile-card';
 import { useMyTabs } from '@/features/kids/use-tabs';
 import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
+import { useSettings } from '@/features/account/session';
+import { topOf } from '@/features/day/tops';
 import { useSilent } from '@/features/reminders/store';
 import { tick } from '@/lib/haptics';
 import type { Placed } from '@/lib/types';
 import type { Accent } from '@/theme';
 import { CellRows, HomeView, type Cell } from './home-view';
 import { Over } from './panel';
+import { TodayButton, useOpenToday } from './today';
 import { ClockPopup, popups, SleepPopup } from './popups';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
 
 /** What someone most likely adds from there. The others have their own ways to add. */
 const aims: Record<string, Aim> = { household: { kind: 'todo', only: ['todo', 'buy'] }, kids: { kind: 'job' }, money: { kind: 'money' }, notes: { kind: 'note' }, business: { kind: 'work' } };
 
-interface Space { title: string; icon: IconName; inside: ReactNode }
+interface Space { title: string; icon: IconName; inside: ReactNode; /** On its cell. */ short?: string; under?: string }
 const clock: Space = { title: 'Clock', icon: 'clock', inside: <ClockPopup /> };
 
 /** Everything that opens over Home with one press. */
 function useSpaces(): Record<string, Space> {
   const spaces: Record<string, Space> = { clock, notes: { title: 'Quick notes', icon: 'edit-3', inside: <Bare value><NotesCard /></Bare> } };
   for (const { area, title, icon } of useMyTabs()) {
-    if (area === 'home') continue;
+    // Business and Tax pot open as one.
+    if (area === 'home' || area === 'tax') continue;
     const Inside = popups[area];
-    spaces[area] = { title, icon, inside: <Inside /> };
+    spaces[area] = { ...(area === 'business' ? { title: 'Business & Tax pot', short: 'Business', under: '& Tax pot' } : { title }), icon, inside: <Inside /> };
   }
   return spaces;
 }
@@ -46,17 +50,27 @@ function useCells(spaces: Record<string, Space>, cards: Pick<Placed, 'id' | 'ton
   const summaries: Record<string, Summary | undefined> = { ...useSummaries(), clock: useClockSummary() };
   const dots = useDots();
   return cards.filter((c) => spaces[c.id]).map((c) => {
-    const { title, icon, inside } = spaces[c.id];
+    const { title, icon, inside, short, under } = spaces[c.id];
     const [summary, dot] = [summaries[c.id], dots[c.id as SpaceId]];
     // The colour someone chose for it, else its own.
     const accent = { ...(c.id in accents ? accents[c.id as SpaceId] : accents.home), ...tint(cardTones[c.id] ?? 'violet', c.tone, c.id) } as Accent;
     return {
-      id: c.id, title, icon, summary, dot, accent, premium: premiumSpaces.includes(c.id),
+      id: c.id, title: short ?? title, under, icon, summary, dot, accent, premium: premiumSpaces.includes(c.id),
       label: `Open ${title}${summary ? `: ${summary.detail}` : ''}${dot ? `, ${dot.count} ${dot.level === 'red' ? 'urgent' : 'for you'}` : ''}`,
       onPress: () => { tick(); over({ id: c.id, title, icon, accent, node: inside, aim: aims[c.id] }); },
     };
   });
 }
+
+/** With every space of the bottom row in use, today is a cell as well, so that both rows have four. Else it is a button at the top. */
+function useTodayCell(): boolean {
+  const { start, top } = useDayLook();
+  const has = useMyTabs().map((t) => t.area);
+  return start === 'picture' && (top === 'rings' || top === 'honeycomb') && (['us', 'me', 'money', 'business'] as const).every((a) => has.includes(a));
+}
+const useDayLook = () => { const { start } = useLook(); return { start, top: topOf(useSettings().settings.style.top) }; };
+/** At the top of Home, unless today has a cell. */
+export const TodayAtTop = () => (useTodayCell() ? null : <TodayButton />);
 
 /** Home with the day and every space, which someone can put in another order. */
 export function useStart(/** How tall what comes before the picture and `after` are. */ above: number, after: ReactNode) {
@@ -72,7 +86,10 @@ function Board({ cards, spaces, above, after }: { above: number; after: ReactNod
   const { gap, accents } = useLook();
   const over = use(Over);
   const summary = useClockSummary();
-  const cells = useCells(spaces, cards);
+  const own = useCells(spaces, cards);
+  const [asCell, openToday] = [useTodayCell(), useOpenToday()];
+  const at = own.findIndex((c) => c.id === 'calendar') + 1;
+  const cells = !asCell ? own : [...own.slice(0, at), { id: 'today', title: 'Today', icon: 'list' as const, label: 'Today: your schedule and to-dos', accent: accents.home, onPress: openToday }, ...own.slice(at)];
   const chart = cards.find((c) => c.id === 'piles');
   return (
     <View style={{ flexGrow: 1, gap }}>

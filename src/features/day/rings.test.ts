@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
-import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, low, nextOf, ringOf, ringsFor, sizes, timeAt, wholeDay, type Dot } from './rings.ts';
+import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, letter, low, nextOf, ringOf, ringsFor, sizes, timeAt, wholeDay, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
 
@@ -63,6 +63,7 @@ test('words are never upside down, and end where the room ends', () => {
   assert.deepEqual(fold('Take the bins out', 72, 6, 1), ['Take the bi…']);
   assert.deepEqual(fold('Dinner', 72, 6, 2), ['Dinner']);
   assert.deepEqual(fold('Breakfast', 18, 6, 2), []);
+  assert.ok(letter('till') < letter('home'));
 });
 
 test('the badge goes where nothing is', () => {
