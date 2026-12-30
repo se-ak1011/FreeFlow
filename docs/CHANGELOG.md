@@ -2,6 +2,15 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 30 December 2026: all of today, and a time to talk
+
+- Today, at the top of Home, has your schedule and your to-dos apart from each other. Add to either, tick off, and find your regulars.
+- The rings keep all of today. What isn't ticked off has a gold edge, and Flow asks whether it's done yet.
+- The clock reads as a clock: a short, thick hour hand, a long minute hand and clear numbers. Only its middle starts counting, and a ring opens Today.
+- What's next has Timer and Move, which puts it an hour later. End asks whether it's done, or whether something else comes next, such as hanging up the washing, and suggests when.
+- Us has "Talk": ask for a time for a hard conversation and say what you need from it. The answer is yes or another time. There is help before, during and after.
+- The + is a quick note again, and the message about alarms on a locked screen is shown only once.
+
 ## 30 December 2026: private, and no hurry
 
 - Money, Business and Tax pot open with a PIN, and Home shows no amounts until then. You choose it by typing it twice. The lock can be switched off under Settings, How it works.
