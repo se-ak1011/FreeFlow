@@ -12,6 +12,7 @@ import { PileCard } from '@/features/dashboard/pile-card';
 import { useMyTabs } from '@/features/kids/use-tabs';
 import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
+import { useSilent } from '@/features/reminders/store';
 import { tick } from '@/lib/haptics';
 import type { Placed } from '@/lib/types';
 import type { Accent } from '@/theme';
@@ -94,10 +95,11 @@ export function SleepButton() {
   const { accents, colors } = useLook();
   const over = use(Over);
   const accent = accents.home;
+  const on = useSilent();
   return (
-    <Press accessibilityRole="button" accessibilityLabel="Sleep and alarms" hitSlop={4} onPress={() => { tick(); over({ id: 'sleep', title: 'Sleep', icon: 'moon', accent, node: <SleepPopup /> }); }}
-      style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name="moon" size={18} color={accent.strong} />
+    <Press accessibilityRole="button" accessibilityLabel={`Sleep and alarms${on ? '. Do Not Disturb is on' : ''}`} hitSlop={4} onPress={() => { tick(); over({ id: 'sleep', title: 'Sleep', icon: 'moon', accent, node: <SleepPopup /> }); }}
+      style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: on ? accent.fill : colors.line, backgroundColor: on ? accent.fill : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="moon" size={18} color={on ? accent.on : accent.strong} />
     </Press>
   );
 }

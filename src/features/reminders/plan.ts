@@ -33,9 +33,11 @@ export interface ReminderSettings {
   show: boolean;
   /** A day on which nothing comes at all. */
   quiet: string | null;
+  /** Do Not Disturb inside the app, until someone switches it off. */
+  silent: boolean;
   own: Record<string, Own>;
 }
-export const usual: ReminderSettings = { on: false, before: [30], morning: '08:30', evening: null, payments: true, business: true, bed: false, show: true, quiet: null, own: {} };
+export const usual: ReminderSettings = { on: false, before: [30], morning: '08:30', evening: null, payments: true, business: true, bed: false, show: true, quiet: null, silent: false, own: {} };
 
 export interface Reminder { id: string; at: number; title: string; body: string; url: string }
 
@@ -92,6 +94,7 @@ const bedtimes = (sleep: Sleep, today: string): Reminder[] => Array.from({ lengt
 /** Everything this phone should say in the coming weeks, soonest first. */
 export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes: HouseholdNote[]; money: MoneyItem[]; businesses?: Business[]; people?: Person[]; cards?: WalletCard[]; sleep?: Sleep; /** What the partner did that waits for an answer. */ nudge?: Pick<Nudge, 'id' | 'title' | 'text' | 'path'> | null }, me: string, settings: ReminderSettings, now: number): Reminder[] {
   const { before, morning, evening, show, own, quiet } = settings;
+  if (settings.silent) return [];
   const today = toDay(new Date(now));
   const bed = settings.bed && data.sleep ? bedtimes(data.sleep, today).filter((r) => r.at > now && toDay(new Date(r.at)) !== quiet) : [];
   if (!settings.on) return bed;

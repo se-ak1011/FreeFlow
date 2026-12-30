@@ -3,6 +3,7 @@ import { AppState, View } from 'react-native';
 import { Group, Picks, SwitchRow, TimeField } from '@/components/forms';
 import { Button, Card, Empty, List, Row, Screen, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
+import { SilentLine } from '@/features/clock/quiet';
 import { clockTime } from '@/features/clock/clock';
 import { phone } from '@/features/reminders/phone';
 import { aDay, beforeLabel, dayTime } from '@/features/reminders/plan';
@@ -28,6 +29,7 @@ export default function Reminders() {
   const quietNow = quiet === today();
   return (
     <Screen title="Reminders" audience="On this phone only" locked>
+      <SilentLine />
       <List>
         <SwitchRow icon="bell" title="Remind me" detail={on ? undefined : 'Off. Nothing comes until you want it to.'} on={on} onChange={(v) => { if (v) void switchOn().then(setAllowed); else void changeReminders({ on: false }); }} />
         {on ? <SwitchRow icon="moon" title="Quiet for today" detail="They start again tomorrow" on={quietNow} onChange={(v) => void changeReminders({ quiet: v ? today() : null })} /> : null}

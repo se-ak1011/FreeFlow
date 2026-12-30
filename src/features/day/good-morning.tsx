@@ -10,6 +10,7 @@ import { Press } from '@/components/motion';
 import { LongCell, stone, useSize } from '@/components/organic';
 import { Button, Icon, T, useAccent } from '@/components/ui';
 import { useCouple, useMine } from '@/features/account/session';
+import { useSilent } from '@/features/reminders/store';
 import { useRings } from '@/features/clock/store';
 import { useSaveDay, useToday } from '@/features/energy/api';
 import { levels, type Level } from '@/features/energy/plan';
@@ -38,6 +39,7 @@ export function GoodMorning() {
   const { me, settings } = useCouple();
   const { waiting, started, usual, minute } = useMorning();
   const { called, quiet } = useCalled();
+  const silent = useSilent();
   const save = useSaveMorning();
   const saveDay = useSaveDay();
   const energy = useToday();
@@ -60,7 +62,7 @@ export function GoodMorning() {
     return () => listener.remove();
   }, []);
   useEffect(() => { void checkLater(); }, [minute]);
-  const comes = fresh && !quiet && Boolean(settings.style.toured) && path !== '/note' && (routine.length > 0 || Boolean(settings.style.sleep));
+  const comes = fresh && !quiet && !silent && Boolean(settings.style.toured) && path !== '/note' && (routine.length > 0 || Boolean(settings.style.sleep));
   const asks = waiting && (called || comes);
   const shown = !ringing && (step !== null || asks);
   const done = () => { setStep(null); setFresh(false); setSince(null); callFlow(false); };

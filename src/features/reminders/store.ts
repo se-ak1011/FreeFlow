@@ -25,6 +25,9 @@ const put = (next: Partial<State>) => { state = { ...state, ...next }; listeners
 const listen = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useReminders = () => useSyncExternalStore(listen, () => state, () => state);
 
+/** Do Not Disturb inside the app: nothing that asks for attention shows up. */
+export const useSilent = () => useReminders().settings.silent;
+
 const key = (user: string) => `reminders.${user}`;
 async function load(user: string) {
   if (state.user === user) return;
@@ -84,7 +87,7 @@ export function ReminderKeeper() {
   useEffect(() => phone.onOpen((url) => router.navigate(url as Href)), []);
   useEffect(() => {
     if (!ready) return;
-    if (settings.on && !(events && tasks && notes && cards && (money || !usesMoney) && (work || !usesBusiness))) return;
+    if (settings.on && !settings.silent && !(events && tasks && notes && cards && (money || !usesMoney) && (work || !usesBusiness))) return;
     const plan = () => {
       const coming = remindersFrom({ events: events ?? [], tasks: tasks ?? [], notes: notes ?? [], money: usesMoney ? money ?? [] : [], businesses: usesBusiness ? (work ?? []).filter((b) => canChange(b, me.id)) : [], people, cards, sleep, nudge: waiting }, me.id, settings, Date.now());
       put({ coming });

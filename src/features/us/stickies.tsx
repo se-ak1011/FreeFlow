@@ -13,6 +13,7 @@ import { useCouple } from '@/features/account/session';
 import { useSuggestions } from '@/features/dashboard/data';
 import { noteSize, useCorner } from '@/features/notes/quick-note';
 import { useDocked, useOpener } from '@/features/home/dock';
+import { useSilent } from '@/features/reminders/store';
 import { useSpot } from '@/features/tour/spots';
 import { useAction } from '@/lib/data';
 import { success, tick } from '@/lib/haptics';
@@ -52,12 +53,14 @@ export function Stickies() {
   const [peeled, setPeeled] = useState<string[]>([]);
   const waiting = useNudge();
   const docked = useDocked();
+  // They hang here again once Do Not Disturb is off.
+  const silent = useSilent();
   useOpener('sticky', () => setWriting('new'));
   if (!home || !partner) return null;
   const stamp = (s: Suggestion) => `${s.id} ${s.changed_at}`;
-  const notes = hanging(all ?? [], me.id).filter((s) => !peeled.includes(stamp(s)) && s.id !== answered?.of.id);
+  const notes = (silent ? [] : hanging(all ?? [], me.id)).filter((s) => !peeled.includes(stamp(s)) && s.id !== answered?.of.id);
   const top = answered?.of ?? notes[0];
-  const nudge = waiting?.here && !answered ? waiting : null;
+  const nudge = waiting?.here && !answered && !silent ? waiting : null;
   const under = notes.filter((s) => s !== top).slice(0, 2);
   const left = insets.left + space.l + (tabs === 'left' ? railWidth : 0);
   // Opposite the +, just as high. Where Flow has that corner, above it.

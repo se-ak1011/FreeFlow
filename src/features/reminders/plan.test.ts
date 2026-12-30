@@ -101,3 +101,9 @@ test('says when it is time for bed, also without the other reminders', () => {
   assert.deepEqual(list.slice(0, 2).map((r) => new Date(r.at).toString().slice(0, 21)), ['Thu Jan 07 2027 22:30', 'Sat Jan 09 2027 00:00']);
   assert.deepEqual(remindersFrom({ events: [], tasks: [], notes: [], money: [], sleep }, 'me', usual, now), []);
 });
+
+test('with Do Not Disturb nothing comes, and it is all back afterwards', () => {
+  const data = { events: [event({ event_date: '2027-01-01', repeats: 'weekly' })] };
+  assert.equal(plan(data, { silent: true, bed: true }).length, 0);
+  assert.ok(plan(data, { silent: false }).length > 0);
+});

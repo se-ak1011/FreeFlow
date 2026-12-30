@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { todoUrgency } from '@/features/business/limits';
+import { useSilent } from '@/features/reminders/store';
 import { useCouple } from '@/features/account/session';
 import { useMyBusinesses } from '@/features/business/whose';
 import { useBridges, useCheckIns, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions, useSuggestions } from '@/features/dashboard/data';
@@ -52,6 +53,7 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const news = useNews();
   const submissions = useSubmissions().data ?? [];
   const urgent = (useOpenTasks().data ?? []).filter((t) => urgencyNow(t) === 'red' && (!t.assigned_to || t.assigned_to === me.id));
+  const silent = useSilent();
   const now = today();
   // Reminders without a day of their own, or for later, aren't.
   const due = (useHouseholdNotes().data ?? []).filter((n) => n.kind === 'reminder' && !n.done_at && n.remind_on && n.remind_on <= now && !news.some((o) => o.id === n.id));
@@ -68,6 +70,7 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const kids = useKidsWaiting();
   const dot = (levels: Level[]): Dot | undefined => (levels.length ? { count: levels.length, level: worst(levels) } : undefined);
   const of = (area: string) => news.filter((n) => n.area === area).map((n) => n.level);
+  if (silent) return {};
   return {
     home: dot([...news.map((n) => n.level), ...stickies.map(() => 'new' as const)]),
     household: dot([...of('household'), ...[...urgent, ...due].map(() => 'red' as const)]),

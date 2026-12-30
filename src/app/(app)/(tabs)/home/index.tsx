@@ -27,6 +27,8 @@ import { isLow } from '@/features/energy/plan';
 import { MoneyGlance } from '@/features/money/glance';
 import { NewsCard } from '@/features/news/news-card';
 import { LockedCard } from '@/features/locked/card';
+import { SilentLine } from '@/features/clock/quiet';
+import { useSilent } from '@/features/reminders/store';
 import { WalletBoard } from '@/features/wallet/card';
 import { NotesCard } from '@/features/notes/notes-card';
 import { SuggestionsCard } from '@/features/us/suggestions';
@@ -50,6 +52,7 @@ export default function HomeDashboard() {
 }
 
 function Start() {
+  const silent = useSilent();
   const { me } = useCouple();
   const spaces = useSpot('spaces');
   const [banners, setBanners] = useState(0);
@@ -60,7 +63,7 @@ function Start() {
   const gap = between + 4;
   // What can't wait is loud enough to stand under the day, so that what comes next is the first thing to see.
   const page = useStart((banners ? banners + gap : 0) + (serious ? serious + between + corner : 0), (
-    <View style={{ marginTop: serious ? 0 : -between, marginBottom: serious ? corner : 0 }}><View onLayout={(e) => setSerious(e.nativeEvent.layout.height)} style={{ gap: between }}><SeriousBanner /></View></View>
+    <View style={{ marginTop: serious ? 0 : -between, marginBottom: serious ? corner : 0 }}><View onLayout={(e) => setSerious(e.nativeEvent.layout.height)} style={{ gap: between }}>{silent ? null : <SeriousBanner />}</View></View>
   ));
   const date = fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
@@ -68,12 +71,13 @@ function Start() {
     <Screen root fill="snug" note={(color) => <T kind="small" size={14} color={color} numberOfLines={1}>{date}</T>} title={`${greeting()}, ${me.display_name}`} action={<Corner />} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
       {/* The picture takes what these leave. Without any of them there is no gap either. */}
       <View onLayout={(e) => setBanners(e.nativeEvent.layout.height)} style={{ gap, marginBottom: banners ? 0 : -gap }}>
-        <UpdateCard />
+        <SilentLine />
+        {silent ? null : <UpdateCard />}
         <BusyCard />
         <PartnerTag />
       </View>
       <View ref={spaces} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
-      <BirthdaySoon /><NewsCard />
+      {silent ? null : <><BirthdaySoon /><NewsCard /></>}
     </Screen>
     </WithPanels>
   );
@@ -83,6 +87,7 @@ function Start() {
 const Corner = () => <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}><SleepButton /><View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></View>;
 
 function OwnMix() {
+  const silent = useSilent();
   const { me, settings, couple } = useCouple();
   const businesses = useBusinesses();
   const days = useDays();
@@ -114,14 +119,15 @@ function OwnMix() {
   return (
     <WithPanels>
     <Screen root title={`${greeting()}, ${me.display_name}`} action={<Corner />} loads={loads}>
-      <UpdateCard />
+      <SilentLine />
+      {silent ? null : <UpdateCard />}
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>
-      <SeriousBanner />
+      {silent ? null : <SeriousBanner />}
       <View ref={useSpot('spaces')} collapsable={false}><SpacesComb /></View>
-      <BirthdaySoon />
+      {silent ? null : <BirthdaySoon />}
       <PartnerTag />
-      <NewsCard />
+      {silent ? null : <NewsCard />}
       {page}
     </Screen>
     </WithPanels>
