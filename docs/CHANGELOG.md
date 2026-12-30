@@ -2,6 +2,12 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 30 December 2026: a kitchen that counts down
+
+- Say what you have in a short questionnaire, and see it as a fridge and a cupboard, in simple lines with how many are left. A tap takes one off.
+- Meals take off what they use. What runs low, or is missing for this week's meals, goes on the shopping list by itself, so you only add the extras.
+- Home on Rings and Honeycomb has no separate cell for the clock: tap the clock itself. The sticky notes are a pad at the bottom right, in your own colours.
+
 ## 29 December 2026: softer shadows
 
 - The shadows around the honeycomb fade out smoothly, without stripes, and are a little quieter.
