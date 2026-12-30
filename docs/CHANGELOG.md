@@ -2,6 +2,15 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 30 December 2026: private, and no hurry
+
+- Money, Business and Tax pot open with a PIN, and Home shows no amounts until then. You choose it by typing it twice. The lock can be switched off under Settings, How it works.
+- A to-do or daily thing can be only yours. It stands on your own ring, your partner doesn't see it, and one tap shares it.
+- To-dos need no time, no length and no hurry. Their colour only changes when you change it, unless there is a real deadline.
+- The calendar shows everything, what you share, only yours, or your partner's.
+- Press the clock on Home and it counts. Hold it for timers and alarms.
+- The moon on Home has your sleep schedule, alarms and Do Not Disturb. On an iPhone that quiets Free-Flow only, and everything is back once it's off.
+
 ## 30 December 2026: a kitchen that counts down
 
 - Say what you have in a short questionnaire, and see it as a fridge and a cupboard, in simple lines with how many are left. A tap takes one off.
