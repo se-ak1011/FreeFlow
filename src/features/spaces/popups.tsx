@@ -46,6 +46,7 @@ import { bridgeStage } from '@/features/us/bridge';
 import { openBridge, StartBridge } from '@/features/us/start-bridge';
 import { checkInStatus, stageOf } from '@/features/us/status';
 import { SuggestionSheet, SuggestSheet } from '@/features/us/suggestions';
+import { AskTalkSheet } from '@/features/us/ask-talk';
 import { ideaStage, ideaStatus, isLive } from '@/features/us/ideas';
 import type { Suggestion } from '@/lib/types';
 import { Part, Ways } from './part';
@@ -173,7 +174,7 @@ export function MoneyPopup() {
 export function UsPopup() {
   const { me, partner, partnerName, relationship, relationshipId } = useCouple();
   const { act, busy } = useAction();
-  const [doing, setDoing] = useState<'suggest' | 'bridge' | Suggestion | null>(null);
+  const [doing, setDoing] = useState<'suggest' | 'bridge' | 'talk' | Suggestion | null>(null);
   const checkIns = useCheckIns().data ?? [];
   const answers = useSubmissions().data ?? [];
   const goals = (useGoals().data ?? []).filter((g) => g.status === 'active').length;
@@ -187,6 +188,7 @@ export function UsPopup() {
     <View style={{ gap: space.l, paddingTop: space.s }}>
       <Cells of={[
         partner ? { icon: 'send', label: 'Suggest', name: 'Suggest something', onPress: () => setDoing('suggest') } : { icon: 'send', label: 'Ideas', name: 'Ideas for two', onPress: () => router.push('/us/suggestions') },
+        ...(partner ? [{ icon: 'message-circle' as const, label: 'Talk', name: 'Ask for a time to talk', onPress: () => setDoing('talk') }] : []),
         partner ? { icon: 'git-merge', label: 'Bridge', name: 'Start a bridge', onPress: () => setDoing('bridge') } : { icon: 'git-merge', label: 'A hard talk', onPress: () => router.push('/us/bridges') },
         { icon: 'heart', label: 'Check-in', name: running ? 'Open the check-in' : 'Start a check-in', busy, onPress: () => (!partner ? router.push('/us/check-ins') : running ? openCheckIn(running.id) : void act(async () => openCheckIn(await startCheckIn(relationshipId)))) },
       ]} />
@@ -198,8 +200,8 @@ export function UsPopup() {
         </Part>
       ) : null}
       {goals ? <Part icon="flag" title="Goals" page="/us/goals"><Bare value><Brief value><GoalsCard /></Brief></Bare></Part> : null}
-      <Ways ways={[...(goals ? [] : [{ icon: 'flag' as const, label: 'Goals', href: '/us/goals' as const }]), { icon: 'users', label: 'Profiles', href: '/us/profiles' }, { icon: 'life-buoy', label: 'Get help', href: '/us/help' }]} />
-      {doing === 'suggest' ? <SuggestSheet onClose={() => setDoing(null)} /> : doing === 'bridge' ? <StartBridge onClose={() => setDoing(null)} /> : doing ? <SuggestionSheet suggestion={doing} onClose={() => setDoing(null)} /> : null}
+      <Ways ways={[...(partner ? [{ icon: 'message-circle' as const, label: 'Help with a talk', href: '/us/talk' as const }] : []), ...(goals ? [] : [{ icon: 'flag' as const, label: 'Goals', href: '/us/goals' as const }]), { icon: 'users', label: 'Profiles', href: '/us/profiles' }, { icon: 'life-buoy', label: 'Get help', href: '/us/help' }]} />
+      {doing === 'suggest' ? <SuggestSheet onClose={() => setDoing(null)} /> : doing === 'talk' ? <AskTalkSheet onClose={() => setDoing(null)} /> : doing === 'bridge' ? <StartBridge onClose={() => setDoing(null)} /> : doing ? <SuggestionSheet suggestion={doing} onClose={() => setDoing(null)} /> : null}
     </View>
   );
 }

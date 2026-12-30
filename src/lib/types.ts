@@ -144,7 +144,7 @@ export interface SuggestionNote { id: string; author_id: string; said: 'yes' | '
 /** Something nice that isn't a to-do. `asked_by` came up with the time it is about now, so the other one answers. */
 export interface Suggestion {
   id: string; title: string; note: string; day: string | null; starts: string | null; state: 'open' | 'yes' | 'no'; created_by: string; asked_by: string;
-  /** Without a question it is just a note to read. */ asks: boolean; /** Whose Home it is off. */ gone_for: string[];
+  /** Without a question it is just a note to read. */ asks: boolean; /** A time for a hard conversation. */ talk: boolean; /** Whose Home it is off. */ gone_for: string[];
   changed_by: string; changed_at: string; created_at: string; event_id: string | null; suggestion_notes: SuggestionNote[];
 }
 
@@ -274,7 +274,7 @@ export interface Meal {
   cook_id: string | null;
 }
 
-export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'suggestions' | 'bridge' | 'help' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
+export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'suggestions' | 'talk' | 'bridge' | 'help' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
   | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'wallet' | 'kids' | 'look' | 'settings';
 /** Something Flow does or offers. `ref` is the thing it changes, or the list or business it adds to. */
 export interface FlowAction {

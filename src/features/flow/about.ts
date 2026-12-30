@@ -165,7 +165,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
 export const pagesOf: Record<FlowPage, { href: string; name: string }> = {
   home: { href: '/home', name: 'Home' }, day: { href: '/day', name: 'Today' }, routine: { href: '/routine', name: 'Regulars' }, household: { href: '/household', name: 'Household' },
   tasks: { href: '/household/tasks', name: 'To-do list' }, shopping: { href: '/household/shopping', name: 'Shopping' }, meals: { href: '/household/meals', name: 'Meals' }, calendar: { href: '/calendar', name: 'Calendar' }, us: { href: '/us', name: 'Us' },
-  suggestions: { href: '/us/suggestions', name: 'Suggestions' }, bridge: { href: '/us/bridges', name: 'Bridge' }, help: { href: '/us/help', name: 'Get help' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
+  suggestions: { href: '/us/suggestions', name: 'Suggestions' }, talk: { href: '/us/talk', name: 'A time to talk' }, bridge: { href: '/us/bridges', name: 'Bridge' }, help: { href: '/us/help', name: 'Get help' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
   goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },
   me: { href: '/me', name: 'Me' }, journal: { href: '/me/journal', name: 'Journal' }, reflections: { href: '/me/reflections', name: 'Reflections' }, insights: { href: '/me/insights', name: 'Insights' },
   business: { href: '/business', name: 'Business' }, business_calendar: { href: '/business/calendar', name: 'Business calendar' }, tax: { href: '/tax', name: 'Tax pot' }, clock: { href: '/clock', name: 'Clock' },
@@ -177,8 +177,8 @@ export const pageAt = (path: string) => Object.values(pagesOf).filter((p) => pat
 /** Where an answer leads, unless they are there already or don't use it. */
 export function leadsTo(open: FlowPage | null, path: string, { money, business }: Uses, couple = true, /** Whether a partner is in the app. */ both = true) {
   const page = open ? pagesOf[open] : undefined;
-  if (!couple && ['us', 'suggestions', 'bridge', 'check_ins', 'profiles'].includes(open!)) return null;
-  if (!both && open === 'suggestions') return null;
+  if (!couple && ['us', 'suggestions', 'talk', 'bridge', 'check_ins', 'profiles'].includes(open!)) return null;
+  if (!both && (open === 'suggestions' || open === 'talk')) return null;
   if (!page || page.href === path || (open === 'money' && !money) || (!business && ['business', 'business_calendar', 'tax'].includes(open!))) return null;
   return page;
 }

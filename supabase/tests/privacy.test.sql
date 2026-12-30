@@ -583,6 +583,10 @@ select is((select count(*) from task_steps) + (select count(*) from task_rewards
 -- Suggestions -------------------------------------------------------------------------------
 insert into suggestions (relationship_id, title, day, starts) select id, 'Date night', current_date, '20:00' from ids where key = 'rel';
 insert into ids select 'idea', id from suggestions;
+insert into suggestions (relationship_id, title, day, starts, talk) select id, 'A time to talk', current_date, '20:00', true from ids where key = 'rel';
+select is((select count(*) from suggestions where talk), 1::bigint, 'someone can ask for a time to talk');
+select throws_ok($$ update suggestions set talk = false $$, '42501', null, 'and nobody makes it something else');
+delete from suggestions where talk;
 select throws_ok($$ insert into suggestions (relationship_id, title, asked_by) select id, 'x', '00000000-0000-0000-0000-00000000000b' from ids where key = 'rel' $$, '42501', null, 'nobody suggests in the name of the other');
 select throws_ok($$ select answer_suggestion((select id from ids where key = 'idea'), 'yes') $$, 'not_allowed', 'or says yes for them');
 select throws_ok($$ update suggestions set state = 'yes' $$, '42501', null, 'also not directly');

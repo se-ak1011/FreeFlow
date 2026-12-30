@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { BoardCard, Few, Hint, Item, More } from '@/components/board';
@@ -16,9 +17,9 @@ import { answerSuggestion, deleteSuggestion, suggest } from './api';
 import { ideaStage, ideaStatus, isLive, saidText, whenText } from './ideas';
 
 const examples = ['Date night', 'A film on the sofa', 'A walk', 'Takeaway', 'An early night'];
-interface When { day: string | null; starts: string | null }
+export interface When { day: string | null; starts: string | null }
 
-function WhenFields({ value, onChange, needed, plain }: { /** Without the time. */ plain?: boolean; value: When; onChange: (value: When) => void; /** It needs a day. */ needed?: boolean }) {
+export function WhenFields({ value, onChange, needed, plain }: { /** Without the time. */ plain?: boolean; value: When; onChange: (value: When) => void; /** It needs a day. */ needed?: boolean }) {
   const [other, setOther] = useState(false);
   const [now, tomorrow] = [today(), addDays(today(), 1)];
   const chosen = other || (value.day && value.day !== now && value.day !== tomorrow) ? 'other' : value.day ?? 'any';
@@ -72,8 +73,10 @@ export function SuggestionSheet({ suggestion: start, onClose, retime }: { sugges
   // As it is now: the other person may answer while this is open.
   const s = useSuggestions().data?.find((o) => o.id === start.id) ?? start;
   const stage = ideaStage(s, me.id);
+  /** Another day for a talk is usually at the same hour. */
+  const elsewhen: When = { day: null, starts: s.talk ? s.starts : null };
   const [note, setNote] = useState('');
-  const [other, setOther] = useState<When | null>(retime ? { day: null, starts: null } : null);
+  const [other, setOther] = useState<When | null>(retime ? elsewhen : null);
   const answer = async (what: 'yes' | 'no' | 'time' | 'note') => {
     if (!await act(() => answerSuggestion(s.id, what, note.trim(), what === 'time' ? other : null))) return;
     success();
@@ -83,14 +86,14 @@ export function SuggestionSheet({ suggestion: start, onClose, retime }: { sugges
   };
   const remove = () => confirm(s.asks ? 'Delete this suggestion?' : 'Delete this note?', s.event_id ? 'It stays in the calendar.' : 'It will be removed for both of you.', 'Delete', async () => { if (await act(() => deleteSuggestion(s.id))) onClose(); });
   const lines = [...(s.note ? [{ id: 'first', who: s.created_by, text: `${nameOf(s.created_by)}: ${s.note}` }] : []), ...s.suggestion_notes.map((n) => ({ id: n.id, who: n.author_id, text: saidText(n, nameOf(n.author_id)) }))];
-  const another = <Button kind="soft" icon="clock" label={stage === 'waiting' ? 'Change the time' : 'Another time'} onPress={() => { tick(); setOther({ day: null, starts: null }); }} />;
+  const another = <Button kind="soft" icon="clock" label={stage === 'waiting' ? 'Change the time' : s.talk ? 'Another time suits me better' : 'Another time'} onPress={() => { tick(); setOther(elsewhen); }} />;
   return (
     <Sheet title={s.title} onClose={onClose}>
       <View style={{ gap: 2 }}>
         {s.asks ? <T kind="heading" size={20} accessibilityRole="text">{whenText(s.day, s.starts)}</T> : null}
         <T kind="small">{{
           note: s.created_by === me.id ? `It hangs on ${partnerName}’s Home until they swipe it away.` : 'Swipe it away on Home once you’ve read it.',
-          answer: `${partnerName} would like to know what you think.`, waiting: `Waiting for ${partnerName}.`, yes: s.event_id ? 'You both said yes. It’s in the calendar.' : 'You both said yes.', no: 'Not this time.', over: 'The day has passed.',
+          answer: s.talk ? `${partnerName} would like to talk. If now isn’t good, choose a time that is, so you both know it will happen.` : `${partnerName} would like to know what you think.`, waiting: `Waiting for ${partnerName}.`, yes: s.event_id ? 'You both said yes. It’s in the calendar.' : 'You both said yes.', no: 'Not this time.', over: 'The day has passed.',
         }[stage]}</T>
       </View>
       {lines.length ? (
@@ -112,7 +115,9 @@ export function SuggestionSheet({ suggestion: start, onClose, retime }: { sugges
           {stage === 'answer' ? <Button icon="check" label="Yes" busy={busy} onPress={() => void answer('yes')} /> : null}
           {note.trim() && stage !== 'answer' ? <Button icon="send" label="Send the note" busy={busy} onPress={() => void answer('note')} /> : null}
           {s.asks ? another : null}
-          {stage === 'answer' || stage === 'yes' ? <Button kind="soft" icon="x" label={stage === 'yes' ? 'It can’t happen after all' : 'No, not this time'} disabled={busy} onPress={() => void answer('no')} /> : null}
+          {s.talk ? <Button kind="soft" icon="life-buoy" label="Help with this talk" onPress={() => { onClose(); router.push('/us/talk', { withAnchor: true }); }} /> : null}
+          {/* Not a flat no to someone who needs to talk. */}
+          {!s.talk && (stage === 'answer' || stage === 'yes') ? <Button kind="soft" icon="x" label={stage === 'yes' ? 'It can’t happen after all' : 'No, not this time'} disabled={busy} onPress={() => void answer('no')} /> : null}
           {stage === 'answer' && note.trim() ? <Button kind="plain" label="Only send the note" disabled={busy} onPress={() => void answer('note')} /> : null}
           {stage === 'answer' ? null : <Button kind="danger" label={stage === 'waiting' || (stage === 'note' && s.created_by === me.id) ? 'Take it back' : 'Delete'} onPress={remove} />}
         </>
@@ -150,6 +155,7 @@ export function SuggestionsCard() {
       <Few items={live} max={3}>{(s) => <Item key={s.id} title={s.title} detail={ideaStatus(s, me.id, partnerName)} onPress={() => setOpen(s)} />}</Few>
       {live.length ? null : <Hint>{partner ? 'Date night? A walk? Send it over, and get a yes, a no or another time.' : 'Date night? A walk? What you like goes straight in your calendar.'}</Hint>}
       {partner ? <Button small kind="soft" label="Suggest something" onPress={() => setAdding(true)} /> : <AskFlow small about="ideas" />}
+      {partner ? <Button small kind="plain" icon="message-circle" label="A time to talk" onPress={() => router.push('/us/talk', { withAnchor: true })} /> : null}
       {adding ? <SuggestSheet onClose={() => setAdding(false)} /> : null}
       {open ? <SuggestionSheet suggestion={open} onClose={() => setOpen(null)} /> : null}
     </BoardCard>

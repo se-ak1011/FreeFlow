@@ -122,7 +122,7 @@ function NudgeNote({ nudge, more }: { nudge: Nudge; more: number }) {
 
 /** One note. It can be moved out of the way; off the screen only goes what needs no answer any more. */
 function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled }: {
-  note: Suggestion; /** What you just answered. */ answered?: string; more: number; onAnswered: (text: string) => void; onOpen: (how?: 'words') => void; onWrite: () => void; onPeeled: () => void;
+  note: Suggestion; /** What you just answered. */ answered?: string; more: number; onAnswered: (text: string) => void; onOpen: (how?: 'words' | 'time') => void; onWrite: () => void; onPeeled: () => void;
 }) {
   const { ink, paperOf } = usePapers();
   const styles = useStyles();
@@ -176,7 +176,7 @@ function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled
         {asks ? (
           <View style={styles.row}>
             <Pill icon="check" label="Yes" dark disabled={busy} onPress={() => void answer(true)} />
-            <Pill label="No" disabled={busy} onPress={() => void answer(false)} />
+            {s.talk ? <Pill label="Another time" disabled={busy} onPress={() => onOpen('time')} /> : <Pill label="No" disabled={busy} onPress={() => void answer(false)} />}
             <Pill label="Notes" icon="edit-3" disabled={busy} onPress={() => onOpen('words')} />
           </View>
         ) : stage === 'waiting' ? <View style={styles.row}><Pill label="Write back" onPress={() => onOpen('words')} /></View>

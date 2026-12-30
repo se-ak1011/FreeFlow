@@ -28,9 +28,9 @@ export const deleteBridge = (id: string) => run(supabase.from('bridges').delete(
 // Suggestions
 export const suggestions = () =>
   run(supabase.from('suggestions')
-    .select('id, title, note, day, starts, state, asks, gone_for, created_by, asked_by, changed_by, changed_at, created_at, event_id, suggestion_notes(id, author_id, said, body, day, starts, created_at)')
+    .select('id, title, note, day, starts, state, asks, talk, gone_for, created_by, asked_by, changed_by, changed_at, created_at, event_id, suggestion_notes(id, author_id, said, body, day, starts, created_at)')
     .order('changed_at', { ascending: false }).order('created_at', { referencedTable: 'suggestion_notes' }).limit(50).returns<Suggestion[]>());
-export const suggest = (relationship_id: string, idea: Pick<Suggestion, 'title' | 'note' | 'day' | 'starts' | 'asks'>) => run(supabase.from('suggestions').insert({ ...idea, relationship_id }));
+export const suggest = (relationship_id: string, idea: Pick<Suggestion, 'title' | 'note' | 'day' | 'starts' | 'asks'> & Partial<Pick<Suggestion, 'talk'>>) => run(supabase.from('suggestions').insert({ ...idea, relationship_id }));
 export const answerSuggestion = (suggestion: string, answer: SuggestionNote['said'], words: string, time: { day: string | null; starts: string | null } | null) =>
   run(supabase.rpc('answer_suggestion', { suggestion, answer, words, new_day: time?.day ?? null, new_time: time?.starts ?? null }));
 /** Off Home. Gone for good once nobody has to read or answer it any more. */

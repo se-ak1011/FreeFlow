@@ -5,7 +5,7 @@ import { hanging, ideaStage, ideaStatus, lastWord, saidText, settled, whenText }
 
 const now = '2026-05-10';
 const idea = (more: Partial<Suggestion> = {}): Suggestion => ({
-  id: 's', title: 'Date night', note: '', day: now, starts: '20:00:00', state: 'open', created_by: 'ben', asked_by: 'ben', changed_by: 'ben', changed_at: '2026-05-10T10:00:00Z', created_at: '2026-05-10T10:00:00Z', event_id: null, asks: true, gone_for: [], suggestion_notes: [], ...more,
+  id: 's', title: 'Date night', note: '', day: now, starts: '20:00:00', state: 'open', created_by: 'ben', asked_by: 'ben', changed_by: 'ben', changed_at: '2026-05-10T10:00:00Z', created_at: '2026-05-10T10:00:00Z', event_id: null, asks: true, talk: false, gone_for: [], suggestion_notes: [], ...more,
 });
 
 test('says when in words', () => {
