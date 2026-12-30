@@ -6,6 +6,7 @@ import { useClock, useNow } from '@/features/clock/store';
 import { bend, onRing } from '@/features/day/rings';
 import { useChildren } from '@/features/kids/api';
 import { useOnline } from '@/features/kids/watching';
+import { useMoneyOpen } from '@/features/locked/money';
 import { useMoneyNow, useNextBills } from '@/features/money/current';
 import { fromDay, today } from '@/lib/dates';
 import { sum } from '@/lib/money';
@@ -36,7 +37,9 @@ export function ClockFace({ size, color, ink }: { size: number; color: string; i
 
 /** What there is now. The faint part is for the bills still to come. */
 export function MoneyRing({ size, accent, width }: { size: number; accent: Pick<Accent, 'fill'>; width: number }) {
-  const { current } = useMoneyNow();
+  const now = useMoneyNow().current;
+  // How full it is says something too.
+  const current = useMoneyOpen() ? now : null;
   const bills = sum(useNextBills().map((b) => b.item.amount));
   const middle = size / 2;
   const r = middle - width / 2;

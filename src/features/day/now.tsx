@@ -4,7 +4,7 @@ import { Press } from '@/components/motion';
 import { T, useLook } from '@/components/ui';
 import { UrgencyDot } from '@/components/badge';
 import { Sheet } from '@/components/forms';
-import { useCouple } from '@/features/account/session';
+import { onlyMe, useCouple } from '@/features/account/session';
 import { openAdd } from '@/features/add/open';
 import { forgotten, howLong as howLongSince } from '@/features/busy/busy';
 import { BusySheet } from '@/features/busy/card';
@@ -85,7 +85,7 @@ export function useMoment(all: Day, onOpen: () => void) {
   const add = (away: number) => {
     const { day, minute: time } = timeAt(minute, away);
     tick();
-    openAdd({ kind: focus === 'us' ? 'event' : focus === 'business' ? 'work' : 'todo', day: addDays(today(), day), minute: time, who: focus === 'me' ? me.id : null });
+    openAdd({ kind: focus === 'us' ? 'event' : focus === 'business' ? 'work' : 'todo', day: addDays(today(), day), minute: time, who: focus !== 'me' ? null : couple ? onlyMe : me.id });
   };
   const look = (key: string | null) => { if (key !== pick) { tick(); setPick(key); } };
 

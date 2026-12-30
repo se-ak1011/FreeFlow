@@ -20,12 +20,12 @@ import { useDay } from '@/features/day/use-day';
 import { kindOf } from '@/features/day/view';
 import { signOf } from '@/features/calendar/picture';
 import { openDocked } from '@/features/home/dock';
+import { useMoneyOpen, usePounds } from '@/features/locked/money';
 import { useMoneyNow, useNextBills } from '@/features/money/current';
 import type { Dot } from '@/features/news/api';
 import { useSpot } from '@/features/tour/spots';
 import { dayLabel, fromDay, today } from '@/lib/dates';
 import { tick } from '@/lib/haptics';
-import { pounds } from '@/lib/money';
 import { glow, space, type Accent, type Area } from '@/theme';
 import { ClockFace, MoneyRing, Sign } from './faces';
 import { Ink, Sign as Drawing } from './minis';
@@ -42,7 +42,7 @@ const canHold = ['household', 'us', 'me', 'business', 'kids', 'calendar'];
 /** These show what they are about themselves, and come after the people. */
 const things = ['calendar', 'clock', 'money', 'tax', 'notes'];
 
-/** The clock on Home opens the timers and alarms, and says when one is running. */
+/** A press on the clock on Home counts, holding it opens the timers and alarms, and it says when one is running. */
 export interface OnClock { says: string; open: () => void }
 
 /** Home in one picture: what matters now, the day around it and every space. It is made for the room there is, so on most phones nothing has to scroll. `above`: how tall what comes before and right after it is. `after`: what can't wait. */
@@ -116,8 +116,8 @@ function HorizonHome({ of, cells, width, room, hold, sticky, plus }: Layout) {
           <View key={p.id} style={[styles.next, { height: lines, borderColor: colors.line, borderTopWidth: i ? 1 : 0 }]}>
             <Press accessibilityRole="button" accessibilityLabel={`Open ${p.title}`} onPress={() => of.openLoose(p)} style={styles.word}>
               <T size={13} color={colors.muted} allowFontScaling={false} style={{ width: 42 }}>Today</T>
-              <View style={[styles.mark, { borderColor: accents[p.kind === 'todo' ? 'business' : 'household'].rim }]} />
-              <Icon name={signOf({ title: p.title, source: { kind: kindOf[p.kind] } as never })} size={15} color={accents[p.kind === 'todo' ? 'business' : 'household'].strong} />
+              <View style={[styles.mark, { borderColor: accents[p.kind === 'todo' ? 'business' : p.own ? 'me' : 'household'].rim }]} />
+              <Icon name={signOf({ title: p.title, source: { kind: kindOf[p.kind] } as never })} size={15} color={accents[p.kind === 'todo' ? 'business' : p.own ? 'me' : 'household'].strong} />
               <T size={14.5} numberOfLines={1} style={{ flex: 1 }}>{p.title}</T>
             </Press>
             <Tick label={p.title} color={accents.home.rim} onPress={() => of.done({ ...p, done: false })} />
@@ -179,7 +179,8 @@ function TilesHome({ of, cells, room, hold, sticky, plus }: Layout) {
   const unit = Math.max(82, Math.min(118, free / parts));
   const bill = useNextBills()[0];
   const { current } = useMoneyNow();
-  const amount = current === null ? '£' : pounds(Math.round(current));
+  const [can, pounds] = [useMoneyOpen(), usePounds()];
+  const amount = current === null || !can ? '£' : pounds(Math.round(current));
   const ring = Math.min(98, unit * 1.05);
   const fit = of.fits.slice(0, 1);
   return (
@@ -211,7 +212,7 @@ function TilesHome({ of, cells, room, hold, sticky, plus }: Layout) {
               <View style={{ width: ring, height: ring, alignItems: 'center', justifyContent: 'center' }}>
                 <MoneyRing size={ring} width={8} accent={money.accent} />
                 <T strong size={Math.min(17, (ring - 26) / (amount.length * 0.58))} numberOfLines={1} allowFontScaling={false}>{amount}</T>
-                <T size={11} color={colors.muted} allowFontScaling={false}>now</T>
+                <T size={11} color={colors.muted} allowFontScaling={false}>{can ? 'now' : 'locked'}</T>
               </View>
               <T size={12} color={colors.muted} numberOfLines={1}>{bill ? `${bill.item.title}, ${dayLabel(bill.day).replace(/^To/, 'to')}` : 'No bills soon'}</T>
             </Tile>

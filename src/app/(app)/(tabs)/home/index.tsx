@@ -30,12 +30,13 @@ import { LockedCard } from '@/features/locked/card';
 import { WalletBoard } from '@/features/wallet/card';
 import { NotesCard } from '@/features/notes/notes-card';
 import { SuggestionsCard } from '@/features/us/suggestions';
-import { SpacesComb, useStart } from '@/features/spaces/start';
+import { SleepButton, SpacesComb, useStart } from '@/features/spaces/start';
 import { WithPanels } from '@/features/spaces/panel';
 import { wholes } from '@/features/spaces/whole';
 import { useSpot } from '@/features/tour/spots';
 import { UpdateCard } from '@/features/update/card';
 import { fromDay, today } from '@/lib/dates';
+import { space } from '@/theme';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -64,7 +65,7 @@ function Start() {
   const date = fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <WithPanels>
-    <Screen root fill="snug" note={(color) => <T kind="small" size={14} color={color} numberOfLines={1}>{date}</T>} title={`${greeting()}, ${me.display_name}`} action={<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View>} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
+    <Screen root fill="snug" note={(color) => <T kind="small" size={14} color={color} numberOfLines={1}>{date}</T>} title={`${greeting()}, ${me.display_name}`} action={<Corner />} loads={[useOpenTasks(), useEvents(), useLists(), useSubmissions(), useMoney(), useReflections()]}>
       {/* The picture takes what these leave. Without any of them there is no gap either. */}
       <View onLayout={(e) => setBanners(e.nativeEvent.layout.height)} style={{ gap, marginBottom: banners ? 0 : -gap }}>
         <UpdateCard />
@@ -77,6 +78,9 @@ function Start() {
     </WithPanels>
   );
 }
+
+/** The night and the account, at the top of Home. */
+const Corner = () => <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}><SleepButton /><View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View></View>;
 
 function OwnMix() {
   const { me, settings, couple } = useCouple();
@@ -109,7 +113,7 @@ function OwnMix() {
   }, quiet ? 'energy' : undefined);
   return (
     <WithPanels>
-    <Screen root title={`${greeting()}, ${me.display_name}`} action={<View ref={useSpot('account')} collapsable={false}><AccountButton alone /></View>} loads={loads}>
+    <Screen root title={`${greeting()}, ${me.display_name}`} action={<Corner />} loads={loads}>
       <UpdateCard />
       <BusyCard />
       <View ref={useSpot('today')} collapsable={false}><DayCard /></View>

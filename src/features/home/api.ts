@@ -21,7 +21,7 @@ const saveAs = async (table: string, relationship_id: string, { id, ...values }:
 const remove = (table: string) => (id: string) => run(supabase.from(table).delete().eq('id', id));
 const now = () => new Date().toISOString();
 
-const taskFields = 'id, relationship_id, title, description, assigned_to, due_on, limit_from, let_go, serious, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title), steps:task_steps(id, title, place, done_at)';
+const taskFields = 'id, relationship_id, title, description, assigned_to, private_to, due_on, limit_from, let_go, serious, start_urgency, completed_at, created_by, created_at, voice_path, completed_by, outcome, outcome_at, urgency, outcome_voice_path, event_id, event:events(title), steps:task_steps(id, title, place, done_at)';
 /** Open tasks, soonest deadline first. Without those that were only for a day that is over. */
 export const openTasks = () =>
   run(supabase.from('tasks').select(taskFields).is('completed_at', null).or(`let_go.eq.false,due_on.is.null,due_on.gte.${today()}`)
@@ -38,6 +38,10 @@ export type TaskDraft = Draft<Omit<Task, 'event_id' | 'event' | 'completed_at' |
 export const saveTask = (rel: string, task: Omit<TaskDraft, 'steps'>) => saveAs('tasks', rel, task);
 /** Another day for a to-do, or any day after today. It stays away until then. If someone had put it off for that day, it is back. */
 export const moveTask = (id: string, due_on: string | null, deadline = false) => moveOn('tasks', id, due_on, deadline);
+/** Keeps a to-do or something of the routine to one person, or shares it with both again. */
+export const keepTo = (kind: 'task' | 'routine', id: string, me: string | null) => run(kind === 'task'
+  ? supabase.from('tasks').update({ private_to: me, ...(me && { assigned_to: me }) }).eq('id', id)
+  : supabase.from('routine_items').update({ private_to: me }).eq('id', id));
 /** Another colour. */
 export const colourTask = (table: 'tasks' | 'business_tasks', id: string, start_urgency: Urgency) => run(supabase.from(table).update({ start_urgency }).eq('id', id));
 /** `deadline`: that is the last day for it, not the day to do it. */

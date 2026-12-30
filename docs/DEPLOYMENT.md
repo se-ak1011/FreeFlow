@@ -154,9 +154,16 @@ npx eas-cli@latest build --platform all --profile production --auto-submit
 
 Before the first review, both stores also ask for a privacy policy URL, screenshots and data-safety answers. Declare that the app collects personal messages, and photos and financial information, and that AI features send text and receipt photos to Anthropic. In-app account deletion, which both stores require, is under Account; Google Play also asks for a web page where people can request it.
 
+## Before the app is public
+
+Choosing a PIN is easy while testing. Put its protection back first:
+
+1. Close the shortcut in the database: `revoke execute on function public.choose_pin(text) from authenticated;`
+2. Set `easyPin` in `src/features/account/proof.tsx` to `false`. A new PIN then takes a code from an email or the password again, also for the kids' space.
+
 ## App permissions
 
-Free-Flow asks for the camera when someone first scans a receipt. Choosing a photo uses the phone's own picker. It asks for the microphone at the first voice note, to ring when someone sets the first timer or alarm, and to send notifications when someone switches on reminders. Reminders are scheduled on the phone, so there is no push key to set up. Google Play asks to declare `USE_EXACT_ALARM` as an alarm feature. It uses no location or contacts. Android cloud backup is switched off so sign-in data stays on the phone.
+Free-Flow asks for the camera when someone first scans a receipt. Choosing a photo uses the phone's own picker. It asks for the microphone at the first voice note, to ring when someone sets the first timer or alarm, and to send notifications when someone switches on reminders. Reminders are scheduled on the phone, so there is no push key to set up. Google Play asks to declare `USE_EXACT_ALARM` as an alarm feature. On Android it can also switch Do Not Disturb, once someone allowed that on the phone's own page (`ACCESS_NOTIFICATION_POLICY`). It uses no location or contacts. Android cloud backup is switched off so sign-in data stays on the phone.
 
 ## Telling phones about a new version
 

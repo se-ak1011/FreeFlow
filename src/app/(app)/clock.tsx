@@ -19,7 +19,7 @@ export default function ClockPage() {
         <LiveClock size={230} setting={setting} onSetting={setSetting} />
         <NotAllowed />
         {timers.filter((t) => t !== firstTimer(timers)).map((t) => <Card key={t.id}><TimerRow timer={t} large /></Card>)}
-        {setting ? null : <Card><QuickTimers /></Card>}
+        {setting ? null : <Card><QuickTimers onOther={() => setSetting(true)} /></Card>}
         <SleepCard />
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>

@@ -83,7 +83,9 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   // A housemate's own to-dos, plans and routine stay theirs, unless they are for the other one or for both.
   const alone = Boolean(own) && (a.kind === 'routine' || (a.kind === 'task' ? a.who === 'reader' : a.kind === 'event' && a.who !== 'both' && a.who !== 'partner'));
   const place = alone ? own! : relationshipId;
-  const forWhom = alone ? 'only you see it' : who === me ? 'for you' : who ? `for ${partner!.name}` : own && (a.kind === 'task' || a.kind === 'event') ? `you and ${partner?.name ?? 'your friend'} see it` : '';
+  // One of a couple can keep a to-do to themselves too.
+  const kept = a.kind === 'task' && who === me && couple && Boolean(partner);
+  const forWhom = alone || kept ? 'only you see it' : who === me ? 'for you' : who ? `for ${partner!.name}` : own && (a.kind === 'task' || a.kind === 'event') ? `you and ${partner?.name ?? 'your friend'} see it` : '';
   const days = a.days?.length && a.days.every((d) => everyDay.includes(d)) ? [...new Set(a.days)].sort((x, y) => x - y) : null;
   /** Tasks inside a to-do. The same words can be in there twice, so only empty ones go. */
   const inner = a.kind === 'task' ? (a.items ?? []).map((t) => clean(t, 200)).filter(Boolean).slice(0, 30) : [];
@@ -100,7 +102,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
     const limit = day ? { due_on: day, limit_from: a.let_go ? day : now } : { due_on: null, limit_from: null };
     const weight = typeof a.serious === 'boolean' && { serious: a.serious };
     switch (a.kind) {
-      case 'task': return { ...add({ relationship_id: place, title, description: details, assigned_to: alone ? null : who, start_urgency: a.urgency ?? 'green', ...limit, ...(a.let_go && limit.due_on && { let_go: true }), ...weight }, limit.due_on && (a.let_go ? `only ${label(limit.due_on, now)}` : `by ${label(limit.due_on, now)}`), forWhom, inner.length > 0 && tasksInside(inner.length)), ...(inner.length && { inside: { titles: inner, from: 0 } }) };
+      case 'task': return { ...add({ relationship_id: place, title, description: details, assigned_to: alone ? null : who, ...(kept && { private_to: me }), start_urgency: a.urgency ?? 'green', ...limit, ...(a.let_go && limit.due_on && { let_go: true }), ...weight }, limit.due_on && (a.let_go ? `only ${label(limit.due_on, now)}` : `by ${label(limit.due_on, now)}`), forWhom, inner.length > 0 && tasksInside(inner.length)), ...(inner.length && { inside: { titles: inner, from: 0 } }) };
       case 'step': return target?.kind === 'task' ? step('step', title, [`in “${target.row.title}”`], { id: target.row.id, values: {}, before: null, inside: { titles: [title], from: nextPlace(target.row) } }) : null;
       case 'suggestion': return partner && couple ? add({ relationship_id: relationshipId, title, note: details, day, starts: day ? time : null }, `to ${partner.name}`, whenText(day, day ? time : null, now).replace(/^(To|Any)/, (s) => s.toLowerCase())) : null;
       case 'event': return day ? add({
@@ -168,7 +170,12 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   }
   // What only one of them sees can't be for the other.
   const theirs = Boolean(own) && (kind === 'task' || kind === 'event') && row.relationship_id === own;
-  if ((kind === 'task' || kind === 'event') && !theirs && a.who && (a.who !== 'partner' || partner)) set('assigned_to', who, forWhom || 'for both of you');
+  if ((kind === 'task' || kind === 'event') && !theirs && a.who && (a.who !== 'partner' || partner)) {
+    // What the partner wrote down stays with both.
+    const keeps = kept && (row as Task).created_by === me;
+    set('assigned_to', who, kept ? 'for you' : forWhom || 'for both of you');
+    if (kind === 'task' && (keeps || (row as Task).private_to)) set('private_to', keeps ? me : null, keeps ? 'only you see it' : who === me ? '' : 'shared again');
+  }
   if (kind === 'reminder' && day) set('remind_on', day, `now ${label(day, now)}`);
   if (kind === 'meal') {
     if (day) set('day', day, `now ${label(day, now)}`);

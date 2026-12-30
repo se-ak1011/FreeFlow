@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
 import { storage } from '@/lib/storage';
-import { again, nextRing, plans, ringing, ringsFor, settle, stop, timeLeft, type Alarm, type Clock, type Plan, type Ring, type Timer } from './clock';
+import { again, nextRing, plans, pressed, ringing, ringsFor, settle, stop, timeLeft, type Alarm, type Clock, type Plan, type Ring, type Timer } from './clock';
 import { phone } from './ring';
 
 /** Alarms and timers belong to this phone, not to an account: they have to ring without a connection. */
@@ -63,11 +63,11 @@ async function tell() {
 async function load(): Promise<Clock> {
   if (clock) return clock;
   const saved = await storage.getItem(key);
-  const { told: before = {}, alarms = [], timers = [] } = (saved ? JSON.parse(saved) : {}) as Partial<Saved>;
+  const { told: before = {}, alarms = [], timers = [], watch = null } = (saved ? JSON.parse(saved) : {}) as Partial<Saved>;
   const known = new Set(await phone.known().catch(() => []));
   // What the phone forgot, such as after moving to a new one, it is told again.
   told = Object.fromEntries(Object.entries(before).filter(([id]) => known.has(id)));
-  return { alarms, timers };
+  return { alarms, timers, watch };
 }
 
 /** Catches up with the phone: what was pressed on the lock screen, and what rang in the meantime. */
@@ -115,8 +115,17 @@ const timers = (how: (t: Timer, now: number) => Timer) => (id: string) => change
 export const startTimer = (length: number, label = '') => change((c, now) => ({ ...c, timers: [...c.timers, { id: newId(), label, length, ends: now + length, left: length }] }));
 export const pauseTimer = timers((t, now) => ({ ...t, left: timeLeft(t, now), ends: null }));
 export const resumeTimer = timers((t, now) => ({ ...t, ends: now + t.left }));
+/** A press on the clock pauses it, lets it go on, or puts it away once time is up. */
+export const pressTimer = (id: string) => change((c, now) => {
+  const timer = c.timers.find((t) => t.id === id);
+  if (!timer || timeLeft(timer, now) === 0) return stop(c, id, now);
+  return { ...c, timers: c.timers.map((t) => (t === timer ? { ...t, left: timeLeft(t, now), ends: t.ends === null ? now + t.left : null } : t)) };
+});
 /** Gives a timer another length, counted from now. A paused one stays paused. */
 export const changeTimer = (id: string, length: number) => change((c, now) => ({ ...c, timers: c.timers.map((t) => (t.id === id ? { ...t, length, left: length, ends: t.ends === null ? null : now + length } : t)) }));
+/** Counting up: a press starts it, pauses it, or lets it go on. */
+export const pressWatch = () => change((c, now) => ({ ...c, watch: pressed(c.watch, now) }));
+export const clearWatch = () => change((c) => ({ ...c, watch: null }));
 /** Stops something that rings, or a timer that is still running. */
 export const stopRing = (id: string) => change((c, now) => stop(c, id, now));
 export const ringAgain = (id: string) => change((c, now) => again(c, id, now, newId()));

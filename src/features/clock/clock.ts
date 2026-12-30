@@ -22,7 +22,9 @@ export interface Timer {
   ends: number | null;
   left: number;
 }
-export interface Clock { alarms: Alarm[]; timers: Timer[] }
+/** Counts up from a press on the clock. It never rings, so the phone needn't know about it. */
+export interface Watch { /** Null while it is paused. */ since: number | null; /** What was counted before that. */ before: number }
+export interface Clock { alarms: Alarm[]; timers: Timer[]; watch?: Watch | null }
 /** Something that rings now. `id` is what the phone knows it by. */
 export interface Ring { id: string; kind: 'alarm' | 'timer'; title: string; since: number }
 
@@ -74,6 +76,7 @@ export const settle = (clock: Clock, now: number): Clock => ({
 
 /** Someone pressed Stop. */
 export const stop = (clock: Clock, id: string, now: number): Clock => ({
+  ...clock,
   alarms: clock.alarms.map((a) => (a.snooze?.id === id ? { ...a, snooze: null } : a.id === id && a.on && a.next !== null && a.next <= now ? after(a, now) : a)),
   timers: clock.timers.filter((t) => t.id !== id),
 });
@@ -83,6 +86,7 @@ export function again(clock: Clock, id: string, now: number, newId: string): Clo
   const owner = clock.alarms.find((a) => a.id === id || a.snooze?.id === id);
   const stopped = owner ? stop(clock, id, now) : clock;
   return {
+    ...stopped,
     alarms: stopped.alarms.map((a) => (a.id === owner?.id ? { ...a, snooze: { id: newId, at: now + snoozeFor } } : a)),
     timers: stopped.timers.map((t) => (t.id === id ? { ...t, ends: now + moreTime, left: moreTime, length: moreTime } : t)),
   };
@@ -100,6 +104,11 @@ export function plans({ alarms, timers }: Clock, now: number): Plan[] {
   return list;
 }
 
+/** How long it has been counting. */
+export const counted = ({ since, before }: Watch, now: number) => before + (since === null ? 0 : Math.max(0, now - since));
+/** A press starts it, pauses it, and lets it go on. */
+export const pressed = (watch: Watch | null | undefined, now: number): Watch => (watch?.since ? { since: null, before: counted(watch, now) } : { since: now, before: watch?.before ?? 0 });
+
 export const timeLeft = (t: Timer, now: number) => (t.ends === null ? t.left : Math.max(0, t.ends - now));
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -109,6 +118,9 @@ export function countdown(ms: number): string {
   const [h, m] = [Math.floor(s / 3600), Math.floor(s / 60) % 60];
   return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
 }
+
+/** The same for what counts up: a second is only there once it is over. */
+export const countUp = (ms: number) => countdown(Math.floor(ms / 1000) * 1000);
 
 /** "in 7 hours 20 minutes" */
 export function inWords(ms: number): string {

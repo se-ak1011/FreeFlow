@@ -12,7 +12,7 @@ import { radius } from '@/theme';
 import { onDay } from './entries';
 import { pictureOf } from './picture';
 import { Pictures } from './pictures';
-import { useCalendar, type CalendarOf } from './use-calendar';
+import { useCalendar, useSeen, type CalendarOf } from './use-calendar';
 import { EntryRow, MonthView } from './views';
 
 const spans = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'pictures', label: 'Pictures' }] as const;
@@ -23,7 +23,7 @@ export function WeekCard({ menu, onPage }: { /** In the menu of the family, wher
   return <Week calendar={useCalendar(year)} href="/calendar" of="calendar" menu={menu} onPage={onPage} onYear={setYear} />;
 }
 
-export function Week({ calendar, href, of, menu, onPage, onYear }: {
+export function Week({ calendar: whole, href, of, menu, onPage, onYear }: {
   calendar: CalendarOf; href: Href; /** Where someone's choice of week or month is kept. */ of: 'calendar' | 'work'; menu?: boolean; onPage?: () => void;
   /** For a calendar that has one year at a time. */ onYear?: (year?: string) => void;
 }) {
@@ -32,6 +32,7 @@ export function Week({ calendar, href, of, menu, onPage, onYear }: {
   const { mode } = useLook();
   const { settings, change } = useSettings();
   const now = today();
+  const calendar = useSeen(whole);
   const { between, open, add, sheets, events } = calendar;
   const [chosen, setDay] = useState<string | null>(null);
   const span = (menu ? settings.style.calendar?.menu ?? 'month' : settings.style[of]?.card) ?? 'week';
@@ -45,6 +46,7 @@ export function Week({ calendar, href, of, menu, onPage, onYear }: {
   return (
     <BoardCard title="Calendar" icon="calendar" tone="periwinkle" href={href} onOpen={onPage} addLabel="New event" onAdd={calendar.fixed ? undefined : () => add(day)}>
       <Segments name="How much to see" options={spans} value={span} onChange={(value) => { go(null); void change({ style: { ...settings.style, [of]: { ...settings.style[of], [menu ? 'menu' : 'card']: value } } }); }} />
+      {calendar.who ? <Segments name="Whose calendar" {...calendar.who} /> : null}
       {span === 'pictures' ? (
         <Pictures calendar={calendar} picture={pictureOf(settings.style[of]?.picture)} day={day} onDay={(d) => { setDay(d); onYear?.(d.slice(0, 4)); }}
           onPicture={(picture) => void change({ style: { ...settings.style, [of]: { ...settings.style[of], picture } } })} />

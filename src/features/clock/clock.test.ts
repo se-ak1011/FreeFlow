@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { again, countdown, daysLabel, inWords, minute, nextRing, plans, ringing, settle, stop, type Alarm, type Clock, type Timer } from './clock.ts';
+import { again, countdown, counted, countUp, daysLabel, inWords, minute, nextRing, plans, pressed, ringing, settle, stop, type Alarm, type Clock, type Timer } from './clock.ts';
 
 const at = (day: number, h: number, m = 0) => new Date(2027, 0, day, h, m).getTime(); // 1 January 2027 is a Friday
 const alarm = (more: Partial<Alarm> = {}): Alarm => ({ id: 'A', time: '07:30', label: '', days: [], on: true, next: at(2, 7, 30), snooze: null, ...more });
@@ -72,4 +72,20 @@ test('times in words', () => {
   assert.deepEqual([countdown(245_000), countdown(3_845_000), countdown(0), countdown(59_100)], ['4:05', '1:04:05', '0:00', '1:00']);
   assert.deepEqual([inWords(440 * minute), inWords(61 * minute), inWords(1000), inWords(1501 * minute)], ['in 7 hours 20 minutes', 'in 1 hour 1 minute', 'in 1 minute', 'in 1 day 1 hour']);
   assert.deepEqual([daysLabel([]), daysLabel([5, 1, 2, 3, 4]), daysLabel([6, 7]), daysLabel([3, 1])], ['Once', 'Weekdays', 'Weekends', 'Mon, Wed']);
+});
+
+test('a press on the clock counts, pauses and goes on', () => {
+  const start = at(1, 12);
+  const first = pressed(null, start);
+  assert.equal(countUp(counted(first, start + 65_900)), '1:05');
+  const paused = pressed(first, start + 65_900);
+  assert.equal(counted(paused, start + 10 * minute), 65_900);
+  const on = pressed(paused, start + 10 * minute);
+  assert.equal(countUp(counted(on, start + 11 * minute)), '2:05');
+  // The phone has nothing to ring for, and stopping an alarm leaves it alone.
+  const c = { ...clock([alarm()]), watch: on };
+  assert.equal(plans(c, start).length, 1);
+  assert.equal(stop(c, 'A', start).watch, on);
+  assert.equal(again(c, 'A', start, 'B').watch, on);
+  assert.equal(settle(c, start).watch, on);
 });

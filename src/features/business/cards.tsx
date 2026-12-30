@@ -15,6 +15,7 @@ import { useAction } from '@/lib/data';
 import { dayLabel, today } from '@/lib/dates';
 import { notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
+import { usePounds } from '@/features/locked/money';
 import { pounds, sum } from '@/lib/money';
 import { pickPhoto, uploadPhoto } from '@/lib/photos';
 import type { Business, BusinessEntry } from '@/lib/types';
@@ -244,13 +245,14 @@ export function AllTodosCard() {
   const pot = sum(pots.map((p) => p.pot));
   const tax = useWayIn('/tax');
   const toReview = sum(pots.map((p) => p.toReview));
+  const amount = usePounds();
   const open = openTodos(list);
   return (
     <BoardCard title="Business" icon="briefcase" tone="aubergine" href="/business" urgent={open.some((t) => t.urgency === 'red' && !ownerOf(t.business_id))}>
       <Few items={open}>{(t) => <TodoLine key={t.id} todo={t} business={list.length > 1 ? t.business : undefined} onPress={() => setTodo(t)} />}</Few>
       {list.length === 1 && !ownerOf(list[0].id) ? <QuickAdd label={`Add for ${list[0].name}`} onAdd={quick} />
         : open.length ? null : <Hint>{list.length ? 'Nothing left to do.' : 'Add your first business idea.'}</Hint>}
-      {pot || toReview ? <Item title={`${pounds(pot)} in the tax pot`} detail={toReview ? (toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`) : undefined} onPress={tax.go} /> : null}
+      {pot || toReview ? <Item title={`${amount(pot)} in the tax pot`} detail={toReview ? (toReview === 1 ? '1 receipt to check' : `${toReview} receipts to check`) : undefined} onPress={tax.go} /> : null}
       {tax.all}
       {todo ? <TodoSheet initial={todo} onClose={() => setTodo(null)} /> : null}
     </BoardCard>

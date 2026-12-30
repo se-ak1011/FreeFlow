@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Screen, useAccent, useLook } from '@/components/ui';
-import { useCouple, useMine } from '@/features/account/session';
+import { useCouple, useMine, useSettings } from '@/features/account/session';
 import { useEvents, useEventTags, useHouseholdNotes, useMoney, useOpenTasks } from '@/features/dashboard/data';
 import { saveEvent } from '@/features/home/api';
 import { NoteSheet, TaskSheet } from '@/features/home/parts';
@@ -14,19 +14,24 @@ import { EventSheet, newEvent, type EventDraft } from './sheets';
 /** Payments are left out until someone asks for them: they come back every month. */
 export const hiddenAtFirst = ['money'];
 
+type Whose = 'all' | 'shared' | 'me' | 'partner';
+
 /** What a calendar needs, whichever one it is. */
 export interface CalendarOf {
   between: (from: string, to: string) => Entry[]; hidden: string[]; tags: EventTag[];
   loads: ComponentProps<typeof Screen>['loads']; events: { isPending: boolean };
   open: (entry: Entry) => void; /** With everything there is to say about it. */ add: (day: string, time?: string, title?: string) => void;
   /** Only a name and maybe a time. */ quick: (day: string, title: string, time: string | null) => Promise<unknown>; sheets: ReactNode;
+  /** Whose: everybody's, what is for both, or one of the two. Only for a couple. */
+  who?: { value: Whose; options: { value: Whose; label: string }[]; onChange: (value: Whose) => void };
   /** Only to look at. */
   fixed?: boolean;
 }
 
 /** Everything there is on a range of days in `year`, and the sheets to change it. */
 export function useCalendar(year?: string, /** Also what someone leaves out of their calendar. */ all = false): CalendarOf {
-  const { settings } = useCouple();
+  const { settings, change } = useSettings();
+  const { me, partner, couple } = useCouple();
   const { relationshipId: mine } = useMine();
   const accent = useAccent();
   const { mode } = useLook();
@@ -42,6 +47,13 @@ export function useCalendar(year?: string, /** Also what someone leaves out of t
   const between = (from: string, to: string) => entriesBetween({
     events: events.data ?? [], tags: tags.data ?? [], tasks: tasks.data ?? [], notes: notes.data ?? [], money: settings.money ? money.data ?? [] : [], people,
   }, from, to, accent.strong, hidden, mode);
+  const whose: Whose = couple && partner ? settings.style.calendar?.who ?? 'all' : 'all';
+  /** Whose something new is, for someone who looks at one of the two. */
+  const person = whose === 'me' ? me.id : whose === 'partner' ? partner!.id : null;
+  const who = couple && partner ? {
+    value: whose, options: [{ value: 'all' as const, label: 'Everything' }, { value: 'shared' as const, label: 'Shared' }, { value: 'me' as const, label: 'Mine' }, { value: 'partner' as const, label: `${partner.display_name}’s` }],
+    onChange: (value: Whose) => void change({ style: { ...settings.style, calendar: { ...settings.style.calendar, who: value === 'all' ? undefined : value } } }),
+  } : undefined;
   const open = ({ source }: Entry) => {
     if (source.kind === 'event') setEditing(source.event);
     else if (source.kind === 'money') router.push('/money');
@@ -55,6 +67,15 @@ export function useCalendar(year?: string, /** Also what someone leaves out of t
       {opened?.kind === 'reminder' ? <NoteSheet initial={opened.note} onClose={() => setOpened(null)} /> : null}
     </>
   );
-  return { between, hidden, tags: tags.data ?? [], loads: [tags, tasks, notes, money], events, open, sheets,
-    add: (day, time, title = '') => setEditing({ ...newEvent(day), title, start_time: time ?? null }), quick: (day, title, start_time) => saveEvent(mine, { ...newEvent(day), title, start_time }) };
+  return { between, hidden, tags: tags.data ?? [], loads: [tags, tasks, notes, money], events, open, sheets, who,
+    add: (day, time, title = '') => setEditing({ ...newEvent(day), title, start_time: time ?? null, assigned_to: person }), quick: (day, title, start_time) => saveEvent(mine, { ...newEvent(day), title, start_time, assigned_to: person }) };
+}
+
+/** What someone chose to see of it. Home and the other pages still know everything. */
+export function useSeen(calendar: CalendarOf): CalendarOf {
+  const { who, between } = calendar;
+  const { me } = useCouple();
+  if (!who || who.value === 'all') return calendar;
+  const fits = ({ person }: Entry) => (who.value === 'shared' ? !person : who.value === 'me' ? person === me.id : Boolean(person) && person !== me.id);
+  return { ...calendar, between: (from, to) => between(from, to).filter(fits) };
 }

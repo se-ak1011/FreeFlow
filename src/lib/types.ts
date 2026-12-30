@@ -35,7 +35,7 @@ export interface Invitation { id: string; code: string; expires_at: string; acce
 
 /** A to-do. The word in the database is from before it had tasks inside. */
 export interface Task {
-  id: string; /** The space it is in. */ relationship_id?: string; title: string; description: string; assigned_to: string | null;
+  id: string; /** The space it is in. */ relationship_id?: string; title: string; description: string; assigned_to: string | null; /** Only this person sees it. */ private_to?: string | null;
   due_on: string | null; completed_at: string | null; created_by: string | null; created_at: string;
   /** The day the time limit was set. */
   limit_from: string | null;
@@ -109,7 +109,7 @@ export interface KidWish { id: string; child_id: string; title: string; /** Null
 /** Something a child would like to do on a day. */
 export interface KidWant { id: string; child_id: string; title: string; picture: string | null; day: string; answer: 'yes' | 'no' | null; at: string | null; created_at: string }
 /** What comes back on most days. Monday is 1. */
-export interface RoutineItem { id: string; title: string; picture: string | null; starts: string; minutes: number; /** Between which times it may move, if someone said so. */ earliest?: string | null; latest?: string | null; /** Nobody chose when. `starts` means nothing then. */ any_time?: boolean; /** Nobody said how long it takes. `minutes` is a guess then. */ open_end?: boolean; days: number[]; for_kids: boolean; /** Null: all the kids. */ child_id: string | null }
+export interface RoutineItem { id: string; title: string; picture: string | null; starts: string; minutes: number; /** Between which times it may move, if someone said so. */ earliest?: string | null; latest?: string | null; /** Nobody chose when. `starts` means nothing then. */ any_time?: boolean; /** Nobody said how long it takes. `minutes` is a guess then. */ open_end?: boolean; /** Only this person sees it. */ private_to?: string | null; days: number[]; for_kids: boolean; /** Null: all the kids. */ child_id: string | null }
 /** What is different on one day, for something of the routine or a task. */
 export interface DayMark { day: string; item_id: string; at: string | null; /** How long it takes that day. */ minutes?: number | null; /** `today`: put on this day, without a time. */ state: 'done' | 'skipped' | 'today' | null }
 export interface KidPoint { id: string; child_id: string; job_id: string | null; title: string; points: number; approved_at: string | null; created_at: string }

@@ -72,7 +72,7 @@ export function StartButton({ item, small, onDone }: { item: Startable; small?: 
   return (
     <>
       <Button kind={on ? 'solid' : 'soft'} icon={on ? 'square' : 'play'} label={on ? 'Stop, I’m out' : 'Start, I’m on it now'} onPress={press} />
-      {partner && !on ? <T kind="small">{`${partner.display_name} then sees that you’re busy with this.`}</T> : null}
+      {partner && !on && !item.own ? <T kind="small">{`${partner.display_name} then sees that you’re busy with this.`}</T> : null}
     </>
   );
 }

@@ -9,6 +9,8 @@ import { Button, Card, Icon, T, useAccent, type IconName } from '@/components/ui
 import { useMine, useSettings } from '@/features/account/session';
 import { useAsk } from '@/features/clock/allowed';
 import { startTimer, useClock, useNow } from '@/features/clock/store';
+import { useOpenTasks } from '@/features/dashboard/data';
+import { useRoutine } from '@/features/day/api';
 import { useToday } from '@/features/energy/api';
 import { isLow } from '@/features/energy/plan';
 import { useAbout } from '@/features/profile/api';
@@ -55,6 +57,9 @@ function Mine({ activity }: { activity: Activity }) {
   const { partner } = useMine();
   const { settings, change } = useSettings();
   const { stop, working } = useBusy();
+  // What someone keeps to themselves isn't told, not even while they do it.
+  const [tasks, routine] = [useOpenTasks().data ?? [], useRoutine().data ?? []];
+  const kept = [...tasks, ...routine].some((t) => t.id === activity.item_id && t.private_to);
   const now = useNow(false);
   const ask = useAsk();
   const ringing = useClock().timers.some((t) => t.label === activity.title);
@@ -72,7 +77,7 @@ function Mine({ activity }: { activity: Activity }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
         <View style={{ flex: 1 }}>
           <T kind="heading" size={19} numberOfLines={2}>{activity.title}</T>
-          <T kind="small">{`${sinceUntil(activity, now).split(',')[0]}, ${howLong(activity, now)}${partner ? `. ${partner.display_name} can see it` : ''}`}</T>
+          <T kind="small">{`${sinceUntil(activity, now).split(',')[0]}, ${howLong(activity, now)}${partner && !kept ? `. ${partner.display_name} can see it` : ''}`}</T>
         </View>
         <Button small icon="square" label="Stop" name={`Stop ${activity.title}`} busy={working} onPress={stop} />
       </View>

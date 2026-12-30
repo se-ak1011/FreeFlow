@@ -13,6 +13,8 @@ import { NotAllowed } from '@/features/clock/allowed';
 import type { Alarm } from '@/features/clock/clock';
 import { firstTimer } from '@/features/clock/dial';
 import { LiveClock } from '@/features/clock/live';
+import { Quiet } from '@/features/clock/quiet';
+import { SleepSheet, SleepTimes } from '@/features/clock/sleep';
 import { AlarmRow, AlarmSheet, QuickTimers, TimerRow } from '@/features/clock/parts';
 import { useClock } from '@/features/clock/store';
 import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
@@ -33,6 +35,7 @@ import { faceOf } from '@/features/kids/animals';
 import { useChildren, useKidBalances, useKidJobs, useKidProgress } from '@/features/kids/api';
 import { Waiting } from '@/features/kids/rewards';
 import { useStartKids, week } from '@/features/kids/start';
+import { MoneyGate } from '@/features/locked/money';
 import { savePaid, type MoneyDraft } from '@/features/money/api';
 import { MoneyNow, useNextBills } from '@/features/money/current';
 import { MoneySheet } from '@/features/money/money-sheet';
@@ -59,13 +62,15 @@ function Part({ icon, title, note, page, action, children }: { icon: IconName; t
   const accent = useAccent();
   return (
     <View style={{ gap: space.xs }}>
-      <Press accessibilityRole={page ? 'button' : 'none'} accessibilityLabel={page ? `Open ${title.toLowerCase()}` : undefined} disabled={!page} onPress={() => { tick(); router.push(page!); }} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}>
-        <Icon name={icon} size={18} color={accent.strong} />
-        <T kind="heading" size={18} style={{ flex: 1 }}>{title}</T>
-        {note ? <T kind="small" size={13}>{note}</T> : null}
-        {page ? <Icon name="chevron-right" size={17} color={accent.strong} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+        <Press accessibilityRole={page ? 'button' : 'none'} accessibilityLabel={page ? `Open ${title.toLowerCase()}` : undefined} disabled={!page} onPress={() => { tick(); router.push(page!); }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}>
+          <Icon name={icon} size={18} color={accent.strong} />
+          <T kind="heading" size={18} style={{ flex: 1 }}>{title}</T>
+          {note ? <T kind="small" size={13}>{note}</T> : null}
+          {page ? <Icon name="chevron-right" size={17} color={accent.strong} /> : null}
+        </Press>
         {action}
-      </Press>
+      </View>
       {children}
     </View>
   );
@@ -117,13 +122,40 @@ export function ClockPopup() {
         <LiveClock size={190} bare setting={setting} onSetting={setSetting} />
         {/* The clock shows the first one. */}
         {timers.filter((t) => t !== firstTimer(timers)).map((t) => <TimerRow key={t.id} timer={t} />)}
-        {setting ? null : <QuickTimers />}
+        {setting ? null : <QuickTimers onOther={() => setSetting(true)} />}
       </Part>
       <Part icon="bell" title="Alarms" action={<Button small kind="soft" icon="plus" label="New alarm" onPress={() => setEditing('new')} />}>
         <NotAllowed />
         {alarms.length ? alarms.map((a) => <AlarmRow key={a.id} alarm={a} onEdit={() => setEditing(a)} />) : <T kind="small">For waking up, medication or leaving on time.</T>}
       </Part>
       <Ways ways={[{ icon: 'moon', label: 'Sleep and clock styles', href: '/clock' }]} />
+      {editing ? <AlarmSheet alarm={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} /> : null}
+    </View>
+  );
+}
+
+/** Everything for the night, one press away: quiet, when to sleep, and what wakes them. The timers are here too, because the clock on Home counts. */
+export function SleepPopup() {
+  const { alarms } = useClock();
+  const { settings: { style: { sleep } } } = useCouple();
+  const [editing, setEditing] = useState<Alarm | 'new' | null>(null);
+  const [setting, setSetting] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const mine = alarms.filter((a) => !a.wake);
+  return (
+    <View style={{ gap: space.l }}>
+      <Quiet />
+      <Part icon="moon" title="Sleep schedule" action={<Button small kind="soft" icon={sleep ? 'edit-2' : 'plus'} label={sleep ? 'Change' : 'Set it up'} name={sleep ? 'Change your sleep schedule' : 'Set up your sleep schedule'} onPress={() => setPlanning(true)} />}>
+        {sleep ? <SleepTimes sleep={sleep} /> : <T kind="small">When you sleep, with an alarm to wake you and a sign when it’s time for bed.</T>}
+      </Part>
+      <Part icon="bell" title="Alarms" action={<Button small kind="soft" icon="plus" label="New alarm" onPress={() => setEditing('new')} />}>
+        <NotAllowed />
+        {mine.length ? mine.map((a) => <AlarmRow key={a.id} alarm={a} onEdit={() => setEditing(a)} />) : <T kind="small">For medication, or leaving on time.</T>}
+      </Part>
+      <Part icon="watch" title="Timer">
+        {setting ? <LiveClock size={190} bare setting onSetting={setSetting} /> : <QuickTimers alone onOther={() => setSetting(true)} />}
+      </Part>
+      {planning ? <SleepSheet onClose={() => setPlanning(false)} /> : null}
       {editing ? <AlarmSheet alarm={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} /> : null}
     </View>
   );
@@ -304,6 +336,8 @@ export function TaxPopup() {
   );
 }
 
+/** Behind the PIN. */
+const gated = (Inside: () => ReactNode) => function Gated() { return <MoneyGate><Inside /></MoneyGate>; };
 export const popups: Record<SpaceId, () => ReactNode> = {
-  household: HouseholdPopup, calendar: CalendarPopup, kids: KidsPopup, us: UsPopup, money: MoneyPopup, me: MePopup, business: BusinessPopup, tax: TaxPopup,
+  household: HouseholdPopup, calendar: CalendarPopup, kids: KidsPopup, us: UsPopup, money: gated(MoneyPopup), me: MePopup, business: gated(BusinessPopup), tax: gated(TaxPopup),
 };

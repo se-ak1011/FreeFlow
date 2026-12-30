@@ -42,7 +42,7 @@ export function TasksCard({ own, page = '/household/tasks' }: { own?: boolean; /
   const lines = [
     ...all.filter((t) => !own || !t.assigned_to || t.assigned_to === me.id).map((t) => ({ due: t.due_on, urgency: urgencyNow(t), line: (
       <Item key={t.id} lit={mine(t) && urgencyNow(t) === 'red'} title={t.title} detail={howFar(t.steps) || undefined} below={<DueChip tight item={{ ...t, kind: 'task' }} />} onPress={() => setTask(t)}
-        check={`Complete ${t.title}`} ring={t.steps.length ? <Ring {...partOf(t.steps)} size={26} /> : undefined} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyTap item={{ ...t, kind: 'task' }} value={urgencyNow(t)} /></View>{t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
+        check={`Complete ${t.title}`} ring={t.steps.length ? <Ring {...partOf(t.steps)} size={26} /> : undefined} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyTap item={{ ...t, kind: 'task' }} value={urgencyNow(t)} /></View>{t.private_to ? <Icon name="lock" size={13} color={colors.muted} /> : t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
     ) })),
     ...reminders.map((n) => ({ due: n.remind_on, urgency: urgencyNow({ title: n.title, due_on: n.remind_on, limit_from: null, start_urgency: 'green', serious: true }), line: (
       <Item key={n.id} lit={Boolean(n.remind_on && n.remind_on <= now)} title={n.title} detail={dueText(n.remind_on!)} onPress={() => setNote(n)}

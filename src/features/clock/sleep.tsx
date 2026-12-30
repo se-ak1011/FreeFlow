@@ -20,9 +20,7 @@ const nightOf = ({ bed, up }: Sleep[Part]) => (toMinute(up) - toMinute(bed) + 24
 export function SleepCard() {
   const { sleep } = useCouple().settings.style;
   const { usual, known } = useMorning();
-  const { alarms } = useClock();
   const [open, setOpen] = useState(false);
-  const wakes = alarms.some((a) => a.wake && a.on);
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -30,19 +28,27 @@ export function SleepCard() {
         <Button small kind="soft" icon={sleep ? 'edit-2' : 'moon'} label={sleep ? 'Change' : 'Set it up'} name={sleep ? 'Change your sleep schedule' : 'Set up your sleep schedule'} onPress={() => setOpen(true)} />
       </View>
       {sleep ? (
-        <View style={{ gap: space.s }}>
-          {parts.map((p) => (
-            <View key={p.value} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
-              <T kind="label" style={{ flex: 1 }}>{p.label}</T>
-              <T kind="heading" size={20} accessibilityRole="none">{`${sleep[p.value].bed} to ${sleep[p.value].up}`}</T>
-            </View>
-          ))}
-          <T kind="small">{wakes ? 'This phone wakes you.' : 'No alarm on this phone.'}</T>
-        </View>
+        <SleepTimes sleep={sleep} />
       ) : <T kind="small">When you sleep, with an alarm to wake you and a sign when it’s time for bed. Flow then starts the day with you.</T>}
       {known.length >= 5 && usual !== null ? <T kind="small">{`Lately your day starts around ${toTime(Math.round(usual / 5) * 5)}.`}</T> : null}
       {open ? <SleepSheet onClose={() => setOpen(false)} /> : null}
     </Card>
+  );
+}
+
+/** From when until when, and whether this phone wakes them. */
+export function SleepTimes({ sleep }: { sleep: Sleep }) {
+  const wakes = useClock().alarms.some((a) => a.wake && a.on);
+  return (
+    <View style={{ gap: space.s }}>
+      {parts.map((p) => (
+        <View key={p.value} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.m }}>
+          <T kind="label" style={{ flex: 1 }}>{p.label}</T>
+          <T kind="heading" size={20} accessibilityRole="none">{`${sleep[p.value].bed} to ${sleep[p.value].up}`}</T>
+        </View>
+      ))}
+      <T kind="small">{wakes ? 'This phone wakes you.' : 'No alarm on this phone.'}</T>
+    </View>
   );
 }
 

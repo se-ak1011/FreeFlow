@@ -6,11 +6,11 @@ import { Checkbox, Icon, T, useAccent, type IconName } from '@/components/ui';
 import { todoUrgency } from '@/features/business/limits';
 import { tickTodo } from '@/features/business/todos';
 import { useOwnerOf } from '@/features/business/whose';
+import { usePounds } from '@/features/locked/money';
 import { setReminderDone } from '@/features/home/api';
 import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
 import { dayLabel, fromDay, monthGrid, monthLabel, today } from '@/lib/dates';
-import { pounds } from '@/lib/money';
 import { space } from '@/theme';
 import { DirectionsButton } from './directions';
 import { lanes, onDay, spanLabel, weekOf, type Entry } from './entries';
@@ -25,6 +25,7 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
   const styles = useStyles();
   const { act } = useAction();
   const { source } = entry;
+  const pounds = usePounds();
   const detail = source.kind === 'money' ? `${source.item.direction === 'in' ? '+' : '-'}${pounds(source.item.amount)}`
     : source.kind === 'event' ? [entry.time, spanLabel(entry), entry.tag?.name].filter(Boolean).join(', ') : source.kind === 'todo' ? entry.tag?.name ?? '' : source.kind === 'birthday' && source.turns ? `Turns ${source.turns}` : '';
   const place = source.kind === 'event' ? source.event.place : '';

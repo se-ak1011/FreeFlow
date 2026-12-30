@@ -13,11 +13,12 @@ export interface Block { from: Minute; to: Minute }
 /** Something with a time of its own, which the rest is planned around. */
 export interface Fixed extends Block { id: string; title: string; color: string; person: string | null; kind: 'event' | 'work'; /** For everybody, so the routine of the kids makes room too. */ shared: boolean; open?: boolean }
 /** Something without a time. Nobody has to say when, or how long it takes. */
-export interface Loose { id: string; title: string; urgency?: Urgency; person: string | null; kind: 'task' | 'todo' | 'routine'; /** For this day. The rest is only there for who feels like it. */ today: boolean; due?: string | null }
+export interface Loose { id: string; title: string; urgency?: Urgency; person: string | null; kind: 'task' | 'todo' | 'routine'; /** Nobody else sees it. */ own?: boolean; /** For this day. The rest is only there for who feels like it. */ today: boolean; due?: string | null }
 export interface Slot extends Block {
   id: string; kind: Fixed['kind'] | Loose['kind'] | 'want';
   title: string; color?: string; urgency?: Urgency; person?: string | null; picture?: string | null; child?: string | null; forKids?: boolean;
   done: boolean;
+  /** Nobody else sees it. */ own?: boolean;
   /** Nobody said how long it takes, so its end is only a guess. */ open?: boolean;
   /** Outside the times someone gave it, because nothing was free. */ outside?: boolean;
   /** Runs into another appointment of the same person. */ clash?: string;
@@ -82,7 +83,7 @@ export function routineSlots(day: string, routine: RoutineItem[], marks: DayMark
   for (const t of today) t.time ??= placed(t.item, t.item.for_kids ? shared : busy, today.flatMap((o) => (o.time && counts(t.item, o.item) ? [o.time] : [])));
   return today.map(({ item: r, open, state, time }): Slot => {
     const outside = Boolean(r.earliest && r.latest && (time!.from < toMinute(r.earliest) || time!.to > toMinute(r.latest)));
-    return { ...time!, id: r.id, kind: 'routine', title: r.title, picture: r.picture, child: r.child_id, forKids: r.for_kids, done: state === 'done', moved: time!.from !== toMinute(r.starts), ...(outside && { outside }), ...(open && { open }) };
+    return { ...time!, id: r.id, kind: 'routine', title: r.title, picture: r.picture, child: r.child_id, forKids: r.for_kids, ...(r.private_to && { person: r.private_to, own: true }), done: state === 'done', moved: time!.from !== toMinute(r.starts), ...(outside && { outside }), ...(open && { open }) };
   });
 }
 

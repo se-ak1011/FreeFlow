@@ -77,6 +77,16 @@ export function useCoupleQuery() {
 
 const waiting = { couple: 'Shared once your partner joins', housemates: 'Shared once your friend joins', solo: 'me' } as const;
 
+/** Who a to-do is for when nobody else needs to know about it. */
+export const onlyMe = 'only';
+const takersOf = (me: Profile, partner: Profile | null, couple: boolean) => (!partner ? [] : [
+  { value: null as string | null, label: 'Either of us' }, ...(couple ? [{ value: onlyMe, label: 'Only me' }] : []),
+  { value: me.id, label: couple ? `Me, ${partner.display_name} sees it` : 'Me' }, { value: partner.id, label: partner.display_name },
+]);
+/** What that comes down to. */
+export const takenBy = (who: string | null, me: string) => (who === onlyMe ? { assigned_to: me, private_to: me } : { assigned_to: who, private_to: null });
+export const takerOf = (task: { assigned_to: string | null; private_to?: string | null }) => (task.private_to ? onlyMe : task.assigned_to);
+
 /** For screens inside the signed-in area, where the couple is already loaded. Also for someone alone, and for two friends. */
 export function useCouple() {
   const { data } = useCoupleQuery();
@@ -94,6 +104,8 @@ export function useCouple() {
     /** Options for assigning something to one of the two. Empty as long as there is nobody else. */
     people: !partner ? [] : [{ value: null as string | null, label: 'Either of us' }, { value: me.id, label: 'Me' },
       { value: partner.id, label: partner.display_name }],
+    /** The same for a to-do, which someone in a couple can also keep to themselves. */
+    takers: takersOf(me, partner, kind === 'couple'),
     /** To choose who sees something: only me, or both. Empty for someone alone, and for one of a couple until the other joins. */
     sharing: kind === 'solo' || (kind === 'couple' && !partner) ? [] : [{ value: false, label: 'Only me' }, { value: true, label: partner ? `${partner.display_name} and me` : 'My friend and me' }],
     /** Present on every shared screen: their layouts require it. */
@@ -111,7 +123,7 @@ export function useCouple() {
 export function useMine(): ReturnType<typeof useCouple> {
   const all = useCouple();
   if (all.kind !== 'housemates' || !all.own) return all;
-  return { ...all, partner: null, people: [], sharing: [], couple: false, relationship: all.own, relationshipId: all.own.id, audience: waiting.solo, forGood: 'This can’t be undone.' };
+  return { ...all, partner: null, people: [], takers: [], sharing: [], couple: false, relationship: all.own, relationshipId: all.own.id, audience: waiting.solo, forGood: 'This can’t be undone.' };
 }
 
 let changes = 0;

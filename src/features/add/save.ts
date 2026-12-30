@@ -1,3 +1,4 @@
+import { onlyMe, takenBy } from '@/features/account/session';
 import { startTimer } from '@/features/clock/store';
 import { newEvent } from '@/features/calendar/sheets';
 import { deleteEvent, deleteTask, saveEvent, saveTask, type Draft } from '@/features/home/api';
@@ -25,10 +26,10 @@ const insert = async (table: string, values: object): Promise<Undo> => {
   const { id } = await run(supabase.from(table).insert(values).select('id').single<{ id: string }>());
   return () => run(supabase.from(table).delete().eq('id', id));
 };
-export const eventOf = (u: Understood, who: string | null): Draft<HouseEvent> => ({ ...newEvent(u.day ?? today()), title: u.title, start_time: u.minute === null ? null : toTime(u.minute), assigned_to: who });
+export const eventOf = (u: Understood, who: string | null): Draft<HouseEvent> => ({ ...newEvent(u.day ?? today()), title: u.title, start_time: u.minute === null ? null : toTime(u.minute), assigned_to: who === onlyMe ? null : who });
 /** On its day, or by it if that is the last one. Without a day it is for whenever. */
 const dayOf = (u: Understood) => (!u.day ? { due_on: null, limit_from: null } : u.by ? { due_on: u.day, limit_from: today(), serious: true } : onDayOnly(u.day));
-export const taskOf = (u: Understood, who: string | null) => ({ ...newTask(), title: u.title, assigned_to: who, ...dayOf(u) });
+export const taskOf = (u: Understood, who: string | null, me: string) => ({ ...newTask(), title: u.title, ...takenBy(who, me), ...dayOf(u) });
 export const todoOf = (u: Understood, business: string) => ({ ...newTodo(business, u.title), ...dayOf(u) });
 export const entryOf = (u: Understood, business: Business) => ({ ...(u.direction === 'in' ? newIncome(business) : newExpense(business)), title: u.title, amount: u.amount ?? 0, happened_on: u.day ?? today() });
 export const moneyOf = (u: Understood) => ({
@@ -39,9 +40,9 @@ export const moneyOf = (u: Understood) => ({
 export async function put(u: Understood, w: Where): Promise<{ undo: Undo; id?: string }> {
   const at = async (item_id: string) => { if (u.minute !== null && u.day) await saveMark(w.shared, { day: u.day, item_id, at: toTime(u.minute), minutes: null, state: null }); };
   switch (u.kind) {
-    case 'todo': { const id = await saveTask(w.shared, taskOf(u, w.who)); await at(id); return { id, undo: () => deleteTask(id) }; }
+    case 'todo': { const id = await saveTask(w.shared, taskOf(u, w.who, w.me)); await at(id); return { id, undo: () => deleteTask(id) }; }
     case 'work': { const id = await saveBusinessTask(todoOf(u, w.business!.id)); await at(id); return { id, undo: () => deleteBusinessTask(id) }; }
-    case 'event': { const id = await saveEvent(w.mine, eventOf(u, w.mine === w.shared ? w.who : null)); return { id, undo: () => deleteEvent(id) }; }
+    case 'event': { const id = await saveEvent(w.mine, eventOf(u, w.mine === w.shared ? w.who === onlyMe ? w.me : w.who : null)); return { id, undo: () => deleteEvent(id) }; }
     case 'plan': { const id = await saveBusinessEvent({ ...eventOf(u, null), tag_id: w.business!.id }); return { id, undo: () => deleteBusinessEvent(id) }; }
     case 'buy': {
       const list = w.list?.id ?? (await run(supabase.from('shopping_lists').insert({ relationship_id: w.shared, name: 'Shopping' }).select('id').single<{ id: string }>())).id;

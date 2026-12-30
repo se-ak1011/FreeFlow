@@ -9,8 +9,11 @@ import { notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
 import { space } from '@/theme';
 
-/** How someone showed that it is them. */
-export type Proof = { password: string } | 'code';
+/** FOR TESTING ONLY: a PIN is typed twice and that's it. Before the app is public this goes to false, and `choose_pin` in the database is closed. */
+export const easyPin = true as boolean;
+
+/** How someone showed that it is them. `easy`: nobody asked. */
+export type Proof = { password: string } | 'code' | 'easy';
 type Done = (proof: Proof) => Promise<unknown>;
 
 /** A code from their email, or their password: more than a phone that lies around. */
@@ -54,9 +57,9 @@ export function ProveIt({ button, onDone }: { button: string; onDone: Done }) {
 }
 
 /** For who has nothing else that checks the password. */
-export const checkProof = async (email: string, proof: Proof) => { if (proof !== 'code') await signIn(email, proof.password); };
+export const checkProof = async (email: string, proof: Proof) => { if (typeof proof === 'object') await signIn(email, proof.password); };
 
-/** Choosing a PIN: twice, so a slip doesn't lock you out, and then a proof that it is you. */
+/** Choosing a PIN: twice, so a slip doesn't lock you out, and then a proof that it is you, unless that is off for now. */
 export function ChoosePin({ about, onDone, onClose }: { about: string; onDone: (pin: string, proof: Proof) => Promise<unknown>; onClose: () => void }) {
   const [first, setFirst] = useState('');
   const [pin, setPin] = useState('');
@@ -73,7 +76,8 @@ export function ChoosePin({ about, onDone, onClose }: { about: string; onDone: (
       <T>{first ? 'Type the same four digits again.' : about}</T>
       <PinPad key={first ? 'again' : 'first'} onDone={async (next) => {
         if (!first) setFirst(next);
-        else if (next === first) setPin(next);
+        else if (next === first && !easyPin) setPin(next);
+        else if (next === first) { try { await onDone(next, 'easy'); } catch (error) { return errorMessage(error); } }
         else { setFirst(''); notify('Those weren’t the same. Choose your PIN again.'); }
         return null;
       }} />

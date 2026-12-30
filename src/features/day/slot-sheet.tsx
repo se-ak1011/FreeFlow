@@ -5,6 +5,7 @@ import { Button, T } from '@/components/ui';
 import { useMine } from '@/features/account/session';
 import { StartButton } from '@/features/busy/provider';
 import { tickTodo } from '@/features/business/todos';
+import { keepTo } from '@/features/home/api';
 import { useFinishTask } from '@/features/home/finish';
 import { MoveRow, MoveSheet } from '@/features/home/move';
 import { isDeadline } from '@/features/home/serious';
@@ -35,7 +36,7 @@ export const asSlot = ({ today: _, due: __, ...item }: Loose): Slot => ({ ...ite
 
 /** Something on a day that isn't an appointment: another time for that day, or none, or not that day. */
 export function SlotSheet({ slot, day, all, onClose }: { slot: Slot; day: string; all: Day; onClose: () => void }) {
-  const { relationshipId } = useMine();
+  const { relationshipId, me, partner, couple } = useMine();
   const { act, busy } = useAction();
   const mark = all.marks.find((m) => m.item_id === slot.id);
   const loose = slot.kind === 'task' || slot.kind === 'todo' || Boolean(all.routine.find((r) => r.id === slot.id)?.any_time);
@@ -49,6 +50,10 @@ export function SlotSheet({ slot, day, all, onClose }: { slot: Slot; day: string
   const run = async (change: () => Promise<unknown>) => { if (await act(change)) { success(); onClose(); } };
   const save = (values: Partial<DayMark>) => run(() => saveMark(relationshipId, { day, item_id: slot.id, at: mark?.at ?? null, minutes: mark?.minutes ?? null, state: mark?.state ?? null, ...values }));
   const task = slot.kind === 'task' ? all.tasks.find((t) => t.id === slot.id) : undefined;
+  const daily = slot.kind === 'routine' ? all.routine.find((r) => r.id === slot.id) : undefined;
+  const kept = Boolean((task ?? daily)?.private_to);
+  // What the other one wrote down, or does, stays with both. So does what the kids hear about.
+  const mayKeep = couple && partner && (task ? task.created_by === me.id && (!task.assigned_to || task.assigned_to === me.id) : daily && !daily.for_kids);
   const want = slot.kind === 'want';
   const todo = slot.kind === 'todo' ? all.todos.find((t) => t.id === slot.id) : undefined;
   const movable = task ? { ...task, kind: 'task' as const } : todo ? { ...todo, kind: 'todo' as const } : null;
@@ -70,6 +75,7 @@ export function SlotSheet({ slot, day, all, onClose }: { slot: Slot; day: string
         // Without its time it is still for this day.
         : save({ ...(at !== timeNow && { at, ...(loose && { state: at ? null : 'today' as const }) }), ...(minutes !== lengthNow && { minutes }) }))} /> : null}
       {!loose && (mark?.at || mark?.minutes) ? <Button kind="soft" label="Back to the usual time" busy={busy} onPress={() => void save({ at: null, minutes: null })} /> : null}
+      {mayKeep || kept ? <Button kind="soft" icon={kept ? 'users' : 'lock'} label={kept ? `Share it with ${partner?.display_name ?? 'your partner'}` : 'Keep it to me'} busy={busy} onPress={() => void run(() => keepTo(task ? 'task' : 'routine', slot.id, kept ? null : me.id))} /> : null}
       {task ? <Button kind="soft" icon="edit-2" label="Edit the to-do" onPress={() => setEditing(true)} /> : null}
       {slot.kind === 'routine' ? <Button kind="soft" icon="repeat" label="Edit the routine" onPress={() => { onClose(); router.push('/routine'); }} /> : null}
       <Button kind="plain" label={last ? `Take it off ${on}` : `Not ${on}`} busy={busy} onPress={() => void (want ? run(() => answerWant(slot.id, 'no', null)) : save(last ? { at: null, minutes: null, state: null } : { state: 'skipped' }))} />

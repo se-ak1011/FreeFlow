@@ -4,7 +4,8 @@ import { useLayout, type Widget } from '@/components/layout';
 import { useTint } from '@/components/look';
 import { premiumSpaces } from '@/components/premium';
 import { cardTones } from '@/components/templates';
-import { Bare, useLook, type IconName } from '@/components/ui';
+import { Press } from '@/components/motion';
+import { Bare, Icon, useLook, type IconName } from '@/components/ui';
 import type { Aim } from '@/features/add/sort';
 import { useClockSummary } from '@/features/clock/card';
 import { PileCard } from '@/features/dashboard/pile-card';
@@ -16,7 +17,7 @@ import type { Placed } from '@/lib/types';
 import type { Accent } from '@/theme';
 import { CellRows, HomeView, type Cell } from './home-view';
 import { Over } from './panel';
-import { ClockPopup, popups } from './popups';
+import { ClockPopup, popups, SleepPopup } from './popups';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
 
 /** What someone most likely adds from there. The others have their own ways to add. */
@@ -74,7 +75,7 @@ function Board({ cards, spaces, above, after }: { above: number; after: ReactNod
   const chart = cards.find((c) => c.id === 'piles');
   return (
     <View style={{ flexGrow: 1, gap }}>
-      <HomeView cells={cells} above={above} after={after} clock={{ says: summary?.mini ? summary.short ?? '' : '', open: () => { tick(); over({ id: 'clock', title: clock.title, icon: clock.icon, accent: accents.home, node: clock.inside }); } }} />
+      <HomeView cells={cells} above={above} after={after} clock={{ says: summary?.mini && summary.short !== 'Counting' && summary.short !== 'Paused' ? summary.short ?? '' : '', open: () => { tick(); over({ id: 'clock', title: clock.title, icon: clock.icon, accent: accents.home, node: clock.inside }); } }} />
       {chart ? <PileCard chart={chart.chart ?? 'ring'} /> : null}
     </View>
   );
@@ -86,4 +87,17 @@ export function SpacesComb() {
   const cells = useCells(spaces, Object.keys(spaces).filter((id) => id !== 'notes').map((id) => ({ id })));
   // The clock last: it is the only one that isn't a space.
   return <CellRows cells={[...cells.filter((c) => c.id !== 'clock'), ...cells.filter((c) => c.id === 'clock')]} />;
+}
+
+/** The moon at the top of Home: quiet, the sleep schedule and the alarms. */
+export function SleepButton() {
+  const { accents, colors } = useLook();
+  const over = use(Over);
+  const accent = accents.home;
+  return (
+    <Press accessibilityRole="button" accessibilityLabel="Sleep and alarms" hitSlop={4} onPress={() => { tick(); over({ id: 'sleep', title: 'Sleep', icon: 'moon', accent, node: <SleepPopup /> }); }}
+      style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="moon" size={18} color={accent.strong} />
+    </Press>
+  );
 }

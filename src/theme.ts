@@ -134,7 +134,7 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   /** The order of the tabs, if someone changed it. */
   tabOrder?: Area[];
   /** How this person looks at the calendar, also on its `card` and in the `menu`, and what they leave out of it. */
-  calendar?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; menu?: 'week' | 'month' | 'pictures'; /** Which drawing of two weeks. */ picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
+  calendar?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; menu?: 'week' | 'month' | 'pictures'; /** Which drawing of two weeks. */ picture?: 'road' | 'wheel' | 'wall'; hidden?: string[]; /** Whose. Everybody's, unless they chose. */ who?: 'shared' | 'me' | 'partner' };
   /** The same for the calendar of the businesses. */
   work?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** How Home is laid out. */
@@ -143,6 +143,8 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   rings?: Area[];
   /** Whether the businesses have a ring of their own on the clock, next to their cell. */
   workRing?: boolean;
+  /** Money, Business and Tax pot ask for the PIN, unless someone doesn't want that. */
+  moneyLock?: 'off';
   /** Which clock they look at, and whether they shop from a list or from the fridge. */
   clock?: 'analog' | 'digital' | 'sand' | 'cuckoo'; shop?: 'list' | 'fridge';
   /** Whether tabs have their name under the icon. They do unless this is false. */

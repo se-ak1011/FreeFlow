@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Sheet } from '@/components/forms';
 import { PinPad } from '@/components/pin-pad';
 import { Button, T } from '@/components/ui';
-import { checkProof, ProveIt } from '@/features/account/proof';
+import { checkProof, ChoosePin, easyPin, ProveIt } from '@/features/account/proof';
 import { useSession } from '@/features/account/session';
 import { useKidMode } from './mode';
 
@@ -16,9 +16,10 @@ let until = 0;
 
 /** The way out, for parents. */
 export function LeaveSheet({ onClose }: { onClose: () => void }) {
-  const { leave, leaveWithoutPin, hasPin } = useKidMode();
+  const { leave, leaveWithoutPin, setPin, hasPin } = useKidMode();
   const { session } = useSession();
   const [forgot, setForgot] = useState(!hasPin);
+  if (forgot && easyPin) return <ChoosePin about="Choose a new PIN to leave the kids’ space." onClose={onClose} onDone={async (pin) => { await leaveWithoutPin(); await setPin(pin); }} />;
   if (forgot) {
     return (
       <Sheet title="For parents" onClose={onClose}>

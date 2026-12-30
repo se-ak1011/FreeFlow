@@ -62,12 +62,11 @@ export function TimerRow({ timer, large }: { timer: Timer; large?: boolean }) {
 
 const presets = [5, 10, 15, 25, 45];
 /** One tap and it runs. */
-export function QuickTimers() {
+export function QuickTimers({ alone, onOther }: { /** Without the clock. */ alone?: boolean; /** Turning the clock to the minutes. */ onOther: () => void }) {
   const styles = useStyles();
   const accent = useAccent();
   const ask = useAsk();
   const { settings } = useSettings();
-  const [own, setOwn] = useState(false);
   const chip = (text: string, label: string, onPress: () => void, low = false) => (
     <Press key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.preset, low && { marginTop: 18 }]}>
       <Cell width={56} fill={accent.soft}><T strong size={18} color={accent.strong}>{text}</T></Cell>
@@ -75,12 +74,11 @@ export function QuickTimers() {
   );
   return (
     <View style={{ gap: space.s }}>
-      <T kind="small">{lookOf(settings.style.clock) === 'analog' ? 'Pull the long hand, or tap the minutes' : 'Start a timer, in minutes'}</T>
+      <T kind="small">{alone ? 'Tap the minutes, or press the clock on Home to count' : lookOf(settings.style.clock) === 'analog' ? 'Press the clock to count. For a timer, pull the long hand or tap the minutes' : 'Press the clock to count, or tap the minutes for a timer'}</T>
       <View style={styles.presets}>
         {presets.map((m, i) => chip(String(m), `${m} minute timer`, () => { success(); void startTimer(m * minute).then(() => ask('timer')); }, i % 2 === 1))}
-        {chip('…', 'Another timer', () => { tick(); setOwn(true); }, presets.length % 2 === 1)}
+        {chip('…', 'Another timer', () => { tick(); onOther(); }, presets.length % 2 === 1)}
       </View>
-      {own ? <TimerSheet onClose={() => setOwn(false)} /> : null}
     </View>
   );
 }

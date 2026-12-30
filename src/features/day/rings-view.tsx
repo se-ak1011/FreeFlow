@@ -7,7 +7,8 @@ import { Press } from '@/components/motion';
 import { Icon, T, useLook } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { hands } from '@/features/clock/dial';
-import { useNow } from '@/features/clock/store';
+import { clearWatch, useNow } from '@/features/clock/store';
+import { Counted, useClockPress } from '@/features/clock/watch';
 import { useBridges, useCheckIns, useSubmissions, useSuggestions } from '@/features/dashboard/data';
 import { bridgeStage } from '@/features/us/bridge';
 import { ideaStage } from '@/features/us/ideas';
@@ -34,10 +35,11 @@ function usePending(): { label: string; href: Href } | null {
 }
 
 /** The next twelve hours on a clock with a ring for each part of life. The long line is now, and what is still to come lies at its time with its name. */
-export function RingClock({ of, size, clock }: { of: Moment; size: number; /** What pressing it does, and the timer that is running. */ clock: { says: string; open: () => void } }) {
+export function RingClock({ of, size, clock }: { of: Moment; size: number; /** The timer that is running, and what holding it opens. */ clock: { says: string; open: () => void } }) {
   const { accents, colors, lettering } = useLook();
   const { me, couple, settings } = useCouple();
   const time = hands(useNow(false));
+  const count = useClockPress();
   const breath = useBreath();
   const waits = usePending();
   const { minute } = of;
@@ -125,7 +127,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
         {laid.map((l) => { const d = l.dots.find((x) => x.part === next); return d && d.at - now > 1 && d.at - now <= near ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r + l.band / 2 - 1.6, middle)} fill="none" stroke={accents.home.fill} strokeWidth={3} /> : null; })}
       </Svg>
       {us && badge ? <Animated.View testID="pulse" aria-hidden style={[{ position: 'absolute', left: middle - us.r - us.band / 2, top: middle - us.r - us.band / 2, width: 2 * us.r + us.band, height: 2 * us.r + us.band, borderRadius: us.r + us.band, borderWidth: us.band, borderColor: `${us.accent.rim}38`, pointerEvents: 'none' }, breath]} /> : null}
-      <Pressable testID="touch" accessibilityRole="button" accessibilityLabel={`Timers and alarms${clock.says ? `: ${clock.says}` : ''}`} style={[StyleSheet.absoluteFill, { borderRadius: middle }]} onPress={clock.open} />
+      <Pressable testID="touch" accessibilityRole="button" accessibilityLabel={`${count.says}${clock.says && !count.watch ? `: ${clock.says}` : ''}`} accessibilityHint="Hold it for timers and alarms" style={[StyleSheet.absoluteFill, { borderRadius: middle }]} onPress={count.press} onLongPress={clock.open} />
       {/* A drawing of its own for every arrangement: on Android, words stay where they were when only their line moves. */}
       <Svg key={words.map((w) => w.d + w.text).join()} width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>{words.map((w) => <Path key={w.id} id={w.id} d={w.d} />)}</Defs>
@@ -136,9 +138,15 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
         <Line {...hand(time.hour, inner - 2, outer)} stroke={line} strokeWidth={2.8} strokeLinecap="round" />
       </Svg>
       <View pointerEvents="none" style={[styles.center, { position: 'absolute', left: middle - inner, top: middle - inner, width: 2 * inner, height: 2 * inner, borderRadius: inner }]}>
-        <T strong size={Math.min(26, inner * 0.56)} color={colors.ink} allowFontScaling={false}>{toTime(minute)}</T>
-        {clock.says ? <T testID="timer" strong size={11} color={accents.home.strong} numberOfLines={1} allowFontScaling={false}>{clock.says}</T> : null}
+        {count.watch ? <Counted size={Math.min(26, inner * 0.56)} color={accents.home.strong} /> : null}
+        <T strong size={count.watch ? 12 : Math.min(26, inner * 0.56)} color={count.watch ? colors.muted : colors.ink} allowFontScaling={false}>{toTime(minute)}</T>
+        {!count.watch && clock.says ? <T testID="timer" strong size={11} color={accents.home.strong} numberOfLines={1} allowFontScaling={false}>{clock.says}</T> : null}
       </View>
+      {count.watch ? (
+        <Press accessibilityRole="button" accessibilityLabel="Clear the count" hitSlop={10} onPress={() => { tick(); void clearWatch(); }} style={[styles.center, { position: 'absolute', left: middle - 12, top: middle + Math.min(26, inner * 0.56) * 0.5 + 8, width: 24, height: 24 }]}>
+          <Icon name="x" size={16} color={colors.muted} />
+        </Press>
+      ) : null}
       {laid.flatMap((l) => l.dots.map(({ part, at }) => {
         const now_ = part === next;
         const wide = large(part.key) ? l.big : l.bubble;

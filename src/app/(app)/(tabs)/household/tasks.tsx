@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Chips, Segments } from '@/components/forms';
 import { Button, Empty, List, Screen } from '@/components/ui';
-import { useCouple } from '@/features/account/session';
+import { onlyMe, useCouple } from '@/features/account/session';
 import { openAdd } from '@/features/add/open';
 import { useDoneTasks, useOpenTasks } from '@/features/dashboard/data';
 import { byUrgency, urgencyNow } from '@/features/home/limits';
@@ -14,7 +14,7 @@ type Page = 'open' | 'done';
 type Tag = Urgency | 'all' | 'notes';
 
 export default function Tasks() {
-  const { people, audience, mixed } = useCouple();
+  const { me, couple, people, audience, mixed } = useCouple();
   const open = useOpenTasks();
   const completed = useDoneTasks();
   const news = useNews().filter((n) => n.open.kind === 'past');
@@ -39,7 +39,7 @@ export default function Tasks() {
   return (
     <>
       <Screen title="To-do list" audience={mixed ?? audience} loads={[open, completed]}>
-        <Button label="Add a to-do" icon="plus" onPress={() => openAdd({ kind: 'todo', who: page === 'done' || who === 'all' ? null : who })} />
+        <Button label="Add a to-do" icon="plus" onPress={() => openAdd({ kind: 'todo', who: page === 'done' || who === 'all' ? null : who === me.id && couple ? onlyMe : who })} />
         <Segments name="Which to-dos" options={[{ value: 'open' as Page, label: 'To do' }, { value: 'done' as Page, label: news.length ? `Done (${news.length} new)` : 'Done' }]} value={page} onChange={setPage} />
         {page === 'open' ? (
           <>

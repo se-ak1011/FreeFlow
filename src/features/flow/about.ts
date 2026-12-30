@@ -63,7 +63,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
   const name = (id: string) => (nameOf(id) === 'You' ? who.me : nameOf(id));
   const [before, soon] = [addDays(now, -7), addDays(now, 120)];
   const couple = !who.kind || who.kind === 'couple';
-  const only = (row: { relationship_id?: string }) => Boolean(who.own) && row.relationship_id === who.own && 'only the reader sees it';
+  const only = (row: { relationship_id?: string; private_to?: string | null }) => (Boolean(row.private_to) || (Boolean(who.own) && row.relationship_id === who.own)) && 'only the reader sees it';
   const names = new Map([...refsOf(seen, now)].map(([ref, t]) => [t.row.id, `[${ref}] `]));
   const ref = (id: string) => names.get(id) ?? '';
   /** Something that repeats is there once, with the next time. */
@@ -92,7 +92,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
       ...list('Events, from a week ago to four months ahead', planned(home.events), 60),
       ...list('Reminders', home.notes.filter((n) => n.kind === 'reminder' && !n.done_at).map((n) => words(ref(n.id) + short(n.title, 150), n.remind_on)), 20),
       ...home.lists.flatMap((l) => list(`To buy, on ${ref(l.id)}${short(l.name, 60)}`, l.shopping_items.filter((i) => !i.purchased_at).map((i) => words(ref(i.id) + short(i.name, 80), i.quantity)))),
-      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.any_time ? 'any time' : r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}`), 30),
+      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.any_time ? 'any time' : r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}${r.private_to ? ', only the reader sees it' : ''}`), 30),
       up ? `${who.me}’s day started at ${up.up.slice(0, 5)} today${later.length ? `, so today only: ${later.slice(0, 8).map((r) => `${short(r.title, 60)} at ${r.starts.slice(0, 5)}`).join(', ')}` : ''}.` : '',
       who.sleep ? `${who.me}’s sleep schedule: ${sleepParts.map((p) => `${p.label.toLowerCase()} from ${who.sleep![p.value].bed} to ${who.sleep![p.value].up}`).join(', ')}.` : '',
       ...list('Meals, from a week ago on', home.meals.filter((m) => m.day >= before).map((m) => words(`${ref(m.id)}${m.day} ${m.meal}: ${short(m.title, 100)}`, m.easy && 'easy', m.cook_id && `${nameOf(m.cook_id) === 'You' ? who.me : nameOf(m.cook_id)} cooks`, m.day >= now && m.ingredients.length > 0 && `needs ${short(m.ingredients.join('; '), 300)}${m.shopped ? ' (put on the shopping list)' : ''}`)), 60),

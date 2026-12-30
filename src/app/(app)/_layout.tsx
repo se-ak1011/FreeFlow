@@ -15,6 +15,7 @@ import { FlowButton } from '@/features/flow/chat';
 import { FinishTasks } from '@/features/home/finish';
 import { KidModeProvider, useKidMode } from '@/features/kids/mode';
 import { KidSpace } from '@/features/kids/space';
+import { MoneyKeeper } from '@/features/locked/money';
 import { QuickNoteButton } from '@/features/notes/quick-note';
 import { Stickies } from '@/features/us/stickies';
 import { ReminderKeeper } from '@/features/reminders/store';
@@ -84,6 +85,7 @@ export default function AppLayout() {
         {relationship?.kind === 'couple' ? <Stickies /> : null}
         {relationship ? <GoodMorning /> : null}
         <Ringing />
+        <MoneyKeeper />
         {relationship ? <ReminderKeeper /> : null}
       </TourProvider></BusinessChoice></AccentProvider>
     </LookContext>

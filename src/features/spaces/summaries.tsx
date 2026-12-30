@@ -19,10 +19,11 @@ import { byUrgency, urgencyNow } from '@/features/home/limits';
 import { useChildren, useKidBalances, useKidsWaiting, useKidWishes } from '@/features/kids/api';
 import { useOnline } from '@/features/kids/watching';
 import { moods } from '@/features/me/content';
+import { usePounds, useMoneyOpen } from '@/features/locked/money';
 import { useMoneyNow, useNextBills } from '@/features/money/current';
 import { checkInStatus } from '@/features/us/status';
 import { addDays, dayLabel, stampLabel, today, timeNow } from '@/lib/dates';
-import { pounds, sum } from '@/lib/money';
+import { sum } from '@/lib/money';
 import { Around, Battery, Days, Face, Jar, Sign, Star } from './minis';
 import { type Area, type Urgency } from '@/theme';
 
@@ -36,6 +37,8 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const { me, partner, partnerName, relationship, settings } = useCouple();
   const { accents } = useLook();
   const now = today();
+  // Nobody sees amounts over someone's shoulder.
+  const [can, pounds] = [useMoneyOpen(), usePounds()];
 
   const tasks = (useOpenTasks().data ?? []).map((t) => ({ title: t.title, due: t.due_on, urgency: urgencyNow(t), theirs: Boolean(t.assigned_to) && t.assigned_to !== me.id })).sort(byUrgency);
   const toBuy = (useLists().data ?? []).flatMap((l) => l.shopping_items).filter((i) => !i.purchased_at).length;
@@ -66,7 +69,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
 
   const { current, incoming, outgoing } = useMoneyNow();
   const next = useNextBills()[0];
-  const moneyLine = [current === null ? '' : `${pounds(current)} now`, next ? `${next.item.title} ${dayLabel(next.day)}` : ''].filter(Boolean).join(', ');
+  const moneyLine = [current === null || !can ? '' : `${pounds(current)} now`, next ? `${next.item.title} ${dayLabel(next.day)}` : ''].filter(Boolean).join(', ');
 
   const felt = (useReflections().data ?? []).find((r) => r.mood);
   const day = useToday();
@@ -112,11 +115,11 @@ export function useSummaries(): Record<SpaceId, Summary> {
       draw: <Star share={near} />,
     },
     money: {
-      detail: moneyLine || 'Current, incoming and outgoing',
+      detail: moneyLine || (can ? 'Current, incoming and outgoing' : 'Locked'),
       lines: moneyLine ? [{ text: moneyLine }] : [],
       mini: null,
-      short: current === null ? 'Fill it in' : pounds(Math.round(current)),
-      draw: <Jar now={current} bills={outgoing} full={Math.max((current ?? 0) + incoming, outgoing)} />,
+      short: !can ? 'Locked' : current === null ? 'Fill it in' : pounds(Math.round(current)),
+      draw: !can ? <Sign name="lock" /> : <Jar now={current} bills={outgoing} full={Math.max((current ?? 0) + incoming, outgoing)} />,
     },
     me: {
       detail: energy ? `${energy.label} energy today` : mood && felt ? `${mood.label}, ${stampLabel(felt.created_at).toLowerCase()}` : 'How do you feel?',
@@ -126,17 +129,17 @@ export function useSummaries(): Record<SpaceId, Summary> {
       draw: energy ? <Battery level={energy.value} /> : <Face mood={felt?.mood ?? 3} behind={accents.me.cell.fill} />,
     },
     business: {
-      detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : planned[0] ? say(planned[0]) : count(open.length, 'to-do')) : planned[0] ? say(planned[0]) : 'Nothing to do', owed ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
-      lines: [...open.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...planned.slice(0, 1).map((e) => ({ text: say(e) })), ...(owed ? [{ text: `${pounds(owed)} to come in` }] : [])],
+      detail: !businesses.length ? 'A place for your ideas' : [open[0] ? (when(open[0].due) ? open[0].title + when(open[0].due) : planned[0] ? say(planned[0]) : count(open.length, 'to-do')) : planned[0] ? say(planned[0]) : 'Nothing to do', owed && can ? `${pounds(owed)} owed` : ''].filter(Boolean).join(', '),
+      lines: [...open.slice(0, 3).map((t) => ({ text: t.title, dot: t.urgency })), ...planned.slice(0, 1).map((e) => ({ text: say(e) })), ...(owed && can ? [{ text: `${pounds(owed)} to come in` }] : [])],
       mini: <Dots of={open} />,
       short: open.length ? `${open.length} to do` : businesses.length ? 'All done' : 'Your ideas',
       draw: businesses.length ? <Around of={open} /> : <Sign name="briefcase" />,
     },
     tax: {
-      detail: review ? `${count(review, 'receipt')} to check` : `${pounds(sum(pots.map((p) => p.pot)))} to put aside`,
-      lines: [{ text: `${pounds(sum(pots.map((p) => p.pot)))} to put aside` }, ...(review ? [{ text: `${count(review, 'receipt')} to check` }] : [])],
+      detail: review ? `${count(review, 'receipt')} to check` : can ? `${pounds(sum(pots.map((p) => p.pot)))} to put aside` : 'Locked',
+      lines: [...(can ? [{ text: `${pounds(sum(pots.map((p) => p.pot)))} to put aside` }] : []), ...(review ? [{ text: `${count(review, 'receipt')} to check` }] : [])],
       mini: null,
-      short: review ? `${review} to check` : pounds(Math.round(sum(pots.map((p) => p.pot)))),
+      short: review ? `${review} to check` : !can ? 'Locked' : pounds(Math.round(sum(pots.map((p) => p.pot)))),
       draw: <Sign name="percent" />,
     },
   };

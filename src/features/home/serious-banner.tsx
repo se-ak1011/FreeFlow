@@ -13,6 +13,8 @@ import { saveMark } from '@/features/day/api';
 import { toTime } from '@/features/day/plan';
 import { asSlot, SlotSheet } from '@/features/day/slot-sheet';
 import { useDay } from '@/features/day/use-day';
+import { AskPin } from '@/features/locked/lock';
+import { unlockMoney, useMoneyOpen, usePounds } from '@/features/locked/money';
 import { savePaid } from '@/features/money/api';
 import { toPay } from '@/features/money/by-hand';
 import { MoneySheet } from '@/features/money/money-sheet';
@@ -20,7 +22,6 @@ import { putOff, usePutOff } from '@/features/us/use-nudge';
 import { useAction } from '@/lib/data';
 import { addDays, daysBetween, today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
-import { pounds } from '@/lib/money';
 import type { BusinessTask, MoneyItem, Task } from '@/lib/types';
 import { space } from '@/theme';
 import { TaskSheet } from './parts';
@@ -39,13 +40,14 @@ export function SeriousBanner() {
   const hidden = usePutOff();
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<{ task: Task } | { todo: BusinessTask } | { item: MoneyItem; day: string } | null>(null);
+  const [can, pounds] = [useMoneyOpen(), usePounds()];
   const now = today();
   const list = [
     ...tasks.filter((t) => !t.assigned_to || t.assigned_to === me.id).map((task) => ({ id: task.id, title: task.title, due: task.due_on, how: alarmOf(task, now), open: { task }, from: '' })),
     ...(settings.business ? openTodos(businesses.filter((b) => canChange(b, me.id))) : []).map((todo) => ({ id: todo.id, title: todo.title, due: todo.due_on, how: alarmOf(todo, now), open: { todo }, from: todo.business.name })),
     // Only the first of each: the next one comes when that is paid.
     ...(settings.money ? toPay(money, addDays(now, 7)) : []).filter((p, i, every) => (!p.item.paid_by || p.item.paid_by === me.id) && every.findIndex((o) => o.item.id === p.item.id) === i)
-      .map(({ item, day }) => ({ id: item.id, title: `Pay ${item.title}`, due: day, how: alarmOf({ title: '', due_on: day, serious: true }, now), open: { item, day }, from: pounds(item.amount) })),
+      .map(({ item, day }) => ({ id: item.id, title: `Pay ${item.title}`, due: day, how: alarmOf({ title: '', due_on: day, serious: true }, now), open: { item, day }, from: can ? pounds(item.amount) : '' })),
   ].filter((t): t is typeof t & { how: Alarm; due: string } => t.how !== null)
     // What has a few days left can be put away for today, and what has weeks for a week. The rest can't.
     .filter((t) => { const put = hidden?.[t.id]; return t.how === 'now' || t.how === 'late' || (hidden !== null && (!put || (t.how === 'far' ? daysBetween(put, now) >= 7 : put !== now))); })
@@ -82,7 +84,8 @@ export function SeriousBanner() {
       })}
       {open && 'task' in open ? <TaskSheet initial={open.task} onClose={() => setOpen(null)} /> : null}
       {open && 'todo' in open ? <TodoSheet initial={open.todo} onClose={() => setOpen(null)} /> : null}
-      {open && 'item' in open ? <MoneySheet initial={open.item} onClose={() => setOpen(null)} /> : null}
+      {open && 'item' in open && !can ? <AskPin title={`Pay ${open.item.title}`} onPin={unlockMoney} onClose={() => setOpen(null)} />
+        : open && 'item' in open ? <MoneySheet initial={open.item} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }

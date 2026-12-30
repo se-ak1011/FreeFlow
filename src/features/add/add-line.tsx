@@ -5,7 +5,7 @@ import { themed, useColors } from '@/components/look';
 import { Press } from '@/components/motion';
 import { Icon, T, useAccent, useLook, type IconName } from '@/components/ui';
 import { Listening, useSay } from '@/components/voice';
-import { useCouple, useMine } from '@/features/account/session';
+import { onlyMe, useCouple, useMine } from '@/features/account/session';
 import { useBusinessChoice } from '@/features/business/choice';
 import { EntrySheet } from '@/features/business/sheets';
 import { TodoSheet } from '@/features/business/todos';
@@ -59,7 +59,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   const styles = useStyles();
   const accent = useAccent();
   const { lettering, mode } = useLook();
-  const { me, partner, couple, people, relationshipId, partnerName, settings } = useCouple();
+  const { me, partner, couple, people, takers, relationshipId, partnerName, settings } = useCouple();
   const mine = useMine();
   const lists = useLists().data ?? [];
   const children = useChildren().data ?? [];
@@ -93,7 +93,9 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   // The time someone tapped only counts once they say it is for a day.
   const at = free && !timed ? null : set.minute !== undefined ? set.minute : read.minute ?? (free && set.when && day === (aim.day ?? now) ? read.offer : null);
   const u: Understood = { ...read, kind, day, minute: at, by: free && when === 'by', direction: set.direction ?? read.direction };
-  const who = set.who !== undefined ? set.who : aim.who ?? null;
+  // Appointments are for one or both, and always on the calendar of both.
+  const [options, meant] = [kind === 'todo' ? takers : people, set.who !== undefined ? set.who : aim.who ?? null];
+  const who = options.some((p) => p.value === meant) ? meant : meant === onlyMe ? me.id : null;
   const child = set.child !== undefined ? set.child : null;
   const can = ready(u) && (!free || when === 'any' || day !== null);
   const order = (business(aim.kind) ? atWork : atHome).filter(possible);
@@ -177,7 +179,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
         </View>
       ) : null}
       <View style={styles.row}>
-        {(kind === 'todo' || (kind === 'event' && mine.relationshipId === relationshipId)) && people.length ? chip('who', 'user', people.find((p) => p.value === who)!.label, `Who is it for? ${people.find((p) => p.value === who)!.label}`, () => setSet({ ...set, who: next(people.map((p) => p.value), who) })) : null}
+        {(kind === 'todo' || (kind === 'event' && mine.relationshipId === relationshipId)) && options.length ? chip('who', who === onlyMe ? 'lock' : 'user', options.find((p) => p.value === who)!.label, `Who is it for? ${options.find((p) => p.value === who)!.label}`, () => setSet({ ...set, who: next(options.map((p) => p.value), who) })) : null}
         {kind === 'money' || kind === 'entry' ? chip('way', u.direction === 'in' ? 'arrow-down-left' : 'arrow-up-right', u.direction === 'in' ? 'Coming in' : 'Going out', `${u.direction === 'in' ? 'Coming in' : 'Going out'}. Change`, () => setSet({ ...set, direction: u.direction === 'in' ? 'out' : 'in' })) : null}
         {kind === 'job' && children.length > 1 ? chip('child', 'user', children.find((c) => c.id === child)?.name ?? 'All the kids', 'Whose job is it?', () => setSet({ ...set, child: next(whose, child) })) : null}
         {hasFull && (kind !== 'note' || onFull) ? chip('more', 'sliders', 'More', 'More options', () => { if (kind === 'note') onFull!(u); else setFull(true); }) : null}
@@ -190,7 +192,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
 
   const close = () => { setFull(false); clear(); };
   const sheet = !full ? null
-    : kind === 'todo' ? <TaskSheet initial={taskOf(u, who)} at={at === null ? undefined : toTime(at)} onClose={close} />
+    : kind === 'todo' ? <TaskSheet initial={taskOf(u, who, me.id)} at={at === null ? undefined : toTime(at)} onClose={close} />
     : kind === 'work' ? <TodoSheet initial={todoOf(u, firm!.id)} at={at === null ? undefined : toTime(at)} onClose={close} />
     : kind === 'event' ? <EventSheet initial={eventOf(u, who)} onClose={close} />
     : kind === 'plan' ? <EventSheet initial={{ ...eventOf(u, null), tag_id: firm!.id }} businesses={own} onClose={close} />

@@ -15,7 +15,8 @@ import { clockTime, countdown, inWords, minute, plans, timeLeft, timerName, type
 import { angleAt, clockLooks, dragged, firstTimer, furthest, hands, lookOf, minutesAt, onHand, shareOf, turned } from './dial';
 import { ClockDrawing, DialParts, HandsDrawing } from './faces';
 import { AlarmRow, AlarmSheet, TimerSheet } from './parts';
-import { changeTimer, pauseTimer, resumeTimer, startTimer, stopRing, useClock, useNow } from './store';
+import { changeTimer, clearWatch, startTimer, stopRing, useClock, useNow } from './store';
+import { ClearCount, Counted, useClockPress } from './watch';
 
 /** When a hand was last let go: that isn't a press on the clock. */
 const letGo = { at: 0 };
@@ -23,7 +24,7 @@ const pulled = () => { letGo.at = Date.now(); };
 const justPulled = () => Date.now() - letGo.at < 400;
 const short = (n: number) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`);
 
-/** The clock on the page. Pull its long hand for a timer, or press it to choose the minutes; while one runs, it shows what is left and pressing it pauses. */
+/** The clock on the page. Pull its long hand for a timer, or press it to count up; while either runs, pressing it pauses. */
 export function LiveClock({ size, wide, bare, setting, onSetting }: { size: number; /** The alarms are next to it already. */ bare?: boolean; /** With the words beside it. */ wide?: boolean; setting: boolean; onSetting: (on: boolean) => void }) {
   const clock = useClock();
   const accent = useAccent();
@@ -34,16 +35,14 @@ export function LiveClock({ size, wide, bare, setting, onSetting }: { size: numb
   const ask = useAsk();
   /** While a hand is being pulled: where the finger is, and how far the hand is from now. Both in degrees. */
   const [pull, setPull] = useState<{ last: number; ahead: number } | null>(null);
+  const count = useClockPress();
   if (setting) return <SetTimer onClose={() => onSetting(false)} />;
   const left = timer ? timeLeft(timer, now) : 0;
   const paused = timer?.ends === null;
   const next = plans(clock, now).filter((p) => p.kind === 'alarm').sort((a, b) => a.at - b.at)[0];
   const press = () => {
     if (justPulled()) return;
-    tick();
-    if (!timer) onSetting(true);
-    else if (left === 0) void stopRing(timer.id);
-    else void (paused ? resumeTimer : pauseTimer)(timer.id);
+    count.press();
   };
   const name = timer ? timerName(timer) : '';
   const look = lookOf(settings.style.clock);
@@ -70,6 +69,8 @@ export function LiveClock({ size, wide, bare, setting, onSetting }: { size: numb
       pulled();
       if (!minutes) return;
       success();
+      // Someone who asks for minutes is done counting.
+      if (count.watch) void clearWatch();
       void (timer ? changeTimer(timer.id, minutes * minute) : startTimer(minutes * minute)).then(() => ask('timer'));
     })
     .onFinalize(() => setPull(null));
@@ -78,7 +79,7 @@ export function LiveClock({ size, wide, bare, setting, onSetting }: { size: numb
   return (
     <View style={[{ alignItems: 'center', gap: space.s }, wide && { flexDirection: 'row', gap: space.l, justifyContent: 'center' }]}>
       <Press accessibilityRole="button" onPress={press}
-        accessibilityLabel={!timer ? `It’s ${clockTime(now)}. Press for a timer${look === 'analog' ? ', or pull the long hand' : ''}` : left === 0 ? `${name}: time’s up. Put it away` : `${paused ? 'Go on with' : 'Pause'} ${name}`}>
+        accessibilityLabel={count.watch ? count.says : !timer ? `It’s ${clockTime(now)}. Press to start counting${look === 'analog' ? ', or pull the long hand for a timer' : ''}` : left === 0 ? `${name}: time’s up. Put it away` : `${paused ? 'Go on with' : 'Pause'} ${name}`}>
         {look === 'analog' && !(timer && left === 0) ? (
           <GestureDetector gesture={hand}>
             <View testID="hands" style={{ width: size, height: size }}><HandsDrawing size={size} paint={accent} now={now} ahead={pull ? minutes : start} faded={paused && !pull} /></View>
@@ -91,6 +92,8 @@ export function LiveClock({ size, wide, bare, setting, onSetting }: { size: numb
             <T kind="heading" size={24} accessibilityRole="none" style={{ paddingHorizontal: 4 }}>{minutes ? short(minutes) : clockTime(now)}</T>
             <View style={styles.bell}><T kind="small" size={13.5}>{minutes ? `until ${clockTime(now + minutes * minute)}` : 'Pull it forward'}</T></View>
           </>
+        ) : count.watch ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}><Counted size={28} /><ClearCount /></View>
         ) : timer ? (
           <>
             <T kind={said ? 'heading' : 'small'} size={said ? 24 : 1} accessibilityRole="timer" accessibilityLabel={left === 0 ? `${name}: time’s up` : `${name}: ${inWords(left).slice(3)} left`} numberOfLines={1} style={said ? { paddingHorizontal: 4 } : { height: 1, opacity: 0 }}>{left === 0 ? 'Time’s up' : countdown(left)}</T>

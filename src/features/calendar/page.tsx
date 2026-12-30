@@ -11,7 +11,7 @@ import { weekLabel, weekOf } from './entries';
 import { fortnightOf, length, pictureOf, toneOfTag, twoLabel, type Picture } from './picture';
 import { Pictures } from './pictures';
 import { TagChip } from './sheets';
-import type { CalendarOf } from './use-calendar';
+import { useSeen, type CalendarOf } from './use-calendar';
 import { MonthView, WeekView, YearView } from './views';
 
 const views = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }, { value: 'pictures', label: 'Pictures' }] as const;
@@ -21,11 +21,12 @@ type Span = (typeof views)[number]['value'];
 export interface Shown { id: string; name: string; fill: string; /** Not in the year. */ short?: boolean }
 
 /** A calendar to leaf through. Pressing a day shows what is on it, and adds to it. */
-export function CalendarBoard({ calendar, open: loose = false, views: some = ['week', 'month', 'year', 'pictures'], view, onView, picture, onPicture, day, onDay: setDay }: {
+export function CalendarBoard({ calendar: whole, open: loose = false, views: some = ['week', 'month', 'year', 'pictures'], view, onView, picture, onPicture, day, onDay: setDay }: {
   calendar: CalendarOf; /** Without a card around it. */ open?: boolean; views?: Span[]; view: Span; onView: (view: Span) => void; picture?: Picture; onPicture?: (picture: Picture) => void; day: string; onDay: (day: string) => void;
 }) {
   const styles = useStyles();
   const [open, setOpen] = useState<string | null>(null);
+  const calendar = useSeen(whole);
   const { between, events, sheets } = calendar;
   const Around = loose ? View : Card;
   const two = fortnightOf(day, today());
@@ -47,6 +48,7 @@ export function CalendarBoard({ calendar, open: loose = false, views: some = ['w
   return (
     <>
       <Segments name="How much to see" options={views.filter((v) => some.includes(v.value))} value={view} onChange={onView} />
+      {calendar.who ? <Segments name="Whose calendar" {...calendar.who} /> : null}
       <Around style={loose ? { gap: space.s } : styles.card}>
         <View style={styles.head}>
           <IconButton name="chevron-left" label={`Previous ${what}`} onPress={() => turn(-1)} />

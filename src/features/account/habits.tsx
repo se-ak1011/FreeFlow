@@ -6,6 +6,7 @@ import { RingQuestion, useWorkRing } from '@/features/day/ring-choice';
 import { removeTag } from '@/features/energy/api';
 import { canPin, pin } from '@/features/notes/shortcut';
 import { useReminders } from '@/features/reminders/store';
+import { lockMoney } from '@/features/locked/money';
 import { useAction } from '@/lib/data';
 import { notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
@@ -39,6 +40,7 @@ export function Habits() {
         <List>
           <SwitchRow icon="credit-card" title="Money" detail="Now, the future and the family after you" on={settings.money} onChange={(money) => void change({ money })} />
           <SwitchRow icon="briefcase" premium title="Business and Tax pot" detail="Ideas, to-dos, income and receipts" on={settings.business} onChange={(business) => { void change({ business }); if (business && ring.rings) setAsking(true); }} />
+          {settings.money || settings.business ? <SwitchRow icon="lock" title="Lock money with a PIN" detail="Money, Business and Tax pot, and every amount on Home" on={settings.style.moneyLock !== 'off'} onChange={(on) => { lockMoney(); void change({ style: { ...settings.style, moneyLock: on ? undefined : 'off' } }); }} /> : null}
           {ring.asks ? <SwitchRow icon="target" title="Business as a ring" detail="On the clock on Home, next to its own shape" on={ring.on} onChange={ring.set} /> : null}
           <SwitchRow icon="battery-charging" title="Energy card" detail="For low days: shows what is enough" on={settings.energy} onChange={(on) => void switchEnergy(on)} />
           {relationship ? <SwitchRow icon="message-circle" title="Flow button" detail="Talk to Flow from every page" on={!settings.style.flow?.off} onChange={(on) => void change({ style: { ...settings.style, flow: { ...settings.style.flow, off: !on } } })} /> : null}

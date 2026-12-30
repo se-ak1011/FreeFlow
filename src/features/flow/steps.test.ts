@@ -159,3 +159,16 @@ test('something for tonight is gone when it is missed', () => {
   assert.equal(step({ title: 'Bath', clear: ['day'], let_go: true })?.values.let_go, undefined);
   assert.equal(step({ does: 'change', ref: 'K1', let_go: true })?.values.let_go, true);
 });
+
+test('a to-do for the reader stays with the reader, and is shared again when it is for both', () => {
+  const meds = step({ title: 'Take my meds', who: 'reader' })!;
+  assert.equal(meds.values.private_to, 'a');
+  assert.match(meds.detail, /only you see it/);
+  assert.equal(step({ title: 'Bath', who: 'both' })!.values.private_to, undefined);
+  const task = (more: Partial<Task>) => refsOf({ home: { ...things.home!, tasks: [{ ...things.home!.tasks[0], ...more }] } }, now);
+  const change = (who: FlowAction['who'], more: Partial<Task>) => step({ does: 'change', ref: 'K1', who }, ids, task(more))!.values;
+  assert.deepEqual(change('both', { private_to: 'a', created_by: 'a' }), { assigned_to: null, private_to: null });
+  assert.deepEqual(change('reader', { assigned_to: null, created_by: 'a' }), { assigned_to: 'a', private_to: 'a' });
+  // What the partner wrote down stays with both.
+  assert.deepEqual(change('reader', { assigned_to: null, created_by: 'b' }), { assigned_to: 'a' });
+});

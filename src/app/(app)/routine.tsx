@@ -34,7 +34,7 @@ export default function Routine() {
       {items.length ? (
         <List>{items.map((i) => (
           <Row key={i.id} title={i.title} onPress={() => setEditing({ ...i, starts: i.starts.slice(0, 5), earliest: i.earliest?.slice(0, 5) ?? null, latest: i.latest?.slice(0, 5) ?? null })}
-            detail={[i.any_time ? 'any time' : i.starts.slice(0, 5), i.open_end ? null : `${i.minutes} min`, i.earliest && i.latest ? `moves between ${i.earliest.slice(0, 5)} and ${i.latest.slice(0, 5)}` : null, daysLabel(i.days), i.for_kids && kids ? `tells ${children.find((c) => c.id === i.child_id)?.name ?? 'the kids'}` : null].filter(Boolean).join(', ')} />
+            detail={[i.any_time ? 'any time' : i.starts.slice(0, 5), i.open_end ? null : `${i.minutes} min`, i.earliest && i.latest ? `moves between ${i.earliest.slice(0, 5)} and ${i.latest.slice(0, 5)}` : null, daysLabel(i.days), i.private_to ? 'only you see it' : null, i.for_kids && kids ? `tells ${children.find((c) => c.id === i.child_id)?.name ?? 'the kids'}` : null].filter(Boolean).join(', ')} />
         ))}</List>
       ) : (
         <Card>
@@ -55,7 +55,7 @@ export default function Routine() {
 }
 
 function ItemSheet({ start, onClose }: { start: RoutineDraft; onClose: () => void }) {
-  const { relationshipId } = useMine();
+  const { relationshipId, me, partner, couple, sharing } = useMine();
   const children = useChildren().data ?? [];
   const { act, busy } = useAction();
   const colors = useColors();
@@ -84,7 +84,8 @@ function ItemSheet({ start, onClose }: { start: RoutineDraft; onClose: () => voi
       ) : null}
       {wrong ? <T kind="small" color={colors.danger}>{`${item.starts} doesn’t fit in between those times.`}</T> : null}
       <Picks label="Which days?" options={weekdays.map((label, i) => ({ value: i + 1, label }))} values={item.days} onChange={(days) => setItem({ ...item, days: [...days].sort() })} />
-      {children.length && !item.any_time ? <SwitchRow title="Tell the kids" detail="Their space gives them a heads-up when it’s nearly time" icon="bell" on={item.for_kids} onChange={(for_kids) => setItem({ ...item, for_kids })} /> : null}
+      {couple && partner ? <Chips label="Who sees it?" options={sharing} value={!item.private_to} onChange={(both) => setItem({ ...item, private_to: both ? null : me.id, ...(!both && { for_kids: false, child_id: null }) })} /> : null}
+      {children.length && !item.any_time && !item.private_to ? <SwitchRow title="Tell the kids" detail="Their space gives them a heads-up when it’s nearly time" icon="bell" on={item.for_kids} onChange={(for_kids) => setItem({ ...item, for_kids })} /> : null}
       {item.for_kids && children.length > 1 ? <Chips label="Who?" options={[{ value: null as string | null, label: 'All the kids' }, ...children.map((c) => ({ value: c.id as string | null, label: c.name }))]} value={item.child_id} onChange={(child_id) => setItem({ ...item, child_id })} /> : null}
       {item.for_kids && children.length ? (
         <>

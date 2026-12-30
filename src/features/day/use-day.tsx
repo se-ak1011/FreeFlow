@@ -43,7 +43,7 @@ export interface Stretch { id: string; to: Minute }
 
 /** One day of the two of you, with everything on it. */
 export function useDay(day: string, stretch: Stretch | null = null) {
-  const { me, partner, settings, relationshipId } = useCouple();
+  const { me, partner, settings, relationshipId, kind, own } = useCouple();
   const { accents, mode } = useLook();
   const minute = useMinute();
   const calendar = useCalendar(day.slice(0, 4));
@@ -93,9 +93,11 @@ export function useDay(day: string, stretch: Stretch | null = null) {
   const todos = settings.business ? openTodos(businesses).filter(isFor) : [];
   // What someone chose for this day, or for one before it that they didn't get to. Everything else can wait for as long as it likes.
   const forToday = (t: { id: string; due_on: string | null }) => added(t.id) || Boolean(t.due_on && t.due_on <= day);
+  // A housemate's own things are in a space of their own.
+  const onlyTheirs = (t: { private_to?: string | null; relationship_id?: string }) => Boolean(t.private_to) || (kind === 'housemates' && t.relationship_id === own?.id);
   const loose: Loose[] = [
-    ...(routine.data ?? []).filter((r) => r.any_time && isOn(r, day)).map((r) => ({ id: r.id, title: r.title, person: null, today: true, kind: 'routine' as const })),
-    ...open.map((t) => ({ id: t.id, title: t.title, urgency: urgencyNow(t), due: t.due_on, person: t.assigned_to, today: forToday(t), kind: 'task' as const })).sort(byUrgency),
+    ...(routine.data ?? []).filter((r) => r.any_time && isOn(r, day)).map((r) => ({ id: r.id, title: r.title, person: r.private_to ?? null, own: Boolean(r.private_to), today: true, kind: 'routine' as const })),
+    ...open.map((t) => ({ id: t.id, title: t.title, urgency: urgencyNow(t), due: t.due_on, person: t.assigned_to, own: onlyTheirs(t), today: forToday(t), kind: 'task' as const })).sort(byUrgency),
     ...todos.map((t) => ({ id: t.id, title: t.title, urgency: t.urgency, due: t.due_on, person: me.id, today: forToday(t), kind: 'todo' as const })),
   ];
   const gentle = isToday && ((settings.energy && energy?.level ? leftToday(energy) < 3 : false) || morning.started?.felt === 'poorly' || morning.started?.felt === 'tired');
@@ -110,11 +112,11 @@ export function useDay(day: string, stretch: Stretch | null = null) {
   const moved = fromWaking(items, lasting, day, isToday && !going ? morning.up : null).map((r) => kids.find((k) => k.id === r.id) ?? r);
   const plan = planDay({ day, fixed, routine: moved.map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: lasting, wants: asked, loose });
   /** What Start needs to know about something of today that is yours to do. Nothing for the rest. */
-  const startable = (slot: Pick<Slot, 'id' | 'title' | 'kind' | 'person' | 'done' | 'from' | 'to' | 'open'>): Startable | null => {
+  const startable = (slot: Pick<Slot, 'id' | 'title' | 'kind' | 'person' | 'own' | 'done' | 'from' | 'to' | 'open'>): Startable | null => {
     if (!isToday || slot.done || slot.kind === 'want' || (slot.person && slot.person !== me.id)) return null;
     // An appointment ends when it ends. The rest takes as long as it takes from now on.
     const minutes = slot.open || slot.kind === 'task' || slot.kind === 'todo' ? undefined : slot.kind === 'routine' ? slot.to - slot.from : slot.to - minute;
-    return { kind: slot.kind, item_id: entries.get(slot.id)?.id ?? slot.id, title: slot.title, minutes: minutes && minutes > 0 ? minutes : undefined };
+    return { kind: slot.kind, item_id: entries.get(slot.id)?.id ?? slot.id, title: slot.title, minutes: minutes && minutes > 0 ? minutes : undefined, own: slot.own };
   };
   // An appointment, or a to-do someone gave a time, comes closer in colour. The routine has no hurry.
   const slots = plan.slots.map((s): Slot => {

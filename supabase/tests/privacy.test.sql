@@ -388,6 +388,30 @@ select pg_temp.become('a');
 select is((select level::int from fridge_items where name = 'Eggs'), 100, 'nor takes anything from the kitchen');
 reset role;
 
+-- What someone keeps to themselves
+select pg_temp.become('a');
+insert into tasks (relationship_id, title, assigned_to, private_to) select id, t, '00000000-0000-0000-0000-00000000000a', case when t = 'Take meds' then '00000000-0000-0000-0000-00000000000a'::uuid end from ids, unnest(array['Take meds', 'Have a bath']) t where key = 'rel';
+insert into ids select 'meds', id from tasks where title = 'Take meds';
+insert into task_steps (relationship_id, task_id, title) select r.id, m.id, 'With water' from ids r, ids m where r.key = 'rel' and m.key = 'meds';
+insert into day_marks (relationship_id, day, item_id, state) select r.id, current_date, m.id, 'today' from ids r, ids m where r.key = 'rel' and m.key = 'meds';
+insert into activities (relationship_id, kind, item_id, title, day, started_at) select r.id, 'task', m.id, 'Take meds', current_date, now() from ids r, ids m where r.key = 'rel' and m.key = 'meds';
+insert into routine_items (relationship_id, title, starts, private_to) select id, 'Eat warm', '18:00', '00000000-0000-0000-0000-00000000000a' from ids where key = 'rel';
+select throws_ok($$ update routine_items set for_kids = true where title = 'Eat warm' $$, '23514', null, 'the kids are never told what is private');
+select throws_ok($$ insert into tasks (relationship_id, title, assigned_to, private_to, created_by) select id, 'x', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b' from ids where key = 'rel' $$, '42501', null, 'nobody hides something with the other one');
+select pg_temp.become('b');
+select is((select string_agg(title, ',') from tasks where title in ('Take meds', 'Have a bath')), 'Have a bath', 'the partner sees the bath and not the meds');
+select is((select count(*) from task_steps where title = 'With water') + (select count(*) from day_marks where item_id = (select id from ids where key = 'meds')) + (select count(*) from activities where title = 'Take meds') + (select count(*) from routine_items where title = 'Eat warm'), 0::bigint, 'nor anything that belongs to it');
+update tasks set private_to = null, title = 'Seen' where title = 'Take meds';
+select throws_ok($$ insert into task_steps (relationship_id, task_id, title) select r.id, m.id, 'x' from ids r, ids m where r.key = 'rel' and m.key = 'meds' $$, '42501', null, 'or adds to it');
+update tasks set assigned_to = '00000000-0000-0000-0000-00000000000b', private_to = '00000000-0000-0000-0000-00000000000b' where title = 'Have a bath';
+select is((select private_to from tasks where title = 'Have a bath'), null, 'what the other one wrote down cannot be hidden from them');
+select pg_temp.become('a');
+select is((select count(*) from tasks where title in ('Take meds', 'Have a bath')), 2::bigint, 'it is all still there');
+update tasks set assigned_to = null where title = 'Take meds';
+select is((select private_to from tasks where title = 'Take meds'), null, 'for either of them means that both see it');
+delete from activities; delete from tasks where title in ('Take meds', 'Have a bath'); delete from routine_items where title = 'Eat warm'; delete from day_marks;
+reset role;
+
 -- The routine and what a child would like to do
 select pg_temp.become('a');
 insert into routine_items (relationship_id, title, starts, for_kids, child_id) select c.relationship_id, 'Teeth ' || c.name, '19:30', true, c.id from children c;
@@ -465,6 +489,12 @@ select is(jsonb_array_length(open_locked_notes('5678') -> 'notes'), 1, 'and neve
 select throws_ok($$ select save_locked_note('5678', (select id from ids where key = 'wifi'), 'Mine now', '', false) $$, 'not_allowed', 'nor takes a shared one away');
 select throws_ok($$ select save_locked_note('5678', (select id from ids where key = 'bank'), 'x', '', true) $$, 'not_allowed', 'or changes a private one');
 select is(jsonb_array_length(delete_locked_note('5678', (select id from ids where key = 'bank')) -> 'notes'), 1, 'or deletes it');
+
+-- While testing, a PIN is only typed twice
+select is(choose_pin('8765') -> 'notes' -> 0 ->> 'body', 'Hush-hush 2', 'while testing, a new PIN needs nothing else');
+select is(open_locked_notes('5678') ->> 'error', 'wrong_pin', 'and the old one is gone');
+select throws_ok($$ select choose_pin('87a5') $$, 'invalid_pin', 'it still has four digits');
+select is(jsonb_array_length(choose_pin('5678') -> 'notes'), 1, 'it only opens what is theirs');
 
 select pg_temp.become('c');
 select is(set_locked_pin('password-c', '1111') -> 'notes', '[]', 'a stranger opens an empty notepad');

@@ -9,9 +9,11 @@ test('everything belongs to a part of life', () => {
   assert.equal(ringOf({ kind: 'event', person: 'a' }, 'a', true), 'me');
   assert.equal(ringOf({ kind: 'event', person: null }, 'a', true), 'us');
   assert.equal(ringOf({ kind: 'event', person: null }, 'a', false), 'household');
-  assert.equal(ringOf({ kind: 'routine', person: 'a' }, 'a', true), 'me');
+  assert.equal(ringOf({ kind: 'routine', person: 'a', own: true }, 'a', true), 'me');
   assert.equal(ringOf({ kind: 'routine', person: 'b' }, 'a', true), 'household');
-  assert.equal(ringOf({ kind: 'task', person: 'a' }, 'a', true), 'me');
+  // Only what nobody else sees is on someone's own ring. What the other can see is the household's, whoever does it.
+  assert.equal(ringOf({ kind: 'task', person: 'a', own: true }, 'a', true), 'me');
+  assert.equal(ringOf({ kind: 'task', person: 'a' }, 'a', true), 'household');
   assert.equal(ringOf({ kind: 'task', person: 'b' }, 'a', true), 'household');
   assert.equal(ringOf({ kind: 'task', person: null }, 'a', true), 'household');
   assert.equal(ringOf({ kind: 'todo', person: 'a' }, 'a', true), 'business');

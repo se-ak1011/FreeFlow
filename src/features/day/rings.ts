@@ -16,11 +16,11 @@ export function timeAt(now: Minute, away: number): { day: 0 | 1; minute: Minute 
 /** The rings of the clock: three, or two for someone without a partner. The businesses have their cell, and a ring only if someone wants that. */
 export const ringsFor = (couple: boolean, work: boolean): Ring[] => rings.filter((r) => (r !== 'us' || couple) && (r !== 'business' || work));
 
-/** Which part of life something of the day belongs to. A to-do that someone took on is only theirs. Housemates and people on their own have none of the two. */
-export function ringOf({ kind, person }: Pick<Slot, 'kind' | 'person'>, me: string, couple: boolean): Ring {
+/** Which part of life something of the day belongs to. A to-do is on someone's own ring when nobody else sees it, and on the one of the household when it is shared, whoever does it. Housemates and people on their own have none of the two. */
+export function ringOf({ kind, person, own }: Pick<Slot, 'kind' | 'person' | 'own'>, me: string, couple: boolean): Ring {
   if (kind === 'work' || kind === 'todo') return 'business';
   if (kind === 'event') return person === me ? 'me' : couple ? 'us' : 'household';
-  return (kind === 'routine' || kind === 'task') && person === me ? 'me' : 'household';
+  return own ? 'me' : 'household';
 }
 
 export interface Dot { slot: Slot; /** Which day it is on: 0 for today, 1 for tomorrow. */ day: 0 | 1; /** Minutes from now, for its place. */ away: number }
