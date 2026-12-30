@@ -33,8 +33,8 @@ export function ideaStatus(s: Suggestion, me: string, partner: string, now = tod
   const when = inside(whenText(s.day, s.starts, now));
   switch (ideaStage(s, me, now)) {
     case 'note': return s.created_by === me ? `On ${partner}’s Home` : `A note from ${partner}`;
-    case 'answer': return `${partner} asks: ${when}?`;
-    case 'waiting': return `Waiting for ${partner}, ${when}`;
+    case 'answer': return s.talk && !s.day ? `${partner} asks: when suits you?` : `${partner} asks: ${when}?`;
+    case 'waiting': return s.talk && !s.day ? `Waiting for ${partner} to choose a time` : `Waiting for ${partner}, ${when}`;
     case 'yes': return `Yes, ${when}`;
     case 'no': return 'Not this time';
     case 'over': return s.state === 'yes' ? `It was ${inside(dayLabel(s.day!, now))}` : 'The day has passed';

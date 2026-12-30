@@ -10,7 +10,7 @@ What has been decided about a paid version. Everything is still open to everyone
 | Flow as a business consultant | Paid | Paid |
 | The bridge | Free up to a number a month | Free up to a number a month |
 
-Meals and tasks with Flow are no luxury for people who live with chronic illness or neurodivergence. That is why energy management opens them, and with them the whole talk with Flow, because it is one conversation. The bridge is what the app is about, so it wears no lock: everyone gets a number of them each month, perhaps 10 to 15, and more with the paid plan. That number, and the price, follow from what one really costs.
+Meals and tasks with Flow are no luxury for people who live with chronic illness or neurodivergence. That is why energy management opens them, and with them the whole talk with Flow, because it is one conversation. The bridge, and talking a hard conversation through beforehand, are what the app is about, so they wear no lock: everyone gets a number of them each month, perhaps 10 to 15, and more with the paid plan. That number, and the price, follow from what one really costs.
 
 How the app looks:
 

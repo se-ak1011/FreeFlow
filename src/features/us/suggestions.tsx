@@ -15,17 +15,18 @@ import type { Suggestion } from '@/lib/types';
 import { radius, space } from '@/theme';
 import { answerSuggestion, deleteSuggestion, suggest } from './api';
 import { ideaStage, ideaStatus, isLive, saidText, whenText } from './ideas';
+import { talkWhen } from './talk';
 
 const examples = ['Date night', 'A film on the sofa', 'A walk', 'Takeaway', 'An early night'];
 export interface When { day: string | null; starts: string | null }
 
-export function WhenFields({ value, onChange, needed, plain }: { /** Without the time. */ plain?: boolean; value: When; onChange: (value: When) => void; /** It needs a day. */ needed?: boolean }) {
+export function WhenFields({ value, onChange, needed, plain, any = 'Any time' }: { /** What no day is called. */ any?: string; /** Without the time. */ plain?: boolean; value: When; onChange: (value: When) => void; /** It needs a day. */ needed?: boolean }) {
   const [other, setOther] = useState(false);
   const [now, tomorrow] = [today(), addDays(today(), 1)];
   const chosen = other || (value.day && value.day !== now && value.day !== tomorrow) ? 'other' : value.day ?? 'any';
   return (
     <View style={{ gap: space.l }}>
-      <Chips label="When?" value={chosen} options={[{ value: now, label: 'Today' }, { value: tomorrow, label: 'Tomorrow' }, { value: 'other', label: 'Another day' }, ...(needed ? [] : [{ value: 'any', label: 'Any time' }])]}
+      <Chips label="When?" value={chosen} options={[{ value: now, label: 'Today' }, { value: tomorrow, label: 'Tomorrow' }, { value: 'other', label: 'Another day' }, ...(needed ? [] : [{ value: 'any', label: any }])]}
         onChange={(v) => { setOther(v === 'other'); onChange(v === 'any' || v === 'other' ? { day: null, starts: null } : { ...value, day: v }); }} />
       {chosen === 'other' ? <DateField label="Which day?" value={value.day} onChange={(day) => onChange({ ...value, day })} /> : null}
       {value.day && !plain ? <TimeField label="What time? (optional)" value={value.starts?.slice(0, 5) ?? null} onChange={(starts) => onChange({ ...value, starts })} /> : null}
@@ -75,8 +76,10 @@ export function SuggestionSheet({ suggestion: start, onClose, retime }: { sugges
   const stage = ideaStage(s, me.id);
   /** Another day for a talk is usually at the same hour. */
   const elsewhen: When = { day: null, starts: s.talk ? s.starts : null };
+  /** They were asked to say when. */
+  const mine = s.talk && !s.day && stage === 'answer';
   const [note, setNote] = useState('');
-  const [other, setOther] = useState<When | null>(retime ? elsewhen : null);
+  const [other, setOther] = useState<When | null>(retime || mine ? elsewhen : null);
   const answer = async (what: 'yes' | 'no' | 'time' | 'note') => {
     if (!await act(() => answerSuggestion(s.id, what, note.trim(), what === 'time' ? other : null))) return;
     success();
@@ -90,10 +93,10 @@ export function SuggestionSheet({ suggestion: start, onClose, retime }: { sugges
   return (
     <Sheet title={s.title} onClose={onClose}>
       <View style={{ gap: 2 }}>
-        {s.asks ? <T kind="heading" size={20} accessibilityRole="text">{whenText(s.day, s.starts)}</T> : null}
+        {s.asks ? <T kind="heading" size={20} accessibilityRole="text">{s.talk ? talkWhen(s) : whenText(s.day, s.starts)}</T> : null}
         <T kind="small">{{
           note: s.created_by === me.id ? `It hangs on ${partnerName}’s Home until they swipe it away.` : 'Swipe it away on Home once you’ve read it.',
-          answer: s.talk ? `${partnerName} would like to talk. If now isn’t good, choose a time that is, so you both know it will happen.` : `${partnerName} would like to know what you think.`, waiting: `Waiting for ${partnerName}.`, yes: s.event_id ? 'You both said yes. It’s in the calendar.' : 'You both said yes.', no: 'Not this time.', over: 'The day has passed.',
+          answer: mine ? `${partnerName} would like to talk, and you choose when. Pick a time when you have room for it.` : s.talk ? `${partnerName} would like to talk. If now isn’t good, choose a time that is, so you both know it will happen.` : `${partnerName} would like to know what you think.`, waiting: `Waiting for ${partnerName}.`, yes: s.event_id ? 'You both said yes. It’s in the calendar.' : 'You both said yes.', no: 'Not this time.', over: 'The day has passed.',
         }[stage]}</T>
       </View>
       {lines.length ? (
@@ -107,8 +110,9 @@ export function SuggestionSheet({ suggestion: start, onClose, retime }: { sugges
       {s.asks ? <Field label="A note (optional)" value={note} onChangeText={setNote} maxLength={2000} multiline style={{ minHeight: 56 }} /> : null}
       {other ? (
         <>
-          <Button icon="send" label="Suggest this time" busy={busy} disabled={!other.day} onPress={() => void answer('time')} />
-          <Button kind="plain" label="Back" onPress={() => setOther(null)} />
+          <Button icon="send" label={mine ? 'This is a good time' : 'Suggest this time'} busy={busy} disabled={!other.day} onPress={() => void answer('time')} />
+          {mine ? <Button kind="soft" icon="life-buoy" label="Help with this talk" onPress={() => { onClose(); router.push('/us/talk', { withAnchor: true }); }} /> : null}
+          <Button kind="plain" label={mine ? 'Not now' : 'Back'} onPress={() => (mine ? onClose() : setOther(null))} />
         </>
       ) : (
         <>

@@ -291,6 +291,9 @@ export interface FlowAction {
   /** The reader asked for exactly this. */
   sure: boolean;
 }
+/** What someone takes into a hard talk. `about` is all the other one reads, when they are asked for a time. */
+export interface Draft { point: string; words: string; back: string; about: string; need: 'heard' | 'understand' | 'solve' | 'close' }
+export interface Prepared { reply: string; question: string | null; answers: string[]; draft: Draft | null; safety: string | null }
 /** What Flow says when someone talks to it. */
 export interface FlowAnswer { reply: string; next: string[]; actions: FlowAction[]; open: FlowPage | null; safety: string | null }
 /** Something Flow found in a photo of a letter, a bill or the like. `day` is also the last day to do or pay it. */

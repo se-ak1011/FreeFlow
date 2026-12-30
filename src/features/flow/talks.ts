@@ -7,7 +7,7 @@ import { run, supabase } from '@/lib/supabase';
 import { overdue, titleFor, uuid } from './talk';
 
 /** What a talk is with. Each has talks of its own. */
-export type Topic = { kind: 'flow' } | { kind: 'business'; business_id: string } | { kind: 'target'; pot_id: string | null };
+export type Topic = { kind: 'flow' } | { kind: 'prepare' } | { kind: 'business'; business_id: string } | { kind: 'target'; pot_id: string | null };
 /** A question that waits for its answer. `keep`: what it takes to make sense of the answer later. */
 interface Ask { id: string; text: string; at: string; keep?: unknown; error?: string }
 interface Talk<T> { id: string; title: string; turns: T[]; asked: Ask | null; answer: { id: string; said?: unknown; error?: string } | null; said_at: string }
@@ -27,7 +27,7 @@ interface How<T, R> {
 const keyOf = (topic: Topic) => ['flow-talks', topic.kind, topic.kind === 'business' ? topic.business_id : topic.kind === 'target' ? topic.pot_id : null];
 const columns = 'id, title, turns, asked, answer, said_at';
 const table = () => supabase.from('flow_talks');
-const about = (topic: Topic) => (topic.kind === 'flow' ? {} : topic.kind === 'business' ? { business_id: topic.business_id } : { pot_id: topic.pot_id });
+const about = (topic: Topic) => (topic.kind === 'business' ? { business_id: topic.business_id } : topic.kind === 'target' ? { pot_id: topic.pot_id } : {});
 /** The talks about something, the last one first. */
 const talksOf = (topic: Topic, what: string) => {
   const all = table().select(what).eq('kind', topic.kind);

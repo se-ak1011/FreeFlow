@@ -81,6 +81,7 @@ insert into journal_entries (body) values ('Alice secret');
 insert into reflections (kind, body) values ('emotion', 'Alice feeling');
 insert into flow_memory (body) values ('Alice gets tired after four');
 insert into flow_talks (kind, title, turns) values ('flow', 'Alice asks Flow', '[{"from":"me","text":"hello"}]');
+insert into flow_talks (kind, title, turns) values ('prepare', 'What Alice wants to say', '[{"from":"me","text":"I was not heard"}]');
 reset role;
 insert into ai_insights (user_id, prompt, result) values ('00000000-0000-0000-0000-00000000000a', 'p', '{}');
 insert into interpretations (author_id, relationship_id, direction, message, result)
@@ -103,7 +104,7 @@ select is((select count(*) from interpretations), 1::bigint, 'shared interpretat
 select pg_temp.become('a');
 select is((select count(*) from journal_entries), 1::bigint, 'the owner still has their journal');
 select is((select count(*) from flow_memory), 1::bigint, 'and what Flow remembers');
-select is((select count(*) from flow_talks), 1::bigint, 'and the talks with Flow');
+select is((select count(*) from flow_talks), 2::bigint, 'and the talks with Flow');
 
 -- Communication profiles ----------------------------------------------------------
 insert into communication_profiles (communication_style) values ('Direct');

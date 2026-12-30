@@ -33,6 +33,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.money-think]
 verify_jwt = false
+[functions.talk-prepare]
+verify_jwt = false
 [functions.snap]
 verify_jwt = false
 [functions.read-receipt]

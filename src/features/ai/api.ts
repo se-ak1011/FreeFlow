@@ -1,7 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { PutAway } from '@/features/flow/talks';
-import type { Consult, FlowAnswer, Insight, ReceiptReading, SnapReading, Thought } from '@/lib/types';
+import type { Consult, FlowAnswer, Insight, Prepared, ReceiptReading, SnapReading, Thought } from '@/lib/types';
 
 /** Calls an AI Edge Function. The app never talks to Anthropic directly and never holds the key. */
 async function call<T>(name: string, body: object): Promise<T> {
@@ -28,6 +28,9 @@ export const readSnap = (input: { photos: string[]; today: string; reader: strin
 
 /** With `talk`, the server also puts the answer away there, for if the app is closed before it comes. */
 export const thinkThrough = (input: { talk: PutAway; numbers: string; about: string | null; turns: { from: 'me' | 'flow'; text: string }[] }) => call<Thought>('money-think', input);
+
+/** `arranged`: the talk that was asked for, if there is one. */
+export const prepareTalk = (input: { talk: PutAway; arranged: string | null; turns: { from: 'me' | 'flow'; text: string }[] }) => call<Prepared>('talk-prepare', input);
 
 export const consult = (input: { talk: PutAway; about: string; photos: { path: string; label: string }[]; web: boolean; turns: { from: 'me' | 'flow'; text: string }[] }) => call<Consult>('business-consult', input);
 

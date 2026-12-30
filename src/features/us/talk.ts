@@ -1,3 +1,6 @@
+import type { Draft, Prepared, Suggestion } from '../../lib/types.ts';
+import { ideaStage, isLive, whenText } from './ideas.ts';
+
 /** What someone hopes for. Knowing it before is half of the conversation. */
 export type Need = 'heard' | 'understand' | 'solve' | 'close';
 export const needs: { value: Need; label: string; says: string }[] = [
@@ -13,6 +16,23 @@ export const calms: { value: Calm; label: string }[] = [
 ];
 
 export const talkTitle = 'A time to talk';
+/** When it is, or that the other one still chooses. */
+export const talkWhen = (s: Pick<Suggestion, 'day' | 'starts'>) => (s.day ? whenText(s.day, s.starts) : 'When you’re ready');
+/** One thing said while getting ready with Flow. */
+export type PrepTurn = { from: 'me'; text: string } | { from: 'flow'; said: Prepared };
+export const lastDraft = (turns: PrepTurn[]): Draft | null => turns.reduce<Draft | null>((last, t) => (t.from === 'flow' && t.said.draft) || last, null);
+/** The chat so far, as Flow gets it back. */
+export const preparedText = (turns: PrepTurn[]) => turns.slice(-30).map((t) => (t.from === 'me' ? t : {
+  from: t.from,
+  text: [t.said.reply, t.said.draft && `(Your draft. The point: ${t.said.draft.point} To say: ${t.said.draft.words} If it drifts: ${t.said.draft.back} What the partner reads: ${t.said.draft.about})`, t.said.question].filter(Boolean).join(' ').slice(0, 7000),
+}));
+/** The talk that is coming, in words for Flow. */
+export function arrangedText(all: Suggestion[], me: string, partner: string): string | null {
+  const s = all.find((one) => one.talk && isLive(ideaStage(one, me)));
+  if (!s) return null;
+  return `${s.created_by === me ? 'The reader' : partner} asked for it. When: ${s.day ? whenText(s.day, s.starts) : 'not chosen yet'}${s.state === 'yes' ? ', both said yes' : ''}. What was written with it: ${s.note.slice(0, 2000) || 'nothing'}`;
+}
+
 /** What the other one reads with it. */
 export const askText = (need: Need | null, calm: Calm[], about: string) => [
   calms.filter((c) => calm.includes(c.value)).map((c) => `${c.label}.`).join(' '),

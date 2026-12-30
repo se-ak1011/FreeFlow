@@ -21,6 +21,7 @@ import type { Suggestion } from '@/lib/types';
 import { space } from '@/theme';
 import { answerSuggestion, peelSuggestion } from './api';
 import { hanging, ideaStage, lastWord, settled, whenText } from './ideas';
+import { talkWhen } from './talk';
 import type { Nudge } from './status';
 import { nudgeSeen, putOff, useNudge } from './use-nudge';
 import { SuggestionSheet, SuggestSheet, WordsSheet } from './suggestions';
@@ -170,13 +171,13 @@ function Sticky({ note: s, answered, more, onAnswered, onOpen, onWrite, onPeeled
         </View>
         <Press accessibilityRole="button" accessibilityLabel={`Open the note: ${s.title}`} disabled={!s.asks || answered !== undefined} onPress={() => { tick(); onOpen(); }} style={{ gap: 2 }}>
           <T kind="heading" size={s.title.length > 60 ? 18 : 23} color={ink} numberOfLines={6} accessibilityRole="text">{s.title}</T>
-          {s.asks ? <T kind="label" size={15} color={ink}>{whenText(s.day, s.starts)}</T> : null}
+          {s.asks ? <T kind="label" size={15} color={ink}>{s.talk ? talkWhen(s) : whenText(s.day, s.starts)}</T> : null}
           {words ? <T size={14.5} color={ink} numberOfLines={4}>{words}</T> : null}
         </Press>
         {asks ? (
           <View style={styles.row}>
-            <Pill icon="check" label="Yes" dark disabled={busy} onPress={() => void answer(true)} />
-            {s.talk ? <Pill label="Another time" disabled={busy} onPress={() => onOpen('time')} /> : <Pill label="No" disabled={busy} onPress={() => void answer(false)} />}
+            {s.talk && !s.day ? <Pill icon="clock" label="Choose a time" dark disabled={busy} onPress={() => onOpen('time')} /> : <Pill icon="check" label="Yes" dark disabled={busy} onPress={() => void answer(true)} />}
+            {s.talk && !s.day ? null : s.talk ? <Pill label="Another time" disabled={busy} onPress={() => onOpen('time')} /> : <Pill label="No" disabled={busy} onPress={() => void answer(false)} />}
             <Pill label="Notes" icon="edit-3" disabled={busy} onPress={() => onOpen('words')} />
           </View>
         ) : stage === 'waiting' ? <View style={styles.row}><Pill label="Write back" onPress={() => onOpen('words')} /></View>
