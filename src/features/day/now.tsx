@@ -18,7 +18,7 @@ import type { DayMark } from '@/lib/types';
 import type { Area } from '@/theme';
 import { saveMark } from './api';
 import { freeFrom, piecesOf, type Piece } from './pieces';
-import { toTime, type Loose, type Slot } from './plan';
+import { hourLater, toTime, type Loose, type Slot } from './plan';
 import { evening, ringOf, ticks, timeAt, type Dot, type Ring } from './rings';
 import { asSlot, SlotSheet, useTickSlot } from './slot-sheet';
 import type { Day } from './use-day';
@@ -51,14 +51,15 @@ export function useMoment(all: Day, onOpen: () => void) {
   const minute = all.minute ?? 0;
   const { relationshipId } = useMine();
   const { act } = useAction();
-  /** What was just put an hour later, and how it was before. */
+  /** What was just put later, and how it was before. */
   const [moved, setMoved] = useState<{ key: string; to: string; was: DayMark } | null>(null);
   const shifted = moved && moved.key === pick ? moved : null;
+  const own = (s: Pick<Slot, 'person'>) => !s.person || s.person === me.id;
   const move = async (key: string, dot: Dot) => {
     const { slot } = dot;
-    const to = Math.max(slot.from, minute) + 60;
+    const to = hourLater(slot, all.slots.filter((s) => s.id !== slot.id && !s.done && own(s)), minute);
     // Not over midnight: then they choose themselves.
-    if (to >= 24 * 60) return open(dot);
+    if (to === null) return open(dot);
     tick();
     const mark = all.marks.find((m) => m.item_id === slot.id);
     const was = { day: today(), item_id: slot.id, at: mark?.at ?? null, minutes: mark?.minutes ?? null, state: mark?.state ?? null };
@@ -73,7 +74,6 @@ export function useMoment(all: Day, onOpen: () => void) {
   const chosen = [...found, ...whole].find((p) => p.key === pick);
   const running = !chosen && !focus ? busy.mine : undefined;
   const next = focus ? found.find(inFocus) : found.find((p) => view.next && p.key === keyOf(view.next));
-  const own = (s: Pick<Slot, 'person'>) => !s.person || s.person === me.id;
   const greet = waiting && all.routine.length > 0 && !chosen && !focus && !running;
   // Over, and nobody ticked it off: Flow asks, what was last first. Never about work.
   const asked = greet || chosen || focus || running || silent ? undefined

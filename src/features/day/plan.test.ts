@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayMark, KidWant, RoutineItem } from '../../lib/types.ts';
 import { headsUp } from '../kids/heads-up.ts';
-import { busyOn, freeTime, layoutDay, onlyFor, partOf, placed, planDay, toMinute, toTime, type Fixed, type Loose, type Slot } from './plan.ts';
+import { busyOn, freeTime, hourLater, layoutDay, onlyFor, partOf, placed, planDay, toMinute, toTime, type Fixed, type Loose, type Slot } from './plan.ts';
 
 const item = (id: string, starts: string, more: Partial<RoutineItem> = {}): RoutineItem => ({ id, title: id, picture: null, starts, minutes: 30, days: [1, 2, 3, 4, 5, 6, 7], for_kids: false, child_id: null, ...more });
 const event = (id: string, from: string, to: string, shared = true): Fixed => ({ id, title: id, from: toMinute(from), to: toMinute(to), color: '', person: shared ? null : 'me', kind: 'event', shared });
@@ -107,6 +107,18 @@ test('what a child asked for is on the day once there is a yes', () => {
   const want = (answer: KidWant['answer']): KidWant => ({ id: 'w', child_id: 'c', title: 'Park', picture: 'park', day, answer, at: '15:00', created_at: '' });
   assert.deepEqual(times(plan({ wants: [want('yes')] }).slots), ['15:00 w']);
   assert.equal(plan({ wants: [want('no')] }).slots.length + plan({ wants: [want(null)] }).slots.length, 0);
+});
+
+test('an hour later, or as soon as there is room after that', () => {
+  const lunch = { from: 720, to: 750 };
+  assert.equal(hourLater(lunch, [], 700), 780);
+  assert.equal(hourLater(lunch, [], 800), 860);
+  // The dentist, and what starts before there is room for all of it.
+  assert.equal(hourLater(lunch, [{ from: 860, to: 900 }, { from: 920, to: 960 }], 800), 960);
+  assert.equal(hourLater(lunch, [{ from: 890, to: 900 }], 800), 860);
+  assert.equal(hourLater(lunch, [{ from: 540, to: 1020 }], 800), 860);
+  assert.equal(hourLater(lunch, [{ from: 1400, to: 1440 }], 1345), null);
+  assert.equal(hourLater(lunch, [], 23 * 60 + 10), null);
 });
 
 test('parts of the day, free time and busy times', () => {

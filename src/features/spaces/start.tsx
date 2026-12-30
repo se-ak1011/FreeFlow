@@ -27,17 +27,17 @@ import { useSummaries, type SpaceId, type Summary } from './summaries';
 /** What someone most likely adds from there. The others have their own ways to add. */
 const aims: Record<string, Aim> = { household: { kind: 'todo', only: ['todo', 'buy'] }, kids: { kind: 'job' }, money: { kind: 'money' }, notes: { kind: 'note' }, business: { kind: 'work' } };
 
-interface Space { title: string; icon: IconName; inside: ReactNode; /** On its cell. */ short?: string; under?: string }
+interface Space { title: string; icon: IconName; inside: ReactNode }
 const clock: Space = { title: 'Clock', icon: 'clock', inside: <ClockPopup /> };
 
 /** Everything that opens over Home with one press. */
 function useSpaces(): Record<string, Space> {
   const spaces: Record<string, Space> = { clock, notes: { title: 'Quick notes', icon: 'edit-3', inside: <Bare value><NotesCard /></Bare> } };
   for (const { area, title, icon } of useMyTabs()) {
-    // Business and Tax pot open as one.
+    // Tax pot is inside Business.
     if (area === 'home' || area === 'tax') continue;
     const Inside = popups[area];
-    spaces[area] = { ...(area === 'business' ? { title: 'Business & Tax pot', short: 'Business', under: '& Tax pot' } : { title }), icon, inside: <Inside /> };
+    spaces[area] = { title, icon, inside: <Inside /> };
   }
   return spaces;
 }
@@ -50,12 +50,12 @@ function useCells(spaces: Record<string, Space>, cards: Pick<Placed, 'id' | 'ton
   const summaries: Record<string, Summary | undefined> = { ...useSummaries(), clock: useClockSummary() };
   const dots = useDots();
   return cards.filter((c) => spaces[c.id]).map((c) => {
-    const { title, icon, inside, short, under } = spaces[c.id];
+    const { title, icon, inside } = spaces[c.id];
     const [summary, dot] = [summaries[c.id], dots[c.id as SpaceId]];
     // The colour someone chose for it, else its own.
     const accent = { ...(c.id in accents ? accents[c.id as SpaceId] : accents.home), ...tint(cardTones[c.id] ?? 'violet', c.tone, c.id) } as Accent;
     return {
-      id: c.id, title: short ?? title, under, icon, summary, dot, accent, premium: premiumSpaces.includes(c.id),
+      id: c.id, title, icon, summary, dot, accent, premium: premiumSpaces.includes(c.id),
       label: `Open ${title}${summary ? `: ${summary.detail}` : ''}${dot ? `, ${dot.count} ${dot.level === 'red' ? 'urgent' : 'for you'}` : ''}`,
       onPress: () => { tick(); over({ id: c.id, title, icon, accent, node: inside, aim: aims[c.id] }); },
     };

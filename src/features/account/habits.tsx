@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Group, Segments, SwitchRow } from '@/components/forms';
 import { List, Row } from '@/components/ui';
-import { RingQuestion, useWorkRing } from '@/features/day/ring-choice';
+import { BusinessStart, useWorkRing } from '@/features/day/ring-choice';
 import { removeTag } from '@/features/energy/api';
 import { canPin, pin } from '@/features/notes/shortcut';
 import { useReminders } from '@/features/reminders/store';
@@ -35,11 +35,11 @@ export function Habits() {
   const quickNote = () => { tick(); if (canPin()) void pin().catch((error) => notify(errorMessage(error))); else notify('Hold the Free-Flow icon on your home screen, and choose Quick note.'); };
   return (
     <>
-      {asking ? <RingQuestion onClose={() => setAsking(false)} /> : null}
+      {asking ? <BusinessStart onClose={() => setAsking(false)} /> : null}
       <Group title="What you use" note="Switching something off keeps everything in it. Only your own app changes.">
         <List>
           <SwitchRow icon="credit-card" title="Money" detail="Now, the future and the family after you" on={settings.money} onChange={(money) => void change({ money })} />
-          <SwitchRow icon="briefcase" premium title="Business and Tax pot" detail="Ideas, to-dos, income and receipts" on={settings.business} onChange={(business) => { void change({ business }); if (business && ring.rings) setAsking(true); }} />
+          <SwitchRow icon="briefcase" premium title="Business and Tax pot" detail="Ideas, to-dos, income and receipts" on={settings.business} onChange={(business) => { void change({ business }); if (business) setAsking(true); }} />
           {settings.money || settings.business ? <SwitchRow icon="lock" title="Lock money with a PIN" detail="Money, Business and Tax pot, and every amount on Home" on={settings.style.moneyLock !== 'off'} onChange={(on) => { lockMoney(); void change({ style: { ...settings.style, moneyLock: on ? undefined : 'off' } }); }} /> : null}
           {ring.asks ? <SwitchRow icon="target" title="Business as a ring" detail="On the clock on Home, next to its own shape" on={ring.on} onChange={ring.set} /> : null}
           <SwitchRow icon="battery-charging" title="Energy card" detail="For low days: shows what is enough" on={settings.energy} onChange={(on) => void switchEnergy(on)} />

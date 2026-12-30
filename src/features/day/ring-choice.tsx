@@ -4,6 +4,7 @@ import { Sheet } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { Button, T, useAccent, useLook } from '@/components/ui';
 import { useCouple, useSettings } from '@/features/account/session';
+import { taxInside } from '@/features/tour/stops';
 import { tick } from '@/lib/haptics';
 import { radius, space } from '@/theme';
 import { ringsFor } from './rings';
@@ -42,13 +43,19 @@ export function RingChoice() {
   );
 }
 
-/** Asked when someone starts using Business. */
-export function RingQuestion({ onClose }: { onClose: () => void }) {
+/** When someone starts using Business: what is where, and whether it gets a ring if there are any. */
+export function BusinessStart({ onClose }: { onClose: () => void }) {
+  const { rings } = useWorkRing();
   return (
-    <Sheet title="Business on your clock?" onClose={onClose}>
-      <T>Business has its own shape on Home. It can have a ring on the clock as well, for its to-dos and events.</T>
-      <RingChoice />
-      <T kind="small">Not sure? Try one. You can change it whenever you like, here in How it works or under Make it yours.</T>
+    <Sheet title="Business is on Home now" onClose={onClose}>
+      <T>{taxInside}</T>
+      {rings ? (
+        <>
+          <T kind="label">On your clock as well?</T>
+          <RingChoice />
+          <T kind="small">A ring shows its to-dos and events. You can change it whenever you like, here in How it works or under Make it yours.</T>
+        </>
+      ) : null}
       <Button label="Done" onPress={onClose} />
     </Sheet>
   );

@@ -161,6 +161,16 @@ export const busyOn = (times: BusyTime[], day: string): Block[] => times
   .filter((t) => paymentDates({ repeats: t.repeats, starts_on: t.event_date, ends_on: t.repeats_until }, day, day).length)
   .map((t) => (t.end_date && daysBetween(t.event_date, t.end_date) > 0 ? { from: toMinute(t.start_time), to: 24 * 60 } : lengthOf(t.start_time, t.end_time)));
 
+/** Longer than this is a day at work or out, not one thing to do: there is room for something else in it. */
+const longest = 4 * 60;
+/** An hour later than its time, or than now if that has gone by; and if something has to be done then, as soon as there is room after it. Null if that isn't today any more. */
+export function hourLater(it: Block, others: Block[], now: Minute): Minute | null {
+  const length = it.to - it.from;
+  let from = Math.max(it.from, now) + 60;
+  for (const o of others.filter((o) => o.to - o.from <= longest).sort((a, b) => a.from - b.from)) if (overlaps(o, { from, to: from + length })) from = o.to;
+  return from < 24 * 60 ? from : null;
+}
+
 /** Room for something in the rest of the day, on the half hour. */
 export function freeTime(slots: Block[], after: Minute, length = 60): string {
   for (let from = Math.ceil(Math.max(after, 9 * 60) / 30) * 30; from + length <= 21 * 60; from += 30) if (!slots.some((s) => overlaps(s, { from, to: from + length }))) return toTime(from);

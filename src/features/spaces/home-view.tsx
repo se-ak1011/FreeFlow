@@ -32,7 +32,7 @@ import { comb, hexagon, orbit, rows, type Place } from './orbit';
 import type { Summary } from './summaries';
 import { useOpenToday } from './today';
 
-export interface Cell { id: string; title: string; /** The rest of its name. */ under?: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; onPress: () => void }
+export interface Cell { id: string; title: string; icon: IconName; label: string; accent: Accent; summary?: Summary; premium?: boolean; dot?: Dot; onPress: () => void }
 
 const line = 19;
 const round = 42;
@@ -351,11 +351,10 @@ function HoneycombHome({ clock, of, cells, width, room, hold }: Layout) {
 const Shadows = ({ cells, places }: { cells: Cell[]; places: Place[] }) => cells.map((c, i) => (c.accent.cell.shadow ? <Shadow key={c.id} {...places[i]} color={c.accent.cell.shadow} /> : null));
 
 /** A space as a cell, with a drawing of how it is doing. */
-function Around({ cell, place, says: word, onHold }: { cell: Cell; place: Place; /** A word or two under its name. */ says?: string; onHold?: () => void }) {
+function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A word or two under its name. */ says?: string; onHold?: () => void }) {
   const { mode } = useLook();
   const { width, height } = place;
   const { accent, title } = cell;
-  const says = cell.under ?? word;
   const line = cell.dot?.level === 'red' ? glow[mode].line : accent.cell.line;
   const draws = height * (says === undefined ? 0.42 : 0.38);
   const body = (
@@ -363,6 +362,7 @@ function Around({ cell, place, says: word, onHold }: { cell: Cell; place: Place;
       <Svg pointerEvents="none" width={width} height={height} style={StyleSheet.absoluteFill}><Path d={hexagon(width, height, 1)} fill={accent.cell.fill} stroke={line} strokeWidth={line === accent.cell.line ? 1.1 : 1.9} /></Svg>
       <Press accessibilityRole="button" accessibilityLabel={cell.label} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
         <Ink value={accent.cell.mark}><View style={{ height: draws, justifyContent: 'center', transform: [{ scale: draws / 46 }] }}>{cell.summary?.draw}</View></Ink>
+        {cell.id === 'business' ? <Pointed /> : null}
         <T strong size={Math.min(says === undefined ? 12.5 : 13.5, (width - 10) / (title.length * 0.58))} color={accent.cell.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 4, lineHeight: 16 }}>{title}</T>
         {says ? <T size={10.5} color={accent.cell.word} numberOfLines={1} allowFontScaling={false} style={{ paddingHorizontal: 7, lineHeight: 13, opacity: 0.85 }}>{says}</T> : null}
       </Press>
@@ -398,6 +398,7 @@ function Tile({ cell, bare, style, onHold, onWidth, children }: { cell: Cell; /*
     <Press accessibilityRole="button" accessibilityLabel={cell.label} onPress={cell.onPress} onLongPress={onHold} testID={`cell-${cell.id}`} onLayout={onWidth && ((e) => onWidth(e.nativeEvent.layout.width))}
       style={[bare ? { borderTopWidth: urgent ? 1.6 : 1, borderColor: colors.line } : [styles.tile, { backgroundColor: colors.surface, borderColor: colors.line }, shadow && { borderColor: cell.accent.cell.line, boxShadow: `0 3px 12px ${shadow}8C` }], urgent && { borderColor: glow[mode].line }, style]}>
       {children}
+      {cell.id === 'business' ? <Pointed /> : null}
       {cell.premium ? <View pointerEvents="none" style={bare ? { alignSelf: 'center' } : { position: 'absolute', right: 11, bottom: 7 }}><Lock size={9.5} color={colors.muted} /></View> : null}
       <Marker dot={cell.dot} style={bare ? { position: 'relative' } : { position: 'absolute', right: 4, top: 4 }} />
     </Press>
@@ -413,6 +414,8 @@ function Round({ spot, label, full, onPress, children }: { spot: 'note' | 'stick
     </View>
   );
 }
+/** Inside what the walk points at, as large as it. */
+const Pointed = () => <View ref={useSpot('business')} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />;
 const Spot = ({ name, children }: { name: 'today'; children: ReactNode }) => <View ref={useSpot(name)} collapsable={false}>{children}</View>;
 
 const styles = StyleSheet.create({
