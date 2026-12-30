@@ -272,14 +272,9 @@ function NowHome({ of, cells, width, room, hold, sticky, plus }: Layout) {
   );
 }
 
-/** Every space as a cell, with one for a sticky note. */
-function useEvery(cells: Cell[]): Cell[] {
-  const { accents } = useLook();
-  const { partner, couple } = useCouple();
-  return [
-    ...cells.map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: <Drawing name={c.icon} /> } })),
-    ...(couple && partner ? [{ id: 'sticky', title: 'Sticky', label: `Sticky note for ${partner.display_name}`, icon: 'edit-3' as const, accent: accents.home, summary: { detail: '', lines: [], draw: <Drawing name="edit-3" /> }, premium: false, onPress: () => { tick(); openDocked('sticky'); } }] : []),
-  ];
+/** Every space as a cell. The clock in the middle opens what the cell of the clock would. */
+function drawn(cells: Cell[]): Cell[] {
+  return cells.filter((c) => c.id !== 'clock').map((c) => (c.summary?.draw ? c : { ...c, summary: { detail: '', lines: [], ...c.summary, draw: <Drawing name={c.icon} /> } }));
 }
 
 const topRow = 50;
@@ -302,7 +297,7 @@ function RingsHome({ clock, of, cells, width, room, hold }: Layout) {
   const { page } = useLook();
   // A little wider than other things on the page: the clock needs it.
   const wide = width + 2 * (page - 5);
-  const every = useEvery(cells);
+  const every = drawn(cells);
   const free = room - topRow - space.s;
   const places = orbit(every.length, wide, free);
   const spare = Math.max(0, free - places.height);
@@ -322,14 +317,14 @@ function RingsHome({ clock, of, cells, width, room, hold }: Layout) {
 function HoneycombHome({ clock, of, cells, width, room, hold }: Layout) {
   const { page } = useLook();
   const wide = width + 2 * (page - 8);
-  const every = useEvery(cells);
+  const every = drawn(cells);
   const free = room - topRow - space.s;
   const places = comb(every.length, wide, free);
   const spare = Math.max(0, free - places.height);
   // Work often has no ring, so its cell says what is next.
   const work = of.parts.find((p) => p.area === 'business');
   const small = (places.cells[0]?.width ?? 0) < 76;
-  const says = (c: Cell) => (small ? undefined : c.id === 'sticky' ? 'Write one' : c.id === 'business' && work && !work.dot.day ? `Next at ${toTime(work.dot.slot.from)}` : c.summary?.short ?? '');
+  const says = (c: Cell) => (small ? undefined : c.id === 'business' && work && !work.dot.day ? `Next at ${toTime(work.dot.slot.from)}` : c.summary?.short ?? '');
   return (
     <View style={{ gap: space.s }}>
       <Headline of={of} />
@@ -365,9 +360,8 @@ function Around({ cell, place, says, onHold }: { cell: Cell; place: Place; /** A
     </>
   );
   const at = { position: 'absolute' as const, left: place.x, top: place.y, width, height };
-  return cell.id === 'sticky' ? <Pointed style={at}>{body}</Pointed> : <View style={at} pointerEvents="box-none">{body}</View>;
+  return <View style={at} pointerEvents="box-none">{body}</View>;
 }
-const Pointed = ({ style, children }: { style: ViewStyle; children: ReactNode }) => <View ref={useSpot('sticky')} collapsable={false} style={style}>{children}</View>;
 
 /** Cells in rows that lie in each other, for a page that has more than a picture. */
 export function CellRows({ cells }: { cells: Cell[] }) {

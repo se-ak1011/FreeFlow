@@ -38,11 +38,11 @@ export function Stickies() {
   const styles = useStyles();
   const spot = useSpot('sticky');
   const { me, partner } = useCouple();
-  const { tabs } = useLook();
-  const { papers, ink, paperOf } = usePapers();
+  const { tabs, accents } = useLook();
+  const { paperOf } = usePapers();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { bottom, right, plus, typing } = useCorner();
+  const { bottom, right, plus, typing, onBar } = useCorner();
   const home = usePathname() === '/home';
   const all = useSuggestions(20_000).data;
   const [writing, setWriting] = useState<'new' | 'note' | null>(null);
@@ -60,7 +60,9 @@ export function Stickies() {
   const nudge = waiting?.here && !answered ? waiting : null;
   const under = notes.filter((s) => s !== top).slice(0, 2);
   const left = insets.left + space.l + (tabs === 'left' ? railWidth : 0);
-  const above = plus.right === undefined ? bottom + noteSize + 10 : Math.max(plus.bottom, bottom) + noteSize + 10;
+  // Opposite the +, just as high. Where Flow has that corner, above it.
+  const beside = onBar && plus.right === undefined;
+  const above = beside ? plus.bottom + (noteSize - size) / 2 : plus.right === undefined ? bottom + noteSize + 10 : Math.max(plus.bottom, bottom) + noteSize + 10;
   // Paper on the left hangs above the +.
   const paper = (plus.right === undefined ? plus.bottom : bottom) + noteSize + 14;
   return (
@@ -78,12 +80,12 @@ export function Stickies() {
         </View>
       ) : null}
       {typing || docked ? null : (
-        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: above, right: right + (noteSize - size) / 2 }]}>
+        <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: above, right: beside ? insets.right + 5 + (noteSize - size) / 2 : right + (noteSize - size) / 2 }]}>
           <View ref={spot} collapsable={false}>
             <Press accessibilityRole="button" accessibilityLabel={`Sticky note for ${partner.display_name}`} onPress={() => { tick(); setWriting('new'); }} style={styles.button}>
-              <View style={[styles.sheet, { backgroundColor: papers[2], transform: [{ rotate: '-20deg' }] }]} />
-              <View style={[styles.sheet, { backgroundColor: papers[1], transform: [{ rotate: '14deg' }] }]} />
-              <View style={[styles.sheet, { backgroundColor: papers[0], transform: [{ rotate: '-3deg' }] }]}><Icon name="edit-3" size={16} color={ink} /></View>
+              <View style={[styles.sheet, { backgroundColor: accents.us.strong, transform: [{ rotate: '-20deg' }] }]} />
+              <View style={[styles.sheet, { backgroundColor: accents.me.strong, transform: [{ rotate: '14deg' }] }]} />
+              <View style={[styles.sheet, { backgroundColor: accents.home.fill, transform: [{ rotate: '-3deg' }] }]}><Icon name="edit-3" size={16} color={accents.home.on} /></View>
             </Press>
           </View>
         </Animated.View>

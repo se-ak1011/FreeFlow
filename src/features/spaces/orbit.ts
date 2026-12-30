@@ -1,5 +1,5 @@
 export interface Place { x: number; y: number; width: number; height: number }
-const [largest, least] = [72, 56];
+const [largest, least] = [80, 56];
 const cap = 28;
 const tallOf = (one: number) => one * 1.15;
 
@@ -49,7 +49,9 @@ export function comb(count: number, width: number, room: number): { size: number
   const across = Math.max(...rows) + (shifts ? 0.5 : 0);
   const at = (one: number) => ({ tall: tallOf(one), step: tallOf(one) * 0.75 + gap * 0.87 });
   const high = (one: number) => at(one).tall + (rows.length - 1) * at(one).step;
-  let one = Math.min(106, (width + gap) / across - gap);
+  // The + and the notes are in the corners beside the last row.
+  const last = rows[rows.length - 1];
+  let one = Math.min(106, (width + gap) / across - gap, last <= 3 ? (width - 2 * 54 + gap) / last - gap : Infinity);
   const under = 10;
   while (one > 78 && room - high(one) - under < Math.min(width, 320)) one -= 1;
   while (one > 64 && room - high(one) - under < 262) one -= 1;

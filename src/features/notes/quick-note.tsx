@@ -15,7 +15,7 @@ import { useBusinessChoice } from '@/features/business/choice';
 import { SnapSheet } from '@/features/snap/sheet';
 import { useAddLine } from '@/features/add/add-line';
 import { useAddOpener } from '@/features/add/open';
-import { useAddDocked } from '@/features/home/dock';
+import { useDocked } from '@/features/home/dock';
 import type { Aim, Kind } from '@/features/add/sort';
 import { useSpot } from '@/features/tour/spots';
 import { useAction } from '@/lib/data';
@@ -121,7 +121,7 @@ export function QuickNoteButton() {
   const here = /^\/(business|tax)(\/|$)/.test(path) ? business?.id : undefined;
   const { plus, typing, hidden } = useCorner();
   // Some pictures of Home have a place for it, so that it covers nothing.
-  const docked = useAddDocked() && path === '/home';
+  const docked = useDocked() && path === '/home';
   const [open, setOpen] = useState<boolean | 'snap' | 'add'>(false);
   const [aim, setAim] = useState<Aim>({ kind: 'todo' });
   useAddOpener((next) => { setAim(next); setOpen('add'); });

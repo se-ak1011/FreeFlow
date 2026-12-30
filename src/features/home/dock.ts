@@ -9,13 +9,12 @@ export function useOnePicture() {
   return (style.start ?? standardStyle.start) !== 'cards';
 }
 
-/** The sticky notes float on Home, or have a place of their own in its one picture. */
+/** The sticky notes and the + float on Home, or have a place of their own in its one picture. */
 type Docked = 'sticky';
 const openers: Partial<Record<Docked, () => void>> = {};
 
-export const useDocked = useOnePicture;
-/** So does the +, where the picture leaves no corner free. */
-export function useAddDocked() {
+/** The clock with its cells leaves both corners free: the + on the left, the notes on the right. */
+export function useDocked() {
   const [picture, { style }] = [useOnePicture(), useSettings().settings];
   return picture && !['rings', 'honeycomb'].includes(topOf(style.top));
 }
