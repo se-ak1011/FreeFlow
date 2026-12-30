@@ -2,6 +2,15 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 30 December 2026: a calmer Home, and finding the words
+
+- When something is over, Home only asks "Done?", with Yes, Move and Doing it, which starts the timer.
+- Move puts something an hour later, or right after what is on then.
+- With Business on, Today has its own honeycomb on Rings and Honeycomb, four above and four below. Without it, Today is the button at the top.
+- Tax pot is inside Business: tap it and it's there. The walk through the app explains it, and so does switching Business on later.
+- The minute hand is softer and behind what is on the rings, and longer names fit.
+- Before a hard conversation you can talk it through with Flow first, only for you, to find the right words. The other one sees what it is about and chooses when.
+
 ## 30 December 2026: all of today, and a time to talk
 
 - Today, at the top of Home, has your schedule and your to-dos apart from each other. Add to either, tick off, and find your regulars.
