@@ -10,21 +10,23 @@ import { StartButton } from '@/features/busy/provider';
 import { useMarkSeen } from '@/features/news/api';
 import { TaskReminder, useOwn } from '@/features/reminders/fields';
 import { useAction } from '@/lib/data';
-import { stampLabel } from '@/lib/dates';
+import { stampLabel, today } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
-import { NewDot, UrgencyDot, UrgencyTag, urgencyWords } from '@/components/badge';
+import { NewDot, UrgencyTag, urgencyWords } from '@/components/badge';
 import { Ring } from '@/components/ring';
 import { NoteField, VoicePlayer } from '@/components/voice';
 import type { HouseholdNote, Task } from '@/lib/types';
-import { isSerious } from './serious';
+import { isDeadline, isSerious } from './serious';
 import { deleteNote, deleteTask, reopenTask, saveNote, saveOutcome, saveSteps, saveTask, type Draft, type TaskDraft } from './api';
 import { OutcomeFields, UrgencyPicker, useFinishTask } from './finish';
 import { howFar, inOrder, partOf, type StepDraft } from './inside';
-import { forecast, limitOf, timed, urgencyNow, withLimit, type Limit } from './limits';
+import { forecast, urgencyNow } from './limits';
 import { saveReward, useRewards, type RewardDraft } from './rewards';
 import { DueChip, MoveSheet } from './move';
 import { StepFields, Steps, StepsRead } from './steps';
 import { Surprise, SurpriseFields } from './surprise';
+import { UrgencyTap } from './urgency';
+import { WhenField } from './when';
 
 /** Who has taken something on, next to its checkbox. */
 const Assigned = ({ to, children }: { to: string | null; children: ReactNode }) => (
@@ -36,10 +38,10 @@ export function TaskRow({ task, onEdit }: { task: Task; onEdit?: () => void }) {
   const { nameOf, me } = useCouple();
   const finish = useFinishTask();
   const row = (
-    <Row title={task.title} onPress={onEdit} lit={(!task.assigned_to || task.assigned_to === me.id) && urgencyNow(timed(task)) === 'red'}
+    <Row title={task.title} onPress={onEdit} lit={(!task.assigned_to || task.assigned_to === me.id) && urgencyNow(task) === 'red'}
       detail={[nameOf(task.assigned_to), howFar(task.steps), task.event && `for ${task.event.title}`, task.let_go && 'only that day'].filter(Boolean).join(', ')}
       apart={<DueChip item={{ ...task, kind: 'task' }} />}
-      right={<Assigned to={task.assigned_to}>{!task.assigned_to || task.assigned_to === me.id ? <StartButton small item={{ kind: 'task', item_id: task.id, title: task.title }} /> : null}<UrgencyDot value={urgencyNow(timed(task))} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} ring={task.steps.length ? <Ring {...partOf(task.steps)} /> : undefined} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
+      right={<Assigned to={task.assigned_to}>{!task.assigned_to || task.assigned_to === me.id ? <StartButton small item={{ kind: 'task', item_id: task.id, title: task.title }} /> : null}<UrgencyTap item={{ ...task, kind: 'task' }} value={urgencyNow(task)} />{task.voice_path ? <Icon name="mic" size={14} color={colors.muted} /> : null}<Checkbox asks checked={false} ring={task.steps.length ? <Ring {...partOf(task.steps)} /> : undefined} label={`Complete ${task.title}`} onPress={() => finish(task)} /></Assigned>} />
   );
   return task.steps.length ? <View>{row}<Steps task={task} /></View> : row;
 }
@@ -130,9 +132,8 @@ export type { TaskDraft };
 /** Switches itself on for things that sound like it, until someone says otherwise. */
 export const SeriousRow = ({ of, onChange }: { of: Parameters<typeof isSerious>[0]; onChange: (on: boolean) => void }) =>
   <SwitchRow icon="alert-triangle" title="It’s a deadline" detail="It stays off your day and in a banner on Home, until you add it to a day." on={isSerious(of)} onChange={onChange} />;
-/** A week, until you say otherwise. */
-export const newTask = (): TaskDraft => ({ title: '', description: '', assigned_to: null, voice_path: null, start_urgency: 'green', let_go: false, ...withLimit(7) });
-const limits: { value: Limit; label: string }[] = [{ value: 0, label: 'Today' }, { value: 3, label: '3 days' }, { value: 7, label: '7 days' }, { value: 'date', label: 'A date' }, { value: null, label: 'No limit' }];
+/** Whenever, until you say otherwise. */
+export const newTask = (): TaskDraft => ({ title: '', description: '', assigned_to: null, voice_path: null, start_urgency: 'green', let_go: false, due_on: null, limit_from: null });
 
 export function TaskSheet({ initial, at, onClose }: { initial: TaskDraft; /** The time it has on its day, for a new one. */ at?: string; onClose: () => void }) {
   const { people, me, partner, partnerName, couple } = useCouple();
@@ -144,7 +145,6 @@ export function TaskSheet({ initial, at, onClose }: { initial: TaskDraft; /** Th
   // Someone who doesn't press return still means it.
   const [typed, setTyped] = useState('');
   const { busy, submit, askDelete } = useSheet(onClose);
-  const [limit, setLimit] = useState(limitOf(initial));
   const { id, title, description, assigned_to, due_on, limit_from, let_go, serious, start_urgency, voice_path } = task;
   const reminder = useOwn(id);
   const hidden = (useRewards().data ?? []).find((r) => r.task_id === id && r.made_by === me.id) ?? null;
@@ -155,19 +155,13 @@ export function TaskSheet({ initial, at, onClose }: { initial: TaskDraft; /** Th
   const saved = useRef(new Set<string>());
   const once = async (what: string, change: () => Promise<unknown>) => { if (saved.current.has(what)) return; await change(); saved.current.add(what); };
   const save = () => submit(async () => {
-    const to = await saveTask(relationshipId, { id, title: title.trim(), description: description.trim(), assigned_to, due_on, limit_from, let_go: let_go && Boolean(due_on), serious, start_urgency, voice_path });
+    const to = await saveTask(relationshipId, { id, title: title.trim(), description: description.trim(), assigned_to, due_on, limit_from: due_on && isDeadline(task) && (!limit_from || limit_from > today()) ? today() : limit_from, let_go: let_go && Boolean(due_on), serious, start_urgency, voice_path });
     if (!id) setTask((t) => ({ ...t, id: to }));
     await once('steps', () => saveSteps(relationshipId, to, before, typed.trim() ? [...steps, { title: typed, done_at: null }] : steps));
     if (surprise) await once('surprise', () => saveReward(relationshipId, to, me.id, hidden, surprise));
     if (at && !initial.id && due_on) await once('time', () => saveMark(relationshipId, { day: due_on, item_id: to, at, minutes: null, state: null }));
     await reminder.save(to);
   });
-  const choose = (next: Limit) => {
-    setLimit(next);
-    if (typeof next === 'number') setTask({ ...task, ...withLimit(next) });
-    // A date starts empty, so nobody saves one they didn't choose.
-    else setTask({ ...task, due_on: null, limit_from: null });
-  };
   if (moving && id) return <MoveSheet item={{ ...initial, kind: 'task', id }} onClose={onClose} />;
   return (
     <Sheet title={initial.id ? 'Edit to-do' : 'New to-do'} onClose={onClose}>
@@ -179,16 +173,15 @@ export function TaskSheet({ initial, at, onClose }: { initial: TaskDraft; /** Th
       {where.both && people.length ? <Chips label="Who is it for?" options={people} value={assigned_to} onChange={(v) => setTask({ ...task, assigned_to: v })} /> : null}
       <NoteField label="Notes (optional)" value={description} onChangeText={(v) => setTask((t) => ({ ...t, description: v }))} maxLength={4000} style={{ minHeight: 76 }}
         voice={voice_path} onVoice={(path) => setTask((t) => ({ ...t, voice_path: path }))} />
-      <Chips label="Time limit" options={limits} value={limit} onChange={choose} />
-      {limit === 'date' ? <DateField label="Which day?" value={due_on} onChange={(v) => setTask({ ...task, due_on: v, limit_from: v })} /> : null}
+      <WhenField value={due_on} onChange={(day) => setTask({ ...task, due_on: day, limit_from: day })} />
       {due_on ? <Segments label="If it isn’t done by then" options={[{ value: false, label: 'Keep it' }, { value: true, label: 'Let it go' }]} value={let_go} onChange={(v) => setTask({ ...task, let_go: v })} /> : null}
-      {due_on && let_go ? null : <SeriousRow of={task} onChange={(v) => setTask({ ...task, serious: v })} />}
-      <UrgencyPicker always label="How urgent is it now?" words={urgencyWords} value={start_urgency} onChange={(v) => setTask({ ...task, start_urgency: v ?? 'green' })} />
-      {limit === 'date' && !due_on ? null : <T kind="small">{`${forecast(task)}${due_on && let_go ? ' If it’s missed, it goes away by itself.' : ''}`}</T>}
+      {!due_on || let_go ? null : <SeriousRow of={task} onChange={(v) => setTask({ ...task, serious: v })} />}
+      <UrgencyPicker always label="Colour" words={urgencyWords} value={start_urgency} onChange={(v) => setTask({ ...task, start_urgency: v ?? 'green' })} />
+      <T kind="small">{`${forecast(task)}${due_on && let_go ? ' If it’s missed, it goes away by itself.' : ''}`}</T>
       <TaskReminder own={reminder.own} onChange={reminder.change} />
       {draft ? <SurpriseFields value={draft} onChange={setSurprise} />
         : partner && couple && assigned_to !== me.id ? <Button kind="plain" icon="gift" label={`Hide a surprise for ${partnerName}`} onPress={() => setSurprise({ words: '', path: null, photo: null })} /> : null}
-      <Button label="Save to-do" busy={busy} disabled={!title.trim() || (limit === 'date' && !due_on)}
+      <Button label="Save to-do" busy={busy} disabled={!title.trim()}
         onPress={() => void save()} />
       {id ? <Button label="Delete to-do" kind="danger" onPress={() => askDelete('to-do', () => deleteTask(id))} /> : null}
     </Sheet>

@@ -75,16 +75,15 @@ test('no more than an iPhone keeps, soonest first', () => {
 });
 
 const business = (id: string, more: Partial<Business> = {}) => ({ id, name: id, stage: 'running', business_tasks: [], business_events: [], ...more }) as unknown as Business;
-const todo = (id: string, due_on: string | null, limit_from: string | null = null, business_id = 'Candles') => ({ id, business_id, title: id, description: '', due_on, limit_from, start_urgency: 'green' as const, completed_at: null, event_id: null, event: null });
+const todo = (id: string, due_on: string | null, limit_from: string | null = null, business_id = 'Candles') => ({ id,  business_id, title: id, description: '', due_on, limit_from, start_urgency: 'green' as const, completed_at: null, event_id: null, event: null });
 const fair = { id: 'f', business_id: 'Candles', title: 'Fair', description: '', event_date: '2027-01-03', start_time: '10:00:00', end_time: null, end_date: null, repeats: 'once' as const, repeats_until: null, place: '' };
 
-test('a business reminds too: of what it planned, of what is due, and early of what takes long', () => {
+test('a business reminds too: of what it planned, and of what is for that day', () => {
   const candles = business('Candles', { business_tasks: [todo('Pay the stall', '2027-01-02'), todo('Website', '2027-01-14', '2026-10-15')], business_events: [fair] });
   assert.deepEqual(plan({ businesses: [candles] }).map((r) => [r.at, r.title, r.body, r.url]), [
     [at(2, 8, 30), 'Today', 'Pay the stall', '/home'],
     [at(3, 8, 30), 'Today', '10:00 Fair', '/home'],
     [at(3, 9, 30), 'Fair', 'At 10:00, in 30 minutes', '/business/calendar'],
-    [at(5, 8, 30), 'Today', 'Website, due Thu 14 Jan', '/home'],
     [at(14, 8, 30), 'Today', 'Website', '/home'],
   ]);
   assert.match(plan({ businesses: [candles, business('Prints')] })[0].body, /^Candles: Pay the stall$/);

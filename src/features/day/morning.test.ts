@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayMark, Morning, RoutineItem } from '../../lib/types.ts';
-import { about, enoughFor, fromWaking, kidsFromWaking, isMorning, maybeDone, sleepAtFirst, sleptIn, usuallyUp, upAsUsual, upChoices } from './morning.ts';
+import { about, fromWaking, kidsFromWaking, isMorning, maybeDone, sleepAtFirst, sleptIn, usuallyUp, upAsUsual, upChoices } from './morning.ts';
 import { dailyAtFirst } from './routine.ts';
 import { toMinute, toTime } from './plan.ts';
 
@@ -46,7 +46,6 @@ test('learns when someone usually gets up, on weekdays and at the weekend', () =
 test('asks only about a night that was clearly longer', () => {
   assert.deepEqual([sleptIn(500, null), sleptIn(500, 450), sleptIn(510, 450), sleptIn(400, 450)], [0, 0, 60, 0]);
   assert.deepEqual([60, 90, 120, 155].map(about), ['about 1 hour', 'about 1½ hours', 'about 2 hours', 'about 2½ hours']);
-  assert.deepEqual([enoughFor('poorly', 4), enoughFor('tired', 4), enoughFor(null, 4)], [1, 2, 4]);
 });
 
 test('knows a morning from the middle of the night', () => {

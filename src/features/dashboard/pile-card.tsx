@@ -11,7 +11,7 @@ import { useCouple } from '@/features/account/session';
 import { setBusinessTaskDone } from '@/features/business/api';
 import { setReminderDone } from '@/features/home/api';
 import { useFinishTask } from '@/features/home/finish';
-import { dueText } from '@/features/home/move';
+import { dueText } from '@/features/home/limits';
 import { setCommitmentDone } from '@/features/us/api';
 import { useAction } from '@/lib/data';
 import { tick } from '@/lib/haptics';
@@ -59,7 +59,7 @@ export function PileCard({ chart }: { chart: ChartStyle }) {
         <View style={{ gap: space.xs }}>
           <Few key={chosen.key} items={shown} max={6}>
             {(w) => (
-              <Item key={w.id} title={w.title} detail={w.due ? dueText(w.due) : w.note} end={w.urgency ? <View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={w.urgency} /></View> : null} onPress={() => router.push(pages[w.area])}
+              <Item key={w.id} title={w.title} detail={w.when ?? (w.due ? dueText(w.due) : w.note)} end={w.urgency ? <View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={w.urgency} /></View> : null} onPress={() => router.push(pages[w.area])}
                 check={`Finish ${w.title}`} asks={w.tick === 'task'} onCheck={w.tick === 'task' ? () => finishTask(w) : w.tick ? () => act(() => finish[w.tick as keyof typeof finish](w.id)) : undefined} />
             )}
           </Few>

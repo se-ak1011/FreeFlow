@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayMark, KidWant, RoutineItem } from '../../lib/types.ts';
 import { headsUp } from '../kids/heads-up.ts';
-import { busyOn, freeTime, layoutDay, onlyFor, partOf, placed, planDay, toMinute, toTime, withSmall, type Fixed, type Loose, type Slot } from './plan.ts';
+import { busyOn, freeTime, layoutDay, onlyFor, partOf, placed, planDay, toMinute, toTime, type Fixed, type Loose, type Slot } from './plan.ts';
 
 const item = (id: string, starts: string, more: Partial<RoutineItem> = {}): RoutineItem => ({ id, title: id, picture: null, starts, minutes: 30, days: [1, 2, 3, 4, 5, 6, 7], for_kids: false, child_id: null, ...more });
 const event = (id: string, from: string, to: string, shared = true): Fixed => ({ id, title: id, from: toMinute(from), to: toMinute(to), color: '', person: shared ? null : 'me', kind: 'event', shared });
-const task = (id: string): Loose => ({ id, title: id, urgency: 'red', person: null, kind: 'task' });
+const task = (id: string): Loose => ({ id, title: id, urgency: 'red', person: null, kind: 'task', today: true });
 const mark = (item_id: string, more: Partial<DayMark>): DayMark => ({ day: '2026-12-26', item_id, at: null, state: null, ...more });
 const day = '2026-12-26'; // a Saturday
-const plan = (more: Partial<Parameters<typeof planDay>[0]>) => planDay({ day, now: null, fixed: [], routine: [], marks: [], wants: [], loose: [], ...more });
+const plan = (more: Partial<Parameters<typeof planDay>[0]>) => planDay({ day, fixed: [], routine: [], marks: [], wants: [], loose: [], ...more });
 const times = (slots: Slot[]) => slots.map((s) => `${toTime(s.from)} ${s.id}`);
 
 test('meals stay at their time, and move as little as possible for an appointment', () => {
@@ -37,14 +37,21 @@ test('a routine keeps to its days, and one day can be different', () => {
   assert.equal(plan({ day: '2026-12-28', routine }).slots.length, 3);
 });
 
-test('tasks go where there is room, with a break in between, and not in the past', () => {
-  const routine = [item('lunch', '12:00', { minutes: 60 })];
-  const all = plan({ routine, fixed: [event('dentist', '09:15', '10:30')], loose: ['a', 'b', 'c', 'd'].map(task), most: 3 });
-  assert.deepEqual(times(all.slots), ['09:15 dentist', '10:30 a', '11:30 b', '12:00 lunch', '13:00 c']);
-  assert.deepEqual(all.later.map((l) => l.id), ['d']);
-  assert.deepEqual(times(plan({ now: toMinute('16:07'), loose: [task('a')] }).slots), ['16:15 a']);
-  assert.equal(plan({ now: toMinute('21:00'), loose: [task('a')] }).later.length, 1);
-  assert.deepEqual(times(plan({ loose: [task('a'), task('b')], marks: [mark('a', { at: '18:00' }), mark('b', { state: 'skipped' })] }).slots), ['18:00 a']);
+test('a to-do is only at a time if someone gave it one, and nobody has to say how long', () => {
+  const all = plan({ routine: [item('lunch', '12:00')], loose: ['a', 'b', 'c', 'd'].map(task), marks: [mark('a', { at: '18:00' }), mark('b', { state: 'skipped' }), mark('c', { state: 'today' }), mark('d', { at: '19:00', minutes: 15 })] });
+  assert.deepEqual(times(all.slots), ['12:00 lunch', '18:00 a', '19:00 d']);
+  assert.deepEqual(all.slots.map((s) => Boolean(s.open)), [false, true, false]);
+  assert.deepEqual(all.loose.map((l) => l.id), ['c']);
+});
+
+test('something that comes back needs no time either', () => {
+  const walk = item('walk', '09:00', { any_time: true });
+  const loose: Loose[] = [{ id: 'walk', title: 'walk', person: null, kind: 'routine', today: true }];
+  assert.deepEqual([plan({ routine: [walk], loose }).slots.length, plan({ routine: [walk], loose }).loose.length], [0, 1]);
+  assert.equal(plan({ routine: [walk], loose, marks: [mark('walk', { state: 'done' })] }).loose.length, 0);
+  const at = plan({ routine: [walk], loose, marks: [mark('walk', { at: '15:00' })] });
+  assert.deepEqual([times(at.slots), at.loose.length], [['15:00 walk'], 0]);
+  assert.equal(plan({ routine: [item('call', '10:00', { open_end: true })] }).slots[0].open, true);
 });
 
 test('lunch moves between its own times, and rather not past them', () => {
@@ -77,12 +84,11 @@ test('one day can take longer, and appointments that meet say so', () => {
   assert.ok(apart.every((s) => !s.clash));
 });
 
-test('two people can each do something at the same time, and see only their own', () => {
+test('people see only their own', () => {
   const loose = [{ ...task('mine'), person: 'me' }, { ...task('theirs'), person: 'you' }, task('either')];
-  const { slots } = plan({ loose, partner: 'you', fixed: [event('dentist', '09:00', '10:00', false)] });
-  assert.deepEqual(times(slots), ['09:00 theirs', '09:00 dentist', '10:00 mine', '11:00 either']);
+  const { slots } = plan({ loose, marks: loose.map((l) => mark(l.id, { at: '09:00' })), fixed: [event('dentist', '09:00', '10:00', false)] });
   assert.deepEqual(onlyFor(slots, 'you').map((s) => s.id), ['theirs']);
-  assert.deepEqual(onlyFor([...slots, { kind: 'routine' as const, id: 'lunch', person: null }], 'me').map((s) => s.id), ['dentist', 'mine', 'lunch']);
+  assert.deepEqual(onlyFor([...slots, { kind: 'routine' as const, id: 'lunch', person: null }], 'me').map((s) => s.id).sort(), ['dentist', 'lunch', 'mine']);
   assert.equal(onlyFor(slots, null).length, 4);
 });
 
@@ -126,14 +132,4 @@ test('a child hears about the next thing without a video being cut off', () => {
   assert.equal(headsUp([teeth], 1175, null, new Set(['t:now'])), null);
   assert.equal(headsUp([teeth], 1200, null, none), null);
   assert.equal(headsUp([{ ...teeth, done: true }], 1170, null, none), null);
-});
-
-test('something small that waits for long gets a turn, but not before what can’t wait', () => {
-  const l = (id: string, urgency: 'red' | 'orange' | 'green', since: string) => ({ id, title: id, urgency, since, person: null, kind: 'task' as const });
-  const list = [l('a', 'red', '3'), l('b', 'orange', '4'), l('c', 'orange', '5'), l('d', 'green', '9'), l('e', 'green', '7'), l('old', 'green', '1')];
-  assert.deepEqual(withSmall(list, 4).map((x) => x.id), ['a', 'b', 'c', 'old', 'd', 'e']);
-  assert.deepEqual(withSmall(list, 6).map((x) => x.id), list.map((x) => x.id));
-  const urgent = list.map((x) => ({ ...x, urgency: 'red' as const }));
-  assert.deepEqual(withSmall(urgent, 4), urgent);
-  assert.deepEqual(withSmall(list, 2), list);
 });

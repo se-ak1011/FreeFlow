@@ -1,18 +1,18 @@
 import { Redirect, router } from 'expo-router';
 import { use, useState } from 'react';
 import { View } from 'react-native';
-import { UrgencyDot } from '@/components/badge';
 import { Group, Segments } from '@/components/forms';
 import { useColors } from '@/components/look';
-import { Button, Card, Icon, IconButton, Inline, List, Row, Screen, T, useAccent } from '@/components/ui';
+import { Button, Card, IconButton, Inline, List, Row, Screen, T, useAccent } from '@/components/ui';
 import { useMine } from '@/features/account/session';
 import { BusyCard, FreeSheet } from '@/features/busy/card';
 import { useBusy } from '@/features/busy/provider';
 import { Asked } from '@/features/day/asked';
 import { saveEnd, saveMark } from '@/features/day/api';
-import { freeTime, onlyFor, toTime, type Minute, type Slot } from '@/features/day/plan';
+import { onlyFor, toTime, type Minute, type Slot } from '@/features/day/plan';
+import { Fit } from '@/features/day/now';
 import { DayStart } from '@/features/day/good-morning';
-import { SlotSheet, useTickSlot } from '@/features/day/slot-sheet';
+import { asSlot, SlotSheet, useTickSlot } from '@/features/day/slot-sheet';
 import { Timeline } from '@/features/day/timeline';
 import { useDay, useWhose, type Stretch } from '@/features/day/use-day';
 import { useChildren } from '@/features/kids/api';
@@ -23,7 +23,7 @@ import { space } from '@/theme';
 
 /** One day, hour by hour. */
 export default function DayPage() {
-  const { relationshipId, partner, audience } = useMine();
+  const { me, relationshipId, partner, audience } = useMine();
   const [day, setDay] = useState(today());
   const { whose, person, choose, options } = useWhose();
   const [stretch, setStretch] = useState<Stretch | null>(null);
@@ -40,7 +40,8 @@ export default function DayPage() {
   if (!relationshipId) return <Redirect href="/account" />;
   const { minute } = all;
   const slots = onlyFor(all.slots, person);
-  const [allDay, later] = [onlyFor(all.allDay, person), onlyFor(all.later, person)];
+  const allDay = onlyFor(all.allDay, person);
+  const [anytime, later] = [all.anytime, all.later].map((list) => list.filter((l) => !person || l.person === person || (!l.person && person === me.id)));
   const skipped = [...all.routine, ...all.tasks, ...all.todos].filter((i) => all.marks.some((m) => m.item_id === i.id && m.state === 'skipped'));
   const move = (by: number) => { tick(); setDay(addDays(day, by)); };
 
@@ -62,14 +63,22 @@ export default function DayPage() {
         {all.isToday ? <DayStart /> : <Button small kind="plain" label="Back to today" onPress={() => setDay(today())} />}
         {all.asked.length ? <Card style={{ gap: space.l }}>{all.asked.map((w) => <Asked key={w.id} want={w} items={children} slots={slots} after={minute ?? 0} />)}</Card> : null}
         {allDay.length ? <List>{allDay.map((e) => <Row key={e.key} icon="sun" title={e.title} detail="All day" onPress={e.open} />)}</List> : null}
+        {anytime.length ? (
+          <Card style={{ gap: 0 }}>
+            <T kind="heading" size={19}>{all.isToday ? 'Any time today' : 'Any time'}</T>
+            {all.gentle ? <T kind="small">Take it easy. All of this can wait.</T> : null}
+            {anytime.map((l) => <Fit key={l.id} item={l} onDone={() => void tickSlot({ ...l, done: false })} onOpen={() => setOpen(asSlot(l))} />)}
+          </Card>
+        ) : null}
         <Card style={{ paddingHorizontal: space.m }}>
           <Timeline slots={slots} all={all} held={stretch?.id} onOpen={(s) => { const known = all.entries.get(s.id); if (known) known.open(); else setOpen(s); }} onTick={(s) => void tickSlot(s)}
             onAdd={(at) => all.calendar.add(day, at)} onStretch={setStretch} onLetGo={(s, to) => void letGo(s, to)} />
         </Card>
-        {slots.some((s) => all.entries.get(s.id)?.ends) ? <T kind="small">Pull the lower edge of an appointment to make it longer. Meals and to-dos move out of the way, appointments never do.</T> : null}
+        {slots.some((s) => all.entries.get(s.id)?.ends) ? <T kind="small">Pull the lower edge of an appointment to make it longer. Meals move out of the way, appointments never do.</T> : null}
         {later.length ? (
-          <Group title={all.gentle ? 'Can wait: take it easy today' : 'If there is time left'} note="Tap one to give it a time.">
-            <List>{later.slice(0, 8).map((l) => <Row key={l.id} title={l.title} onPress={busy ? undefined : () => void act(() => saveMark(relationshipId, { day, item_id: l.id, at: freeTime(slots, minute ?? 0, 30), state: null }))} right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}><UrgencyDot value={l.urgency} /><Icon name="plus" size={18} color={colors.muted} /></View>} />)}</List>
+          <Group title="If you feel like it" note={`Nothing here is for ${all.isToday ? 'today' : 'this day'}. Tap + to put it on it.`}>
+            <Card style={{ gap: 0 }}>{later.slice(0, 8).map((l) => <Fit key={l.id} item={l} onDone={() => void tickSlot({ ...l, done: false })} onOpen={() => setOpen(asSlot(l))}
+              end={<IconButton name="plus" label={`Put ${l.title} on ${all.isToday ? 'today' : 'this day'}`} color={colors.muted} onPress={() => { if (!busy) void act(() => saveMark(relationshipId, { day, item_id: l.id, at: null, state: 'today' })); }} />} />)}</Card>
           </Group>
         ) : null}
         {skipped.length ? (

@@ -3,7 +3,8 @@ import type { Business, Bridge, CheckIn, Goal, HouseholdNote, MoneyItem, Shoppin
 import { todoUrgency } from '../business/limits.ts';
 import { paymentsBetween } from '../money/schedule.ts';
 import type { Urgency } from '../../theme.ts';
-import { timed, urgencyNow, waits } from '../home/limits.ts';
+import { dayText, urgencyNow, waits } from '../home/limits.ts';
+import { isDeadline } from '../home/serious.ts';
 import { bridgeStage } from '../us/bridge.ts';
 import { stageOf } from '../us/status.ts';
 
@@ -15,6 +16,8 @@ export interface Waiting {
   title: string;
   due: string | null;
   late: boolean;
+  /** Of a to-do: its day, in words. */
+  when?: string;
   note?: string;
   /** Of a task or a to-do. */
   urgency?: Urgency;
@@ -29,8 +32,10 @@ export interface PileSource {
 export function collectPiles(from: PileSource, me: string, now = today()): Waiting[] {
   const mine = (person: string | null) => !person || person === me;
   const late = (due: string | null) => Boolean(due && due < now);
+  /** Only a deadline can be late. The rest of the to-dos is simply still there. */
+  const missed = (t: Parameters<typeof isDeadline>[0]) => isDeadline(t) && late(t.due_on);
   const all: Waiting[] = [];
-  for (const t of from.tasks) if (!t.completed_at && mine(t.assigned_to) && !waits(t, now)) all.push({ id: t.id, area: 'household', title: t.title, due: t.due_on, late: late(t.due_on), urgency: urgencyNow(timed(t), now), tick: 'task' });
+  for (const t of from.tasks) if (!t.completed_at && mine(t.assigned_to) && !waits(t, now)) all.push({ id: t.id, area: 'household', title: t.title, due: t.due_on, when: dayText(t, now), late: missed(t), urgency: urgencyNow(t, now), tick: 'task' });
   for (const n of from.notes) {
     if (n.kind === 'reminder' && !n.done_at && n.remind_on! <= addDays(now, 7)) all.push({ id: n.id, area: 'household', title: n.title, due: n.remind_on, late: late(n.remind_on), tick: 'reminder' });
   }
@@ -49,7 +54,7 @@ export function collectPiles(from: PileSource, me: string, now = today()): Waiti
     all.push({ id: `${item.id}${day}`, area: 'money', title: `Pay ${item.title}`, due: day, late: false });
   }
   for (const b of from.businesses) {
-    if (b.stage !== 'paused') for (const t of b.business_tasks) if (!t.completed_at && !waits(t, now)) all.push({ id: t.id, area: 'business', title: t.title, note: b.name, due: t.due_on, late: late(t.due_on), urgency: todoUrgency(t, now), tick: 'todo' });
+    if (b.stage !== 'paused') for (const t of b.business_tasks) if (!t.completed_at && !waits(t, now)) all.push({ id: t.id, area: 'business', title: t.title, note: b.name, due: t.due_on, when: t.due_on ? dayText(t, now) : undefined, late: missed(t), urgency: todoUrgency(t, now), tick: 'todo' });
     for (const e of b.business_entries) {
       if (e.needs_review) all.push({ id: e.id, area: 'business', title: `Check the receipt from ${e.title}`, note: b.name, due: null, late: false });
       // A month is the usual time to pay an invoice.

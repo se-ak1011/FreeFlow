@@ -5,17 +5,13 @@ import { Press } from '@/components/motion';
 import { Button, Icon, T, useAccent } from '@/components/ui';
 import { moveBusinessTask } from '@/features/business/api';
 import { useAction } from '@/lib/data';
-import { dayLabel, today } from '@/lib/dates';
+import { today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
 import { moveTask } from './api';
-import { daysToMove } from './limits';
+import { dayText, daysToMove } from './limits';
 import { isDeadline } from './serious';
 
-export interface Movable { kind: 'task' | 'todo'; id: string; title: string; due_on: string | null; serious?: boolean | null; let_go?: boolean }
-
-export function dueText(day: string) {
-  return day < today() ? `Overdue, ${dayLabel(day)}` : `Due ${dayLabel(day).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase())}`;
-}
+export interface Movable { kind: 'task' | 'todo'; id: string; title: string; due_on: string | null; serious?: boolean | null; let_go?: boolean; limit_from?: string | null; event_id?: string | null }
 
 /** Gives a to-do another day. Then it isn't there until that day; of a deadline, only the last day changes. */
 export function useMove(item: Movable, onDone: () => void) {
@@ -45,10 +41,10 @@ export function MoveSheet({ item, choose, onClose }: { item: Movable; /** Straig
   const last = isDeadline(item);
   return (
     <Sheet title={last ? 'Until when?' : 'Move it to'} onClose={onClose}>
-      <T>{item.title}{item.due_on ? `. ${dueText(item.due_on)}.` : ''}</T>
+      <T>{item.title}{item.due_on ? `. ${dayText(item)}.` : ''}</T>
       {daysToMove(item.due_on).map((d) => <Button key={d.label} kind="soft" label={d.label} disabled={busy} onPress={() => void move(d.day)} />)}
       {choosing ? <DateField label="Which day?" value={null} onChange={(day) => { if (day) void move(day); }} /> : <Button kind="soft" icon="calendar" label="Another day" disabled={busy} onPress={() => setChoosing(true)} />}
-      {item.due_on && !last ? <Button kind="plain" label="Any other day" disabled={busy} onPress={() => void move(null)} /> : null}
+      {item.due_on && !last ? <Button kind="plain" label="Whenever" disabled={busy} onPress={() => void move(null)} /> : null}
     </Sheet>
   );
 }
@@ -57,7 +53,7 @@ export function MoveSheet({ item, choose, onClose }: { item: Movable; /** Straig
 export function DueChip({ item, tight }: { item: Movable; tight?: boolean }) {
   const accent = useAccent();
   const [open, setOpen] = useState(false);
-  const text = item.due_on ? dueText(item.due_on) : 'Any day';
+  const text = dayText(item);
   return (
     <>
       <Press accessibilityRole="button" accessibilityLabel={`${text}. Move ${item.title}`} hitSlop={6} onPress={() => { tick(); setOpen(true); }} style={[styles.chip, tight && { minHeight: 24 }]}>

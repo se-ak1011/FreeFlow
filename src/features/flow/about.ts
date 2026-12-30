@@ -10,7 +10,7 @@ import { levels } from '../energy/plan.ts';
 import { toPay } from '../money/by-hand.ts';
 import { isSerious } from '../home/serious.ts';
 import { inOrder } from '../home/inside.ts';
-import { timed, urgencyNow } from '../home/limits.ts';
+import { urgencyNow } from '../home/limits.ts';
 import { ideaStage, isLive, saidText } from '../us/ideas.ts';
 import { ages } from '../kids/ages.ts';
 import { known, mealKinds } from '../meals/plan.ts';
@@ -86,13 +86,13 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
     const later = up ? fromWaking(home.routine, [], now, toMinute(up.up)).filter((r) => home.routine.some((o) => o.id === r.id && o.starts !== r.starts)) : [];
     parts.push('', '== Household and calendar ==',
       ...home.busy.filter((a) => !a.ended_at).map((a) => `${name(a.person_id)} is busy right now with: ${short(a.title, 120)}, since ${clockOf(a.started_at)}.`),
-      ...list('Open to-dos', home.tasks.map((t) => words(ref(t.id) + short(t.title, 150), person(t.assigned_to), only(t), t.due_on && `${t.let_go ? 'only on' : 'due'} ${t.due_on}`, isSerious(t) && 'trouble if it’s late', { red: 'urgent', orange: 'soon', green: '' }[urgencyNow(timed(t), now)], t.event?.title && `before ${short(t.event.title, 80)}`)
+      ...list('Open to-dos', home.tasks.map((t) => words(ref(t.id) + short(t.title, 150), person(t.assigned_to), only(t), t.due_on && `${t.let_go ? 'only on' : 'due'} ${t.due_on}`, isSerious(t) && 'trouble if it’s late', { red: 'urgent', orange: 'soon', green: '' }[urgencyNow(t, now)], t.event?.title && `before ${short(t.event.title, 80)}`)
         + (t.steps.length ? `. Tasks inside: ${inOrder(t.steps).slice(0, 15).map((s) => `${ref(s.id)}${short(s.title, 80)}${s.done_at ? ' (done)' : ''}`).join('; ')}` : ''))),
       ...list('Ticked off in the last two weeks', home.finished.map((t) => words(short(t.title, 100), t.completed_at?.slice(0, 10), t.outcome && `how it went: ${short(t.outcome, 120)}`)), 20),
       ...list('Events, from a week ago to four months ahead', planned(home.events), 60),
       ...list('Reminders', home.notes.filter((n) => n.kind === 'reminder' && !n.done_at).map((n) => words(ref(n.id) + short(n.title, 150), n.remind_on)), 20),
       ...home.lists.flatMap((l) => list(`To buy, on ${ref(l.id)}${short(l.name, 60)}`, l.shopping_items.filter((i) => !i.purchased_at).map((i) => words(ref(i.id) + short(i.name, 80), i.quantity)))),
-      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}`), 30),
+      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.any_time ? 'any time' : r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}`), 30),
       up ? `${who.me}’s day started at ${up.up.slice(0, 5)} today${later.length ? `, so today only: ${later.slice(0, 8).map((r) => `${short(r.title, 60)} at ${r.starts.slice(0, 5)}`).join(', ')}` : ''}.` : '',
       who.sleep ? `${who.me}’s sleep schedule: ${sleepParts.map((p) => `${p.label.toLowerCase()} from ${who.sleep![p.value].bed} to ${who.sleep![p.value].up}`).join(', ')}.` : '',
       ...list('Meals, from a week ago on', home.meals.filter((m) => m.day >= before).map((m) => words(`${ref(m.id)}${m.day} ${m.meal}: ${short(m.title, 100)}`, m.easy && 'easy', m.cook_id && `${nameOf(m.cook_id) === 'You' ? who.me : nameOf(m.cook_id)} cooks`, m.day >= now && m.ingredients.length > 0 && `needs ${short(m.ingredients.join('; '), 300)}${m.shopped ? ' (put on the shopping list)' : ''}`)), 60),

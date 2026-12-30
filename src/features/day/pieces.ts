@@ -1,4 +1,4 @@
-import type { Minute, Slot } from './plan.ts';
+import type { Minute } from './plan.ts';
 import { onRing, round, type Dot } from './rings.ts';
 
 /** Something of the next twelve hours as a piece of one ring, as long as it takes. In minutes from now. */
@@ -8,9 +8,6 @@ export interface Piece { dot: Dot; from: number; to: number; /** Side by side wi
 const shortest = 14;
 /** The ring stops just before the hand, or it would seem to be now again. */
 const last = round - 8;
-
-/** Whether it only has a place because there was room: a to-do without a time. */
-export const isLoose = ({ kind, moved }: Pick<Slot, 'kind' | 'moved'>) => (kind === 'task' || kind === 'todo') && !moved;
 
 export function piecesOf(dots: Dot[], now: Minute): Piece[] {
   const pieces = dots.filter((d) => d.away < last).map((dot): Piece => {

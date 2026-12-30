@@ -25,16 +25,16 @@ function useShown() {
   return { mine, shown, toggle };
 }
 
-/** What is still to come within twelve hours, and what comes next. */
+/** What is still to come within twelve hours, and what comes next. Work is on its ring and in its cell, but never what someone is told to do next. */
 export function useAhead(all: Day) {
   const { me, couple } = useCouple();
   const { shown } = useShown();
-  const tomorrow = useDay(addDays(today(), 1), null, all.later);
+  const tomorrow = useDay(addDays(today(), 1));
   const { dots } = ahead(all.slots, tomorrow.slots, all.minute ?? 0);
   const on = (ring: Ring) => ({ slot }: { slot: Slot }) => ringOf(slot, me.id, couple) === ring;
   /** What something is about, and with that its colour. Nothing if that part is left out. */
   const areaOf = (dot: Dot): Area | undefined => { const ring = shown.find((r) => on(r)(dot)); return ring && (dot.slot.forKids || dot.slot.kind === 'want') ? 'kids' : ring; };
-  return { shown, tomorrow, dots, areaOf, next: nextOf(dots.filter((d) => areaOf(d))) };
+  return { shown, tomorrow, dots, areaOf, next: nextOf(dots.filter((d) => { const area = areaOf(d); return area && area !== 'business'; })) };
 }
 export type View_ = ReturnType<typeof useAhead>;
 

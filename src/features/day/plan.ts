@@ -11,25 +11,23 @@ export const toTime = (minute: Minute) => `${pad(Math.floor(minute / 60) % 24)}:
 
 export interface Block { from: Minute; to: Minute }
 /** Something with a time of its own, which the rest is planned around. */
-export interface Fixed extends Block { id: string; title: string; color: string; person: string | null; kind: 'event' | 'work'; /** For everybody, so the routine of the kids makes room too. */ shared: boolean }
-/** Something that has to be done today, whenever there is room. */
-export interface Loose { id: string; title: string; urgency: Urgency; person: string | null; kind: 'task' | 'todo'; /** When it was written down. */ since?: string; due?: string | null }
+export interface Fixed extends Block { id: string; title: string; color: string; person: string | null; kind: 'event' | 'work'; /** For everybody, so the routine of the kids makes room too. */ shared: boolean; open?: boolean }
+/** Something without a time. Nobody has to say when, or how long it takes. */
+export interface Loose { id: string; title: string; urgency?: Urgency; person: string | null; kind: 'task' | 'todo' | 'routine'; /** For this day. The rest is only there for who feels like it. */ today: boolean; due?: string | null }
 export interface Slot extends Block {
-  id: string; kind: Fixed['kind'] | Loose['kind'] | 'routine' | 'want';
+  id: string; kind: Fixed['kind'] | Loose['kind'] | 'want';
   title: string; color?: string; urgency?: Urgency; person?: string | null; picture?: string | null; child?: string | null; forKids?: boolean;
   done: boolean;
+  /** Nobody said how long it takes, so its end is only a guess. */ open?: boolean;
   /** Outside the times someone gave it, because nothing was free. */ outside?: boolean;
   /** Runs into another appointment of the same person. */ clash?: string;
   /** Not at its usual time today: moved out of the way, or by someone. */
   moved?: boolean;
 }
-export interface DayPlan { slots: Slot[]; /** What didn't fit. */ later: Loose[] }
+export interface DayPlan { slots: Slot[]; /** What has no time. */ loose: Loose[] }
 
-/** Tasks don't say how long they take. */
+/** Room for something on the page when nobody said how long it takes. */
 export const taskLength = 30;
-/** Room to breathe between two of them. */
-const rest = 30;
-const [firstTask, lastTask] = [9 * 60, 20 * 60];
 /** How far something may move for an appointment, or past the times it was given. Beyond that it stays, and people work it out. */
 const reach = 120;
 
@@ -71,20 +69,20 @@ const markOf = (marks: DayMark[], id: string) => marks.find((m) => m.item_id ===
 
 /** The routine of a day, each with its time for today. The kids' part only makes room for what everybody goes to, so that it is the same on every phone. */
 export function routineSlots(day: string, routine: RoutineItem[], marks: DayMark[], busy: Block[], shared: Block[]): Slot[] {
-  const today = routine.filter((r) => isOn(r, day) && markOf(marks, r.id)?.state !== 'skipped').map((r) => {
+  const today = routine.filter((r) => isOn(r, day) && (!r.any_time || markOf(marks, r.id)?.at) && markOf(marks, r.id)?.state !== 'skipped').map((r) => {
     const mark = markOf(marks, r.id);
     const item = { ...r, minutes: mark?.minutes ?? r.minutes };
     const from = toMinute(mark?.at ?? r.starts);
     const own = { from, to: from + item.minutes };
-    return { item, state: mark?.state, time: mark?.at || !(r.for_kids ? shared : busy).some((b) => overlaps(b, own)) ? own : null };
+    return { item, open: Boolean(r.open_end && !mark?.minutes), state: mark?.state, time: mark?.at || !(r.for_kids ? shared : busy).some((b) => overlaps(b, own)) ? own : null };
   }).sort((a, b) => a.item.starts.localeCompare(b.item.starts) || a.item.id.localeCompare(b.item.id));
   // A child's own tablet doesn't know the rest of the routine, so what they see can't depend on it.
   const counts = (of: RoutineItem, other: RoutineItem) => !of.for_kids || (other.for_kids && (!other.child_id || other.child_id === of.child_id));
   // What keeps its time stands first. The rest finds a place around it, one after the other.
   for (const t of today) t.time ??= placed(t.item, t.item.for_kids ? shared : busy, today.flatMap((o) => (o.time && counts(t.item, o.item) ? [o.time] : [])));
-  return today.map(({ item: r, state, time }): Slot => {
+  return today.map(({ item: r, open, state, time }): Slot => {
     const outside = Boolean(r.earliest && r.latest && (time!.from < toMinute(r.earliest) || time!.to > toMinute(r.latest)));
-    return { ...time!, id: r.id, kind: 'routine', title: r.title, picture: r.picture, child: r.child_id, forKids: r.for_kids, done: state === 'done', moved: time!.from !== toMinute(r.starts), ...(outside && { outside }) };
+    return { ...time!, id: r.id, kind: 'routine', title: r.title, picture: r.picture, child: r.child_id, forKids: r.for_kids, done: state === 'done', moved: time!.from !== toMinute(r.starts), ...(outside && { outside }), ...(open && { open }) };
   });
 }
 
@@ -95,56 +93,22 @@ const inOrder = (a: Slot, b: Slot) => a.from - b.from || a.to - b.to || a.title.
 /** Whether two things can get in each other's way: they are for the same person, or one is for everybody. */
 const meets = (a: { person?: string | null }, b: { person?: string | null }) => !a.person || !b.person || a.person === b.person;
 
-/** What has waited longest without being urgent gets the last place of a day, or it would always lose to what is. `loose`: the most urgent first. */
-export function withSmall(loose: Loose[], most: number): Loose[] {
-  if (most < 3 || loose.length <= most || loose[most - 1].urgency === 'red') return loose;
-  const small = loose.filter((l) => l.urgency === 'green' && l.since).sort((a, b) => a.since!.localeCompare(b.since!))[0];
-  if (!small || loose.indexOf(small) < most) return loose;
-  const others = loose.filter((l) => l !== small);
-  return [...others.slice(0, most - 1), small, ...others.slice(most - 1)];
-}
-
-/** What can't wait first, whichever it is about. After that home and the business take turns, so that neither fills the day. */
-export function takeTurns(home: Loose[], work: Loose[]): Loose[] {
-  const red = (l: Loose) => l.urgency === 'red';
-  const [a, b] = [home.filter((l) => !red(l)), work.filter((l) => !red(l))];
-  return [...home.filter(red), ...work.filter(red), ...Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(Boolean)];
-}
-
-/** Builds a day: appointments stay where they are, the routine makes room for them, and to-dos go where there is space for who does them. */
-export function planDay({ day, now, fixed, routine, marks, wants, loose, partner, most = 5, mostTheirs = most, mostWork = most }: {
-  day: string; /** Null on another day than today. */ now: Minute | null;
-  fixed: Fixed[]; routine: RoutineItem[]; marks: DayMark[]; wants: KidWant[];
-  /** The most important first. */ loose: Loose[]; partner?: string; /** How many of them are enough for a day. */ most?: number; mostTheirs?: number; /** Of the business, which has a share of its own. */ mostWork?: number;
-}): DayPlan {
+/** Builds a day: appointments stay where they are, and the routine makes room for them. A to-do is only at a time if someone gave it one. */
+export function planDay({ day, fixed, routine, marks, wants, loose }: { day: string; fixed: Fixed[]; routine: RoutineItem[]; marks: DayMark[]; wants: KidWant[]; loose: Loose[] }): DayPlan {
   const appointments = fixed.map(({ shared: _, ...f }): Slot => {
     const clash = fixed.find((o) => o.id !== f.id && meets(o, f) && overlaps(o, f));
     return { ...f, done: false, ...(clash && { clash: clash.title }) };
   });
   const slots: Slot[] = [...appointments, ...routineSlots(day, routine, marks, fixed, fixed.filter((f) => f.shared)), ...wantSlots(wants)];
-  const open: Loose[] = [];
+  const rest: Loose[] = [];
   for (const l of loose) {
     const mark = markOf(marks, l.id);
-    if (mark?.state === 'skipped') continue;
-    if (mark?.at) slots.push({ ...l, from: toMinute(mark.at), to: toMinute(mark.at) + (mark.minutes ?? taskLength), done: false, moved: true });
-    else open.push(l);
+    if (mark?.state === 'skipped' || mark?.state === 'done') continue;
+    if (!mark?.at) rest.push(l);
+    // Something of the routine that got a time is in it already.
+    else if (l.kind !== 'routine') { const { today: _, due: __, ...what } = l; slots.push({ ...what, from: toMinute(mark.at), to: toMinute(mark.at) + (mark.minutes ?? taskLength), done: false, moved: true, ...(!mark.minutes && { open: true }) }); }
   }
-  const later: Loose[] = [];
-  const start = Math.max(firstTask, now === null ? 0 : Math.ceil(now / 15) * 15);
-  const left = { mine: most, theirs: mostTheirs, work: mostWork };
-  const chosen: Slot[] = [];
-  for (const l of open) {
-    const whose = l.person && l.person === partner ? 'theirs' : l.kind === 'todo' ? 'work' : 'mine';
-    const length = markOf(marks, l.id)?.minutes ?? taskLength;
-    const inTheWay = [...slots.filter((s) => meets(s, l)), ...chosen.filter((s) => meets(s, l)).map((s) => ({ from: s.from - rest, to: s.to + rest }))];
-    // Past whatever is in the way.
-    let from = start;
-    for (let hit; (hit = inTheWay.find((s) => overlaps(s, { from, to: from + length })));) from = Math.ceil(hit.to / 15) * 15;
-    if (left[whose] <= 0 || from + length > lastTask) { later.push(l); continue; }
-    chosen.push({ ...l, from, to: from + length, done: false });
-    left[whose]--;
-  }
-  return { slots: [...slots, ...chosen].sort(inOrder), later };
+  return { slots: slots.sort(inOrder), loose: rest };
 }
 
 /** Only what one of the two has to do or be at, or everything. What is for everybody belongs to each of them; a to-do for either is on nobody's own list. */
@@ -198,6 +162,6 @@ export const busyOn = (times: BusyTime[], day: string): Block[] => times
 
 /** Room for something in the rest of the day, on the half hour. */
 export function freeTime(slots: Block[], after: Minute, length = 60): string {
-  for (let from = Math.ceil(Math.max(after, firstTask) / 30) * 30; from + length <= 21 * 60; from += 30) if (!slots.some((s) => overlaps(s, { from, to: from + length }))) return toTime(from);
+  for (let from = Math.ceil(Math.max(after, 9 * 60) / 30) * 30; from + length <= 21 * 60; from += 30) if (!slots.some((s) => overlaps(s, { from, to: from + length }))) return toTime(from);
   return toTime(Math.min(23 * 60, Math.ceil(after / 30) * 30));
 }

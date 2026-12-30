@@ -21,7 +21,7 @@ test('Flow hears where someone is, what there is and what it may not see', () =>
   assert.match(said, /Sunday 10 May 2026|Sunday, 10 May 2026/);
   assert.match(said, /on the page: Tasks/);
   assert.match(said, /may not look at: the kids/);
-  assert.match(said, /- \[K1\] Post the parcel, for Alice, due 2026-05-10, urgent\. Tasks inside: \[I1\] Find a box \(done\); \[I2\] Buy tape/);
+  assert.match(said, /- \[K1\] Post the parcel, for Alice, due 2026-05-10\. Tasks inside: \[I1\] Find a box \(done\); \[I2\] Buy tape/);
   assert.match(said, /- \[U1\] 12:30 Lunch, on Sat, Sun/);
   assert.match(said, /four months ahead: none/);
   assert.doesNotMatch(said, /== (Kids|Money|Private)/);

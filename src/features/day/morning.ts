@@ -1,7 +1,10 @@
 import { fromDay } from '../../lib/dates.ts';
 import type { DayMark, Morning, RoutineItem } from '../../lib/types.ts';
 import type { Style } from '../../theme.ts';
-import { isOn, toMinute, toTime, type Minute } from './plan.ts';
+import { isOn as onDay, toMinute, toTime, type Minute } from './plan.ts';
+
+/** What is at a time that day. */
+const isOn = (item: Pick<RoutineItem, 'days' | 'any_time'>, day: string) => !item.any_time && onDay(item, day);
 
 /** When someone goes to bed and gets up, on weekdays and at the weekend. */
 export type Sleep = NonNullable<Style['sleep']>;
@@ -89,6 +92,3 @@ export function about(minutes: number): string {
   const whole = Math.floor(halves / 2);
   return `about ${whole}${halves % 2 ? '½' : ''} hour${halves > 2 ? 's' : ''}`;
 }
-
-/** So many things to do are enough after a bad night. */
-export const enoughFor = (felt: Morning['felt'] | undefined, usual: number) => (felt === 'poorly' ? 1 : felt === 'tired' ? 2 : usual);

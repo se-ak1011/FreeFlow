@@ -10,8 +10,7 @@ import { todoUrgency } from '@/features/business/limits';
 import { TodoSheet, tickTodo } from '@/features/business/todos';
 import { eventTasks, saveEventTasks } from '@/features/home/api';
 import { FinishSheet } from '@/features/home/finish';
-import { timed, urgencyNow } from '@/features/home/limits';
-import { dueText } from '@/features/home/move';
+import { dayText, urgencyNow } from '@/features/home/limits';
 import { TaskSheet } from '@/features/home/parts';
 import { useLive } from '@/lib/data';
 import type { BusinessTask, HouseEvent, Task } from '@/lib/types';
@@ -36,7 +35,7 @@ export function usePreparing(event: Plan, work: boolean) {
   const add = (title: string) => setFresh((f) => [...f, title]);
   // What was done for the last birthday says nothing about the next.
   const current = <T extends { completed_at: string | null }>(list: T[]) => (event.repeats === 'once' ? list : list.filter((t) => !t.completed_at));
-  const detail = (t: Pick<Task, 'completed_at' | 'due_on'>) => (t.completed_at ? 'Done' : t.due_on ? dueText(t.due_on) : undefined);
+  const detail = (t: Pick<Task, 'completed_at' | 'due_on' | 'title' | 'limit_from' | 'serious'>) => (t.completed_at ? 'Done' : t.due_on ? dayText(t) : undefined);
 
   return {
     /** In the place of the event's own sheet: a phone shows one at a time. */
@@ -54,7 +53,7 @@ export function usePreparing(event: Plan, work: boolean) {
         <T kind="label">To do before it</T>
         {current(tasks).map((t) => (
           <Item key={t.id} title={t.title} detail={detail(t)} done={Boolean(t.completed_at)} asks check={`Complete ${t.title}`} onCheck={t.completed_at ? undefined : () => setOpened({ task: t, finish: true })}
-            onPress={t.completed_at ? undefined : () => setOpened({ task: t })} end={t.completed_at ? null : <UrgencyDot value={urgencyNow(timed(t))} />} />
+            onPress={t.completed_at ? undefined : () => setOpened({ task: t })} end={t.completed_at ? null : <UrgencyDot value={urgencyNow(t)} />} />
         ))}
         {current(todos).map((t) => (
           <Item key={t.id} title={t.title} detail={detail(t)} done={Boolean(t.completed_at)} check={`Complete ${t.title}`} onCheck={() => tickTodo(t.id, !t.completed_at)}

@@ -8,9 +8,10 @@ const nothing: PileSource = { tasks: [], notes: [], lists: [], goals: [], checkI
 const task = (id: string, assigned_to: string | null, due_on: string | null = null): Task => ({ id, title: id, description: '', assigned_to, due_on, completed_at: null, created_by: null, created_at: '2026-05-01T10:00:00', let_go: false, limit_from: null, start_urgency: 'green', voice_path: null, completed_by: null, outcome: '', outcome_at: null, urgency: null, outcome_voice_path: null, event_id: null, event: null, steps: [] });
 const pile = (from: Partial<PileSource>) => collectPiles({ ...nothing, ...from }, 'me', now);
 
-test('late things come first, and what only your partner does is left out', () => {
+test('only a deadline can be late, and what only your partner does is left out', () => {
   const found = pile({ tasks: [task('open', null), task('theirs', 'partner', '2026-05-01'), task('soon', 'me', '2026-05-12'), task('late', 'me', '2026-05-09')] });
-  assert.deepEqual(found.map((w) => [w.id, w.late]), [['late', true], ['soon', false], ['open', false]]);
+  assert.equal(pile({ tasks: [{ ...task('tax', 'me', '2026-05-09'), serious: true }] })[0].late, true);
+  assert.deepEqual(found.map((w) => [w.id, w.late]), [['late', false], ['soon', false], ['open', false]]);
 });
 
 test('a shopping list is one thing, and an empty one is nothing', () => {

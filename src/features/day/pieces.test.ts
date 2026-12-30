@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { freeFrom, isLoose, piecesOf } from './pieces.ts';
+import { freeFrom, piecesOf } from './pieces.ts';
 import type { Dot } from './rings.ts';
 
 const dot = (id: string, from: number, to: number, now: number, day: 0 | 1 = 0) => ({ slot: { id, from, to }, day, away: Math.max(0, from + day * 1440 - now) }) as Dot;
@@ -23,10 +23,4 @@ test('free time is between what has to be done at its time', () => {
   assert.deepEqual(freeFrom([{ from: 610, to: 640 }, { from: 720, to: 760 }], 600), { from: 640, to: 720, open: false });
   assert.deepEqual(freeFrom([], 600), { from: 600, to: 1260, open: true });
   assert.equal(freeFrom([{ from: 600, to: 1250 }], 600), null);
-});
-
-test('only a to-do without a time can go anywhere', () => {
-  assert.equal(isLoose({ kind: 'todo' }), true);
-  assert.equal(isLoose({ kind: 'task', moved: true }), false);
-  assert.equal(isLoose({ kind: 'routine' }), false);
 });

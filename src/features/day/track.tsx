@@ -6,7 +6,7 @@ import { Press } from '@/components/motion';
 import { Icon, T, useLook } from '@/components/ui';
 import { signOf } from '@/features/calendar/picture';
 import { Caption, MomentButtons, type Moment, type Part } from './now';
-import { isLoose, shapeOf } from './pieces';
+import { shapeOf } from './pieces';
 import { toTime } from './plan';
 import { onRing, round } from './rings';
 import { kindOf, names } from './view';
@@ -45,7 +45,7 @@ const degreesOf = (away: number) => -90 + (180 * (away + lead)) / (round + lead)
 
 export const arcSizes = (width: number) => { const outer = Math.min(196, width / 2 - 9); return { outer, inner: outer - Math.min(40, Math.max(30, outer * 0.205)), height: outer + 12 }; };
 
-/** The next twelve hours as half a ring, from now on the left. Filled has its time, dashed goes wherever there is room. The words are under it. */
+/** The next twelve hours as half a ring, from now on the left. The words are under it. */
 export function Horizon({ of, width, large }: { of: Moment; width: number; /** A bit larger words, on a card of its own. */ large?: boolean }) {
   const { accents, colors, mode } = useLook();
   const { outer, inner, height } = arcSizes(width);
@@ -73,9 +73,8 @@ export function Horizon({ of, width, large }: { of: Moment; width: number; /** A
             {Array.from({ length: 12 }, (_, i) => { const away = firstHour + i * 60; const main = ((of.minute + away) / 60) % 3 === 0; return <Line key={i} {...line(degreesOf(away), outer + 4, outer + (main ? 9 : 7))} stroke={colors.ink} strokeOpacity={main ? 0.75 : 0.28} strokeWidth={main ? 1.8 : 1.2} strokeLinecap="round" />; })}
             {of.parts.map((p) => {
               const [a, b] = laneOf(p);
-              const loose = isLoose(p.dot.slot);
               const { piece, rim } = p === of.about && !p.lit ? accents.home : accents[p.area];
-              return <Path key={p.key} testID={loose ? 'loose' : 'piece'} transform={`translate(${x0} ${y0})`} d={shape(degreesOf(p.from) + 0.35, degreesOf(p.to) - 0.35, a, b)} opacity={p.dim ? 0.3 : 1} fill={loose ? colors.surface : piece} stroke={p.lit ? colors.ink : rim} strokeWidth={p.lit ? 2 : 1.1} strokeDasharray={loose && !p.lit ? '3.5 3' : undefined} strokeLinejoin="round" />;
+              return <Path key={p.key} testID="piece" transform={`translate(${x0} ${y0})`} d={shape(degreesOf(p.from) + 0.35, degreesOf(p.to) - 0.35, a, b)} opacity={p.dim ? 0.3 : 1} fill={piece} stroke={p.lit ? colors.ink : rim} strokeWidth={p.lit ? 2 : 1.1} strokeLinejoin="round" />;
             })}
             <Line {...line(degreesOf(0), inner - 6, outer + 5)} stroke={colors.ink} strokeWidth={2.6} strokeLinecap="round" />
           </Svg>
@@ -90,7 +89,7 @@ export function Horizon({ of, width, large }: { of: Moment; width: number; /** A
             return (
               <Pressable key={p.key} accessibilityRole="button" accessibilityLabel={said(p, p === of.about && !p.lit)} accessibilityState={{ selected: p.lit }} onPress={() => press(p)}
                 style={[styles.center, { position: 'absolute', left: x - box / 2, top: y - box / 2, width: box, height: box, opacity: p.dim ? 0.35 : 1 }]}>
-                {icon >= 10 ? <Icon name={sign(p)} size={icon} color={isLoose(p.dot.slot) ? (p === of.about && !p.lit ? accents.home.strong : colors.ink) : accents[p === of.about && !p.lit ? 'home' : p.area].word} /> : null}
+                {icon >= 10 ? <Icon name={sign(p)} size={icon} color={accents[p === of.about && !p.lit ? 'home' : p.area].word} /> : null}
               </Pressable>
             );
           })}
@@ -123,13 +122,12 @@ export function Strip({ of, height, hours, end }: { of: Moment; height: number; 
           <View style={{ position: 'absolute', left: 0, right: 0, top: 6, height, borderRadius: Math.min(7, height / 2), backgroundColor: colors.well }} />
           <Pressable testID="touch" accessibilityRole="button" accessibilityLabel="Add to your day" style={StyleSheet.absoluteFill} onPress={touch} />
           {width ? of.parts.map((p) => {
-            const loose = isLoose(p.dot.slot);
             const { wave, piece, rim, word } = p === of.about && !p.lit ? accents.home : accents[p.area];
             const lane = height / p.lanes;
             const long = Math.max(4, (p.to - p.from) * each - 1.5);
             return (
-              <Pressable key={p.key} testID={loose ? 'loose' : 'piece'} accessibilityRole="button" accessibilityLabel={said(p, p === of.about && !p.lit)} accessibilityState={{ selected: p.lit }} hitSlop={{ top: 5, bottom: 5 }} onPress={() => press(p)}
-                style={[styles.center, { position: 'absolute', left: from + p.from * each, top: 6 + p.lane * lane, width: long, height: lane - (p.lanes > 1 ? 1 : 0), borderRadius: Math.min(5, lane / 3), backgroundColor: loose ? piece : height > 20 ? piece : wave, borderWidth: loose || p.lit || height > 20 ? 1.1 : 0, borderStyle: loose && !p.lit ? 'dashed' : 'solid', borderColor: p.lit ? colors.ink : rim, opacity: p.dim ? 0.3 : 1 }]}>
+              <Pressable key={p.key} testID="piece" accessibilityRole="button" accessibilityLabel={said(p, p === of.about && !p.lit)} accessibilityState={{ selected: p.lit }} hitSlop={{ top: 5, bottom: 5 }} onPress={() => press(p)}
+                style={[styles.center, { position: 'absolute', left: from + p.from * each, top: 6 + p.lane * lane, width: long, height: lane - (p.lanes > 1 ? 1 : 0), borderRadius: Math.min(5, lane / 3), backgroundColor: height > 20 ? piece : wave, borderWidth: p.lit || height > 20 ? 1.1 : 0, borderColor: p.lit ? colors.ink : rim, opacity: p.dim ? 0.3 : 1 }]}>
                 {height > 20 && Math.min(long, lane) > 15 ? <Icon name={sign(p)} size={Math.min(14, long * 0.7, lane * 0.6)} color={word} /> : null}
               </Pressable>
             );

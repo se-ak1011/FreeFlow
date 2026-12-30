@@ -2,7 +2,6 @@ import type { Href } from 'expo-router';
 import { use, useState } from 'react';
 import { View } from 'react-native';
 import { Avatar } from '@/components/account-button';
-import { UrgencyDot } from '@/components/badge';
 import { AddsBelow, BoardCard, Few, Item, QuickAdd } from '@/components/board';
 import { useColors } from '@/components/look';
 import { Ring } from '@/components/ring';
@@ -11,8 +10,9 @@ import { useCouple } from '@/features/account/session';
 import { openAdd } from '@/features/add/open';
 import { useQuickTodo } from '@/features/add/quick';
 import { saveItem, saveListWithItem, setPurchased, setReminderDone, showPurchased } from '@/features/home/api';
-import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
-import { DueChip, dueText } from '@/features/home/move';
+import { byUrgency, dueText, urgencyNow } from '@/features/home/limits';
+import { DueChip } from '@/features/home/move';
+import { UrgencyTap } from '@/features/home/urgency';
 import { NoteSheet, TaskSheet, type NoteDraft, type TaskDraft } from '@/features/home/parts';
 import { howFar, partOf } from '@/features/home/inside';
 import { FridgeGlance } from '@/features/fridge/glance';
@@ -38,13 +38,13 @@ export function TasksCard({ own, page = '/household/tasks' }: { own?: boolean; /
   const now = today();
   // What your partner took on lights up on their phone.
   const mine = (t: { assigned_to: string | null }) => !t.assigned_to || t.assigned_to === me.id;
-  const urgent = all.some((t) => mine(t) && urgencyNow(timed(t)) === 'red') || reminders.some((n) => n.remind_on && n.remind_on <= now);
+  const urgent = all.some((t) => mine(t) && urgencyNow(t) === 'red') || reminders.some((n) => n.remind_on && n.remind_on <= now);
   const lines = [
-    ...all.filter((t) => !own || !t.assigned_to || t.assigned_to === me.id).map((t) => ({ due: t.due_on, urgency: urgencyNow(timed(t)), line: (
-      <Item key={t.id} lit={mine(t) && urgencyNow(timed(t)) === 'red'} title={t.title} detail={howFar(t.steps) || undefined} below={<DueChip tight item={{ ...t, kind: 'task' }} />} onPress={() => setTask(t)}
-        check={`Complete ${t.title}`} ring={t.steps.length ? <Ring {...partOf(t.steps)} size={26} /> : undefined} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyDot value={urgencyNow(timed(t))} /></View>{t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
+    ...all.filter((t) => !own || !t.assigned_to || t.assigned_to === me.id).map((t) => ({ due: t.due_on, urgency: urgencyNow(t), line: (
+      <Item key={t.id} lit={mine(t) && urgencyNow(t) === 'red'} title={t.title} detail={howFar(t.steps) || undefined} below={<DueChip tight item={{ ...t, kind: 'task' }} />} onPress={() => setTask(t)}
+        check={`Complete ${t.title}`} ring={t.steps.length ? <Ring {...partOf(t.steps)} size={26} /> : undefined} asks onCheck={() => finish(t)} end={<><View style={{ height: 20, justifyContent: 'center' }}><UrgencyTap item={{ ...t, kind: 'task' }} value={urgencyNow(t)} /></View>{t.assigned_to && !own ? <Avatar id={t.assigned_to} size={22} /> : null}</>} />
     ) })),
-    ...reminders.map((n) => ({ due: n.remind_on, urgency: urgencyNow({ due_on: n.remind_on, limit_from: null, start_urgency: 'green' }), line: (
+    ...reminders.map((n) => ({ due: n.remind_on, urgency: urgencyNow({ title: n.title, due_on: n.remind_on, limit_from: null, start_urgency: 'green', serious: true }), line: (
       <Item key={n.id} lit={Boolean(n.remind_on && n.remind_on <= now)} title={n.title} detail={dueText(n.remind_on!)} onPress={() => setNote(n)}
         check={`Finish ${n.title}`} onCheck={() => act(() => setReminderDone(n.id, true))} end={<Icon name="bell" size={13} color={colors.muted} />} />
     ) })),

@@ -1,7 +1,6 @@
 import { addDays, dayLabel, daysBetween, fromDay, toDay } from '../../lib/dates.ts';
 import type { Business, HouseEvent, HouseholdNote, MoneyItem, Task, WalletCard } from '../../lib/types.ts';
 import { activeOnes, businessEntries } from '../business/calendar.ts';
-import { redOn } from '../business/limits.ts';
 import { entriesBetween, onDay, type Entry } from '../calendar/entries.ts';
 import { toPay } from '../money/by-hand.ts';
 import { alarmText, isSerious } from '../home/serious.ts';
@@ -70,15 +69,15 @@ export const beforeLabel = (minutes: number) => (minutes === 0 ? 'At the start' 
 const nameOf = (e: Entry) => (e.source.kind === 'todo' || (e.business && e.tag) ? [e.tag?.name, e.title].filter(Boolean).join(': ') : e.title);
 
 /** One message about a whole day. A day without anything stays quiet. */
-function summary(entries: Entry[], day: string, show: boolean, soon: string[] = []): string | null {
+function summary(entries: Entry[], day: string, show: boolean): string | null {
   const list = onDay(entries, day);
-  if (!list.length && !soon.length) return null;
+  if (!list.length) return null;
   if (!show) {
     const of = (...kinds: Entry['source']['kind'][]) => list.filter((e) => kinds.includes(e.source.kind)).length;
-    return joined([...count(of('event', 'birthday'), 'event'), ...count(of('task', 'reminder', 'todo') + soon.length, 'to-do'), ...count(of('money'), 'payment')]);
+    return joined([...count(of('event', 'birthday'), 'event'), ...count(of('task', 'reminder', 'todo'), 'to-do'), ...count(of('money'), 'payment')]);
   }
   const start = (e: Entry) => (e.from === day && e.time ? e.time.slice(0, 5) : '');
-  const lines = [...[...list].sort((a, b) => (start(a) || '99').localeCompare(start(b) || '99')).map((e) => [start(e), nameOf(e)].filter(Boolean).join(' ')), ...soon];
+  const lines = [...list].sort((a, b) => (start(a) || '99').localeCompare(start(b) || '99')).map((e) => [start(e), nameOf(e)].filter(Boolean).join(' '));
   return [...lines.slice(0, 5), ...(lines.length > 5 ? [`and ${lines.length - 5} more`] : [])].join('\n');
 }
 
@@ -151,10 +150,8 @@ export function remindersFrom(data: { events: HouseEvent[]; tasks: Task[]; notes
   for (const card of (data.cards ?? []).filter((c) => c.user_id === me && c.expires_on)) {
     for (const days of warnDays(card.kind)) add(`card:${card.id}:${card.expires_on}:${days}`, moment(addDays(card.expires_on!, -days), dayTime), show ? card.title : 'Something runs out soon', show ? `Runs out in ${days} days, ${dayLabel(card.expires_on!, addDays(card.expires_on!, -days))}. Time to renew it?` : `In ${days} days.`, '/wallet');
   }
-  // The day itself is late for something that takes months, so it is also said when it turns red.
-  const turning = todos.filter((t) => active.some((b) => b.id === t.business_id)).flatMap((t) => { const day = redOn(t); return day ? [{ day, text: `${t.title}, due ${dayLabel(t.due_on!, day)}` }] : []; });
   for (let day = from; daysBetween(from, day) <= ahead; day = addDays(day, 1)) {
-    if (morning) { const text = summary(entries, day, show, turning.filter((t) => t.day === day).map((t) => t.text)); if (text) add(`morning:${day}`, moment(day, morning), 'Today', text, '/home'); }
+    if (morning) { const text = summary(entries, day, show); if (text) add(`morning:${day}`, moment(day, morning), 'Today', text, '/home'); }
     if (evening) { const next = addDays(day, 1); const text = summary(entries, next, show); if (text) add(`evening:${day}`, moment(day, evening), 'Tomorrow', text, '/calendar'); }
   }
   return list.sort((a, b) => a.at - b.at).slice(0, most);

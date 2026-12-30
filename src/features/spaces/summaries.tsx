@@ -15,7 +15,7 @@ import { openTodos } from '@/features/business/todos';
 import { useBusinesses, useCheckIns, useGoals, useLists, useOpenTasks, useReflections, useSubmissions } from '@/features/dashboard/data';
 import { useToday } from '@/features/energy/api';
 import { levels } from '@/features/energy/plan';
-import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
+import { byUrgency, urgencyNow } from '@/features/home/limits';
 import { useChildren, useKidBalances, useKidsWaiting, useKidWishes } from '@/features/kids/api';
 import { useOnline } from '@/features/kids/watching';
 import { moods } from '@/features/me/content';
@@ -37,7 +37,7 @@ export function useSummaries(): Record<SpaceId, Summary> {
   const { accents } = useLook();
   const now = today();
 
-  const tasks = (useOpenTasks().data ?? []).map((t) => ({ title: t.title, due: t.due_on, urgency: urgencyNow(timed(t)), theirs: Boolean(t.assigned_to) && t.assigned_to !== me.id })).sort(byUrgency);
+  const tasks = (useOpenTasks().data ?? []).map((t) => ({ title: t.title, due: t.due_on, urgency: urgencyNow(t), theirs: Boolean(t.assigned_to) && t.assigned_to !== me.id })).sort(byUrgency);
   const toBuy = (useLists().data ?? []).flatMap((l) => l.shopping_items).filter((i) => !i.purchased_at).length;
   // If something of yours can't wait, that comes before what your partner does.
   const first = tasks.find((t) => t.urgency === 'red' && !t.theirs) ?? tasks[0];

@@ -2,42 +2,40 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '../../lib/dates.ts';
 import type { Urgency } from '../../theme.ts';
-import { daysToMove, forecast, limitOf, onDayOnly, urgencyNow, waits, withLimit } from './limits.ts';
+import { daysToMove, dayText, forecast, nearing, onDayOnly, urgencyNow, waits } from './limits.ts';
 
 const day = '2026-05-04';
-const colors = (days: number, start: Urgency = 'green') => Array.from({ length: days + 2 }, (_, i) =>
-  urgencyNow({ due_on: addDays(day, days), limit_from: day, start_urgency: start }, addDays(day, i))[0]).join('');
+const task = { title: 'Laundry', ...onDayOnly(day), start_urgency: 'green' as Urgency };
+const colors = (days: number, start: Urgency = 'green', title = 'Tax return') => Array.from({ length: days + 2 }, (_, i) =>
+  urgencyNow({ title, due_on: addDays(day, days), limit_from: day, start_urgency: start }, addDays(day, i))[0]).join('');
 
-test('three days change every day, a week every two days', () => {
-  assert.equal(colors(3), 'gorrr');
-  assert.equal(colors(7), 'ggoooorrr');
+test('a to-do keeps the colour someone chose, also on its day and after it', () => {
+  assert.equal(colors(3, 'green', 'Laundry'), 'ggggg');
+  assert.equal(colors(3, 'orange', 'Laundry'), 'ooooo');
+  assert.equal(urgencyNow({ ...task, due_on: null, start_urgency: 'red' }, '2030-01-01'), 'red');
+  assert.equal(forecast(task, day), 'The colour only changes if you change it.');
 });
-test('a date far away stays green until it comes near', () => assert.equal(colors(10), 'gggggoooorrr'));
-test('it only goes up from how you set it', () => {
-  assert.equal(colors(7, 'orange'), 'oooooorrr');
+test('a deadline turns by itself as it comes closer, and only upwards', () => {
+  assert.equal(colors(10), 'gggggoooorrr');
   assert.equal(colors(3, 'red'), 'rrrrr');
+  assert.equal(urgencyNow({ ...task, serious: true }, day), 'red');
+  assert.equal(urgencyNow({ ...task, title: 'Tax return', serious: false }, day), 'green');
+  assert.equal(forecast({ title: 'Tax return', due_on: addDays(day, 7), limit_from: day, start_urgency: 'green' }, day), 'Turns orange Wed 6 May, then red Sun 10 May.');
 });
-test('without a limit it stays, and for today it is urgent', () => {
-  assert.equal(urgencyNow({ due_on: null, limit_from: null, start_urgency: 'orange' }, '2030-01-01'), 'orange');
-  assert.equal(urgencyNow({ due_on: day, limit_from: day, start_urgency: 'green' }, day), 'red');
+test('what belongs before an appointment has a limit too, and a time today comes closer', () => {
+  const pack = { ...task, title: 'Pack', due_on: addDays(day, 5), event_id: 'e' };
+  assert.deepEqual([urgencyNow({ ...pack, due_on: addDays(day, 9) }, day), urgencyNow(pack, day), urgencyNow(pack, addDays(day, 4))], ['green', 'orange', 'red']);
+  assert.deepEqual([300, 120, 30, 0, -1].map(nearing), ['green', 'orange', 'red', 'red', undefined]);
 });
-test('what is for a later day waits for it, and doesn’t hurry before', () => {
-  const friday = { ...onDayOnly(addDays(day, 4)), start_urgency: 'green' as const };
+test('what is for a later day waits for it', () => {
+  const friday = onDayOnly(addDays(day, 4));
   assert.deepEqual([0, 3, 4, 5].map((i) => waits(friday, addDays(day, i))), [true, true, false, false]);
-  assert.deepEqual([0, 3, 4, 5].map((i) => urgencyNow(friday, addDays(day, i))), ['green', 'green', 'red', 'red']);
-  assert.equal(waits(withLimit(7, day), day), false);
   assert.equal(waits({ limit_from: null }, day), false);
 });
-test('a new limit starts again', () => {
-  const later = addDays(day, 6);
-  assert.equal(urgencyNow({ ...withLimit(3, later), start_urgency: 'green' }, later), 'green');
-});
-test('knows which limit was chosen, and says when it changes', () => {
-  assert.deepEqual([3, 7].map((d) => limitOf({ ...withLimit(d as 3 | 7, day), start_urgency: 'green' })), [3, 7]);
-  assert.equal(limitOf({ due_on: addDays(day, 5), limit_from: day, start_urgency: 'green' }), 'date');
-  assert.deepEqual([day, addDays(day, 1)].map((now) => limitOf({ ...withLimit(0, day), start_urgency: 'red' }, now)), [0, 'date']);
-  assert.equal(forecast({ ...withLimit(7, day), start_urgency: 'green' }, day), 'Turns orange Wed 6 May, then red Sun 10 May.');
-  assert.equal(forecast({ ...withLimit(3, day), start_urgency: 'red' }, day), 'Stays red until it is done.');
+test('only a deadline is ever overdue', () => {
+  const says = (more: object, now = day) => dayText({ ...task, ...more }, now);
+  assert.deepEqual([says({}), says({ due_on: null }), says({}, addDays(day, 1)), says({}, addDays(day, 3)), says({ due_on: addDays(day, 3) })], ['Today', 'Whenever', 'Kept from yesterday', 'Kept from Mon 4 May', 'By Thu 7 May']);
+  assert.match(says({ serious: true }, addDays(day, 3)), /^Overdue/);
 });
 
 test('a to-do can move in one tap, but not to the day it has', () => {

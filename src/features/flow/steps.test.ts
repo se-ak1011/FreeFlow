@@ -29,29 +29,27 @@ test('everything Flow may change has a name, and a partner’s business has none
 });
 
 test('new things have what they need, or are not made', () => {
-  assert.deepEqual(step({ title: ' Call  mum ', day: '2026-05-12', who: 'partner' })?.values, { relationship_id: 'rel', title: 'Call mum', description: '', assigned_to: 'b', start_urgency: 'orange', due_on: '2026-05-12', limit_from: now });
-  assert.equal(step({ title: 'Call' })?.values.due_on, '2026-05-17');
+  assert.deepEqual(step({ title: ' Call  mum ', day: '2026-05-12', who: 'partner' })?.values, { relationship_id: 'rel', title: 'Call mum', description: '', assigned_to: 'b', start_urgency: 'green', due_on: '2026-05-12', limit_from: now });
+  // Nobody has to say when.
+  assert.equal(step({ title: 'Call' })?.values.due_on, null);
   assert.equal(step({ title: 'Call', clear: ['day'] })?.values.due_on, null);
   assert.equal(step({ title: 'Call', who: 'partner' }, { ...ids, partner: null as never })?.values.assigned_to, null);
-  for (const bad of [{ title: ' ' }, { title: 'x', day: '2026-02-30' }, { title: 'x', day: '2025-01-01' }, { kind: 'event' as const, title: 'x' }, { kind: 'reminder' as const, title: 'x' }, { kind: 'routine' as const, title: 'x' }]) assert.equal(step(bad), null);
+  for (const bad of [{ title: ' ' }, { title: 'x', day: '2026-02-30' }, { title: 'x', day: '2025-01-01' }, { kind: 'event' as const, title: 'x' }, { kind: 'reminder' as const, title: 'x' }]) assert.equal(step(bad), null);
   const coffee = step({ kind: 'event', title: 'Coffee', day: '2026-05-11', time: '11:30', until: '10:00', repeats: 'weekly' });
   assert.deepEqual([coffee?.values.start_time, coffee?.values.end_time, coffee?.values.repeats, coffee?.detail], ['11:30', null, 'weekly', 'Event, tomorrow, 11:30, every week']);
   assert.equal(step({ kind: 'event', title: 'x', day: now, time: '25:00' })?.values.start_time, null);
-  assert.deepEqual(step({ kind: 'routine', title: 'Walk', time: '08:00', until: '08:45', days: [3, 1, 3] })?.values, { relationship_id: 'rel', title: 'Walk', starts: '08:00', minutes: 45, days: [1, 3], for_kids: false });
+  assert.deepEqual(step({ kind: 'routine', title: 'Walk', time: '08:00', until: '08:45', days: [3, 1, 3] })?.values, { relationship_id: 'rel', title: 'Walk', starts: '08:00', minutes: 45, any_time: false, open_end: false, days: [1, 3], for_kids: false });
+  const water = step({ kind: 'routine', title: 'Water' });
+  assert.deepEqual([water?.values.any_time, water?.values.open_end, water?.detail], [true, true, 'Routine, any time, every day']);
 });
 
-test('a task gets the colour that goes with its time', () => {
+test('a to-do is green until someone says otherwise, whatever its day', () => {
   const colour = (more: Partial<FlowAction>) => step({ title: 'x', ...more })?.values.start_urgency;
-  assert.deepEqual(['2026-05-10', '2026-05-11', '2026-05-12', '2026-05-15', '2026-05-16'].map((day) => colour({ day })), ['red', 'red', 'orange', 'orange', 'green']);
-  assert.equal(colour({}), 'green');
-  assert.equal(colour({ day: '2026-05-30', urgency: 'red' }), 'red');
-  assert.equal(colour({ day: '2026-05-11', urgency: 'green' }), 'red');
-  assert.equal(colour({ kind: 'todo', day: '2026-05-11' }), 'red');
-  assert.equal(colour({ kind: 'todo' }), 'green');
-  // With more time it calms down again, unless they chose the colour.
+  assert.deepEqual([colour({}), colour({ day: now }), colour({ day: now, urgency: 'red' }), colour({ kind: 'todo', day: now }), colour({ kind: 'todo', urgency: 'orange' })], ['green', 'green', 'red', 'green', 'orange']);
+  // Another day leaves the colour alone.
   const red = refsOf({ home: { ...things.home!, tasks: [{ ...things.home!.tasks[0], start_urgency: 'red' }] } }, now);
-  assert.equal(step({ does: 'change', ref: 'K1', title: null, day: '2026-06-10' }, ids, red)?.values.start_urgency, 'green');
-  assert.equal(step({ does: 'change', ref: 'K1', title: null, day: '2026-06-10', urgency: 'orange' }, ids, red)?.values.start_urgency, 'orange');
+  assert.equal('start_urgency' in step({ does: 'change', ref: 'K1', title: null, day: '2026-06-10' }, ids, red)!.values, false);
+  assert.equal(step({ does: 'change', ref: 'K1', title: null, urgency: 'orange' }, ids, red)?.values.start_urgency, 'orange');
 });
 
 test('meals are planned, changed and put back whole', () => {
@@ -74,7 +72,7 @@ test('things go on the right list or business', () => {
 
 test('a change holds only what is different, and how it was', () => {
   const moved = step({ does: 'change', ref: 'K1', title: 'Post the parcel', day: '2026-05-14', who: 'reader' });
-  assert.deepEqual([moved?.values, moved?.before], [{ due_on: '2026-05-14', limit_from: '2026-05-14', start_urgency: 'orange' }, { due_on: '2026-05-10', limit_from: '2026-05-07', start_urgency: 'green' }]);
+  assert.deepEqual([moved?.values, moved?.before], [{ due_on: '2026-05-14', limit_from: '2026-05-14' }, { due_on: '2026-05-10', limit_from: '2026-05-07' }]);
   assert.deepEqual(step({ does: 'change', ref: 'K1', clear: ['day'], who: 'both' })?.values, { due_on: null, limit_from: null, assigned_to: null });
   assert.equal(step({ does: 'change', ref: 'K1', title: 'Post the parcel' }), null);
   assert.equal(step({ does: 'change', ref: 'K9', title: 'x' }), null);
@@ -114,7 +112,7 @@ test('only what was asked for and can be undone happens by itself', () => {
 
 test('a to-do can come with tasks inside, and get more later', () => {
   const sell = step({ title: 'Sell the car', items: ['Look at the paperwork', ' ', 'Message the buyer'] });
-  assert.deepEqual([sell?.inside, sell?.detail], [{ titles: ['Look at the paperwork', 'Message the buyer'], from: 0 }, 'To-do, by Sun 17 May, with 2 tasks inside']);
+  assert.deepEqual([sell?.inside, sell?.detail], [{ titles: ['Look at the paperwork', 'Message the buyer'], from: 0 }, 'To-do, with 2 tasks inside']);
   assert.equal(step({ title: 'Call mum' })?.inside, undefined);
   const more = step({ does: 'change', ref: 'K1', items: ['Buy tape'] });
   assert.deepEqual([more?.inside, more?.values, more?.title], [{ titles: ['Buy tape'], from: 1 }, {}, 'Post the parcel']);

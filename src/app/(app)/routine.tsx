@@ -7,7 +7,7 @@ import { Button, Card, List, Row, Screen, T } from '@/components/ui';
 import { useMine } from '@/features/account/session';
 import { addRoutine, deleteRoutine, saveRoutine, useRoutine, type RoutineDraft } from '@/features/day/api';
 import { toMinute } from '@/features/day/plan';
-import { dailyAtFirst, daysLabel, lengthsWith, rangeAround, weekdays } from '@/features/day/routine';
+import { dailyAtFirst, daysLabel, lengthsOrNot, rangeAround, weekdays } from '@/features/day/routine';
 import { useChildren } from '@/features/kids/api';
 import { SymbolPicker } from '@/features/kids/symbol-picker';
 import { daily, timeFor } from '@/features/kids/symbols';
@@ -34,7 +34,7 @@ export default function Routine() {
       {items.length ? (
         <List>{items.map((i) => (
           <Row key={i.id} title={i.title} onPress={() => setEditing({ ...i, starts: i.starts.slice(0, 5), earliest: i.earliest?.slice(0, 5) ?? null, latest: i.latest?.slice(0, 5) ?? null })}
-            detail={[i.starts.slice(0, 5), `${i.minutes} min`, i.earliest && i.latest ? `moves between ${i.earliest.slice(0, 5)} and ${i.latest.slice(0, 5)}` : null, daysLabel(i.days), i.for_kids && kids ? `tells ${children.find((c) => c.id === i.child_id)?.name ?? 'the kids'}` : null].filter(Boolean).join(', ')} />
+            detail={[i.any_time ? 'any time' : i.starts.slice(0, 5), i.open_end ? null : `${i.minutes} min`, i.earliest && i.latest ? `moves between ${i.earliest.slice(0, 5)} and ${i.latest.slice(0, 5)}` : null, daysLabel(i.days), i.for_kids && kids ? `tells ${children.find((c) => c.id === i.child_id)?.name ?? 'the kids'}` : null].filter(Boolean).join(', ')} />
         ))}</List>
       ) : (
         <Card>
@@ -48,7 +48,7 @@ export default function Routine() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{missing.map((d) => <Button key={d.title + d.starts} small kind="soft" icon="plus" label={d.title} disabled={busy} onPress={() => void act(() => saveRoutine(relationshipId, { ...d, for_kids: kids && d.for_kids }))} />)}</View>
         </Group>
       ) : null}
-      <Button kind={items.length ? 'solid' : 'soft'} icon="plus" label="Something else" onPress={() => setEditing({ title: '', picture: null, starts: '09:00', minutes: 30, earliest: null, latest: null, days: everyDay, for_kids: false, child_id: null })} />
+      <Button kind={items.length ? 'solid' : 'soft'} icon="plus" label="Something else" onPress={() => setEditing({ title: '', picture: null, starts: '09:00', minutes: 30, any_time: true, open_end: true, earliest: null, latest: null, days: everyDay, for_kids: false, child_id: null })} />
       {editing ? <ItemSheet start={editing} onClose={() => setEditing(null)} /> : null}
     </Screen>
   );
@@ -71,10 +71,11 @@ function ItemSheet({ start, onClose }: { start: RoutineDraft; onClose: () => voi
   return (
     <Sheet title={start.id ? 'Edit' : 'Every day'} onClose={onClose}>
       <Field label="What is it?" placeholder="Dinner, brush teeth, walk the dog" value={item.title} onChangeText={(t) => setItem({ ...item, title: t })} maxLength={80} autoFocus={!start.id} />
-      <TimeField label="When?" value={item.starts} onChange={(starts) => setItem({ ...item, starts: starts ?? '09:00' })} />
-      <Chips label="How long?" options={lengthsWith(item.minutes)} value={item.minutes} onChange={(minutes) => setItem({ ...item, minutes })} />
-      <SwitchRow title="It can move between two times" detail="It makes room for an appointment, but stays in between" icon="move" on={moves}
-        onChange={(on) => setItem({ ...item, ...(on ? rangeAround(item.starts, item.minutes) : { earliest: null, latest: null }) })} />
+      <TimeField label="When? (optional)" value={item.any_time ? null : item.starts} onChange={(starts) => setItem({ ...item, ...(starts ? { starts, any_time: false } : { any_time: true, earliest: null, latest: null, for_kids: false }) })} />
+      {item.any_time ? <T kind="small">Without a time it’s simply on your list for the day.</T> : null}
+      <Chips label="How long? (optional)" options={lengthsOrNot(item.minutes)} value={item.open_end ? null : item.minutes} onChange={(minutes) => setItem({ ...item, open_end: minutes === null, minutes: minutes ?? 30 })} />
+      {item.any_time ? null : <SwitchRow title="It can move between two times" detail="It makes room for an appointment, but stays in between" icon="move" on={moves}
+        onChange={(on) => setItem({ ...item, ...(on ? rangeAround(item.starts, item.minutes) : { earliest: null, latest: null }) })} />}
       {moves ? (
         <View style={{ flexDirection: 'row', gap: space.m }}>
           <TimeField label="Not before" value={item.earliest!} onChange={(earliest) => setItem({ ...item, ...(earliest ? { earliest } : { earliest: null, latest: null }) })} />
@@ -83,7 +84,7 @@ function ItemSheet({ start, onClose }: { start: RoutineDraft; onClose: () => voi
       ) : null}
       {wrong ? <T kind="small" color={colors.danger}>{`${item.starts} doesn’t fit in between those times.`}</T> : null}
       <Picks label="Which days?" options={weekdays.map((label, i) => ({ value: i + 1, label }))} values={item.days} onChange={(days) => setItem({ ...item, days: [...days].sort() })} />
-      {children.length ? <SwitchRow title="Tell the kids" detail="Their space gives them a heads-up when it’s nearly time" icon="bell" on={item.for_kids} onChange={(for_kids) => setItem({ ...item, for_kids })} /> : null}
+      {children.length && !item.any_time ? <SwitchRow title="Tell the kids" detail="Their space gives them a heads-up when it’s nearly time" icon="bell" on={item.for_kids} onChange={(for_kids) => setItem({ ...item, for_kids })} /> : null}
       {item.for_kids && children.length > 1 ? <Chips label="Who?" options={[{ value: null as string | null, label: 'All the kids' }, ...children.map((c) => ({ value: c.id as string | null, label: c.name }))]} value={item.child_id} onChange={(child_id) => setItem({ ...item, child_id })} /> : null}
       {item.for_kids && children.length ? (
         <>

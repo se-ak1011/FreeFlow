@@ -2,6 +2,7 @@ import { addDays, today } from '@/lib/dates';
 import { show } from '@/lib/data';
 import { removeWithVoice } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
+import type { Urgency } from '@/theme';
 import type { EventTag, HouseEvent, HouseholdNote, Outcome, ShoppingList, Task, TaskStep } from '@/lib/types';
 import { changesTo, type StepDraft } from './inside';
 import { tidyRewards } from './rewards';
@@ -37,10 +38,14 @@ export type TaskDraft = Draft<Omit<Task, 'event_id' | 'event' | 'completed_at' |
 export const saveTask = (rel: string, task: Omit<TaskDraft, 'steps'>) => saveAs('tasks', rel, task);
 /** Another day for a to-do, or any day after today. It stays away until then. If someone had put it off for that day, it is back. */
 export const moveTask = (id: string, due_on: string | null, deadline = false) => moveOn('tasks', id, due_on, deadline);
+/** Another colour. */
+export const colourTask = (table: 'tasks' | 'business_tasks', id: string, start_urgency: Urgency) => run(supabase.from(table).update({ start_urgency }).eq('id', id));
 /** `deadline`: that is the last day for it, not the day to do it. */
 export async function moveOn(table: 'tasks' | 'business_tasks', id: string, due_on: string | null, deadline = false) {
   await run(supabase.from(table).update({ due_on, limit_from: deadline ? due_on && today() : due_on ?? addDays(today(), 1) }).eq('id', id));
-  if (due_on) await run(supabase.from('day_marks').update({ state: null, at: null }).eq('item_id', id).eq('day', due_on));
+  // It isn't on another day any more, whatever someone had chosen there. A deadline stays where it was put.
+  const marks = supabase.from('day_marks').update({ state: null, at: null }).eq('item_id', id);
+  if (!deadline) await run(marks.gte('day', today()));
 }
 /** The tasks inside a to-do, as they were written. */
 export async function saveSteps(relationship_id: string, task_id: string, before: TaskStep[], after: StepDraft[]) {

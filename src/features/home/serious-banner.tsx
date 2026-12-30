@@ -10,9 +10,8 @@ import { openTodos, TodoSheet } from '@/features/business/todos';
 import { canChange } from '@/features/business/whose';
 import { useBusinesses, useMoney, useOpenTasks } from '@/features/dashboard/data';
 import { saveMark } from '@/features/day/api';
-import { isLoose } from '@/features/day/pieces';
-import { freeTime, toTime } from '@/features/day/plan';
-import { SlotSheet } from '@/features/day/slot-sheet';
+import { toTime } from '@/features/day/plan';
+import { asSlot, SlotSheet } from '@/features/day/slot-sheet';
 import { useDay } from '@/features/day/use-day';
 import { savePaid } from '@/features/money/api';
 import { toPay } from '@/features/money/by-hand';
@@ -88,34 +87,37 @@ export function SeriousBanner() {
   );
 }
 
-/** The next free half hour, of today or else tomorrow, and where something is already. */
+/** Today, or tomorrow if it is late, and whether something is on one of them already. */
 function useSpotToday() {
   const { relationshipId } = useMine();
   const now = useDay(today());
-  const next = useDay(addDays(today(), 1), null, now.later);
-  const find = (id: string) => { const slot = now.slots.find((s) => s.id === id); const later = next.slots.find((s) => s.id === id); return slot ? { slot, all: now, day: today() } : later ? { slot: later, all: next, day: addDays(today(), 1) } : null; };
-  const late = (now.minute ?? 0) >= 20 * 60;
-  const add = (id: string) => {
-    const all = late ? next : now;
-    return saveMark(relationshipId, { day: late ? addDays(today(), 1) : today(), item_id: id, at: freeTime(all.slots.filter((s) => !isLoose(s)), all.minute ?? 0, 30), minutes: null, state: null });
+  const next = useDay(addDays(today(), 1));
+  const find = (id: string) => {
+    for (const [i, all] of [now, next].entries()) {
+      const [slot, loose] = [all.slots.find((s) => s.id === id), all.anytime.find((l) => l.id === id)];
+      if (slot || loose) return { slot: slot ?? asSlot(loose!), at: slot ? toTime(slot.from) : null, all, day: addDays(today(), i) };
+    }
+    return null;
   };
+  const late = (now.minute ?? 0) >= 20 * 60;
+  const add = (id: string) => saveMark(relationshipId, { day: addDays(today(), late ? 1 : 0), item_id: id, at: null, minutes: null, state: 'today' });
   return { find, add, late };
 }
 
-/** Puts a deadline on the day with one tap. After that it says when, and a tap changes it. */
+/** Puts a deadline on the day with one tap. After that it says so, and a tap can give it a time. */
 function AddToday({ id, title, ink, spot }: { id: string; title: string; ink: string; spot: ReturnType<typeof useSpotToday> }) {
   const { act, busy } = useAction();
   const [open, setOpen] = useState(false);
   const there = spot.find(id);
-  const when = there && `${there.all.isToday ? '' : 'Tomorrow '}${toTime(there.slot.from)}`;
+  const when = there && [there.all.isToday ? (there.at ? '' : 'Today') : 'Tomorrow', there.at].filter(Boolean).join(' ');
   return (
     <>
-      <Press accessibilityRole="button" accessibilityLabel={when ? `${title} is on your day at ${when}. Change` : `Add ${title} to ${spot.late ? 'tomorrow' : 'today'}`} disabled={busy} hitSlop={6}
+      <Press accessibilityRole="button" accessibilityLabel={when ? `${title} is on your day: ${when}. Change` : `Add ${title} to ${spot.late ? 'tomorrow' : 'today'}`} disabled={busy} hitSlop={6}
         onPress={() => { tick(); if (there) setOpen(true); else void act(() => spot.add(id)).then((ok) => { if (ok) success(); }); }} style={[styles.more, { flexDirection: 'row', gap: 4, borderColor: ink }]}>
         <Icon name={when ? 'check' : 'plus'} size={14} color={ink} />
         <T kind="small" strong size={13.5} color={ink}>{when ?? 'Add'}</T>
       </Press>
-      {open && there ? <SlotSheet {...there} onClose={() => setOpen(false)} /> : null}
+      {open && there ? <SlotSheet slot={there.slot} day={there.day} all={there.all} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

@@ -52,8 +52,8 @@ export function Timeline({ slots, all, held, onOpen, onTick, onAdd, onStretch, o
           // Side by side there is only room for what it is and whose.
           const slim = columns > 1 && low;
           const who = s.child ? children.find((c) => c.id === s.child)?.name : s.forKids && children.length ? 'The kids' : null;
-          const time = `${toTime(s.from)} to ${toTime(s.to)}`;
-          const said = [running ? 'busy with it now' : null, low ? toTime(s.from) : time, who, s.clash ? `at the same time as ${s.clash}` : s.outside ? 'outside its usual times' : s.kind === 'routine' && s.moved ? 'moved today' : (s.kind === 'task' || s.kind === 'todo') && !s.moved && !low ? 'fits here' : null].filter(Boolean).join(', ');
+          const time = s.open ? toTime(s.from) : `${toTime(s.from)} to ${toTime(s.to)}`;
+          const said = [running ? 'busy with it now' : null, low ? toTime(s.from) : time, who, s.clash ? `at the same time as ${s.clash}` : s.outside ? 'outside its usual times' : s.kind === 'routine' && s.moved ? 'moved today' : null].filter(Boolean).join(', ');
           const ends = all.entries.get(s.id)?.ends;
           return (
             <View key={s.id} testID={`slot ${s.title}`} style={[styles.slot, { top: top + 1, height: tall - 2, left: `${(column / columns) * 100}%`, width: `${100 / columns}%`, borderLeftColor: colorOf(s) }, { backgroundColor: accent.soft }, (held === s.id || running) && { borderColor: accent.strong, zIndex: 2 }]}>

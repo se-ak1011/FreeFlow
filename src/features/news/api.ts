@@ -4,7 +4,7 @@ import { todoUrgency } from '@/features/business/limits';
 import { useCouple } from '@/features/account/session';
 import { useMyBusinesses } from '@/features/business/whose';
 import { useBridges, useCheckIns, useDoneTasks, useEvents, useHouseholdNotes, useOpenTasks, useQuickNotes, useSubmissions, useSuggestions } from '@/features/dashboard/data';
-import { timed, urgencyNow } from '@/features/home/limits';
+import { urgencyNow } from '@/features/home/limits';
 import { useRewards } from '@/features/home/rewards';
 import { hanging } from '@/features/us/ideas';
 import { bridgeStage } from '@/features/us/bridge';
@@ -51,7 +51,7 @@ export function useDots(): Partial<Record<Area, Dot>> {
   const { me } = useCouple();
   const news = useNews();
   const submissions = useSubmissions().data ?? [];
-  const urgent = (useOpenTasks().data ?? []).filter((t) => urgencyNow(timed(t)) === 'red' && (!t.assigned_to || t.assigned_to === me.id));
+  const urgent = (useOpenTasks().data ?? []).filter((t) => urgencyNow(t) === 'red' && (!t.assigned_to || t.assigned_to === me.id));
   const now = today();
   // Reminders without a day of their own, or for later, aren't.
   const due = (useHouseholdNotes().data ?? []).filter((n) => n.kind === 'reminder' && !n.done_at && n.remind_on && n.remind_on <= now && !news.some((o) => o.id === n.id));

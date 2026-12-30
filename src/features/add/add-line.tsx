@@ -14,7 +14,6 @@ import { EventSheet } from '@/features/calendar/sheets';
 import { useLists } from '@/features/dashboard/data';
 import { useMinute } from '@/features/day/minute';
 import { toMinute, toTime } from '@/features/day/plan';
-import { useDay } from '@/features/day/use-day';
 import { useAsk } from '@/features/clock/allowed';
 import { TaskSheet } from '@/features/home/parts';
 import { isSerious } from '@/features/home/serious';
@@ -47,7 +46,7 @@ const kinds: Record<Kind, { label: string; icon: IconName; hint: string }> = {
 const atHome: Kind[] = ['todo', 'event', 'buy', 'money', 'note', 'sticky', 'timer', 'journal', 'goal', 'job', 'work', 'plan', 'entry'];
 const atWork: Kind[] = ['work', 'plan', 'entry', 'todo', 'event', 'note', 'buy', 'money', 'timer'];
 const business = (kind: Kind) => kind === 'work' || kind === 'plan' || kind === 'entry';
-/** What gets done whenever there is room, unless someone gives it a time. */
+/** What needs no time, unless someone gives it one. */
 const loose = (kind: Kind) => kind === 'todo' || kind === 'work';
 
 /** When a to-do is for. `by`: that is the last day, and nobody plans it but them. */
@@ -76,7 +75,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
   /** What someone set by hand goes before what the words say. */
   const [set, setSet] = useState<{ day?: string | null; minute?: number | null; when?: When; who?: string | null; direction?: 'in' | 'out'; child?: string | null }>({});
   const say = useSay({ value: text, onChangeText: setText, maxLength: 2000 });
-  const [added, setAdded] = useState<{ says: string; undo: (() => Promise<unknown>) | null; id?: string; loose?: boolean; by?: boolean } | null>(null);
+  const [added, setAdded] = useState<{ says: string; undo: (() => Promise<unknown>) | null; note?: string } | null>(null);
   const [full, setFull] = useState(false);
   const [inIt, setInIt] = useState(false);
 
@@ -110,7 +109,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
     if (kind === 'timer') void ask('timer');
     const what = kind === 'buy' ? u.items.join(', ') : kind === 'timer' ? `${u.length} min${u.title ? `, ${u.title}` : ''}` : u.amount !== null && (kind === 'money' || kind === 'entry') ? `${u.title}, ${pounds(u.amount)}` : u.title;
     const when = kind === 'event' || kind === 'plan' || (free && day) ? `. ${u.by ? 'By ' : ''}${whenText(day, at, now)}` : '';
-    setAdded({ says: `${kinds[kind].label}: ${what}${when}`, undo: made?.undo ?? null, id: made?.id, loose: free && at === null && (day === null || day === now), by: u.by });
+    setAdded({ says: `${kinds[kind].label}: ${what}${when}`, undo: made?.undo ?? null, note: !free ? undefined : u.by ? 'It waits in a banner on Home until you add it to a day.' : day === null ? 'On the list, for whenever you like.' : at === null ? 'Any time that day. It never needs a time.' : undefined });
     // The next one can be anything again. Only shopping goes on: that comes in rows.
     if (kind !== 'buy') setChosen(null);
     clear();
@@ -134,7 +133,7 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
           <Icon name="check-circle" size={17} color={urgencies[0][mode].strong} />
           <View style={{ flex: 1 }}>
             <T kind="small" size={13.5} color={colors.ink} numberOfLines={2}>{added.says}</T>
-            {added.by ? <T kind="small" size={12.5}>It waits in a banner on Home until you add it to a day.</T> : added.loose && added.id ? <Fitted id={added.id} /> : null}
+            {added.note ? <T kind="small" size={12.5}>{added.note}</T> : null}
           </View>
           {added.undo ? <Press accessibilityRole="button" accessibilityLabel="Undo" hitSlop={10} disabled={busy} onPress={() => void undo()}><T kind="small" strong size={13.5} color={accent.strong}>Undo</T></Press> : null}
         </View>
@@ -199,15 +198,6 @@ export function useAddLine(aim: Aim, { autoFocus, extra, onFull, quiet }: { /** 
     : kind === 'entry' ? <EntrySheet initial={entryOf(u, firm!)} onClose={close} />
     : <GoalSheet initial={{ kind: 'goal', category: 'communication', title: u.title, description: '', target_on: null }} onClose={close} />;
   return { line, sheet };
-}
-
-/** Where the day found room for it. */
-function Fitted({ id }: { id: string }) {
-  const now = useDay(today());
-  const next = useDay(addDays(today(), 1), null, now.later);
-  const own = (s: { id: string }) => s.id === id;
-  const [slot, later] = [now.slots.find(own), next.slots.find(own)];
-  return <T kind="small" size={12.5}>{slot ? `Fits in today at ${toTime(slot.from)}. If you don’t get to it, it moves along.` : later ? `Fits in tomorrow at ${toTime(later.from)}.` : 'The next days are full enough. It comes up as soon as there’s room.'}</T>;
 }
 
 const useStyles = themed(() => ({

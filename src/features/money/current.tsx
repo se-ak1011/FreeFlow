@@ -25,10 +25,12 @@ export function useMoneyNow() {
 export function MoneyNow() {
   const { incoming, outgoing } = useMoneyNow();
   return (
-    <View style={styles.wide}>
-      <Current style={styles.part} />
-      <Flow label="Incoming" icon="arrow-down-left" amount={incoming} />
-      <Flow label="Outgoing" icon="arrow-up-right" amount={outgoing} />
+    <View style={{ gap: space.m }}>
+      <Current />
+      <View style={{ flexDirection: 'row', gap: space.m }}>
+        <Flow label="Incoming" icon="arrow-down-left" amount={incoming} />
+        <Flow label="Outgoing" icon="arrow-up-right" amount={outgoing} />
+      </View>
     </View>
   );
 }
@@ -86,7 +88,7 @@ function Current({ style }: { style?: ViewStyle }) {
 function Flow({ label, icon, amount }: { label: string; icon: 'arrow-down-left' | 'arrow-up-right'; amount: number }) {
   const accent = useAccent();
   return (
-    <View accessible accessibilityLabel={`${label} this month: ${pounds(amount)}`} style={styles.part}>
+    <View accessible accessibilityLabel={`${label} this month: ${pounds(amount)}`} style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name={icon} size={14} color={accent.strong} /><T kind="small" size={13}>{label}</T></View>
       <T kind="label" size={17} numberOfLines={1}>{pounds(amount)}</T>
     </View>

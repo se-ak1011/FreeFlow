@@ -3,7 +3,6 @@ import type { Business, BusinessTask, EventRepeat, FlowAction, FlowMemory, House
 import { inOrder } from '../home/inside.ts';
 import { whenText } from '../us/ideas.ts';
 import { ingredientsFrom } from '../meals/plan.ts';
-import { higher, urgencyFor, withLimit } from '../home/limits.ts';
 import { isSerious } from '../home/serious.ts';
 
 /** Money only comes from a photo: in a talk, Flow can't change it. */
@@ -98,10 +97,10 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   if (a.does === 'add') {
     if (!title) return null;
     const add = (values: Values, ...words: (string | false | null | undefined)[]) => step(a.kind, title, words, { id: null, values, before: null });
-    const limit = day ? { due_on: day, limit_from: a.let_go ? day : now } : a.clear.includes('day') ? { due_on: null, limit_from: null } : withLimit(7, now);
+    const limit = day ? { due_on: day, limit_from: a.let_go ? day : now } : { due_on: null, limit_from: null };
     const weight = typeof a.serious === 'boolean' && { serious: a.serious };
     switch (a.kind) {
-      case 'task': return { ...add({ relationship_id: place, title, description: details, assigned_to: alone ? null : who, start_urgency: higher(urgencyFor(limit.due_on, now), a.urgency), ...limit, ...(a.let_go && limit.due_on && { let_go: true }), ...weight }, limit.due_on && (a.let_go ? `only ${label(limit.due_on, now)}` : `by ${label(limit.due_on, now)}`), forWhom, inner.length > 0 && tasksInside(inner.length)), ...(inner.length && { inside: { titles: inner, from: 0 } }) };
+      case 'task': return { ...add({ relationship_id: place, title, description: details, assigned_to: alone ? null : who, start_urgency: a.urgency ?? 'green', ...limit, ...(a.let_go && limit.due_on && { let_go: true }), ...weight }, limit.due_on && (a.let_go ? `only ${label(limit.due_on, now)}` : `by ${label(limit.due_on, now)}`), forWhom, inner.length > 0 && tasksInside(inner.length)), ...(inner.length && { inside: { titles: inner, from: 0 } }) };
       case 'step': return target?.kind === 'task' ? step('step', title, [`in “${target.row.title}”`], { id: target.row.id, values: {}, before: null, inside: { titles: [title], from: nextPlace(target.row) } }) : null;
       case 'suggestion': return partner && couple ? add({ relationship_id: relationshipId, title, note: details, day, starts: day ? time : null }, `to ${partner.name}`, whenText(day, day ? time : null, now).replace(/^(To|Any)/, (s) => s.toLowerCase())) : null;
       case 'event': return day ? add({
@@ -116,12 +115,11 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
       case 'todo': {
         const all = [...refs.values()].flatMap((t) => (t.kind === 'business' ? [t.row] : []));
         const business = target?.kind === 'business' ? target.row : all.length === 1 ? all[0] : null;
-        return business ? add({ business_id: business.id, title, description: details, start_urgency: higher(urgencyFor(day, now), a.urgency), due_on: day, limit_from: day ? now : null, ...weight }, business.name, day && `by ${label(day, now)}`) : null;
+        return business ? add({ business_id: business.id, title, description: details, start_urgency: a.urgency ?? 'green', due_on: day, limit_from: day ? now : null, ...weight }, business.name, day && `by ${label(day, now)}`) : null;
       }
       case 'routine': {
-        if (!time) return null;
-        const minutes = until && until > time ? Math.min(720, Math.max(5, inMinutes(until) - inMinutes(time))) : 30;
-        return add({ relationship_id: place, title, starts: time, minutes, days: days ?? everyDay, for_kids: false }, time, daysLabel(days ?? everyDay));
+        const minutes = time && until && until > time ? Math.min(720, Math.max(5, inMinutes(until) - inMinutes(time))) : 30;
+        return add({ relationship_id: place, title, starts: time ?? '09:00', minutes, any_time: !time, open_end: !(time && until && until > time), days: days ?? everyDay, for_kids: false }, time ?? 'any time', daysLabel(days ?? everyDay));
       }
       case 'meal': return day ? add({
         relationship_id: relationshipId, day, meal: a.meal ?? 'dinner', title, notes: details, ingredients: items, easy: a.easy ?? false, cook_id: who,
@@ -162,7 +160,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   if (details && (kind === 'task' || kind === 'todo' || kind === 'event')) set('description', details, 'with notes');
   if (details && kind === 'reminder') set('body', details, 'with notes');
   if (kind === 'task' || kind === 'todo') {
-    if (day && day !== row.due_on) { const last = isSerious({ title: title ?? name, due_on: day, serious: a.serious ?? row.serious }); set('due_on', day, `now ${last ? 'by' : 'on'} ${label(day, now)}`); set('limit_from', last ? now : day); if (!a.urgency) set('start_urgency', urgencyFor(day, now)); }
+    if (day && day !== row.due_on) { const last = isSerious({ title: title ?? name, due_on: day, serious: a.serious ?? row.serious }); set('due_on', day, `now ${last ? 'by' : 'on'} ${label(day, now)}`); set('limit_from', last ? now : day); }
     else if (a.clear.includes('day')) { set('due_on', null, 'no date'); set('limit_from', null); }
     if (kind === 'task' && typeof a.let_go === 'boolean') set('let_go', a.let_go, a.let_go ? 'gone if it’s missed' : 'stays until it’s done');
     if (typeof a.serious === 'boolean') set('serious', a.serious, a.serious ? 'trouble if it’s late' : 'no trouble if it’s late');
@@ -184,8 +182,10 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
   }
   if (kind === 'routine') {
     if (time) set('starts', time, `now ${time}`);
+    if (time && row.any_time) set('any_time', false, `now ${time}`);
     const starts = time ?? row.starts.slice(0, 5);
     if (until && until > starts) set('minutes', Math.min(720, Math.max(5, inMinutes(until) - inMinutes(starts))), `until ${until}`);
+    if (until && until > starts && row.open_end) set('open_end', false, `until ${until}`);
     if (days) set('days', days, daysLabel(days));
     // A new time outside the hours it can move between leaves those behind.
     const from = values.starts as string | undefined;

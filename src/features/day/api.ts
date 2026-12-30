@@ -8,7 +8,7 @@ import type { BusyTime } from './plan';
 const poll = 45_000;
 
 export const routine = () =>
-  run(supabase.from('routine_items').select('id, title, picture, starts, minutes, earliest, latest, days, for_kids, child_id').order('starts').order('created_at').returns<RoutineItem[]>());
+  run(supabase.from('routine_items').select('id, title, picture, starts, minutes, earliest, latest, any_time, open_end, days, for_kids, child_id').order('starts').order('created_at').returns<RoutineItem[]>());
 export const useRoutine = () => useLive(['routine'], routine, poll);
 export const useMarks = (day: string) => useLive(['day-marks', day], () =>
   run(supabase.from('day_marks').select('day, item_id, at, minutes, state').eq('day', day).returns<DayMark[]>()), poll);

@@ -11,7 +11,6 @@ import { Shadow, stone } from '@/components/organic';
 import { Button, Icon, Room, T, useAccent, useLook, type IconName } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { Caption, Fit, MomentButtons, Tick, useMoment, type Moment } from '@/features/day/now';
-import { isLoose } from '@/features/day/pieces';
 import { toTime } from '@/features/day/plan';
 import { topOf, type Top } from '@/features/day/tops';
 import { RingClock } from '@/features/day/rings-view';
@@ -99,7 +98,10 @@ function HorizonHome({ of, cells, width, room, hold, sticky, plus }: Layout) {
   const least = 72;
   const left = room - arc - 2 * space.m - rows.length * (least + gap) + gap;
   const count = Math.max(2, Math.min(5, Math.floor(left / lines)));
-  const next = of.parts.filter((p) => p !== of.about && !(p.dim && !of.pick)).slice(0, count);
+  const parts = of.parts.filter((p) => p !== of.about && !(p.dim && !of.pick));
+  // First what is at a time today, then what isn't, which always gets a line or two, and then tomorrow.
+  const today_ = parts.filter((p) => !p.dot.day);
+  const next = [...today_.slice(0, Math.max(1, count - Math.min(2, of.mine.length))), ...of.mine, ...parts.filter((p) => p.dot.day)].slice(0, count);
   const tall = Math.max(least, Math.min(96, least + (left - count * lines) / rows.length));
   const spare = Math.max(0, room - arc - 2 * space.m - rows.length * (tall + gap) + gap - count * lines);
   return (
@@ -110,17 +112,27 @@ function HorizonHome({ of, cells, width, room, hold, sticky, plus }: Layout) {
         <View style={{ position: 'absolute', right: 0, top: 0 }}>{plus}</View>
       </Spot>
       <View testID="next" style={{ minHeight: count * lines, marginBottom: Math.floor(spare * 0.3) }}>
-        {next.map((p, i) => (
+        {next.map((p, i) => (!('dot' in p) ? (
+          <View key={p.id} style={[styles.next, { height: lines, borderColor: colors.line, borderTopWidth: i ? 1 : 0 }]}>
+            <Press accessibilityRole="button" accessibilityLabel={`Open ${p.title}`} onPress={() => of.openLoose(p)} style={styles.word}>
+              <T size={13} color={colors.muted} allowFontScaling={false} style={{ width: 42 }}>Today</T>
+              <View style={[styles.mark, { borderColor: accents[p.kind === 'todo' ? 'business' : 'household'].rim }]} />
+              <Icon name={signOf({ title: p.title, source: { kind: kindOf[p.kind] } as never })} size={15} color={accents[p.kind === 'todo' ? 'business' : 'household'].strong} />
+              <T size={14.5} numberOfLines={1} style={{ flex: 1 }}>{p.title}</T>
+            </Press>
+            <Tick label={p.title} color={accents.home.rim} onPress={() => of.done({ ...p, done: false })} />
+          </View>
+        ) : (
           <View key={p.key} style={[styles.next, { height: lines, borderColor: colors.line, borderTopWidth: i ? 1 : 0 }]}>
             <Press accessibilityRole="button" accessibilityLabel={`Open ${p.dot.slot.title}`} onPress={() => of.open(p.dot)} style={styles.word}>
               <T size={13} color={colors.muted} allowFontScaling={false} style={{ width: 42 }}>{toTime(p.dot.slot.from)}</T>
-              <View style={[styles.mark, { borderColor: accents[p.area].rim, backgroundColor: isLoose(p.dot.slot) ? undefined : accents[p.area].rim }]} />
+              <View style={[styles.mark, { borderColor: accents[p.area].rim, backgroundColor: accents[p.area].rim }]} />
               <Icon name={signOf({ title: p.dot.slot.title, source: { kind: kindOf[p.dot.slot.kind] } as never })} size={15} color={accents[p.area].strong} />
               <T size={14.5} numberOfLines={1} style={{ flex: 1 }}>{p.dot.slot.title}</T>
             </Press>
             {of.canTick(p.dot) ? <Tick label={p.dot.slot.title} color={accents.home.rim} onPress={() => of.done(p.dot.slot)} /> : null}
           </View>
-        ))}
+        )))}
         {next.length ? null : <T kind="small" style={{ paddingVertical: space.s, textAlign: 'center' }}>{of.free.says}. Enjoy it, or tap the arc to add something.</T>}
       </View>
       <View style={{ gap }}>
@@ -218,8 +230,8 @@ function TilesHome({ of, cells, room, hold, sticky, plus }: Layout) {
       ))}
       <View style={{ flexDirection: 'row', gap }}>
         <View testID="fits" style={[styles.tile, { flex: 1, minHeight: unit * 0.95, backgroundColor: colors.surface, borderColor: colors.line, paddingHorizontal: 14, justifyContent: 'center' }]}>
-          <T size={12.5} color={colors.muted} numberOfLines={1}>{fit.length ? `${of.free.says}. Fits in:` : `${of.free.says}.`}</T>
-          {fit.map((item) => <Fit key={item.id} of={of} item={item} />)}
+          <T size={12.5} color={colors.muted} numberOfLines={1}>{fit.length ? `${of.free.says}. If you like:` : `${of.free.says}.`}</T>
+          {fit.map((item) => <Fit key={item.id} item={item} onDone={() => of.done({ ...item, done: false })} onOpen={() => of.openLoose(item)} />)}
         </View>
         {clock ? <Tile cell={clock} style={{ width: unit * 0.95, minHeight: unit * 0.95, alignItems: 'center', justifyContent: 'center' }}><ClockFace size={unit * 0.66} color={clock.accent.strong} ink={colors.ink} /></Tile> : null}
         {sticky || plus ? <View style={{ justifyContent: 'space-evenly' }}>{sticky}{plus}</View> : null}

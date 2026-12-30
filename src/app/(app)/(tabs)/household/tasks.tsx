@@ -4,7 +4,7 @@ import { Button, Empty, List, Screen } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import { openAdd } from '@/features/add/open';
 import { useDoneTasks, useOpenTasks } from '@/features/dashboard/data';
-import { byUrgency, timed, urgencyNow } from '@/features/home/limits';
+import { byUrgency, urgencyNow } from '@/features/home/limits';
 import { PastTask, PastTaskSheet, TaskRow, TaskSheet, type TaskDraft } from '@/features/home/parts';
 import { useMarkSeen, useNews } from '@/features/news/api';
 import type { Task } from '@/lib/types';
@@ -25,7 +25,7 @@ export default function Tasks() {
   const [editing, setEditing] = useState<TaskDraft | null>(null);
   const [reading, setReading] = useState<Task | null>(null);
   const openShown = (open.data ?? []).filter((t) => who === 'all' || t.assigned_to === who)
-    .map((task) => ({ task, urgency: urgencyNow(timed(task)), due: task.due_on })).sort(byUrgency);
+    .map((task) => ({ task, urgency: urgencyNow(task), due: task.due_on })).sort(byUrgency);
   const doneShown = (completed.data ?? []).filter((t) => tag === 'all' || (tag === 'notes' ? t.outcome || t.outcome_voice_path : t.urgency === tag));
 
   // This list shows notes in full, so looking at it is reading them. Urgent ones stay new until you open them.

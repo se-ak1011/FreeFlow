@@ -24,3 +24,5 @@ export const rangeAround = (starts: string, minutes: number) => {
 /** To choose how long something takes, with how long it takes now among them. */
 export const lengthsWith = (minutes: number) => [...new Set([5, 10, 15, 30, 45, 60, 90, 120, minutes])].sort((a, b) => a - b)
   .map((m) => ({ value: m, label: m < 60 ? `${m} min` : m === 60 ? '1 hour' : `${Number((m / 60).toFixed(2))} hours` }));
+/** The same, for who doesn't know. */
+export const lengthsOrNot = (minutes: number | null): { value: number | null; label: string }[] => [{ value: null, label: 'Not sure' }, ...lengthsWith(minutes ?? 30)];

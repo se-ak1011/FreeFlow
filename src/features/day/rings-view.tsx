@@ -86,12 +86,22 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
   const us = laid.find((l) => l.ring === 'us');
   const badge = us && pending ? { ...pending, r: us.r, wide: pending.label.length * 7.2 + 22, at: 0 } : null;
   if (us && badge) badge.at = freeSpot([...us.dots.map((d) => ({ from: (d.at % 360) - (us.bubble / 2) * us.k, to: (d.at % 360) + (us.bubble / 2 + 3) * us.k + d.wide })), { from: now - 4, to: now + 4 }], badge.wide * us.k);
+  // What has no time isn't at one either: it is a number on its ring, that opens the list.
+  const pills = laid.flatMap((l) => {
+    const count = of.anytime(l.ring).length;
+    if (!count) return [];
+    const says = `${count} any time`;
+    const wide = says.length * 6.6 + 18;
+    const taken = [...l.dots.map((d) => ({ from: (d.at % 360) - (l.bubble / 2) * l.k, to: (d.at % 360) + (l.bubble / 2 + 3) * l.k + d.wide })), { from: now - 3, to: now + 3 }];
+    return [{ ring: l.ring, r: l.r, k: l.k, count, says, wide, at: freeSpot(taken, wide * l.k), accent: l.accent }];
+  });
   // A ring with nothing on it says whose it is.
   const names = laid.filter((l) => !l.dots.length).map((l) => {
+    const pill = pills.find((p) => p.ring === l.ring);
     const text = titles[l.ring];
     const font = 13.5 * lettering.bodyScale;
     const wide = text.length * font * 0.58 * l.k;
-    const over = l === us && badge ? [{ from: badge.at - (badge.wide / 2) * l.k, to: badge.at + (badge.wide / 2) * l.k }] : [];
+    const over = [l === us ? badge : null, pill].flatMap((b) => (b ? [-360, 0].map((turn) => ({ from: b.at + turn - (b.wide / 2) * l.k, to: b.at + turn + (b.wide / 2) * l.k })) : []));
     const middleOf = freeSpot([...over, { from: now - 5, to: now + 5 }, { from: time.minute - 3, to: time.minute + 3 }], wide);
     const down = low(middleOf - wide / 2, wide);
     const [start, end] = down ? [middleOf + wide / 2, middleOf - wide / 2 - 25] : [middleOf - wide / 2, middleOf + wide / 2 + 25];
@@ -100,6 +110,8 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
   const words = [...laid.flatMap((l) => l.dots.flatMap((d) => d.words.map((w) => ({ ...w, font: l.font })))), ...names];
   // The hands lie on the rings, so they are in the colour of the words there.
   const line = laid[0]?.accent.word ?? colors.ink;
+  /** Along its ring, so that it never lies over the next one, and never upside down. */
+  const turned = (at: number) => { const a = ((at % 360) + 360) % 360; return a > 95 && a < 265 ? a - 180 : a; };
   const put = (degrees: number, r: number, wide: number, tall: number) => { const [x, y] = onRing(degrees, r, middle); return { position: 'absolute' as const, left: x - wide / 2, top: y - tall / 2, width: wide, height: tall }; };
   return (
     <View testID="day" style={{ width: size, height: size }}>
@@ -138,6 +150,14 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** W
           </Press>
         );
       }))}
+      {pills.map((p) => (
+        <View key={p.ring} style={[put(p.at, p.r, p.wide, 24), { transform: [{ rotate: `${turned(p.at)}deg` }] }]}>
+          <Press testID={`any ${p.ring}`} accessibilityRole="button" accessibilityLabel={`${titles[p.ring]}: ${p.count} for any time today`} hitSlop={10} onPress={() => of.list(p.ring)}
+            style={[styles.center, { height: 24, borderRadius: 12, borderWidth: 1.1, borderColor: p.accent.rim, backgroundColor: accents.home.page }]}>
+            <T kind="small" strong size={12} color={p.accent.strong} numberOfLines={1} allowFontScaling={false}>{p.says}</T>
+          </Press>
+        </View>
+      ))}
       {badge ? (
         <Press accessibilityRole="button" accessibilityLabel={`Us: ${badge.label}`} hitSlop={10} onPress={() => { tick(); router.push(badge.href); }}
           style={[put(badge.at, badge.r, badge.wide, 24), styles.center, { borderRadius: 12, backgroundColor: accents.home.fill }]}>
