@@ -44,8 +44,8 @@ const things = ['calendar', 'clock', 'money', 'tax', 'notes'];
 /** A press on the clock on Home counts, holding it opens the timers and alarms, and it says when one is running. */
 export interface OnClock { says: string; open: () => void }
 
-/** Home in one picture: what matters now, the day around it and every space. It is made for the room there is, so on most phones nothing has to scroll. `above`: how tall what comes before and right after it is. `after`: what can't wait. */
-export function HomeView(props: { clock: OnClock; cells: Cell[]; above: number; after: ReactNode }) {
+/** Home in one picture: what matters now, the day around it and every space. It is made for the room there is, so on most phones nothing has to scroll. `above`: how tall what comes before it is. */
+export function HomeView(props: { clock: OnClock; cells: Cell[]; above: number }) {
   const look = useLook();
   // Small words are clearer in printed letters. Whoever chose those has their own.
   const plain = useMemo(() => (look.lettering.style === 'hand' ? { ...look, lettering: look.workLettering } : look), [look]);
@@ -54,7 +54,7 @@ export function HomeView(props: { clock: OnClock; cells: Cell[]; above: number; 
 
 interface Layout { clock: OnClock; of: Moment; cells: Cell[]; width: number; room: number; hold: (cell: Cell) => (() => void) | undefined; sticky: ReactNode; plus: ReactNode }
 
-function Whole({ clock, cells, above, after }: { clock: OnClock; cells: Cell[]; above: number; after: ReactNode }) {
+function Whole({ clock, cells, above }: { clock: OnClock; cells: Cell[]; above: number }) {
   const { gap } = useLook();
   const accent = useAccent();
   const room = use(Room);
@@ -80,7 +80,6 @@ function Whole({ clock, cells, above, after }: { clock: OnClock; cells: Cell[]; 
         {allDay ? <T kind="small" size={13} numberOfLines={1} style={{ height: line, lineHeight: line, ...(Way === ways.rings ? { textAlign: 'center', paddingHorizontal: 56 } : null) }}>{allDay}</T> : null}
         {empty ? <Button small kind="soft" icon="repeat" label="Add your daily routine" onPress={() => router.push('/routine')} /> : null}
       </View>
-      {after}
       {of.sheets}
     </View>
   );

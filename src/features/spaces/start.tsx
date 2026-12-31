@@ -73,16 +73,16 @@ const useDayLook = () => { const { start } = useLook(); return { start, top: top
 export const TodayAtTop = () => (useTodayCell() ? null : <TodayButton />);
 
 /** Home with the day and every space, which someone can put in another order. */
-export function useStart(/** How tall what comes before the picture and `after` are. */ above: number, after: ReactNode) {
+export function useStart(/** How tall what comes before the picture is. */ above: number) {
   const spaces = useSpaces();
   const widgets: Record<string, Widget> = {
     piles: { title: 'My chart', icon: 'pie-chart', full: true, node: (chart) => <PileCard chart={chart} /> },
     ...Object.fromEntries(Object.entries(spaces).map(([id, { title, icon }]) => [id, { title, icon, full: true, colour: true, node: null }])),
   };
-  return useLayout('start', widgets, undefined, (cards) => <Board cards={cards} spaces={spaces} above={above} after={after} />);
+  return useLayout('start', widgets, undefined, (cards) => <Board cards={cards} spaces={spaces} above={above} />);
 }
 
-function Board({ cards, spaces, above, after }: { above: number; after: ReactNode; cards: Placed[]; spaces: Record<string, Space> }) {
+function Board({ cards, spaces, above }: { above: number; cards: Placed[]; spaces: Record<string, Space> }) {
   const { gap, accents } = useLook();
   const over = use(Over);
   const summary = useClockSummary();
@@ -93,7 +93,7 @@ function Board({ cards, spaces, above, after }: { above: number; after: ReactNod
   const chart = cards.find((c) => c.id === 'piles');
   return (
     <View style={{ flexGrow: 1, gap }}>
-      <HomeView cells={cells} above={above} after={after} clock={{ says: summary?.mini && summary.short !== 'Counting' && summary.short !== 'Paused' ? summary.short ?? '' : '', open: () => { tick(); over({ id: 'clock', title: clock.title, icon: clock.icon, accent: accents.home, node: clock.inside }); } }} />
+      <HomeView cells={cells} above={above} clock={{ says: summary?.mini && summary.short !== 'Counting' && summary.short !== 'Paused' ? summary.short ?? '' : '', open: () => { tick(); over({ id: 'clock', title: clock.title, icon: clock.icon, accent: accents.home, node: clock.inside }); } }} />
       {chart ? <PileCard chart={chart.chart ?? 'ring'} /> : null}
     </View>
   );

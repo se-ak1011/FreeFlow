@@ -17,7 +17,7 @@ import { checkInStatus, stageOf } from '@/features/us/status';
 import { tick } from '@/lib/haptics';
 import type { Moment } from './now';
 import { toTime } from './plan';
-import { bend, beside, degreesOf, fold, freeSpot, letter, low, onRing, ringOf, ringsFor, round, sizes, type Ring } from './rings';
+import { bend, beside, degreesOf, fold, freeSpot, letter, low, onRing, halfOf, lanesOf, ringOf, ringsFor, round, type Ring } from './rings';
 import { said, sign } from './track';
 
 const titles: Record<Ring, string> = { me: 'Me', us: 'Us', household: 'Household', business: 'Business' };
@@ -37,7 +37,7 @@ function usePending(): { label: string; href: Href } | null {
 
 /** The next twelve hours on a clock with a ring for each part of life. The long line is now, and what is still to come lies at its time with its name. */
 export function RingClock({ of, size, clock }: { of: Moment; size: number; /** The timer that is running, and what holding it opens. */ clock: { says: string; open: () => void } }) {
-  const { accents, colors, lettering } = useLook();
+  const { accents, colors, lettering, mode } = useLook();
   const { me, couple, settings } = useCouple();
   const time = hands(useNow(false));
   const count = useClockPress();
@@ -49,8 +49,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
   const shown = chosen.length ? chosen : mine;
   const pending = shown.includes('us') && !silent ? waits : null;
   const middle = size / 2;
-  const on = shown.map((ring) => of.ring.filter((p) => ringOf(p.dot.slot, me.id, couple) === ring));
-  const { band, radii, outer, inner } = sizes(shown.length, size);
+  const { lanes, outer, inner } = lanesOf(shown, size, minute);
   const now = degreesOf(minute);
   const next = of.pick ? undefined : of.about;
   /** From so near on, a fine line leads from now to what is next. */
@@ -60,25 +59,25 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
   /** Ticked off: small, and without its name. */
   const over = ({ dot }: { dot: Moment['ring'][number]['dot'] }) => dot.past === 'done';
   const hand = (degrees: number, from: number, to: number) => { const [[x1, y1], [x2, y2]] = [onRing(degrees, from, middle), onRing(degrees, to, middle)]; return { x1, y1, x2, y2 }; };
-  const laid = shown.map((ring, i) => {
-    const [r, parts] = [radii[i], on[i]];
+  const laid = lanes.map(({ key: lane, ring, half, lit, r, band }) => {
+    const parts = of.ring.filter((p) => ringOf(p.dot.slot, me.id, couple) === ring && (half === undefined || halfOf(p.dot) === half));
     /** Degrees for each pixel along this ring. */
     const k = 180 / Math.PI / r;
-    const bubble = Math.min(34, band - 4);
+    const bubble = Math.min(34, band - (half === undefined ? 4 : 1.5));
     /** What it is about now is a little bigger. */
-    const big = Math.min(bubble * 1.2, band + 2);
-    const wideOf = (part: Moment['ring'][number]) => (large(part.key) ? big : over(part) ? bubble * 0.62 : bubble);
+    const big = Math.min(bubble * 1.2, band + (half === undefined ? 2 : 5));
+    const wideOf = (part: Moment['ring'][number]) => (large(part.key) ? big : over(part) ? bubble * (half === undefined ? 0.62 : 0.72) : bubble);
     const full = (band >= 34 ? 12.5 : 11.5) * lettering.bodyScale;
     // Not further than just before the hand, or it would seem to be now.
     const last = 1 - ((bubble / 2 + 3) * k) / 360;
     const at = beside(parts.map((p) => p.dot.away / round), ((bubble + 2) * k) / 360).map((p) => now + Math.min(p, last) * 360);
     return {
-      ring, r, k, band, bubble, big, accent: accents[ring], dots: parts.map((part, n) => {
+      lane, half, lit, ring, r, k, band, bubble, big, accent: accents[ring], dots: parts.map((part, n) => {
         const from = at[n] + (wideOf(part) / 2 + 3) * k;
         const to = (at[n + 1] ?? now + 360) - ((parts[n + 1] ? wideOf(parts[n + 1]) : bubble) / 2 + 3) * k;
         const { title } = part.dot.slot;
         const wide_ = letter(title);
-        const named = (font: number) => ({ font, each: font * wide_, lines: over(part) && !large(part.key) ? [] : fold(title, Math.min((to - from) / k, r * 2.6), font * wide_, band >= 2.1 * font ? 2 : 1) });
+        const named = (font: number) => ({ font, each: font * wide_, lines: over(part) && !large(part.key) ? [] : fold(title, Math.min((to - from) / k, r * 2.6), font * wide_, half === undefined && band >= 2.1 * font ? 2 : 1) });
         // Rather a little smaller than cut off.
         const sizes_ = [0, 1, 2, 3, 4, 5, 6, 7].map((half) => named(full - (half / 2) * lettering.bodyScale));
         const { font, each, lines } = sizes_.find((s) => s.lines.join(' ') === title) ?? sizes_[0];
@@ -91,7 +90,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
           // Two lines lie on both sides of the middle of the ring. In the lower half the first one is on the inside.
           const off = lines.length > 1 ? (l ? -0.56 : 0.56) * font : 0;
           const end = 25;
-          return { text, dim: part.dim, color: accents[ring].word, id: `${ring}${n}${l}`, d: down ? bend(from + wides[l], from - end, r + font * 0.35 - off, middle) : bend(from, from + wides[l] + end, r - font * 0.35 + off, middle) };
+          return { text, dim: part.dim, color: accents[ring].word, id: `${lane}${n}${l}`, d: down ? bend(from + wides[l], from - end, r + font * 0.35 - off, middle) : bend(from, from + wides[l] + end, r - font * 0.35 + off, middle) };
         }) };
       }),
     };
@@ -101,16 +100,18 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
   if (us && badge) badge.at = freeSpot([...us.dots.map((d) => ({ from: (d.at % 360) - (us.bubble / 2) * us.k, to: (d.at % 360) + (us.bubble / 2 + 3) * us.k + d.wide })), { from: now - 4, to: now + 4 }], badge.wide * us.k);
   // What has no time isn't at one either: it is a number on its ring, that opens the list.
   const pills = laid.flatMap((l) => {
+    // On the half of the day that it is.
+    if (l.lit === false) return [];
     const count = of.anytime(l.ring).length;
     if (!count) return [];
     const says = `${count} to do`;
     const wide = says.length * 6.6 + 18;
     const taken = [...l.dots.map((d) => ({ from: (d.at % 360) - (l.bubble / 2) * l.k, to: (d.at % 360) + (l.bubble / 2 + 3) * l.k + d.wide })), { from: now - 3, to: now + 3 }];
-    return [{ ring: l.ring, r: l.r, k: l.k, count, says, wide, at: freeSpot(taken, wide * l.k), accent: l.accent }];
+    return [{ ring: l.ring, lane: l.lane, tall: Math.min(24, l.band), r: l.r, k: l.k, count, says, wide, at: freeSpot(taken, wide * l.k), accent: l.accent }];
   });
   // A ring with nothing on it says whose it is.
-  const names = laid.filter((l) => !l.dots.length).map((l) => {
-    const pill = pills.find((p) => p.ring === l.ring);
+  const names = laid.filter((l) => l.lit !== false && !laid.some((o) => o.ring === l.ring && o.dots.length)).map((l) => {
+    const pill = pills.find((p) => p.lane === l.lane);
     const text = titles[l.ring];
     const font = 13.5 * lettering.bodyScale;
     const wide = text.length * font * 0.58 * l.k;
@@ -118,7 +119,16 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
     const middleOf = freeSpot([...over, { from: now - 5, to: now + 5 }, { from: time.minute - 3, to: time.minute + 3 }], wide);
     const down = low(middleOf - wide / 2, wide);
     const [start, end] = down ? [middleOf + wide / 2, middleOf - wide / 2 - 25] : [middleOf - wide / 2, middleOf + wide / 2 + 25];
-    return { text, dim: false, color: l.accent.word, font, id: `name-${l.ring}`, d: bend(start, end, l.r + (down ? 1 : -1) * font * 0.35, middle) };
+    return { text, dim: false, color: l.accent.word, font, id: `name-${l.lane}`, taken: { from: middleOf - wide / 2, to: middleOf + wide / 2 }, d: bend(start, end, l.r + (down ? 1 : -1) * font * 0.35, middle) };
+  });
+  // A sun and a moon say which half of the day each step is.
+  const halves = laid.filter((l) => l.half !== undefined).map((l) => {
+    const pill = pills.find((p) => p.lane === l.lane);
+    const wide = 20 * l.k;
+    const taken = [...l.dots.map((d) => ({ from: (d.at % 360) - (d.size / 2) * l.k, to: (d.at % 360) + (d.size / 2 + 3) * l.k + d.wide })), ...(pill ? [{ from: pill.at - (pill.wide / 2) * l.k, to: pill.at + (pill.wide / 2) * l.k }] : []),
+      // With nothing on it, its name is there.
+      ...names.filter((n) => n.id === `name-${l.lane}`).map((n) => n.taken), { from: now - 5, to: now + 5 }];
+    return { ...l, wide, at: freeSpot(taken, wide) };
   });
   const words = [...laid.flatMap((l) => l.dots.flatMap((d) => d.words.map((w) => ({ ...w, font: d.font })))), ...names];
   // The hands lie on the rings, so they are in the colour of the words there.
@@ -132,10 +142,14 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
         <Circle cx={middle} cy={middle} r={middle - 0.6} fill={colors.surface} stroke={colors.line} strokeWidth={1} />
         {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 6, middle - 2.5)} stroke={colors.ink} strokeOpacity={0.5} strokeWidth={1.1} /> : null))}
         {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9.5, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 14 : 12.5} fontFamily={lettering.strong} fill={colors.ink} textAnchor="middle">{i + 1}</SvgText>; })}
-        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.piece} strokeWidth={l.band} />)}
+        {laid.map((l) => <Circle key={l.lane} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.piece} strokeWidth={l.band + (l.half === undefined ? 0 : 0.6)} />)}
+        {/* The half of the day that it is now comes forward: a little lighter, with its soft shadow on the other one. */}
+        {laid.filter((l) => l.lit !== undefined).flatMap((l) => (l.lit
+          ? [<Circle key="lit" testID={`lit ${l.half}`} cx={middle} cy={middle} r={l.r} fill="none" stroke={mode === 'dark' ? l.accent.rim : '#FFFFFF'} strokeOpacity={mode === 'dark' ? 0.24 : 0.17} strokeWidth={l.band} />]
+          : [8, 6, 4, 2].map((w) => <Circle key={w} cx={middle} cy={middle} r={l.half ? l.r - l.band / 2 + w / 2 : l.r + l.band / 2 - w / 2} fill="none" stroke="#000000" strokeOpacity={mode === 'dark' ? 0.14 : 0.05} strokeWidth={w} />)))}
         {/* A fine line around each says whose it is. */}
-        {laid.map((l) => <Circle key={l.ring} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.edge} strokeWidth={1.1} />)}
-        {laid.map((l) => { const d = l.dots.find((x) => isNext(x.part)); return d && !d.part.dot.past && d.at - now > 1 && d.at - now <= near ? <Path key={l.ring} testID="way" d={bend(now, d.at, l.r + l.band / 2 - 1.6, middle)} fill="none" stroke={accents.home.fill} strokeWidth={3} /> : null; })}
+        {laid.map((l) => <Circle key={l.lane} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.edge} strokeWidth={1.1} />)}
+        {laid.map((l) => { const d = l.dots.find((x) => isNext(x.part)); return d && !d.part.dot.past && d.at - now > 1 && d.at - now <= near ? <Path key={l.lane} testID="way" d={bend(now, d.at, l.r + l.band / 2 - 1.6, middle)} fill="none" stroke={accents.home.fill} strokeWidth={3} /> : null; })}
         {/* Soft, and behind the names and signs, so that it never crosses out what is on the rings. */}
         <Line testID="minutes" {...hand(time.minute, inner - 1, outer + 1)} stroke={line} strokeOpacity={0.45} strokeWidth={2.4} strokeLinecap="round" />
       </Svg>
@@ -163,6 +177,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
           <Icon name="x" size={16} color={colors.muted} />
         </Press>
       ) : null}
+      {halves.map((h) => <View key={h.lane} testID={`half ${h.half}`} accessible accessibilityLabel={h.half ? 'From noon on, on the outside' : 'The morning, on the inside'} pointerEvents="none" style={[put(h.at, h.r, 16, 16), styles.center, { opacity: h.lit ? 0.85 : 0.45 }]}><Icon name={h.half ? 'moon' : 'sunrise'} size={12.5} color={h.accent.word} /></View>)}
       {laid.flatMap((l) => l.dots.map(({ part, at, size: wide }) => {
         const now_ = isNext(part);
         const [ticked, waits_] = [over(part), part.dot.past === 'open'];
@@ -175,9 +190,9 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
         );
       }))}
       {pills.map((p) => (
-        <View key={p.ring} style={[put(p.at, p.r, p.wide, 24), { transform: [{ rotate: `${turned(p.at)}deg` }] }]}>
+        <View key={p.ring} style={[put(p.at, p.r, p.wide, p.tall), { transform: [{ rotate: `${turned(p.at)}deg` }] }]}>
           <Press testID={`any ${p.ring}`} accessibilityRole="button" accessibilityLabel={`${titles[p.ring]}: ${p.count} to do, without a time`} hitSlop={10} onPress={() => of.list(p.ring)}
-            style={[styles.center, { height: 24, borderRadius: 12, borderWidth: 1.1, borderColor: p.accent.rim, backgroundColor: accents.home.page }]}>
+            style={[styles.center, { height: p.tall, borderRadius: 12, borderWidth: 1.1, borderColor: p.accent.rim, backgroundColor: accents.home.page }]}>
             <T kind="small" strong size={12} color={p.accent.strong} numberOfLines={1} allowFontScaling={false}>{p.says}</T>
           </Press>
         </View>

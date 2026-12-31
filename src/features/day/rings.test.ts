@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from './plan.ts';
-import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, letter, low, nextOf, ringOf, ringsFor, sizes, timeAt, wholeDay, type Dot } from './rings.ts';
+import { ahead, bend, beside, cut, degreesOf, fold, freeSpot, halfOf, lanesOf, letter, low, nextOf, ringOf, ringsFor, timeAt, wholeDay, type Dot } from './rings.ts';
 
 const slot = (id: string, from: number, more: Partial<Slot> = {}): Slot => ({ id, title: id, kind: 'event', from, to: from + 30, done: false, ...more });
 
@@ -72,13 +72,13 @@ test('the badge goes where nothing is', () => {
 });
 
 test('the rings fit on a small phone, with a middle left for the time', () => {
-  for (const size of [290, 340, 400]) for (const count of [1, 2, 3, 4]) {
-    const { band, radii, inner } = sizes(count, size);
-    assert.equal(radii.length, count);
-    assert.ok(band > 20 && inner >= size * 0.117);
-    assert.ok(radii.at(-1)! + band / 2 <= size / 2 - 16);
+  for (const size of [290, 340, 400]) for (const mine of [ringsFor(true, false), ringsFor(false, false), ringsFor(true, true), ['me' as const], ['household' as const]]) {
+    const { lanes, inner } = lanesOf(mine, size, 600);
+    assert.equal(lanes.length, mine.length + (mine.includes('household') ? 1 : 0));
+    assert.ok(lanes.every((l) => l.band > 11) && inner >= size * 0.117, `${size} ${mine}`);
+    assert.ok(lanes.at(-1)!.r + lanes.at(-1)!.band / 2 <= size / 2 - 16);
     // None lies over another.
-    radii.slice(1).forEach((r, i) => assert.ok(r - radii[i] > band));
+    lanes.slice(1).forEach((l, i) => assert.ok(l.r - lanes[i].r >= (l.band + lanes[i].band) / 2 - 0.001));
   }
 });
 
@@ -102,4 +102,12 @@ test('all of today stays on the clock until the evening, ticked off or not', () 
   assert.equal((13 * 60 + 44 + noon[3].away) % 720, 690);
   const late = wholeDay(day, [at('early', 480)], 21 * 60);
   assert.deepEqual(late.map((d) => [d.slot.id, d.day, d.past]), [['lunch', 0, 'open'], ['dinner', 0, 'open'], ['early', 1, undefined]]);
+});
+
+test('the morning is a part of its own on the ring of the household', () => {
+  const at = (from: number) => halfOf({ slot: { from } as Dot['slot'] });
+  assert.deepEqual([at(8 * 60), at(11 * 60 + 59), at(12 * 60), at(18 * 60)], [0, 0, 1, 1]);
+  assert.deepEqual(lanesOf(ringsFor(true, false), 400, 600).lanes.map((l) => l.key), ['me', 'us', 'morning', 'later']);
+  // The half that it is now is the wider one.
+  for (const [now, wide] of [[10 * 60, 'morning'], [17 * 60, 'later']] as const) assert.deepEqual([...lanesOf(['household'], 400, now).lanes].sort((a, b) => b.band - a.band).map((l) => l.lit), [true, false], wide);
 });

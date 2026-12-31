@@ -105,14 +105,30 @@ export function freeSpot(taken: { from: number; to: number }[], wide: number): n
   return [0, 180, 270, 90, 30, 330, 150, 210, 60, 300, 120, 240].find(clear) ?? 0;
 }
 
-/** The rings with the space there is, all as wide as each other. From the middle outwards, each with its middle line. */
-export function sizes(count: number, size: number) {
+/** One track of the clock. The household has two on its ring: the morning, and around it the rest of the day. */
+export interface Lane { key: string; ring: Ring; half?: 0 | 1; /** The half of the day that it is now: a little wider, and lit. */ lit?: boolean; /** Its middle line. */ r: number; band: number }
+/** The rings with the space there is, from the middle outwards. The household's is a third wider, because there are two in it. */
+export function lanesOf(rings_: Ring[], size: number, now: Minute): { lanes: Lane[]; outer: number; inner: number } {
   const outer = size / 2 - 17;
   const gap = 2.5;
-  const band = Math.min(54, (outer - size * 0.118) / count - gap);
-  const radii = Array.from({ length: count }, (_, i) => outer - (count - 1 - i) * (band + gap) - band / 2);
-  return { band, radii, outer, inner: outer - count * (band + gap) };
+  const share = (ring: Ring) => (ring === 'household' ? 1.35 : 1);
+  const unit = Math.min(54, (outer - size * 0.118 - gap * rings_.length) / rings_.reduce((sum, r) => sum + share(r), 0));
+  let edge = outer;
+  const lanes: Lane[] = [];
+  for (const ring of [...rings_].reverse()) {
+    const band = unit * share(ring);
+    if (ring === 'household') {
+      const am = now < round;
+      const later = band * (am ? 0.43 : 0.57);
+      lanes.unshift({ key: 'morning', ring, half: 0, lit: am, r: edge - later - (band - later) / 2, band: band - later }, { key: 'later', ring, half: 1, lit: !am, r: edge - later / 2, band: later });
+    }
+    else lanes.unshift({ key: ring, ring, r: edge - band / 2, band });
+    edge -= band + gap;
+  }
+  return { lanes, outer, inner: edge };
 }
+/** Before noon, or after it. */
+export const halfOf = ({ slot }: Pick<Dot, 'slot'>): 0 | 1 => (slot.from % (2 * round) < round ? 0 : 1);
 
 /** Places on a ring for things that come after each other, moved apart until none covers another. */
 export function beside(places: number[], room: number): number[] {

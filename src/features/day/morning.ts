@@ -4,7 +4,7 @@ import type { Style } from '../../theme.ts';
 import { isOn as onDay, toMinute, toTime, type Minute } from './plan.ts';
 
 /** What is at a time that day. */
-const isOn = (item: Pick<RoutineItem, 'days' | 'any_time'>, day: string) => !item.any_time && onDay(item, day);
+const isOn = (item: Pick<RoutineItem, 'days' | 'month_day' | 'any_time'>, day: string) => !item.any_time && onDay(item, day);
 
 /** When someone goes to bed and gets up, on weekdays and at the weekend. */
 export type Sleep = NonNullable<Style['sleep']>;

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useUrgency } from '@/components/badge';
 import { Press } from '@/components/motion';
 import { rounded } from '@/components/organic';
-import { Icon, IconButton, T, useLook } from '@/components/ui';
+import { Icon, T, useLook } from '@/components/ui';
 import { useCouple, useMine } from '@/features/account/session';
 import { openTodos, TodoSheet } from '@/features/business/todos';
 import { canChange } from '@/features/business/whose';
@@ -23,11 +23,10 @@ import { useAction } from '@/lib/data';
 import { addDays, daysBetween, today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
 import type { BusinessTask, MoneyItem, Task } from '@/lib/types';
-import { space } from '@/theme';
 import { TaskSheet } from './parts';
-import { alarmOf, alarmText, type Alarm } from './serious';
+import { alarmOf, alarmShort, alarmText, type Alarm } from './serious';
 
-/** On Home right under the day, whichever way it looks: what costs something when it is late. Ordinary things that are late are never here. */
+/** On Home above the day, whichever way it looks: what costs something when it is late, on one line, so that the clock keeps its size. Ordinary things that are late are never here. */
 export function SeriousBanner() {
   const { me, settings } = useCouple();
   const { accents, colors, corner, mode } = useLook();
@@ -60,20 +59,22 @@ export function SeriousBanner() {
         const loud = t.how === 'now' || t.how === 'late';
         const ink = loud ? (mode === 'dark' ? '#FFC9C2' : '#FFFFFF') : strong;
         return (
-          <Animated.View key={t.id} entering={FadeInDown.duration(250)} exiting={FadeOut.duration(150)} testID="serious" style={[styles.banner, rounded(corner), { borderColor: fill, backgroundColor: loud ? (mode === 'dark' ? '#380F0D' : '#9E231C') : soft }]}>
-            <Press accessibilityRole="button" accessibilityLabel={`${t.title}. ${alarmText(t.due, now)}`} onPress={() => { tick(); setOpen(t.open); }} style={styles.words}>
-              <Icon name={t.how === 'far' ? 'flag' : 'alert-triangle'} size={loud ? 26 : 20} color={ink} />
-              <View style={{ flex: 1 }}>
-                <T kind="heading" size={loud ? 20 : 17} color={ink} accessibilityRole="none" numberOfLines={2} style={{ lineHeight: loud ? 24 : 21 }}>{t.title}</T>
-                <T kind="small" size={13.5} color={ink}>{`${t.from ? `${t.from}: ` : ''}${alarmText(t.due, now)}`}</T>
-              </View>
+          <Animated.View key={t.id} entering={FadeInDown.duration(250)} exiting={FadeOut.duration(150)} testID="serious" style={[styles.banner, rounded(Math.min(corner, 20)), { borderColor: fill, backgroundColor: loud ? (mode === 'dark' ? '#380F0D' : '#9E231C') : soft }]}>
+            <Press accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.from ? `${t.from}: ` : ''}${alarmText(t.due, now)}`} onPress={() => { tick(); setOpen(t.open); }} style={styles.words}>
+              <Icon name={t.how === 'far' ? 'flag' : 'alert-triangle'} size={16} color={ink} />
+              <T strong size={14.5} color={ink} numberOfLines={1} allowFontScaling={false} style={{ flexShrink: 1 }}>{t.title}</T>
+              <T size={13} color={ink} numberOfLines={1} allowFontScaling={false} style={{ flexShrink: 0 }}>{[t.from, alarmShort(t.due, now)].filter(Boolean).join(', ')}</T>
             </Press>
             {'item' in t.open ? (
               <Press accessibilityRole="button" accessibilityLabel={`${t.title}: paid`} disabled={busy} hitSlop={6} onPress={() => void act(() => savePaid(t.id, { paid_until: t.due, paid_on: now })).then((ok) => { if (ok) success(); })} style={[styles.more, { borderColor: ink }]}>
                 <T kind="small" strong size={13.5} color={ink}>Paid</T>
               </Press>
             ) : <AddToday id={t.id} title={t.title} ink={ink} spot={spot} />}
-            {loud ? null : <IconButton name="x" label={t.how === 'far' ? 'Put it away for a week' : 'Put it away until tomorrow'} color={ink} onPress={() => putOff(t.id)} />}
+            {loud ? null : (
+              <Press accessibilityRole="button" accessibilityLabel={t.how === 'far' ? 'Put it away for a week' : 'Put it away until tomorrow'} hitSlop={6} onPress={() => putOff(t.id)} style={{ width: 30, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="x" size={16} color={ink} />
+              </Press>
+            )}
             {i === 0 && list.length > 1 ? (
               <Press accessibilityRole="button" accessibilityLabel={all ? 'Show only the first' : `Show ${list.length - 1} more that can’t wait`} aria-expanded={all} hitSlop={8} onPress={() => { tick(); setAll(!all); }} style={[styles.more, { borderColor: ink }]}>
                 <T kind="small" strong size={13} color={ink}>{all ? 'Less' : `+${list.length - 1}`}</T>
@@ -117,7 +118,7 @@ function AddToday({ id, title, ink, spot }: { id: string; title: string; ink: st
     <>
       <Press accessibilityRole="button" accessibilityLabel={when ? `${title} is on your day: ${when}. Change` : `Add ${title} to ${spot.late ? 'tomorrow' : 'today'}`} disabled={busy} hitSlop={6}
         onPress={() => { tick(); if (there) setOpen(true); else void act(() => spot.add(id)).then((ok) => { if (ok) success(); }); }} style={[styles.more, { flexDirection: 'row', gap: 4, borderColor: ink }]}>
-        <Icon name={when ? 'check' : 'plus'} size={14} color={ink} />
+        {when ? <Icon name="check" size={13} color={ink} /> : null}
         <T kind="small" strong size={13.5} color={ink}>{when ?? 'Add'}</T>
       </Press>
       {open && there ? <SlotSheet slot={there.slot} day={there.day} all={there.all} onClose={() => setOpen(false)} /> : null}
@@ -126,7 +127,7 @@ function AddToday({ id, title, ink, spot }: { id: string; title: string; ink: st
 }
 
 const styles = StyleSheet.create({
-  banner: { flexDirection: 'row', alignItems: 'center', gap: space.s, borderWidth: 1.5, paddingHorizontal: space.m },
-  words: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 56, paddingVertical: 6 },
-  more: { minWidth: 36, minHeight: 32, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 38, borderWidth: 1.2, paddingLeft: 12, paddingRight: 5 },
+  words: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 36 },
+  more: { minWidth: 32, minHeight: 28, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1.2, alignItems: 'center', justifyContent: 'center' },
 });

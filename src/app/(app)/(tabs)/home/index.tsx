@@ -19,7 +19,6 @@ import { BusyCard } from '@/features/busy/card';
 import { BirthdaySoon } from '@/features/profile/birthday';
 import { DayCard } from '@/features/day/card';
 import { useDays, useToday } from '@/features/energy/api';
-import { useDocked } from '@/features/home/dock';
 import { KitchenKeeper } from '@/features/fridge/keeper';
 import { SeriousBanner } from '@/features/home/serious-banner';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
@@ -56,15 +55,9 @@ function Start() {
   const { me } = useCouple();
   const spaces = useSpot('spaces');
   const [banners, setBanners] = useState(0);
-  const [serious, setSerious] = useState(0);
   const between = useLook().gap;
-  // The + floats in that corner, and must not lie on the banner.
-  const corner = useDocked() ? 0 : 46;
   const gap = between + 4;
-  // What can't wait is loud enough to stand under the day, so that what comes next is the first thing to see.
-  const page = useStart((banners ? banners + gap : 0) + (serious ? serious + between + corner : 0), (
-    <View style={{ marginTop: serious ? 0 : -between, marginBottom: serious ? corner : 0 }}><View onLayout={(e) => setSerious(e.nativeEvent.layout.height)} style={{ gap: between }}>{silent ? null : <SeriousBanner />}</View></View>
-  ));
+  const page = useStart(banners ? banners + gap : 0);
   const date = fromDay(today()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <WithPanels>
@@ -75,6 +68,7 @@ function Start() {
         {silent ? null : <UpdateCard />}
         <BusyCard />
         <PartnerTag />
+        {silent ? null : <SeriousBanner />}
       </View>
       <View ref={spaces} collapsable={false} style={{ flexGrow: 1 }}>{page}</View>
       {silent ? null : <><BirthdaySoon /><NewsCard /></>}

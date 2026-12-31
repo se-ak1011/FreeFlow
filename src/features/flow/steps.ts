@@ -194,6 +194,7 @@ export function stepFrom(a: FlowAction, refs: Map<string, Target>, { me, partner
     if (until && until > starts) set('minutes', Math.min(720, Math.max(5, inMinutes(until) - inMinutes(starts))), `until ${until}`);
     if (until && until > starts && row.open_end) set('open_end', false, `until ${until}`);
     if (days) set('days', days, daysLabel(days));
+    if (days && row.month_day) set('month_day', null);
     // A new time outside the hours it can move between leaves those behind.
     const from = values.starts as string | undefined;
     if (from && row.earliest && row.latest && (from < row.earliest.slice(0, 5) || inMinutes(from) + Number(values.minutes ?? row.minutes) > inMinutes(row.latest))) { set('earliest', null); set('latest', null); }

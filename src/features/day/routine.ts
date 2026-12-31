@@ -1,3 +1,4 @@
+import { fromDay } from '../../lib/dates.ts';
 import type { RoutineItem } from '../../lib/types.ts';
 
 const every = [1, 2, 3, 4, 5, 6, 7];
@@ -12,6 +13,18 @@ export const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const daysLabel = (days: number[]) => {
   const has = (list: number[]) => days.length === list.length && list.every((d) => days.includes(d));
   return has(every) ? 'every day' : has([1, 2, 3, 4, 5]) ? 'weekdays' : has([6, 7]) ? 'weekends' : [...days].sort().map((d) => weekdays[d - 1]).join(' ');
+};
+
+export const nth = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+/** How often it comes back, in words. */
+export const oftenLabel = (item: Pick<RoutineItem, 'days' | 'month_day'>) => (item.month_day ? `every month on the ${nth(item.month_day)}` : daysLabel(item.days));
+
+export type Often = 'day' | 'week' | 'month';
+export const oftenOf = (item: Pick<RoutineItem, 'days' | 'month_day'>): Often => (item.month_day ? 'month' : item.days.length === 7 ? 'day' : 'week');
+/** What to start from when someone says how often: the day of the week, or of the month, that it is on `day`. */
+export const comesBack = (often: Often, day: string): Pick<RoutineItem, 'days'> & { month_day: number | null } => {
+  const date = fromDay(day);
+  return { days: often === 'day' ? every : [date.getDay() || 7], month_day: often === 'month' ? date.getDate() : null };
 };
 
 /** What someone probably means when they let something move: an hour before, and until an hour after. */

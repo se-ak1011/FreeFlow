@@ -22,6 +22,11 @@ export function alarmOf(t: Weighed, now = today()): Alarm | null {
   return left < 0 ? 'late' : left <= 1 ? 'now' : left <= before.coming ? 'coming' : left <= before.far ? 'far' : null;
 }
 
+/** The same in a word or two, for one line. */
+export function alarmShort(due_on: string, now = today()): string {
+  const left = daysBetween(now, due_on);
+  return left < 0 ? `${left === -1 ? '1 day' : `${-left} days`} late` : left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`;
+}
 export function alarmText(due_on: string, now = today()): string {
   const left = daysBetween(now, due_on);
   if (left < 0) return `${left === -1 ? '1 day' : `${-left} days`} late. It can still be put right: start with this one.`;

@@ -7,10 +7,12 @@ import { Button, Card, Checkbox, Icon, IconButton, T, useAccent, useLook } from 
 import { useMine } from '@/features/account/session';
 import { saveMark, saveRoutine } from '@/features/day/api';
 import { Asked } from '@/features/day/asked';
-import { Fit } from '@/features/day/now';
+import { LeftList, useLeft } from '@/features/day/left';
+import { Fit, OnClock, useOnClock } from '@/features/day/now';
 import { toTime, type Loose, type Slot } from '@/features/day/plan';
 import { ticks } from '@/features/day/rings';
 import { asSlot, SlotSheet, useTickSlot } from '@/features/day/slot-sheet';
+import { comesBack, nth, weekdays, type Often } from '@/features/day/routine';
 import { useDay } from '@/features/day/use-day';
 import { saveTask } from '@/features/home/api';
 import { onDayOnly } from '@/features/home/limits';
@@ -39,6 +41,8 @@ export function TodayPopup() {
   const tickSlot = useTickSlot(today(), all);
   const children = useChildren().data ?? [];
   const { act, busy } = useAction();
+  const left = useLeft();
+  const onClock = useOnClock(all);
   const [open, setOpen] = useState<Slot | null>(null);
   const [adding, setAdding] = useState(false);
   const now = all.minute ?? 0;
@@ -53,8 +57,10 @@ export function TodayPopup() {
   return (
     <View style={{ gap: space.l }}>
       {all.asked.length ? <Card style={{ gap: space.l }}>{all.asked.map((w) => <Asked key={w.id} want={w} items={children} slots={all.slots} after={now} />)}</Card> : null}
+      {left.items.length ? <Part icon="rotate-ccw" title="Yesterday" note="Still open"><LeftList of={left} /></Part> : null}
       <Part icon="clock" title="Schedule" note={mine ? `${done} of ${mine} done` : undefined} action={<Button small kind="soft" icon="plus" label="Add" name="Add to your schedule" onPress={() => { tick(); setAdding(true); }} />}>
-        <View testID="schedule">
+        <Ways ways={[{ icon: 'repeat', label: 'What repeats', href: '/routine' }, { icon: 'align-left', label: 'Hour by hour', href: '/day' }]} />
+        <View testID="schedule" style={{ paddingTop: space.s }}>
           {all.allDay.map((e) => <Line key={e.key} time="All day" title={e.title} onOpen={e.open} />)}
           {all.slots.map((s, i) => (
             <View key={s.id}>
@@ -66,19 +72,18 @@ export function TodayPopup() {
           ))}
           {nowAt < 0 && all.slots.length ? <Now at={now} /> : null}
           {regular.map((l) => <Line key={l.id} time="Any time" title={l.title} onOpen={() => { tick(); setOpen(asSlot(l)); }} onTick={own(l) ? () => void tickSlot({ ...l, done: false }) : undefined} />)}
-          {all.slots.length || regular.length || all.allDay.length ? null : <T kind="small">Nothing yet. Add your meals and other regulars once, and they come back every day.</T>}
+          {all.slots.length || regular.length || all.allDay.length ? null : <T kind="small">Nothing yet. Add your meals and whatever else repeats once, and they come back every day.</T>}
         </View>
-        <Ways ways={[{ icon: 'repeat', label: 'Regulars', href: '/routine' }, { icon: 'align-left', label: 'Hour by hour', href: '/day' }]} />
       </Part>
       <Part icon="check-square" title="To-dos" note={todos.length ? `${todos.length} for today` : undefined} page="/household/tasks">
         <View testID="todos">
-          {todos.map((l) => fit(l))}
-          {todos.length ? null : <T kind="small">{whenever.length ? 'Nothing for today. These can wait, + puts one on today.' : 'Nothing to do. Type one below.'}</T>}
+          {todos.map((l) => fit(l, own(l) ? { end: <OnClock item={l} onPress={onClock} /> } : undefined))}
+          {todos.length ? null : <T kind="small">{whenever.length ? 'Nothing for today. These can wait.' : 'Nothing to do. Type one below.'}</T>}
         </View>
         {whenever.length ? (
           <View>
-            {todos.length ? <T kind="small" style={{ paddingTop: space.s }}>Whenever you like</T> : null}
-            {whenever.slice(0, 6).map((l) => fit(l, { end: <IconButton name="plus" label={`Put ${l.title} on today`} color={accent.strong} onPress={() => { if (!busy) void act(() => saveMark(relationshipId, { day: today(), item_id: l.id, at: null, state: 'today' })); }} /> }))}
+            <T kind="small" style={{ paddingTop: space.s }}>{`${todos.length ? 'Whenever you like: ' : ''}+ is for today, the clock gives it the next free time.`}</T>
+            {whenever.slice(0, 6).map((l) => fit(l, { end: <><IconButton name="plus" label={`Put ${l.title} on today`} color={accent.strong} onPress={() => { if (!busy) void act(() => saveMark(relationshipId, { day: today(), item_id: l.id, at: null, state: 'today' })); }} />{own(l) ? <OnClock item={l} onPress={onClock} /> : null}</> }))}
             {whenever.length > 6 ? <Button small kind="plain" label={`All ${whenever.length + todos.length} to-dos`} onPress={() => { tick(); router.push('/household/tasks'); }} /> : null}
           </View>
         ) : null}
@@ -108,26 +113,26 @@ function Now({ at }: { at: number }) {
   const accent = useAccent();
   return (
     <View accessible accessibilityLabel={`Now ${toTime(at)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, height: 18 }}>
-      <T kind="small" size={12} strong color={accent.strong} style={{ width: 62 }}>{`Now ${toTime(at)}`}</T>
+      <T kind="small" size={12} strong color={accent.strong} numberOfLines={1} allowFontScaling={false} style={{ width: 66 }}>{`Now ${toTime(at)}`}</T>
       <View style={{ flex: 1, height: 1.5, backgroundColor: accent.strong, opacity: 0.6 }} />
     </View>
   );
 }
 
-const everyDay = [1, 2, 3, 4, 5, 6, 7];
-/** One thing at a time of the day: only today, or from now on every day. */
+/** One thing at a time of the day: only today, or from now on every day, week or month. */
 function AddToSchedule({ now, onClose }: { now: number; onClose: () => void }) {
   const { relationshipId, me, partner, couple, sharing } = useMine();
   const { act, busy } = useAction();
   const [title, setTitle] = useState('');
   const [at, setAt] = useState<string | null>(toTime(Math.min(23 * 60 + 45, Math.ceil((now + 1) / 15) * 15)));
-  const [often, setOften] = useState<'today' | 'daily'>('today');
+  const [often, setOften] = useState<'today' | Often>('today');
   const [both, setBoth] = useState(true);
   const name = title.trim();
+  const on = comesBack('month', today());
   const own = couple && !both ? me.id : null;
   const save = async () => {
     const ok = await act(async () => {
-      if (often === 'daily') return saveRoutine(relationshipId, { title: name, picture: null, starts: at ?? '09:00', minutes: 30, any_time: !at, open_end: true, earliest: null, latest: null, private_to: own, days: everyDay, for_kids: false, child_id: null });
+      if (often !== 'today') return saveRoutine(relationshipId, { title: name, picture: null, starts: at ?? '09:00', minutes: 30, any_time: !at, open_end: true, earliest: null, latest: null, private_to: own, ...comesBack(often, today()), for_kids: false, child_id: null });
       const id = await saveTask(relationshipId, { ...newTask(), title: name, assigned_to: own, private_to: own, ...onDayOnly(today()) });
       if (at) await saveMark(relationshipId, { day: today(), item_id: id, at, state: null });
     });
@@ -137,7 +142,7 @@ function AddToSchedule({ now, onClose }: { now: number; onClose: () => void }) {
     <Sheet title="Add to your schedule" onClose={onClose}>
       <Field label="What is it?" placeholder="Lunch, brush teeth, bath" value={title} onChangeText={setTitle} maxLength={80} autoFocus />
       <TimeField label="When? (optional)" value={at} onChange={setAt} />
-      <Chips label="How often?" options={[{ value: 'today', label: 'Only today' }, { value: 'daily', label: 'Every day' }]} value={often} onChange={setOften} />
+      <Chips label="How often?" options={[{ value: 'today', label: 'Only today' }, { value: 'day', label: 'Every day' }, { value: 'week', label: `Every ${weekdays[on.days[0] - 1]}` }, { value: 'month', label: `Monthly, on the ${nth(on.month_day!)}` }]} value={often} onChange={setOften} />
       {couple && partner ? <Chips label="Who sees it?" options={sharing} value={both} onChange={setBoth} /> : null}
       <Button label="Add it" busy={busy} disabled={!name} onPress={() => void save()} />
     </Sheet>

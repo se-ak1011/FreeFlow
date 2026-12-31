@@ -21,6 +21,7 @@ import { monthRange, paymentDates, paymentsBetween } from '../money/schedule.ts'
 import { numbers } from '../money/think.ts';
 import { fromWaking, parts as sleepParts, type Sleep } from '../day/morning.ts';
 import { toMinute } from '../day/plan.ts';
+import { oftenLabel } from '../day/routine.ts';
 import { daysLabel, kindNames, refsOf, type Step } from './steps.ts';
 
 /** What someone can let Flow look at. `quiet`: off until they switch it on. */
@@ -92,7 +93,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
       ...list('Events, from a week ago to four months ahead', planned(home.events), 60),
       ...list('Reminders', home.notes.filter((n) => n.kind === 'reminder' && !n.done_at).map((n) => words(ref(n.id) + short(n.title, 150), n.remind_on)), 20),
       ...home.lists.flatMap((l) => list(`To buy, on ${ref(l.id)}${short(l.name, 60)}`, l.shopping_items.filter((i) => !i.purchased_at).map((i) => words(ref(i.id) + short(i.name, 80), i.quantity)))),
-      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.any_time ? 'any time' : r.starts.slice(0, 5)} ${short(r.title, 80)}, ${daysLabel(r.days)}${r.private_to ? ', only the reader sees it' : ''}`), 30),
+      ...list('Routine', home.routine.map((r) => `${ref(r.id)}${r.any_time ? 'any time' : r.starts.slice(0, 5)} ${short(r.title, 80)}, ${r.month_day ? oftenLabel(r) : daysLabel(r.days)}${r.private_to ? ', only the reader sees it' : ''}`), 30),
       up ? `${who.me}’s day started at ${up.up.slice(0, 5)} today${later.length ? `, so today only: ${later.slice(0, 8).map((r) => `${short(r.title, 60)} at ${r.starts.slice(0, 5)}`).join(', ')}` : ''}.` : '',
       who.sleep ? `${who.me}’s sleep schedule: ${sleepParts.map((p) => `${p.label.toLowerCase()} from ${who.sleep![p.value].bed} to ${who.sleep![p.value].up}`).join(', ')}.` : '',
       ...list('Meals, from a week ago on', home.meals.filter((m) => m.day >= before).map((m) => words(`${ref(m.id)}${m.day} ${m.meal}: ${short(m.title, 100)}`, m.easy && 'easy', m.cook_id && `${nameOf(m.cook_id) === 'You' ? who.me : nameOf(m.cook_id)} cooks`, m.day >= now && m.ingredients.length > 0 && `needs ${short(m.ingredients.join('; '), 300)}${m.shopped ? ' (put on the shopping list)' : ''}`)), 60),
@@ -163,7 +164,7 @@ export function describe(seen: Seen, who: { me: string; partner: string | null; 
 
 /** Every page Flow can send someone to. */
 export const pagesOf: Record<FlowPage, { href: string; name: string }> = {
-  home: { href: '/home', name: 'Home' }, day: { href: '/day', name: 'Today' }, routine: { href: '/routine', name: 'Regulars' }, household: { href: '/household', name: 'Household' },
+  home: { href: '/home', name: 'Home' }, day: { href: '/day', name: 'Today' }, routine: { href: '/routine', name: 'What repeats' }, household: { href: '/household', name: 'Household' },
   tasks: { href: '/household/tasks', name: 'To-do list' }, shopping: { href: '/household/shopping', name: 'Shopping' }, meals: { href: '/household/meals', name: 'Meals' }, calendar: { href: '/calendar', name: 'Calendar' }, us: { href: '/us', name: 'Us' },
   suggestions: { href: '/us/suggestions', name: 'Suggestions' }, talk: { href: '/us/talk', name: 'A time to talk' }, bridge: { href: '/us/bridges', name: 'Bridge' }, help: { href: '/us/help', name: 'Get help' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
   goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },

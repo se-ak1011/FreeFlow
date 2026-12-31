@@ -63,7 +63,7 @@ export default function DayPage() {
         {all.isToday ? <DayStart /> : <Button small kind="plain" label="Back to today" onPress={() => setDay(today())} />}
         {all.asked.length ? <Card style={{ gap: space.l }}>{all.asked.map((w) => <Asked key={w.id} want={w} items={children} slots={slots} after={minute ?? 0} />)}</Card> : null}
         {allDay.length ? <List>{allDay.map((e) => <Row key={e.key} icon="sun" title={e.title} detail="All day" onPress={e.open} />)}</List> : null}
-        {([['Regulars, any time', true], [all.isToday ? 'To-dos for today' : 'To-dos', false]] as const).map(([name, daily]) => ({ name, list: anytime.filter((l) => (l.kind === 'routine') === daily) })).filter((g) => g.list.length).map(({ name, list }) => (
+        {([['Repeats, any time', true], [all.isToday ? 'To-dos for today' : 'To-dos', false]] as const).map(([name, daily]) => ({ name, list: anytime.filter((l) => (l.kind === 'routine') === daily) })).filter((g) => g.list.length).map(({ name, list }) => (
           <Card key={name} style={{ gap: 0 }}>
             <T kind="heading" size={19}>{name}</T>
             {all.gentle ? <T kind="small">Take it easy. All of this can wait.</T> : null}
@@ -87,7 +87,7 @@ export default function DayPage() {
           </Group>
         ) : null}
         {all.isToday && !busyNow.mine ? <Button kind="soft" icon="play" label="Start something else" onPress={() => setFree(true)} /> : null}
-        <Button kind="soft" icon="repeat" label="Regulars" onPress={() => router.push('/routine')} />
+        <Button kind="soft" icon="repeat" label="What repeats" onPress={() => router.push('/routine')} />
         <Button kind="soft" icon="plus" label="Add an appointment" onPress={() => all.calendar.add(day)} />
       </Screen>
       {open ? <SlotSheet key={open.id} slot={open} day={day} all={all} onClose={() => setOpen(null)} /> : null}

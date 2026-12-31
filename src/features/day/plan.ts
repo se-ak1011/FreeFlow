@@ -34,7 +34,12 @@ const reach = 120;
 
 const overlaps = (a: Block, b: Block) => a.from < b.to && b.from < a.to;
 const weekday = (day: string) => fromDay(day).getDay() || 7;
-export const isOn = (item: Pick<RoutineItem, 'days'>, day: string) => item.days.includes(weekday(day));
+export function isOn(item: Pick<RoutineItem, 'days' | 'month_day'>, day: string): boolean {
+  if (!item.month_day) return item.days.includes(weekday(day));
+  const date = fromDay(day);
+  // The 31st is the last day of a shorter month.
+  return date.getDate() === Math.min(item.month_day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate());
+}
 
 /** Between which times something of the routine may start. */
 function rangeOf(item: Pick<RoutineItem, 'starts' | 'minutes' | 'earliest' | 'latest'>): Block {
@@ -164,9 +169,9 @@ export const busyOn = (times: BusyTime[], day: string): Block[] => times
 /** Longer than this is a day at work or out, not one thing to do: there is room for something else in it. */
 const longest = 4 * 60;
 /** An hour later than its time, or than now if that has gone by; and if something has to be done then, as soon as there is room after it. Null if that isn't today any more. */
-export function hourLater(it: Block, others: Block[], now: Minute): Minute | null {
-  const length = it.to - it.from;
-  let from = Math.max(it.from, now) + 60;
+export const hourLater = (it: Block, others: Block[], now: Minute): Minute | null => roomFrom(Math.max(it.from, now) + 60, it.to - it.from, others);
+/** From when there is room for something so long: at once, or as soon as what has to be done then is over. */
+export function roomFrom(from: Minute, length: number, others: Block[]): Minute | null {
   for (const o of others.filter((o) => o.to - o.from <= longest).sort((a, b) => a.from - b.from)) if (overlaps(o, { from, to: from + length })) from = o.to;
   return from < 24 * 60 ? from : null;
 }
