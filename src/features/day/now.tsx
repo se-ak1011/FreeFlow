@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Press } from '@/components/motion';
@@ -6,10 +7,8 @@ import { UrgencyDot } from '@/components/badge';
 import { Sheet } from '@/components/forms';
 import { onlyMe, useCouple, useMine } from '@/features/account/session';
 import { openAdd } from '@/features/add/open';
-import { forgotten, howLong as howLongSince } from '@/features/busy/busy';
-import { BusySheet } from '@/features/busy/card';
 import { useBusy } from '@/features/busy/provider';
-import { useNow } from '@/features/clock/store';
+import { useRunning } from '@/features/busy/running';
 import { useSilent } from '@/features/reminders/store';
 import { useAction } from '@/lib/data';
 import { addDays, today } from '@/lib/dates';
@@ -40,8 +39,8 @@ export function useMoment(all: Day, onOpen: () => void) {
   const { me, couple } = useCouple();
   const view = useAhead(all);
   const busy = useBusy();
+  const busyWith = useRunning().count;
   const tickSlot = useTickSlot(today(), all);
-  const clock = useNow(false);
   const { waiting, started } = useMorning();
   const left = useLeft();
   const onClock = useOnClock(all);
@@ -50,7 +49,6 @@ export function useMoment(all: Day, onOpen: () => void) {
   const [pick, setPick] = useState<string | null>(null);
   const [focus, setFocus] = useState<Area | null>(null);
   const [sheet, setSheet] = useState<{ slot: Slot; day: 0 | 1 } | null>(null);
-  const [more, setMore] = useState(false);
   const [list, setList] = useState<Ring | null>(null);
   useEffect(() => { if (!pick) return; const timer = setTimeout(() => setPick(null), forgets); return () => clearTimeout(timer); }, [pick]);
   const minute = all.minute ?? 0;
@@ -77,21 +75,26 @@ export function useMoment(all: Day, onOpen: () => void) {
   const whole = view.whole.filter((d) => view.areaOf(d)).map((dot) => ({ dot, from: 0, to: 0, lane: 0, lanes: 1, key: keyOf(dot), area: view.areaOf(dot)! }));
   const inFocus = (p: (typeof found)[number]) => !focus || belongs(focus, p.area, p.dot);
   const chosen = [...found, ...whole].find((p) => p.key === pick);
-  const running = !chosen && !focus ? busy.mine : undefined;
-  const next = focus ? found.find(inFocus) : found.find((p) => view.next && p.key === keyOf(view.next));
-  const greet = waiting && all.routine.length > 0 && !chosen && !focus && !running;
+  // What goes on already has its own line above this. Here is what else there is.
+  const going = new Set(busy.mine.map((a) => a.item_id));
+  const running = ({ slot }: Pick<Dot, 'slot'>) => going.has(slot.id) || going.has(all.entries.get(slot.id)?.id ?? '');
+  const upNext = view.next(running);
+  const next = focus ? found.find(inFocus) : found.find((p) => upNext && p.key === keyOf(upNext));
+  const greet = waiting && all.routine.length > 0 && !chosen && !focus && !going.size;
   // Over, and nobody ticked it off: Flow asks, what was last first. Never about work.
   // Not about anything from before the day began: that isn't what someone who just got up wants to hear.
   // First what is open from yesterday, for who fell asleep before they could say so. That is a quiet question, so it is there with Do Not Disturb too.
-  const open_ = greet || chosen || focus || running || minute >= askUntil ? [] : left.items;
-  const asked = open_.length || greet || chosen || focus || running || silent ? undefined
-    : whole.filter((p) => p.dot.past === 'open' && !(started && p.dot.slot.from < toMinute(started.up)) && p.area !== 'business' && own(p.dot.slot)).sort((a, b) => b.dot.slot.to - a.dot.slot.to)[0];
+  const open_ = greet || chosen || focus || minute >= askUntil ? [] : left.items;
+  const asked = open_.length || greet || chosen || focus || silent ? undefined
+    : whole.filter((p) => p.dot.past === 'open' && !running(p.dot) && !(started && p.dot.slot.from < toMinute(started.up)) && p.area !== 'business' && own(p.dot.slot)).sort((a, b) => b.dot.slot.to - a.dot.slot.to)[0];
   const ringOfIt = (l: Loose) => ringOf(l, me.id, couple);
   const anytime = all.anytime.filter((l) => view.shown.includes(ringOfIt(l)));
   const untimed = [...anytime, ...all.later.filter((l) => view.shown.includes(ringOfIt(l)))];
   // Nothing more at a time today: then what can be done at any time. Work is never next, unless someone looks at it.
-  const loose = asked || open_.length || chosen || running || (next && !next.dot.day) || minute >= evening ? undefined : anytime.find((l) => own(l) && (focus ? ringOfIt(l) === focus : l.kind !== 'todo'));
-  const about = open_.length ? undefined : chosen ?? asked ?? (running ? found.find((p) => p.dot.slot.id === running.item_id || all.entries.get(p.dot.slot.id)?.id === running.item_id) : loose ? undefined : next);
+  const loose = asked || open_.length || chosen || (next && !next.dot.day) || minute >= evening ? undefined : anytime.find((l) => own(l) && !going.has(l.id) && (focus ? ringOfIt(l) === focus : l.kind !== 'todo'));
+  const about = open_.length ? undefined : chosen ?? asked ?? (loose ? undefined : next);
+  /** Something is on, and nothing else has to be done meanwhile. */
+  const waitingFor = busyWith > 0 && !greet && !open_.length && !about && !loose && !focus;
   const shownAs = (p: (typeof found)[number]): Part => ({ ...p, dim: Boolean(chosen && p.key !== chosen.key) || !inFocus(p), lit: p.key === chosen?.key });
   const [parts, ring] = [found.map(shownAs), whole.map(shownAs)];
 
@@ -101,21 +104,21 @@ export function useMoment(all: Day, onOpen: () => void) {
   const done = (slot: Pick<Slot, 'id' | 'title' | 'kind' | 'done'>) => { tick(); setPick(null); void tickSlot({ ...slot, done: false }); };
 
   const slot = about?.dot.slot;
-  const title = greet ? 'Start my day' : open_.length ? (open_.length > 2 ? `${open_.length} things` : open_.map((l) => l.title).join(' and ')) : slot?.title ?? running?.title ?? loose?.title ?? (focus ? 'Nothing to come' : 'Nothing planned');
-  const caption = greet ? 'Good morning' : open_.length ? 'Yesterday, done?' : asked ? 'Done?' : shifted ? `Moved to ${shifted.to}` : chosen ? `${chosen.dot.day ? 'Tomorrow ' : ''}${toTime(slot!.from)}${slot!.open ? '' : ` to ${toTime(slot!.to)}`}` : running ? `You’re on: ${forgotten(running, clock) ? 'still at it?' : howLongSince(running, clock)}` : loose ? 'Any time today' : focus && !slot ? names[focus]
+  const title = greet ? 'Start my day' : open_.length ? (open_.length > 2 ? `${open_.length} things` : open_.map((l) => l.title).join(' and ')) : slot?.title ?? loose?.title ?? (focus ? 'Nothing to come' : waitingFor ? 'Time for you' : 'Nothing planned');
+  const caption = greet ? 'Good morning' : open_.length ? 'Yesterday, done?' : asked ? 'Done?' : shifted ? `Moved to ${shifted.to}` : chosen ? `${chosen.dot.day ? 'Tomorrow ' : ''}${toTime(slot!.from)}${slot!.open ? '' : ` to ${toTime(slot!.to)}`}` : waitingFor ? 'Meanwhile' : loose ? 'Any time today' : focus && !slot ? names[focus]
     : !slot ? 'Today' : about!.dot.away <= 0 ? 'Now' : `${about!.dot.day ? 'Tomorrow' : 'At'} ${toTime(slot.from)}`;
-  const says = greet || open_.length ? '' : running ? (forgotten(running, clock) ? 'Still at it?' : howLongSince(running, clock)) : slot ? [slot.open ? '' : howLong(slot.to - slot.from), names[about!.area]].filter(Boolean).join(', ') : loose ? names[ringOfIt(loose)] : focus ? '' : 'Tap an empty time to add something';
+  const says = greet || open_.length ? '' : slot ? [slot.open ? '' : howLong(slot.to - slot.from), names[about!.area]].filter(Boolean).join(', ') : loose ? names[ringOfIt(loose)] : focus || waitingFor ? '' : 'Tap an empty time to add something';
   const startable = slot && !about!.dot.day ? all.startable(slot) : loose ? all.startable(asSlot(loose)) : null;
   const start = () => { tick(); callFlow(); };
-  const press = greet ? start : open_.length ? () => { tick(); setBefore(true); } : chosen ? () => open(chosen.dot) : running ? () => setMore(true) : asked ? onOpen : loose ? () => openLoose(loose) : onOpen;
-  const label = greet ? 'Start my day' : open_.length ? `Open from yesterday: ${title}` : chosen ? `Open ${title}` : running ? `More about ${title}` : asked ? `Is ${title} done? Open today` : loose ? `Open ${title}` : `Unfold your day. ${caption}: ${title}`;
+  const press = greet ? start : open_.length ? () => { tick(); setBefore(true); } : chosen ? () => open(chosen.dot) : asked ? onOpen : loose ? () => openLoose(loose) : onOpen;
+  const label = greet ? 'Start my day' : open_.length ? `Open from yesterday: ${title}` : chosen ? `Open ${title}` : asked ? `Is ${title} done? Open today` : loose ? `Open ${title}` : `Unfold your day. ${caption}: ${title}`;
   const buttons: Button_[] = greet ? [{ label: 'Start', name: 'Start the day', full: true, onPress: start }]
     : open_.length ? [{ label: 'Yes', name: `Yes, ${title} ${open_.length > 1 ? 'are' : 'is'} done`, full: true, onPress: () => void left.done(open_) }, open_.length > 1 ? { label: 'Look', name: 'Look at what is open from yesterday', onPress: () => { tick(); setBefore(true); } } : { label: 'No', name: `No, leave ${title}`, onPress: () => left.leave(open_) }]
     : asked ? [{ label: 'Yes', name: `Yes, ${title} is done`, full: true, onPress: () => done(slot!) }, { label: 'Move', name: `Move ${title} an hour`, onPress: () => void move(asked.key, asked.dot) }, ...(startable ? [{ label: 'Doing it', name: `Doing ${title} now`, onPress: () => { tick(); busy.start(startable); } }] : [])]
     : shifted ? [{ label: 'Undo', name: `Put ${title} back`, onPress: () => void putBack() }, { label: 'OK', name: 'That’s fine', full: true, onPress: () => { tick(); setPick(null); } }]
     : chosen ? [...(chosen.dot.slot.done && own(chosen.dot.slot) && ticks(chosen.dot.slot) ? [{ label: 'Not done', name: `${title} isn’t done after all`, onPress: () => { tick(); setPick(null); void tickSlot({ ...slot!, done: true }); } }] : []), ...(canTick(chosen.dot) ? [{ label: 'Done', name: `Complete ${title}`, full: true, onPress: () => done(slot!) }] : []), { label: 'Open', name: `Open ${title}`, onPress: () => open(chosen.dot) }]
       : focus ? [{ label: 'Show all', onPress: () => { tick(); setFocus(null); } }]
-        : running ? [{ label: 'End', name: `End ${title}`, full: true, onPress: busy.stop }, { label: 'More', name: `More about ${title}`, onPress: () => { tick(); setMore(true); } }]
+        : waitingFor ? [{ label: 'Play', name: 'Play a game meanwhile', full: true, onPress: () => { tick(); router.push('/games'); } }]
           : [...(startable ? [{ label: 'Timer', name: `Timer for ${title}`, full: true, onPress: () => { tick(); busy.start(startable); } }] : []), ...(about && canTick(about.dot) ? [{ label: 'Move', name: `Move ${title} an hour`, onPress: () => void move(about.key, about.dot) }] : loose ? [{ label: 'Done', name: `Complete ${title}`, onPress: () => done(asSlot(loose)) }] : [])];
 
   /** Someone touched an empty time, so many minutes from now. */
@@ -127,7 +130,7 @@ export function useMoment(all: Day, onOpen: () => void) {
   const look = (key: string | null) => { if (key !== pick) { tick(); setPick(key); } };
 
   // The next time that is free, and what has no time. What Home is about already isn't said twice.
-  const said = [running?.item_id, loose?.id];
+  const said = [...going, loose?.id];
   const free = freeFrom(all.slots.filter((s) => !s.done && own(s)), minute);
   const fits = [...anytime, ...all.later.filter((l) => view.shown.includes(ringOfIt(l)))].filter((l) => own(l) && !said.includes(l.id));
   const freeSays = !free ? 'A full day' : free.from <= minute ? (free.open ? 'Free from now on' : `Free until ${toTime(free.to)}`) : free.open ? `Free from ${toTime(free.from)}` : `Free from ${toTime(free.from)} to ${toTime(free.to)}`;
@@ -150,7 +153,6 @@ export function useMoment(all: Day, onOpen: () => void) {
           </Sheet>
         ) : null}
         {before ? <LeftSheet of={left} onClose={() => setBefore(false)} /> : null}
-        {more && busy.mine ? <BusySheet activity={busy.mine} onClose={() => setMore(false)} /> : null}
         {all.sheets}{view.tomorrow.sheets}
       </>
     ),

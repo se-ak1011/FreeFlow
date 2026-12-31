@@ -2,10 +2,10 @@ import type { Activity, DayMark, RoutineItem } from '../../lib/types.ts';
 import { toTime, type Block, type Minute } from '../day/plan.ts';
 
 /** Somebody forgets to press End. After this long it's over anyway. */
-const longest = 12 * 3_600_000;
+export const longest = 12 * 3_600_000;
 const start = (a: Pick<Activity, 'started_at'>) => new Date(a.started_at).getTime();
-/** What someone is doing right now, if they said so. */
-export const doing = (all: Activity[], person: string | undefined, now: number) => all.find((a) => a.person_id === person && !a.ended_at && now - start(a) < longest);
+/** What someone is doing right now, if they said so: it can be more than one thing. What was started last comes first. */
+export const doing = (all: Activity[], person: string | undefined, now: number) => all.filter((a) => a.person_id === person && !a.ended_at && now - start(a) < longest);
 
 const minuteOf = (stamp: string): Minute => { const d = new Date(stamp); return d.getHours() * 60 + d.getMinutes(); };
 export const clockOf = (stamp: string) => toTime(minuteOf(stamp));

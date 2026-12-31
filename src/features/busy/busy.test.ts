@@ -10,10 +10,11 @@ const act = (more: Partial<Activity> = {}): Activity => ({ id: 'x', person_id: '
 
 test('someone is busy from Start until Stop, and not forever', () => {
   const now = at('10:28').getTime();
-  assert.equal(doing([act()], 'a', now)?.title, 'Dentist');
-  assert.equal(doing([act()], 'b', now), undefined);
-  assert.equal(doing([act({ ended_at: at('10:20').toISOString() })], 'a', now), undefined);
-  assert.equal(doing([act()], 'a', at('23:00').getTime()), undefined);
+  assert.equal(doing([act()], 'a', now)[0]?.title, 'Dentist');
+  assert.equal(doing([act()], 'b', now).length, 0);
+  assert.equal(doing([act({ ended_at: at('10:20').toISOString() })], 'a', now).length, 0);
+  assert.deepEqual(doing([act(), act({ id: 'y', item_id: 'lunch', title: 'Lunch' })], 'a', now).map((a) => a.title), ['Dentist', 'Lunch']);
+  assert.equal(doing([act()], 'a', at('23:00').getTime()).length, 0);
   assert.equal(howLong(act(), now), '23 minutes');
   assert.equal(howLong(act(), at('11:10').getTime()), '1 hour 5');
   assert.equal(howLong(act(), at('10:05').getTime()), 'just started');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { again, countdown, counted, countUp, daysLabel, inWords, minute, nextRing, plans, pressed, ringing, settle, stop, type Alarm, type Clock, type Timer } from './clock.ts';
+import { found, leftShort, again, countdown, counted, countUp, daysLabel, inWords, minute, nextRing, plans, pressed, ringing, settle, stop, timeLeft, type Alarm, type Clock, type Timer } from './clock.ts';
 
 const at = (day: number, h: number, m = 0) => new Date(2027, 0, day, h, m).getTime(); // 1 January 2027 is a Friday
 const alarm = (more: Partial<Alarm> = {}): Alarm => ({ id: 'A', time: '07:30', label: '', days: [], on: true, next: at(2, 7, 30), snooze: null, ...more });
@@ -88,4 +88,16 @@ test('a press on the clock counts, pauses and goes on', () => {
   assert.equal(stop(c, 'A', start).watch, on);
   assert.equal(again(c, 'A', start, 'B').watch, on);
   assert.equal(settle(c, start).watch, on);
+});
+
+test('a timer that was lost here is found back from what the phone will ring for', () => {
+  const now = 1_000_000;
+  const back = found([{ id: 'A', title: 'Pizza', at: now + 12 * minute, timer: true }, { id: 'B', title: 'Timer', at: now + minute, timer: true }, { id: 'C', title: 'School run', at: now + minute, timer: false }, { id: 'D', title: 'Over', at: now - 1, timer: true }], now);
+  assert.deepEqual(back.map((t) => [t.id, t.label, timeLeft(t, now)]), [['A', 'Pizza', 12 * minute], ['B', '', minute]]);
+});
+
+test('what is left is said in minutes, and in seconds only at the end', () => {
+  const t = { id: 'A', label: '', length: 2 * 60 * minute, ends: 90 * minute, left: 0 };
+  assert.deepEqual([0, 30, 31, 78.5, 89.5, 90, 95].map((m) => leftShort(t, m * minute)), ['1 h 30', '1 h', '59 min', '12 min', '30 s', 'ready', 'ready']);
+  assert.equal(leftShort({ ...t, ends: null, left: minute }, 0), 'paused');
 });

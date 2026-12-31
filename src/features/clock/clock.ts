@@ -104,6 +104,19 @@ export function plans({ alarms, timers }: Clock, now: number): Plan[] {
   return list;
 }
 
+/** The timers that a phone still knows about. How long they were at first is lost, so they start full. */
+export const found = (rings: { id: string; title: string; at: number; timer: boolean }[], now: number): Timer[] =>
+  rings.filter((r) => r.timer && r.at > now).map((r) => ({ id: r.id, label: r.title === 'Timer' ? '' : r.title, length: r.at - now, ends: r.at, left: r.at - now }));
+
+/** In minutes, because seconds that change all the time keep pulling at someone's eyes. Only the last minute counts down. */
+export const leftShort = (t: Timer, now: number) => {
+  const left = timeLeft(t, now);
+  if (!left) return 'ready';
+  if (t.ends === null) return 'paused';
+  const all = Math.ceil(left / minute);
+  return left < minute ? `${Math.ceil(left / 1000)} s` : all < 60 ? `${all} min` : `${Math.floor(all / 60)} h${all % 60 ? ` ${all % 60}` : ''}`;
+};
+
 /** How long it has been counting. */
 export const counted = ({ since, before }: Watch, now: number) => before + (since === null ? 0 : Math.max(0, now - since));
 /** A press starts it, pauses it, and lets it go on. */

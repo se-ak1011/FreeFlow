@@ -90,14 +90,21 @@ export function TimerSheet({ onClose, onStarted }: { onClose: () => void; onStar
   const [label, setLabel] = useState('');
   const [hours, setHours] = useState('');
   const [minutes, setMinutes] = useState('');
+  const names = ['Oven', 'Washing machine', 'Dryer', 'Dishwasher'];
   const length = (whole(hours, 23) * 60 + whole(minutes, 999)) * minute;
   return (
     <Sheet title="New timer" onClose={onClose}>
       <View style={{ flexDirection: 'row', gap: space.m }}>
         <View style={{ flex: 1 }}><Field label="Hours" value={hours} onChangeText={setHours} keyboardType="number-pad" maxLength={2} placeholder="0" /></View>
-        <View style={{ flex: 1 }}><Field label="Minutes" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" maxLength={3} placeholder="20" autoFocus /></View>
+        <View style={{ flex: 1 }}><Field label="Minutes" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" maxLength={3} placeholder="20" /></View>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {[10, 20, 30, 45, 60, 90].map((m) => <Button key={m} small kind={length === m * minute ? 'solid' : 'soft'} label={inWords(m * minute).slice(3).replace(/ minutes?/, ' min').replace(/ hours?/, ' h')} name={`${m} minutes`} onPress={() => { tick(); setHours(m >= 60 ? String(Math.floor(m / 60)) : ''); setMinutes(m % 60 ? String(m % 60) : ''); }} />)}
       </View>
       <Field label="What for? (optional)" value={label} onChangeText={setLabel} maxLength={40} placeholder="Pasta" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {names.map((name) => <Button key={name} small kind={label === name ? 'solid' : 'soft'} label={name} onPress={() => { tick(); setLabel(label === name ? '' : name); }} />)}
+      </View>
       <Button label={length ? `Start, ${inWords(length).slice(3)}` : 'Start'} icon="play" disabled={!length} onPress={() => { success(); onClose(); onStarted?.(); void startTimer(length, label.trim()).then(() => ask('timer')); }} />
     </Sheet>
   );

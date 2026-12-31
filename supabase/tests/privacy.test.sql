@@ -638,7 +638,9 @@ select throws_ok($$ insert into app_releases (app, made_at, link) values ('ios-p
 select pg_temp.become('a');
 insert into tasks (relationship_id, title) select id, 'Ring the bank' from ids where key = 'rel';
 insert into activities (relationship_id, kind, item_id, title, day) select i.id, 'task', t.id, t.title, current_date from ids i, tasks t where i.key = 'rel' and t.title = 'Ring the bank';
-select throws_ok($$ insert into activities (relationship_id, kind, title, day) select id, 'free', 'Two things', current_date from ids where key = 'rel' $$, '23505', null, 'nobody does two things at once');
+select lives_ok($$ insert into activities (relationship_id, kind, title, day) select id, 'free', 'Two things', current_date from ids where key = 'rel' $$, 'two things can go on at once');
+delete from activities where title = 'Two things';
+select throws_ok($$ insert into activities (relationship_id, kind, item_id, title, day) select i.id, 'task', t.id, t.title, current_date from ids i, tasks t where i.key = 'rel' and t.title = 'Ring the bank' $$, '23505', null, 'but the same thing only once');
 insert into about_me (photo_path, birthday, hobbies) values ('00000000-0000-0000-0000-00000000000a/face.jpg', '--02-29', 'Pottery');
 select throws_ok($$ update about_me set birthday = '1990-13-40' $$, '23514', null, 'a birthday is a day');
 select throws_ok($$ update about_me set photo_path = '00000000-0000-0000-0000-00000000000b/face.jpg' $$, 'not_your_file', 'nobody uses a photo of somebody else');

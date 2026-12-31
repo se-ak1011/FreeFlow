@@ -34,7 +34,7 @@ export function useAhead(all: Day) {
   const on = (ring: Ring) => ({ slot }: { slot: Slot }) => ringOf(slot, me.id, couple) === ring;
   /** What something is about, and with that its colour. Nothing if that part is left out. */
   const areaOf = (dot: Dot): Area | undefined => { const ring = shown.find((r) => on(r)(dot)); return ring && (dot.slot.forKids || dot.slot.kind === 'want') ? 'kids' : ring; };
-  return { shown, tomorrow, dots, whole: wholeDay(all.slots, tomorrow.slots, all.minute ?? 0), areaOf, next: nextOf(dots.filter((d) => { const area = areaOf(d); return area && area !== 'business'; })) };
+  return { shown, tomorrow, dots, whole: wholeDay(all.slots, tomorrow.slots, all.minute ?? 0), areaOf, /** But not what is going on already. */ next: (on: (dot: Dot) => boolean) => nextOf(dots.filter((d) => { const area = areaOf(d); return area && area !== 'business' && !on(d); })) };
 }
 export type View_ = ReturnType<typeof useAhead>;
 

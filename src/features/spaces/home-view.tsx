@@ -15,6 +15,7 @@ import { topOf, type Top } from '@/features/day/tops';
 import { RingClock } from '@/features/day/rings-view';
 import { arcSizes, Horizon, Strip } from '@/features/day/track';
 import { openAdd } from '@/features/add/open';
+import { RunningLine, runningLine, useRunning } from '@/features/busy/running';
 import { useDay } from '@/features/day/use-day';
 import { kindOf } from '@/features/day/view';
 import { signOf } from '@/features/calendar/picture';
@@ -63,11 +64,12 @@ function Whole({ clock, cells, above }: { clock: OnClock; cells: Cell[]; above: 
   const all = useDay(today());
   const go = useOpenToday();
   const of = useMoment(all, go);
+  const running = useRunning().count > 0;
   const empty = !all.loads.some((l) => l.isPending) && !all.routine.length;
   const allDay = all.allDay.length ? `All day: ${all.allDay.map((e) => e.title).join(', ')}` : '';
   const Way = ways[topOf(settings.style.top)];
   const props: Layout = {
-    clock, of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0),
+    clock, of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0) - (running ? runningLine + space.s : 0),
     hold: (cell) => (canHold.includes(cell.id) ? () => of.hold(cell.id as Area) : undefined),
     sticky: couple && partner ? <Round spot="sticky" label={`Sticky note for ${partner.display_name}`} onPress={() => { tick(); openDocked('sticky'); }}><Icon name="edit-3" size={18} color={accent.strong} /></Round> : null,
     plus: <Round spot="note" full label="Quick note" onPress={() => { tick(); openAdd({ kind: 'note' }); }}><Icon name="plus" size={24} color={accent.on} /></Round>,
@@ -75,6 +77,7 @@ function Whole({ clock, cells, above }: { clock: OnClock; cells: Cell[]; above: 
   return (
     <View style={{ gap }}>
       <View testID="picture" style={{ gap: space.s, minHeight: 440, alignSelf: 'center', width: '100%', maxWidth: 560 }} onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
+        <RunningLine />
         {width > 0 && room > 0 ? <Way {...props} /> : null}
         {/* The two corners below the rings are taken. */}
         {allDay ? <T kind="small" size={13} numberOfLines={1} style={{ height: line, lineHeight: line, ...(Way === ways.rings ? { textAlign: 'center', paddingHorizontal: 56 } : null) }}>{allDay}</T> : null}

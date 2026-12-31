@@ -3,6 +3,7 @@ import { Sheet } from '@/components/forms';
 import { Button, IconButton, T } from '@/components/ui';
 import { useMine } from '@/features/account/session';
 import { tickTodo } from '@/features/business/todos';
+import { stopRing, useClock } from '@/features/clock/store';
 import { saveMark, useMarks } from '@/features/day/api';
 import { useFinishTask } from '@/features/home/finish';
 import { useAction } from '@/lib/data';
@@ -13,8 +14,8 @@ import { startActivity, stopActivity, useActivities, type Startable } from './ap
 import { doing, howLong } from './busy';
 import { NextSteps } from './next';
 
-interface Busy { mine?: Activity; theirs?: Activity; all: Activity[]; working: boolean; start: (item: Startable) => void; stop: () => void }
-const BusyContext = createContext<Busy>({ all: [], working: false, start: () => {}, stop: () => {} });
+interface Busy { mine: Activity[]; theirs: Activity[]; all: Activity[]; working: boolean; start: (item: Startable) => void; stop: (activity: Activity) => void }
+const BusyContext = createContext<Busy>({ mine: [], theirs: [], all: [], working: false, start: () => {}, stop: () => {} });
 /** What each of you is doing right now, and how to start or stop. */
 export const useBusy = () => use(BusyContext);
 
@@ -35,13 +36,16 @@ export function BusyProvider({ children }: { children: ReactNode }) {
   const [going, setGoing] = useState(false);
   const finish = useFinishTask();
   const now = useSomeNow();
+  const { timers } = useClock();
   const mine = doing(all, me.id, now);
   const start = (item: Startable) => { tick(); void act(() => startActivity(relationshipId, me.id, item)); };
-  const stop = async () => {
-    if (!mine || !await act(() => stopActivity(me.id))) return;
+  const stop = async (one: Activity) => {
+    if (!await act(() => stopActivity(one.id))) return;
     success();
+    // Nobody wants to hear about it any more.
+    for (const t of timers) if (t.label === one.title) void stopRing(t.id);
     // An appointment is over when it is over. Of the rest, only they know.
-    if (mine.kind !== 'event' && mine.kind !== 'work') setOver({ ...mine, ended_at: new Date().toISOString() });
+    if (one.kind !== 'event' && one.kind !== 'work') setOver({ ...one, ended_at: new Date().toISOString() });
   };
   const closed = useRef<() => void>(undefined);
   const close = () => { setOver(null); setGoing(false); setTimeout(() => closed.current?.(), 400); };
@@ -54,7 +58,7 @@ export function BusyProvider({ children }: { children: ReactNode }) {
     return act(() => saveMark(relationshipId, { day, item_id: item_id!, at: mark?.at ?? null, minutes: mark?.minutes ?? null, state: 'done' }));
   };
   return (
-    <BusyContext value={{ mine, theirs: partner ? doing(all, partner.id, now) : undefined, all, working: busy, start, stop: () => void stop() }}>
+    <BusyContext value={{ mine, theirs: partner ? doing(all, partner.id, now) : [], all, working: busy, start, stop: (one) => void stop(one) }}>
       {children}
       {over && going ? <Sheet title="And then?" onClose={close}><NextSteps after={over} onClose={close} /></Sheet>
         : over ? (
@@ -73,8 +77,8 @@ export function BusyProvider({ children }: { children: ReactNode }) {
 export function StartButton({ item, small, onDone }: { item: Startable; small?: boolean; /** After either, such as to close the sheet it is in. */ onDone?: () => void }) {
   const { mine, start, stop, working } = useBusy();
   const { partner } = useMine();
-  const on = Boolean(mine && item.item_id && mine.item_id === item.item_id);
-  const press = () => { if (working) return; onDone?.(); if (on) stop(); else start(item); };
+  const on = item.item_id ? mine.find((a) => a.item_id === item.item_id) : undefined;
+  const press = () => { if (working) return; onDone?.(); if (on) stop(on); else start(item); };
   if (small) return <IconButton name={on ? 'stop-circle' : 'play-circle'} label={`${on ? 'End' : 'Start'} ${item.title}`} onPress={press} />;
   return (
     <>

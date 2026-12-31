@@ -26,7 +26,7 @@ export const phone: Phone = {
     const date = new Date(at);
     const [hour, min] = time ? time.split(':').map(Number) : [date.getHours(), date.getMinutes()];
     const buttons = {
-      alertTitle: title, stopButtonTitle: 'Stop', secondaryButtonBehavior: 'openApp' as const,
+      metadata: { kind }, alertTitle: title, stopButtonTitle: 'Stop', secondaryButtonBehavior: 'openApp' as const,
       secondaryButtonTitle: kind === 'alarm' ? `Snooze ${snoozeFor / minute} minutes` : `${moreTime / minute} more minutes`,
     };
     await AlarmScheduler.scheduleAlarmAsync({
@@ -39,7 +39,7 @@ export const phone: Phone = {
     });
   },
   async cancel(id) { await AlarmScheduler.cancelAlarmAsync(id); },
-  async known() { return (await AlarmScheduler.getScheduledAlarmsAsync()).map((a) => a.id); },
+  async known() { return (await AlarmScheduler.getScheduledAlarmsAsync()).map((a) => ({ id: a.id, title: a.title, at: a.timestamp, timer: a.metadata?.kind === 'timer' })); },
   async taps() {
     const actions = await AlarmScheduler.getPendingAlarmActionsAsync();
     if (actions.length) await AlarmScheduler.clearPendingAlarmActionsAsync(actions.map((a) => a.id));

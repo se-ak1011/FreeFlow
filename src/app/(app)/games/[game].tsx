@@ -1,5 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/components/ui';
+import { RunningLine } from '@/features/busy/running';
 import { games, type GameName } from '@/features/games/cells';
 import { CrosswordGame } from '@/features/games/crossword-game';
 import { SnakeGame } from '@/features/games/snake-game';
@@ -13,5 +14,5 @@ export default function Game() {
   const found = games.find((g) => g.name === game);
   if (!found) return <Redirect href="/games" />;
   const Board = boards[found.name];
-  return <Screen title={found.label}><Board /></Screen>;
+  return <Screen title={found.label}><RunningLine /><Board /></Screen>;
 }

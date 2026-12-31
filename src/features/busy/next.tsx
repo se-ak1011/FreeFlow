@@ -42,9 +42,7 @@ export function NextSteps({ after, onClose }: { after: Activity; onClose: () => 
   const name = title.trim();
   const late = minuteNow() + 60 >= 24 * 60;
   const fits = name ? timeFor(name) : undefined;
-  // Only one thing can be done now.
-  const busyNow = added.some((a) => a.when === 'now');
-  const best = (w: When): When => ((w === 'now' && busyNow) || (w === 'hour' && late) ? 'today' : w);
+  const best = (w: When): When => (w === 'hour' && late ? 'today' : w);
   const when = chosen ?? best(fits?.when ?? 'now');
   const ideas = usualAfter(after.title).filter((i) => i.title !== name && !added.some((a) => a.title === i.title));
   const options: { value: When; label: string }[] = [

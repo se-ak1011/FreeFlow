@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { notify } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
 import { storage } from '@/lib/storage';
-import { again, nextRing, plans, pressed, ringing, ringsFor, settle, stop, timeLeft, type Alarm, type Clock, type Plan, type Ring, type Timer } from './clock';
+import { again, found, moreTime, nextRing, plans, pressed, ringing, ringsFor, settle, stop, timeLeft, type Alarm, type Clock, type Plan, type Ring, type Timer } from './clock';
 import { phone } from './ring';
 
 /** Alarms and timers belong to this phone, not to an account: they have to ring without a connection. */
@@ -38,9 +38,14 @@ function put(next: Clock) {
   if (times.length) boundary = setTimeout(() => void catchUp(), Math.min(Math.max(50, Math.min(...times) - now + 20), 2 ** 31 - 1));
 }
 
-/** Tells the phone what changed. Something it refuses is tried again the next time. */
+const save = () => storage.setItem(key, JSON.stringify({ ...clock!, told } satisfies Saved));
+
+/** Writes it down, and tells the phone what changed. Something it refuses is tried again the next time. */
 async function tell() {
   if (!clock) return;
+  // First of all: someone may close the app the moment they started a timer.
+  await save();
+  const before = JSON.stringify(told);
   const now = Date.now();
   const list = plans(clock, now);
   const stays = new Set([...list.map((p) => p.id), ...ringing(clock, now).map((r) => r.id)]);
@@ -57,14 +62,17 @@ async function tell() {
       told[plan.id] = said(plan);
     } catch { /* not allowed, or an older iPhone: the page says so */ }
   }
-  await storage.setItem(key, JSON.stringify({ ...clock, told } satisfies Saved));
+  if (JSON.stringify(told) !== before) await save();
 }
 
+const read = (saved: string | null): Partial<Saved> => { try { return saved ? JSON.parse(saved) as Partial<Saved> : {}; } catch { return {}; } };
 async function load(): Promise<Clock> {
   if (clock) return clock;
   const saved = await storage.getItem(key);
-  const { told: before = {}, alarms = [], timers = [], watch = null } = (saved ? JSON.parse(saved) : {}) as Partial<Saved>;
-  const known = new Set(await phone.known().catch(() => []));
+  const rings_ = await phone.known().catch(() => []);
+  // If it was lost here, the phone still knows which timers it will ring for.
+  const { told: before = {}, alarms = [], timers = found(rings_, Date.now()), watch = null } = read(saved);
+  const known = new Set(rings_.map((r) => r.id));
   // What the phone forgot, such as after moving to a new one, it is told again.
   told = Object.fromEntries(Object.entries(before).filter(([id]) => known.has(id)));
   return { alarms, timers, watch };
@@ -88,10 +96,13 @@ const change = (how: (clock: Clock, now: number) => Clock) => inLine(async () =>
 /** Keeps the clock going for as long as the app is open. */
 export function useClockwork() {
   useEffect(() => {
-    void catchUp();
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // Straight after starting, a phone can't always read what is stored yet.
+    const look = (tries: number) => void catchUp().then(() => { if (!clock && tries) retry = setTimeout(() => look(tries - 1), 700); });
+    look(8);
     const tapped = phone.onTap(() => void catchUp());
     const state = AppState.addEventListener('change', (s) => { if (s === 'active') void catchUp(); });
-    return () => { tapped(); state.remove(); clearTimeout(boundary); };
+    return () => { tapped(); state.remove(); clearTimeout(boundary); clearTimeout(retry); };
   }, []);
 }
 
@@ -113,6 +124,9 @@ export function useNow(on = true) {
 
 const timers = (how: (t: Timer, now: number) => Timer) => (id: string) => change((c, now) => ({ ...c, timers: c.timers.map((t) => (t.id === id ? how(t, now) : t)) }));
 export const startTimer = (length: number, label = '') => change((c, now) => ({ ...c, timers: [...c.timers, { id: newId(), label, length, ends: now + length, left: length }] }));
+export const nameTimer = (id: string, label: string) => timers((t) => ({ ...t, label }))(id);
+/** A little longer than it was going to take. After it rang, from now. */
+export const addTime = timers((t, now) => ({ ...t, length: t.length + moreTime, left: timeLeft(t, now) + moreTime, ends: t.ends === null ? null : Math.max(now, t.ends) + moreTime }));
 export const pauseTimer = timers((t, now) => ({ ...t, left: timeLeft(t, now), ends: null }));
 export const resumeTimer = timers((t, now) => ({ ...t, ends: now + t.left }));
 /** A press on the clock pauses it, lets it go on, or puts it away once time is up. */

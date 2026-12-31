@@ -6,7 +6,6 @@ import { useColors } from '@/components/look';
 import { Button, Card, IconButton, Inline, List, Row, Screen, T, useAccent } from '@/components/ui';
 import { useMine } from '@/features/account/session';
 import { BusyCard, FreeSheet } from '@/features/busy/card';
-import { useBusy } from '@/features/busy/provider';
 import { Asked } from '@/features/day/asked';
 import { saveEnd, saveMark } from '@/features/day/api';
 import { onlyFor, toTime, type Minute, type Slot } from '@/features/day/plan';
@@ -36,7 +35,6 @@ export default function DayPage() {
   const { act, busy } = useAction();
   const [open, setOpen] = useState<Slot | null>(null);
   const [free, setFree] = useState(false);
-  const busyNow = useBusy();
   if (!relationshipId) return <Redirect href="/account" />;
   const { minute } = all;
   const slots = onlyFor(all.slots, person);
@@ -86,7 +84,7 @@ export default function DayPage() {
             <List>{skipped.map((s) => <Row key={s.id} title={s.title} onPress={busy ? undefined : () => void act(() => saveMark(relationshipId, { day, item_id: s.id, at: null, state: null }))} right={<T kind="small" strong color={accent.strong}>Put back</T>} />)}</List>
           </Group>
         ) : null}
-        {all.isToday && !busyNow.mine ? <Button kind="soft" icon="play" label="Start something else" onPress={() => setFree(true)} /> : null}
+        {all.isToday ? <Button kind="soft" icon="play" label="Start something else" onPress={() => setFree(true)} /> : null}
         <Button kind="soft" icon="repeat" label="What repeats" onPress={() => router.push('/routine')} />
         <Button kind="soft" icon="plus" label="Add an appointment" onPress={() => all.calendar.add(day)} />
       </Screen>

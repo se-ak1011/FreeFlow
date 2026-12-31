@@ -23,15 +23,10 @@ import { useBusy } from './provider';
 
 const minute = 60_000;
 
-/** What the other one is doing right now, if they said so. What you do yourself is in the middle of Home already. */
+/** What the other one is doing right now, if they said so. What you do yourself is on Home already. */
 export function BusyCard() {
   const { theirs } = useBusy();
-  return theirs ? <Theirs activity={theirs} /> : null;
-}
-
-/** What you are doing yourself, for who wants more than to stop. */
-export function BusySheet({ activity, onClose }: { activity: Activity; onClose: () => void }) {
-  return <Sheet title="Right now" onClose={onClose}><Mine activity={activity} onClose={onClose} /></Sheet>;
+  return theirs.length ? <>{theirs.map((a) => <Theirs key={a.id} activity={a} />)}</> : null;
 }
 
 function Theirs({ activity }: { activity: Activity }) {
@@ -51,7 +46,8 @@ function Theirs({ activity }: { activity: Activity }) {
   );
 }
 
-function Mine({ activity, onClose }: { activity: Activity; onClose: () => void }) {
+/** What you are doing yourself, for who wants more than to stop. */
+export function Mine({ activity, onClose }: { activity: Activity; onClose: () => void }) {
   const styles = useStyles();
   const accent = useAccent();
   const { partner } = useMine();
@@ -79,7 +75,7 @@ function Mine({ activity, onClose }: { activity: Activity; onClose: () => void }
           <T kind="heading" size={19} numberOfLines={2}>{activity.title}</T>
           <T kind="small">{`${sinceUntil(activity, now).split(',')[0]}, ${howLong(activity, now)}${partner && !kept ? `. ${partner.display_name} can see it` : ''}`}</T>
         </View>
-        <Button small icon="square" label="End" name={`End ${activity.title}`} busy={working} onPress={stop} />
+        <Button small icon="square" label="End" name={`End ${activity.title}`} busy={working} onPress={() => { onClose(); stop(activity); }} />
       </View>
       {forgotten(activity, now) ? <T kind="small" strong color={accent.strong}>Still at it? If not, press End.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>

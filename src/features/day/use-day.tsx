@@ -128,7 +128,7 @@ export function useDay(day: string, stretch: Stretch | null = null) {
   return {
     slots, /** For this day, at any time. */ anytime: plan.loose.filter((l) => l.today), /** For no day in particular. */ later: plan.loose.filter((l) => !l.today), startable, minute: isToday ? minute : null, isToday, allDay, entries, marks: known, routine: routine.data ?? [],
     tasks: tasks.data ?? [], todos, /** What the kids asked for and nobody answered. */ asked: asked.filter((w) => !w.answer),
-    /** What somebody is doing right now, by what it is about. */ running: [busy.mine, busy.theirs].flatMap((a) => (isToday && a?.item_id ? [a.item_id] : [])),
+    /** What somebody is doing right now, by what it is about. */ running: [...busy.mine, ...busy.theirs].flatMap((a) => (isToday && a.item_id ? [a.item_id] : [])),
     /** Low energy, or a bad night: nothing has to. */ gentle,
     loads: [events, tags, tasks, notes, routine, marks, wants], calendar,
     sheets: <>{calendar.sheets}{work.sheets}</>,

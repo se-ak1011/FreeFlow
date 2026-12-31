@@ -115,7 +115,7 @@ export function ClockPopup() {
 
 /** Everything for the night, one press away: quiet, when to sleep, and what wakes them. The timers are here too, because the clock on Home counts. */
 export function SleepPopup() {
-  const { alarms } = useClock();
+  const { alarms, timers } = useClock();
   const { settings: { style: { sleep } } } = useCouple();
   const [editing, setEditing] = useState<Alarm | 'new' | null>(null);
   const [setting, setSetting] = useState(false);
@@ -132,6 +132,7 @@ export function SleepPopup() {
         {mine.length ? mine.map((a) => <AlarmRow key={a.id} alarm={a} onEdit={() => setEditing(a)} />) : <T kind="small">For medication, or leaving on time.</T>}
       </Part>
       <Part icon="watch" title="Timer">
+        {timers.map((t) => <TimerRow key={t.id} timer={t} />)}
         {setting ? <LiveClock size={190} bare setting onSetting={setSetting} /> : <QuickTimers alone onOther={() => setSetting(true)} />}
       </Part>
       {planning ? <SleepSheet onClose={() => setPlanning(false)} /> : null}
