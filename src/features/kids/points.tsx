@@ -1,46 +1,33 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useColors } from '@/components/look';
 import { Burst, Press } from '@/components/motion';
-import { Button, Icon, T } from '@/components/ui';
+import { Icon, T } from '@/components/ui';
 import { useAction } from '@/lib/data';
 import { success } from '@/lib/haptics';
 import type { KidJob, KidWish } from '@/lib/types';
 import { askForWish, didJob, useKidBalances, useKidJobs, useKidPoints, useKidWishes } from './api';
-import { Letters } from './letters';
-import { Tile } from './parts';
+import { Pic } from './glyph';
+import { faint, Pill } from './honeycomb';
+import { useKid, useOne } from './kid';
+import { Word } from './letters';
 import { useSay } from './sound';
-import { symbolOf } from './symbols';
+import { symbolOf, wordsOf } from './symbols';
+import { w, type Words } from './words';
 
-const purple = '#5D4A94';
-const lilac = '#CEC5E2';
-const green = '#2E6B40';
-const party = ['#D9A06B', '#8DB89A', '#8AA3CF', '#AE97CF', '#DCC988'];
-const spokenPoints = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
-const useBalance = (childId: string) => Math.max(0, useKidBalances().data?.find((b) => b.child_id === childId)?.points ?? 0);
-
-/** On the start page: how many points there are, across the whole width. */
-export function PointsTile({ childId, onPress }: { childId: string; onPress: () => void }) {
-  const points = useBalance(childId);
-  return (
-    <Tile label={`My points: ${points}`} color={lilac} width="100%" height={104} onPress={onPress}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Icon name="star" size={46} color={purple} />
-        <T kind="title" size={40}>{points}</T>
-        <View style={{ flexShrink: 1 }}><Letters size={20} fit>My points</Letters></View>
-      </View>
-    </Tile>
-  );
-}
+const spokenPoints = (n: number) => w(`${n} ${n === 1 ? 'star' : 'stars'}`, `${n} ${n === 1 ? 'estrella' : 'estrellas'}`);
+export const useBalance = (childId: string) => Math.max(0, useKidBalances().data?.find((b) => b.child_id === childId)?.points ?? 0);
 
 /** Jobs to earn points with, and what they are for. */
 export function Points({ childId, onWish }: { childId: string; onWish: () => void }) {
-  const { say } = useSay();
-  const line = { ...row, backgroundColor: useColors().surface };
+  const { say, tell } = useSay();
+  const one = useOne();
+  const { colours } = useKid();
+  const line = { ...row, backgroundColor: colours.cell };
+  const [gold, green, empty] = [colours.c[3], colours.c[0], faint(colours.soft, 0.25)];
   const balance = useBalance(childId);
   const jobs = (useKidJobs().data ?? []).filter((j) => !j.child_id || j.child_id === childId);
   const done = (useKidPoints().data ?? []).filter((p) => p.child_id === childId);
-  const wishes = (useKidWishes().data ?? []).filter((w) => w.child_id === childId && !w.got_at);
+  const wishes = (useKidWishes().data ?? []).filter((x) => x.child_id === childId && !x.got_at);
   const { act, busy } = useAction();
   const [cheer, setCheer] = useState<string | null>(null);
   const midnight = new Date().setHours(0, 0, 0, 0);
@@ -52,63 +39,65 @@ export function Points({ childId, onWish }: { childId: string; onWish: () => voi
     if (!await act(() => didJob(job.id, childId))) return;
     success();
     setCheer(job.id);
-    say(`Well done! When a grown-up says yes, you get ${spokenPoints(job.points)}`);
+    const { en, es } = spokenPoints(job.points);
+    say(w(`Well done! When a grown-up says yes, you get ${en}`, `¡Muy bien! Cuando un mayor diga que sí, tendrás ${es}`));
   };
   const want = async (wish: KidWish) => {
     if (!await act(() => askForWish(wish.id))) return;
     success();
     setCheer(wish.id);
-    say('You did it! Now ask a grown-up');
+    say(w('You did it! Now ask a grown-up', '¡Lo has conseguido! Ahora pídeselo a un mayor'));
   };
 
   return (
-    <View style={{ gap: 14 }}>
-      <View accessible accessibilityLabel={`You have ${spokenPoints(balance)}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 14, borderRadius: 28, backgroundColor: lilac }}>
-        <Icon name="star" size={52} color={purple} /><T kind="title" size={52}>{balance}</T>
+    <View style={{ gap: 14, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+      <View accessible accessibilityLabel={`You have ${spokenPoints(balance).en}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 14, borderRadius: 28, backgroundColor: colours.cell }}>
+        <Pic name="star" size={54} color={gold} /><T strong size={50} color={colours.ink}>{balance}</T>
       </View>
 
-      <View style={{ alignItems: 'flex-start' }}><Letters header>I can help</Letters></View>
+      <View style={{ alignItems: 'flex-start' }}><Word words={w('I can help', 'Puedo ayudar')} size={24} header /></View>
       {open.map((job) => {
         const did = latest(job);
         return (
           <View key={job.id} style={line}>
-            {cheer === job.id ? <Burst count={1} colors={party} /> : null}
-            {job.picture ? <T size={44} aria-hidden style={{ lineHeight: 56 }}>{symbolOf(job.picture)?.face}</T> : null}
-            <Press accessibilityRole="button" accessibilityLabel={`Read out: ${job.title}`} onPress={() => say(`${job.title}. ${spokenPoints(job.points)}`)} style={{ flex: 1, minHeight: 60, justifyContent: 'center' }}>
-              <T strong size={18}>{job.title}</T>
-              <T kind="small" size={15}>{did ? did.approved_at ? 'Done for today!' : 'Waiting for a grown-up' : `+${job.points}`}</T>
+            {cheer === job.id ? <Burst count={1} colors={[...colours.c]} /> : null}
+            {symbolOf(job.picture) ? <Pic name={symbolOf(job.picture)!.glyph} size={44} color={colours.c[2]} /> : null}
+            <Press accessibilityRole="button" accessibilityLabel={`Read out: ${job.title}`} onPress={() => tell(join(wordsOf(job), spokenPoints(job.points)))} style={{ flex: 1, minHeight: 60, justifyContent: 'center' }}>
+              <Word words={wordsOf(job)} size={18} />
+              <T kind="small" size={15}>{did ? did.approved_at ? one('Done for today!', '¡Hecho por hoy!') : one('Waiting for a grown-up', 'Esperando a un mayor') : `+${job.points}`}</T>
             </Press>
             <Press accessibilityRole="button" accessibilityLabel={did ? `${job.title}: done` : `I did it: ${job.title}`} accessibilityState={{ disabled: Boolean(did) }} disabled={busy || Boolean(did)} onPress={() => void finish(job)}
-              style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: did?.approved_at ? green : purple, backgroundColor: did?.approved_at ? green : did ? lilac : line.backgroundColor }}>
-              <Icon name={did && !did.approved_at ? 'clock' : 'check'} size={32} color={did?.approved_at ? '#FFFFFF' : purple} />
+              style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: did?.approved_at ? green : gold, backgroundColor: did?.approved_at ? green : did ? empty : line.backgroundColor }}>
+              <Icon name={did && !did.approved_at ? 'clock' : 'check'} size={32} color={did?.approved_at ? colours.cell : gold} />
             </Press>
           </View>
         );
       })}
-      {open.length ? null : <T>No jobs right now.</T>}
+      {open.length ? null : <T>{one('No jobs right now.', 'Ahora no hay nada que hacer.')}</T>}
 
-      <View style={{ alignItems: 'flex-start', marginTop: 8 }}><Letters header>I’m saving up for</Letters></View>
-      {wishes.map((w) => {
-        const left = w.cost ? Math.max(0, w.cost - balance) : 0;
-        const detail = !w.cost ? 'A grown-up will choose the points' : w.asked_at ? 'Waiting for a grown-up' : left ? `${spokenPoints(left)} to go` : 'You have enough!';
+      <View style={{ alignItems: 'flex-start', marginTop: 8 }}><Word words={w('I’m saving up for', 'Estoy ahorrando para')} size={24} header /></View>
+      {wishes.map((wish) => {
+        const left = wish.cost ? Math.max(0, wish.cost - balance) : 0;
+        const detail = !wish.cost ? w('A grown-up will choose how many stars', 'Un mayor dirá cuántas estrellas') : wish.asked_at ? w('Waiting for a grown-up', 'Esperando a un mayor') : left ? w(`${spokenPoints(left).en} to go`, `Te faltan ${spokenPoints(left).es}`) : w('You have enough!', '¡Ya tienes bastantes!');
         return (
-          <View key={w.id} style={[line, { flexDirection: 'column', alignItems: 'stretch', gap: 8 }]}>
-            {cheer === w.id ? <Burst count={1} colors={party} /> : null}
-            <Press accessibilityRole="button" accessibilityLabel={`Read out: ${w.title}`} onPress={() => say(`${w.title}. ${w.cost ? `It costs ${spokenPoints(w.cost)}. ` : ''}${detail}`)}>
+          <View key={wish.id} style={[line, { flexDirection: 'column', alignItems: 'stretch', gap: 8 }]}>
+            {cheer === wish.id ? <Burst count={1} colors={[...colours.c]} /> : null}
+            <Press accessibilityRole="button" accessibilityLabel={`Read out: ${wish.title}`} onPress={() => tell(join(wordsOf(wish), detail))}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                {w.picture ? <T size={34} aria-hidden style={{ lineHeight: 44 }}>{symbolOf(w.picture)?.face}</T> : null}
-                <T strong size={18} style={{ flex: 1 }}>{w.title}</T>
-                {w.cost ? <><Icon name="star" size={18} color={purple} /><T strong size={18}>{w.cost}</T></> : null}
+                {symbolOf(wish.picture) ? <Pic name={symbolOf(wish.picture)!.glyph} size={36} color={colours.c[2]} /> : null}
+                <View style={{ flex: 1 }}><Word words={wordsOf(wish)} size={18} /></View>
+                {wish.cost ? <><Pic name="star" size={20} color={gold} /><T strong size={18}>{wish.cost}</T></> : null}
               </View>
-              {w.cost ? <View style={{ height: 18, borderRadius: 9, marginVertical: 8, backgroundColor: lilac, overflow: 'hidden' }}><View style={{ height: 18, borderRadius: 9, width: `${Math.min(100, (balance / w.cost) * 100)}%`, backgroundColor: left ? '#8B79B8' : green }} /></View> : null}
-              <T kind="small" size={15}>{detail}</T>
+              {wish.cost ? <View style={{ height: 18, borderRadius: 9, marginVertical: 8, backgroundColor: empty, overflow: 'hidden' }}><View style={{ height: 18, borderRadius: 9, width: `${Math.min(100, (balance / wish.cost) * 100)}%`, backgroundColor: left ? gold : green }} /></View> : null}
+              <T kind="small" size={15}>{one(detail.en, detail.es)}</T>
             </Press>
-            {w.cost && !left && !w.asked_at ? <Button icon="gift" label="I’d like it now" busy={busy} onPress={() => void want(w)} /> : null}
+            {wish.cost && !left && !wish.asked_at ? <Pill words={w('I’d like it now', 'Lo quiero ya')} glyph="wish" on disabled={busy} onPress={() => void want(wish)} /> : null}
           </View>
         );
       })}
-      <Button kind={wishes.length ? 'soft' : 'solid'} icon="plus" label="I wish for…" onPress={onWish} />
+      <View style={{ alignItems: 'center' }}><Pill words={w('I wish for…', 'Me gustaría…')} glyph="plus" colour={1} onPress={onWish} /></View>
     </View>
   );
 }
+const join = (a: Words, b: Words) => w(`${a.en}. ${b.en}`, `${a.es}. ${b.es}`);
 const row = { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 24 } as const;

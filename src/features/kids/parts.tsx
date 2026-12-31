@@ -3,10 +3,13 @@ import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { View, type DimensionValue } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { Press } from '@/components/motion';
-import { Icon, T } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import { usePhoto } from '@/lib/photos';
 import { coinName } from './coins';
+import { useKid } from './kid';
+import { Word } from './letters';
 import type { Picture } from './pictures';
+import { w } from './words';
 
 /** A drawn coin, as big next to the others as in real life. */
 const looks: Record<number, { size: number; metal: 'copper' | 'silver' | 'gold'; corners?: number }> = {
@@ -51,7 +54,7 @@ export function Drawing({ picture, fills, size, onFill }: { picture: Picture; fi
   );
 }
 
-/** A big button for small hands. */
+/** A picture, video or drawing to open. */
 export function Tile({ label, onPress, color, width, height, children }: { label: string; onPress: () => void; color: string; width: DimensionValue; height?: number; children: ReactNode }) {
   return (
     <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width, height, borderRadius: 28, backgroundColor: color, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10, overflow: 'hidden' }}>
@@ -69,10 +72,11 @@ export function Film({ path, height, onEnd, onLeft }: { path: string; height: nu
   // A renewed link shouldn't start it over.
   const [uri, setUri] = useState<string | null>(null);
   if (source && !uri) setUri(source.uri);
-  return uri ? <Player uri={uri} height={height} onEnd={onEnd} onLeft={onLeft} /> : <View style={{ height, alignItems: 'center', justifyContent: 'center' }}><T>One moment…</T></View>;
+  return uri ? <Player uri={uri} height={height} onEnd={onEnd} onLeft={onLeft} /> : <View style={{ height, alignItems: 'center', justifyContent: 'center' }}><Word words={w('One moment…', 'Un momento…')} size={19} /></View>;
 }
 
 function Player({ uri, height, onEnd, onLeft }: { uri: string; height: number; onEnd: () => void; onLeft: (seconds: number | null) => void }) {
+  const { colours } = useKid();
   const [failed, setFailed] = useState(false);
   const ended = useEffectEvent(onEnd);
   const left = useEffectEvent(onLeft);
@@ -88,6 +92,6 @@ function Player({ uri, height, onEnd, onLeft }: { uri: string; height: number; o
     }, 1000);
     return () => clearInterval(timer);
   }, [player]);
-  if (failed) return <View style={{ height, alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icon name="cloud-off" size={40} color="#6A6186" /><T>This video doesn’t play right now.</T></View>;
+  if (failed) return <View style={{ height, alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icon name="cloud-off" size={40} color={colours.soft} /><Word words={w('This video doesn’t play right now.', 'Este vídeo no se puede ver ahora.')} size={19} align="center" /></View>;
   return <VideoView player={player} style={{ width: '100%', height, borderRadius: 24, backgroundColor: '#000000' }} contentFit="contain" fullscreenOptions={{ enable: false }} allowsPictureInPicture={false} />;
 }

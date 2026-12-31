@@ -2,6 +2,17 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 31 December 2026: a new kids' space, and games
+
+- The kids' space is new: calm colours, a honeycomb, and everything in English and Spanish, or only one of them. It has Learn, Games, For real and Español.
+- Motorbikes, eight types: what they are for, what their parts are called, what is different between two, and colouring each one in.
+- Roads and the first letters to trace, tonight's real moon, and five lessons only in Spanish.
+- Parents can add a photo of the real thing next to a drawing, choose the look and the languages, and see what a child comes back to.
+- Sudoku, crossword, word search and Snake, behind the controller at the top of Home. They also come up as something nicer to do.
+- Starting the day later moves the whole routine along. Appointments stay where they are.
+- When an appointment is soon, the morning can be a short one: something quick to eat, and the rest for later.
+- An appointment with an address says how long it takes to get there, and the morning counts that in.
+
 ## 31 December 2026: morning and evening
 
 - The ring of the household has two halves: the morning on the inside, and from noon on the outside. The one it is now comes forward, wider and lit.

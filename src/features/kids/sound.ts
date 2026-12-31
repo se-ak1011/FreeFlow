@@ -1,17 +1,17 @@
 import * as Speech from 'expo-speech';
-import { createContext, use } from 'react';
+import { useKid } from './kid';
+import { spokenIn, type Language, type Words } from './words';
 
-/** Whether a parent switched reading out loud on for this child. Without it, everything but the videos is silent. */
-export const SoundContext = createContext(false);
-
-export const speak = (text: string) => {
+/** Says it in English, then in Spanish, or whatever this child hears. */
+export function speak(words: Words, language: Language) {
   void Speech.stop();
-  Speech.speak(text, { language: 'en-GB', rate: 0.9 });
-};
-const silence = () => {};
+  for (const part of spokenIn(words, language)) Speech.speak(part.text, { language: part.language, rate: 0.85 });
+}
 export const hush = () => void Speech.stop();
 
+/** `say` is for what talks by itself, and only does if a parent switched that on. `tell` answers a tap on a word or a loudspeaker. */
 export function useSay() {
-  const on = use(SoundContext);
-  return { on, say: on ? speak : silence };
+  const { sounds, quiet, language } = useKid();
+  const tell = (words: Words) => { if (!quiet) speak(words, language); };
+  return { on: sounds, tell, say: (words: Words) => { if (sounds) tell(words); } };
 }

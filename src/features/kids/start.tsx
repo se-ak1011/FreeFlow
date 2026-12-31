@@ -25,6 +25,6 @@ export function useStartKids(): { start: (child: string) => void; sheet: ReactNo
 
 export const week = (child: Child, progress: Parameters<typeof summarize>[0]) => {
   const s = summarize(progress, child.id, today());
-  const did = [s.games && `${s.games} coin game${s.games > 1 ? 's' : ''}`, s.coloured && `${s.coloured} picture${s.coloured > 1 ? 's' : ''}`, s.watched && `${s.watched} video${s.watched > 1 ? 's' : ''}`].filter(Boolean);
+  const did = [s.learnt && `${s.learnt} thing${s.learnt > 1 ? 's' : ''} learnt`, s.games && `${s.games} coin game${s.games > 1 ? 's' : ''}`, s.coloured && `${s.coloured} picture${s.coloured > 1 ? 's' : ''}`, s.watched && `${s.watched} video${s.watched > 1 ? 's' : ''}`].filter(Boolean);
   return did.length ? `This week: ${did.join(', ')}` : 'Nothing yet this week';
 };

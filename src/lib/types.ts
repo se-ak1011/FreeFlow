@@ -1,4 +1,5 @@
 import type { Age } from '../features/kids/ages.ts';
+import type { Language } from '../features/kids/words.ts';
 import type { PageKey } from '../components/templates.ts';
 import type { Area, Style, Tone, Urgency } from '../theme.ts';
 
@@ -102,8 +103,8 @@ export interface QuickNote {
 }
 
 /** A child's profile: no login, and only the parents fill it. */
-export interface Child { id: string; name: string; animal: string; /** What titles are written with in their space. */ letters: string; age: Age; backdrop: string; /** Whether menus and games talk. */ sounds: boolean }
-export interface KidItem { id: string; kind: 'video' | 'photo'; title: string; path: string }
+export interface Child { id: string; name: string; animal: string; /** What titles are written with in their space. */ letters: string; age: Age; backdrop: string; /** Whether menus and games talk by themselves. */ sounds: boolean; /** What is written and said in there. */ language: Language }
+export interface KidItem { id: string; kind: 'video' | 'photo'; title: string; path: string; /** Which drawing it shows the real one of, such as `motorbikes/tourer`. */ about: string | null }
 export interface KidJob { id: string; /** Null: for all the kids. */ child_id: string | null; title: string; points: number; daily: boolean; picture: string | null }
 export interface KidWish { id: string; child_id: string; title: string; /** Null until a parent says how many points it takes. */ cost: number | null; asked_at: string | null; got_at: string | null; created_at: string; picture: string | null }
 /** Something a child would like to do on a day. */
@@ -114,7 +115,7 @@ export interface RoutineItem { id: string; title: string; picture: string | null
 export interface DayMark { day: string; item_id: string; at: string | null; /** How long it takes that day. */ minutes?: number | null; /** `today`: put on this day, without a time. */ state: 'done' | 'skipped' | 'today' | null }
 export interface KidPoint { id: string; child_id: string; job_id: string | null; title: string; points: number; approved_at: string | null; created_at: string }
 export interface KidTablet { user_id: string; child_id: string; created_at: string }
-export interface KidProgress { id: string; child_id: string; activity: 'coins' | 'colouring' | 'video'; detail: string; score: number | null; total: number | null; created_at: string }
+export interface KidProgress { id: string; child_id: string; activity: 'coins' | 'colouring' | 'video' | 'learn'; detail: string; score: number | null; total: number | null; created_at: string }
 
 export type ProfileField =
   | 'communication_style' | 'personality' | 'emotional_needs' | 'conflict_responses'

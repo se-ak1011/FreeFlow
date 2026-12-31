@@ -6,8 +6,8 @@ import { newPath, removePhotos, uploadPhoto } from '@/lib/photos';
 import { run, supabase } from '@/lib/supabase';
 import type { Child, KidItem, KidJob, KidPoint, KidProgress, KidTablet, KidWish } from '@/lib/types';
 
-export const children = () => run(supabase.from('children').select('id, name, animal, letters, age, backdrop, sounds').order('created_at').returns<Child[]>());
-const items = () => run(supabase.from('kid_items').select('id, kind, title, path').order('created_at', { ascending: false }).returns<KidItem[]>());
+export const children = () => run(supabase.from('children').select('id, name, animal, letters, age, backdrop, sounds, language').order('created_at').returns<Child[]>());
+const items = () => run(supabase.from('kid_items').select('id, kind, title, path, about').order('created_at', { ascending: false }).returns<KidItem[]>());
 const progress = () => run(supabase.from('kid_progress').select('id, child_id, activity, detail, score, total, created_at').gte('created_at', addDays(today(), -28))
   .order('created_at', { ascending: false }).limit(500).returns<KidProgress[]>());
 
@@ -34,7 +34,7 @@ export async function chooseFiles(kind: KidItem['kind']) {
   return result.canceled ? null : result.assets;
 }
 
-export async function addFile(relationship_id: string, me: string, kind: KidItem['kind'], asset: ImagePicker.ImagePickerAsset, title: string) {
+export async function addFile(relationship_id: string, me: string, kind: KidItem['kind'], asset: ImagePicker.ImagePickerAsset, title: string, /** The drawing it belongs to. */ about: string | null = null) {
   let path: string;
   if (kind === 'photo') path = await uploadPhoto('kids', me, asset);
   else {
@@ -46,7 +46,7 @@ export async function addFile(relationship_id: string, me: string, kind: KidItem
     await run(supabase.storage.from('kids').upload(path, data, { contentType: type }));
   }
   try {
-    await run(supabase.from('kid_items').insert({ relationship_id, kind, title, path }));
+    await run(supabase.from('kid_items').insert({ relationship_id, kind, title, path, about }));
   } catch (error) {
     await removePhotos('kids', [path]).catch(() => {});
     throw error;

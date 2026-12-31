@@ -29,7 +29,7 @@ export function ChildView() {
       ) : (
         <Card>
           <T kind="heading">A safe corner of the app</T>
-          <T>Your own videos and photos, colouring and a coin game, for the kids.</T>
+          <T>Things to learn in English and Spanish, games, colouring, and your own videos and photos.</T>
           <Button icon="plus" label="Set it up" onPress={() => router.push('/kids-setup')} />
         </Card>
       )}

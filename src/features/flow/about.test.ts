@@ -36,7 +36,7 @@ test('long lists and texts are cut, so there is always room', () => {
 test('money and kids are told in the app’s own words', () => {
   const said = describe({
     money: { items: [{ id: 'm', direction: 'out', title: 'Rent', amount: 700, category: 'rent', repeats: 'monthly', starts_on: '2026-01-15', ends_on: null, paid_by: null }], pots: [], businesses: [] },
-    kids: { children: [{ id: 'c', name: 'Mia', animal: '', letters: '', age: 'little', backdrop: '', sounds: false }], jobs: [], wishes: [{ child_id: 'c', title: 'Scooter', cost: null, got_at: null } as KidWish], wants: [], balances: [{ child_id: 'c', points: 12 }] },
+    kids: { children: [{ id: 'c', name: 'Mia', animal: '', letters: '', age: 'little', backdrop: '', sounds: false, language: 'both' }], jobs: [], wishes: [{ child_id: 'c', title: 'Scooter', cost: null, got_at: null } as KidWish], wants: [], balances: [{ child_id: 'c', points: 12 }] },
   }, who, nameOf, now);
   assert.match(said, /2026-05-15: Rent, £700/);
   assert.match(said, /Mia, 2 to 5 years old, 12 points/);
