@@ -18,7 +18,7 @@ import { success, tick } from '@/lib/haptics';
 import type { Activity } from '@/lib/types';
 import { radius, space } from '@/theme';
 import { dullKey, forgotten, howLong, sinceUntil } from './busy';
-import { ideaAt, ideasFor } from './ideas';
+import { ideaAt, ideasFor, withGames } from './ideas';
 import { useBusy } from './provider';
 
 const minute = 60_000;
@@ -31,7 +31,7 @@ export function BusyCard() {
 
 /** What you are doing yourself, for who wants more than to stop. */
 export function BusySheet({ activity, onClose }: { activity: Activity; onClose: () => void }) {
-  return <Sheet title="Right now" onClose={onClose}><Mine activity={activity} /></Sheet>;
+  return <Sheet title="Right now" onClose={onClose}><Mine activity={activity} onClose={onClose} /></Sheet>;
 }
 
 function Theirs({ activity }: { activity: Activity }) {
@@ -51,7 +51,7 @@ function Theirs({ activity }: { activity: Activity }) {
   );
 }
 
-function Mine({ activity }: { activity: Activity }) {
+function Mine({ activity, onClose }: { activity: Activity; onClose: () => void }) {
   const styles = useStyles();
   const accent = useAccent();
   const { partner } = useMine();
@@ -87,32 +87,33 @@ function Mine({ activity }: { activity: Activity }) {
         {ringing ? null : chip('bell', 'Ring me', choosing, () => { tick(); setChoosing(!choosing); }, 'button')}
       </View>
       {choosing && !ringing ? <Chips label="In how many minutes?" options={[5, 10, 15, 30, 45, 60].map((value) => ({ value, label: String(value) }))} value={0} onChange={(m) => { success(); setChoosing(false); void startTimer(m * minute, activity.title).then(() => ask('timer')); }} /> : null}
-      {bored ? <Meanwhile /> : null}
+      {bored ? <Meanwhile onClose={onClose} /> : null}
     </Card>
   );
 }
 
 /** Something nice to do at the same time, or while they wait. */
-function Meanwhile() {
+function Meanwhile({ onClose }: { onClose: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const accent = useAccent();
   const { me } = useMine();
   const about = useAbout(me.id);
-  const ideas = ideasFor(about, isLow(useToday()));
+  const ideas = withGames(ideasFor(about, isLow(useToday())));
   const [seed] = useState(() => Math.floor(Math.random() * 1000));
   const [turn, setTurn] = useState(0);
   const [told, setTold] = useState(false);
   const idea = ideaAt(ideas, seed, turn);
   return (
     <View style={[styles.idea, { backgroundColor: accent.soft }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name={idea.answer ? 'help-circle' : 'coffee'} size={15} color={accent.strong} /><T kind="small" size={13} strong color={accent.strong}>{idea.answer ? 'A puzzle meanwhile' : 'Something nicer meanwhile'}</T></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name={idea.answer ? 'help-circle' : idea.game ? 'grid' : 'coffee'} size={15} color={accent.strong} /><T kind="small" size={13} strong color={accent.strong}>{idea.answer ? 'A puzzle meanwhile' : idea.game ? 'A game while you wait, or afterwards' : 'Something nicer meanwhile'}</T></View>
       <T color={colors.ink} accessibilityLiveRegion="polite">{idea.text}</T>
       {idea.answer && told ? <T kind="label">{idea.answer}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {idea.answer && !told ? <Button small label="Show the answer" onPress={() => { tick(); setTold(true); }} /> : null}
+        {idea.game ? <Button small icon="play" label="Play" name={`Play: ${idea.text}`} onPress={() => { tick(); onClose(); router.push({ pathname: '/games/[game]', params: { game: idea.game! } }); }} /> : null}
         <Button small kind="plain" icon="shuffle" label="Another one" onPress={() => { tick(); setTold(false); setTurn(turn + 1); }} />
-        {about?.breaks.length ? null : <Button small kind="plain" label="Choose what you like" onPress={() => router.push('/about')} />}
+        {about?.breaks.length ? null : <Button small kind="plain" label="Choose what you like" onPress={() => { onClose(); router.push('/about'); }} />}
       </View>
     </View>
   );

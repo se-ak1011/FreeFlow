@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Activity } from '../../lib/types.ts';
 import { doing, dullKey, forgotten, howLong, marksWith, reallyWas, sinceUntil } from './busy.ts';
-import { ideaAt, ideasFor } from './ideas.ts';
+import { ideaAt, ideasFor, withGames } from './ideas.ts';
 
 const at = (time: string, day = 27) => { const [h, m] = time.split(':').map(Number); return new Date(2026, 11, day, h, m); };
 const day = '2026-12-27';
@@ -58,4 +58,13 @@ test('ideas are their own first, and never tiring on a low day', () => {
   assert.ok(ideasFor(undefined, true).every((i) => !i.moves) && ideasFor(undefined, false).some((i) => i.moves));
   const all = ideasFor(undefined, false);
   assert.notEqual(ideaAt(all, 3, 0).text, ideaAt(all, 3, 1).text);
+});
+
+test('games are among the ideas, whatever else someone likes', () => {
+  const list = withGames(ideasFor({ breaks: ['Tea in the good mug'], hobbies: '', loves: '' }, true));
+  assert.equal(list[0].text, 'Tea in the good mug');
+  assert.ok(list[1].game);
+  const long = withGames(ideasFor(undefined, false));
+  assert.deepEqual([...new Set(long.flatMap((i) => i.game ?? []))].sort(), ['crossword', 'snake', 'sudoku', 'words']);
+  assert.ok(long.filter((i) => !i.game).length > long.length / 2, 'something else more often than a game');
 });

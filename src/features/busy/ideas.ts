@@ -1,5 +1,5 @@
 /** Something small and nice while you wait. */
-export interface Idea { text: string; /** Only for who has the energy. */ moves?: boolean; /** Goes with one of these hobbies or loves. */ fits?: RegExp; /** Of a puzzle. */ answer?: string }
+export interface Idea { text: string; /** Only for who has the energy. */ moves?: boolean; /** Goes with one of these hobbies or loves. */ fits?: RegExp; /** Of a puzzle. */ answer?: string; /** One of the games in here. */ game?: 'sudoku' | 'crossword' | 'words' | 'snake' }
 
 /** To choose from in a profile. */
 export const favourites = ['A puzzle', '10 push-ups', 'Dance to one song', 'Stretch a little', 'A few pages of a book', 'Doodle something', 'One round of a game', 'Listen to a podcast', 'Send someone a nice message', 'Tea in the good mug', 'Fresh air at the door', 'Do nothing at all'];
@@ -29,6 +29,11 @@ const usual: Idea[] = [
   { text: 'Check on a plant and give it a drink', fits: /garden|plant|flower/i }, { text: 'Look up a dish you’ve never made', fits: /cook|bak|food/i },
   { text: 'Plan the next walk or ride', fits: /walk|hik|cycl|bike|run/i }, { text: 'Learn how to say something in another language', fits: /travel|language/i }, { text: 'A cuddle or a game with your pet', fits: /dog|cat|pet|horse|rabbit/i },
 ];
+
+const games: Idea[] = [{ text: 'A quick sudoku', game: 'sudoku' }, { text: 'One round of Snake', game: 'snake' }, { text: 'A few words of a crossword', game: 'crossword' }, { text: 'A word search', game: 'words' }];
+
+/** With a game among them, after the first and then after every other one. */
+export const withGames = (ideas: Idea[]) => ideas.flatMap((idea, i) => (i % 2 ? [idea] : [idea, games[(i / 2) % games.length]]));
 
 /** What suits this person now: their own favourites first, then what goes with their hobbies, then the rest. Nothing that takes energy on a low day, whatever they chose. */
 export function ideasFor(about: { breaks: string[]; hobbies: string; loves: string } | undefined, low: boolean): Idea[] {
