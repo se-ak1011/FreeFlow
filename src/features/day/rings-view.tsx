@@ -37,7 +37,7 @@ function usePending(): { label: string; href: Href } | null {
 
 /** The next twelve hours on a clock with a ring for each part of life. The long line is now, and what is still to come lies at its time with its name. */
 export function RingClock({ of, size, clock }: { of: Moment; size: number; /** The timer that is running, and what holding it opens. */ clock: { says: string; open: () => void } }) {
-  const { accents, colors, lettering, mode } = useLook();
+  const { accents, colors, lettering } = useLook();
   const { me, couple, settings } = useCouple();
   const time = hands(useNow(false));
   const count = useClockPress();
@@ -143,12 +143,8 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
         {Array.from({ length: 60 }, (_, i) => (i % 5 ? <Line key={i} {...hand(i * 6, middle - 6, middle - 2.5)} stroke={colors.ink} strokeOpacity={0.5} strokeWidth={1.1} /> : null))}
         {Array.from({ length: 12 }, (_, i) => { const [x, y] = onRing((i + 1) * 30, middle - 9.5, middle); return <SvgText key={i} x={x} y={y + 4} fontSize={i % 3 === 2 ? 14 : 12.5} fontFamily={lettering.strong} fill={colors.ink} textAnchor="middle">{i + 1}</SvgText>; })}
         {laid.map((l) => <Circle key={l.lane} cx={middle} cy={middle} r={l.r} fill="none" stroke={l.accent.piece} strokeWidth={l.band + (l.half === undefined ? 0 : 0.6)} />)}
-        {/* The half of the day that it is now comes forward: a little lighter, with its soft shadow on the other one. */}
-        {laid.filter((l) => l.lit !== undefined).flatMap((l) => (l.lit
-          ? [<Circle key="lit" testID={`lit ${l.half}`} cx={middle} cy={middle} r={l.r} fill="none" stroke={mode === 'dark' ? l.accent.rim : '#FFFFFF'} strokeOpacity={mode === 'dark' ? 0.24 : 0.17} strokeWidth={l.band} />]
-          : [8, 6, 4, 2].map((w) => <Circle key={w} cx={middle} cy={middle} r={l.half ? l.r - l.band / 2 + w / 2 : l.r + l.band / 2 - w / 2} fill="none" stroke="#000000" strokeOpacity={mode === 'dark' ? 0.14 : 0.05} strokeWidth={w} />)))}
-        {/* A fine line around each says whose it is. */}
-        {laid.map((l) => <Circle key={l.lane} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.edge} strokeWidth={1.1} />)}
+        {/* A fine line around each says whose it is. Morning and evening are one ring in one colour: between them it is only a hint, and what it is now is just wider. */}
+        {laid.map((l) => <Circle key={l.lane} cx={middle} cy={middle} r={l.r + l.band / 2 - 0.6} fill="none" stroke={l.accent.edge} strokeOpacity={l.half === 0 ? 0.4 : 1} strokeWidth={1.1} testID={l.half === 0 ? 'between' : undefined} />)}
         {laid.map((l) => { const d = l.dots.find((x) => isNext(x.part)); return d && !d.part.dot.past && d.at - now > 1 && d.at - now <= near ? <Path key={l.lane} testID="way" d={bend(now, d.at, l.r + l.band / 2 - 1.6, middle)} fill="none" stroke={accents.home.fill} strokeWidth={3} /> : null; })}
         {/* Soft, and behind the names and signs, so that it never crosses out what is on the rings. */}
         <Line testID="minutes" {...hand(time.minute, inner - 1, outer + 1)} stroke={line} strokeOpacity={0.45} strokeWidth={2.4} strokeLinecap="round" />
@@ -177,7 +173,7 @@ export function RingClock({ of, size, clock }: { of: Moment; size: number; /** T
           <Icon name="x" size={16} color={colors.muted} />
         </Press>
       ) : null}
-      {halves.map((h) => <View key={h.lane} testID={`half ${h.half}`} accessible accessibilityLabel={h.half ? 'From noon on, on the outside' : 'The morning, on the inside'} pointerEvents="none" style={[put(h.at, h.r, 16, 16), styles.center, { opacity: h.lit ? 0.85 : 0.45 }]}><Icon name={h.half ? 'moon' : 'sunrise'} size={12.5} color={h.accent.word} /></View>)}
+      {halves.map((h) => <View key={h.lane} testID={`half ${h.half}`} accessible accessibilityLabel={h.half ? 'From noon on, on the outside' : 'The morning, on the inside'} pointerEvents="none" style={[put(h.at, h.r, 16, 16), styles.center, { opacity: 0.7 }]}><Icon name={h.half ? 'moon' : 'sunrise'} size={12.5} color={h.accent.word} /></View>)}
       {laid.flatMap((l) => l.dots.map(({ part, at, size: wide }) => {
         const now_ = isNext(part);
         const [ticked, waits_] = [over(part), part.dot.past === 'open'];

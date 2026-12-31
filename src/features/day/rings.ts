@@ -106,7 +106,7 @@ export function freeSpot(taken: { from: number; to: number }[], wide: number): n
 }
 
 /** One track of the clock. The household has two on its ring: the morning, and around it the rest of the day. */
-export interface Lane { key: string; ring: Ring; half?: 0 | 1; /** The half of the day that it is now: a little wider, and lit. */ lit?: boolean; /** Its middle line. */ r: number; band: number }
+export interface Lane { key: string; ring: Ring; half?: 0 | 1; /** The half of the day that it is now: a little wider. */ lit?: boolean; /** Its middle line. */ r: number; band: number }
 /** The rings with the space there is, from the middle outwards. The household's is a third wider, because there are two in it. */
 export function lanesOf(rings_: Ring[], size: number, now: Minute): { lanes: Lane[]; outer: number; inner: number } {
   const outer = size / 2 - 17;
