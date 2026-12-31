@@ -55,9 +55,9 @@ export const pageTemplates: Record<PageKey, PageTemplate[]> = {
     { label: 'Calm', cards: [...open('children'), ...folded('targets')] },
   ],
   me: [
-    { label: 'Overview', cards: open('energy', 'mood', 'journal', 'goals', 'insights') },
-    { label: 'Writing', cards: [...open('journal'), ...wide('insights'), ...folded('goals', 'mood', 'energy')] },
-    { label: 'Calm', cards: [...open('energy', 'mood'), ...folded('journal', 'goals', 'insights')] },
+    { label: 'Overview', cards: open('energy', 'mood', 'journal', 'games', 'goals', 'insights') },
+    { label: 'Writing', cards: [...open('journal'), ...wide('insights'), ...folded('games', 'goals', 'mood', 'energy')] },
+    { label: 'Calm', cards: [...open('energy', 'mood', 'games'), ...folded('journal', 'goals', 'insights')] },
   ],
   business: [
     { label: 'Overview', cards: open('about', 'plan', 'todos', 'income', 'calendar', 'photos') },

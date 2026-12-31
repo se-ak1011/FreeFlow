@@ -70,6 +70,8 @@ export default function AppLayout() {
           <Stack.Screen name="locked" options={plainHeader} />
           <Stack.Screen name="wallet" options={plainHeader} />
           <Stack.Screen name="clock" options={plainHeader} />
+          <Stack.Screen name="games/index" options={plainHeader} />
+          <Stack.Screen name="games/[game]" options={plainHeader} />
           <Stack.Screen name="day" options={plainHeader} />
           <Stack.Screen name="routine" options={plainHeader} />
           <Stack.Screen name="reminders" options={plainHeader} />

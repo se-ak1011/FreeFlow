@@ -11,7 +11,7 @@ export interface CellButton { key?: string; label: string; /** For screen reader
 /** What someone does most in a place, as cells of the honeycomb: every other one a little lower. */
 export function Cells({ of }: { of: CellButton[] }) {
   const accent = useAccent();
-  const width = of.length === 4 ? 76 : of.length > 3 ? 82 : 96;
+  const width = of.length === 4 ? 74 : of.length > 3 ? 82 : 96;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: accent.cell.shadow ? 9 : 5 }}>
       {of.map((b, i) => (

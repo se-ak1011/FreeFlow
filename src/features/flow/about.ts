@@ -169,7 +169,7 @@ export const pagesOf: Record<FlowPage, { href: string; name: string }> = {
   suggestions: { href: '/us/suggestions', name: 'Suggestions' }, talk: { href: '/us/talk', name: 'A time to talk' }, bridge: { href: '/us/bridges', name: 'Bridge' }, help: { href: '/us/help', name: 'Get help' }, check_ins: { href: '/us/check-ins', name: 'Check-ins' },
   goals: { href: '/us/goals', name: 'Goals' }, profiles: { href: '/us/profiles', name: 'Profiles' }, money: { href: '/money', name: 'Money' }, papers: { href: '/papers', name: 'Family papers' },
   me: { href: '/me', name: 'Me' }, journal: { href: '/me/journal', name: 'Journal' }, reflections: { href: '/me/reflections', name: 'Reflections' }, insights: { href: '/me/insights', name: 'Insights' },
-  business: { href: '/business', name: 'Business' }, business_calendar: { href: '/business/calendar', name: 'Business calendar' }, tax: { href: '/tax', name: 'Tax pot' }, clock: { href: '/clock', name: 'Clock' },
+  business: { href: '/business', name: 'Business' }, business_calendar: { href: '/business/calendar', name: 'Business calendar' }, tax: { href: '/tax', name: 'Tax pot' }, clock: { href: '/clock', name: 'Clock' }, games: { href: '/games', name: 'Games' },
   reminders: { href: '/reminders', name: 'Reminders' }, notes: { href: '/notes', name: 'Quick notes' }, locked_notes: { href: '/locked', name: 'Locked notes' }, wallet: { href: '/wallet', name: 'Wallet' }, kids: { href: '/kids', name: 'Kids' },
   look: { href: '/look', name: 'Make it yours' }, settings: { href: '/account', name: 'Settings' },
 };

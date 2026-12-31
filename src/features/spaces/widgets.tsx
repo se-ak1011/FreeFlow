@@ -10,6 +10,7 @@ import { ShoppingCard, TasksCard } from '@/features/dashboard/household-cards';
 import { InsightsCard, JournalCard, MoodCard } from '@/features/dashboard/me-cards';
 import { BridgeCard, CheckInCard, GoalsCard, ProfilesCard } from '@/features/dashboard/us-cards';
 import { EnergyCard } from '@/features/energy/cards';
+import { GamesCard } from '@/features/games/cells';
 import { LockedCard } from '@/features/locked/card';
 import { WalletBoard } from '@/features/wallet/card';
 import { MealsCard } from '@/features/meals/card';
@@ -44,6 +45,7 @@ export function useMeWidgets(): Widgets {
     mood: { title: 'How do you feel', icon: 'smile', node: <MoodCard />, full: true },
     journal: { title: 'Journal', icon: 'book-open', node: <JournalCard />, full: true },
     insights: { title: 'Insights', icon: 'compass', node: <InsightsCard />, full: true },
+    games: { title: 'Games', icon: 'grid', node: <GamesCard />, full: true },
     // Couples have theirs under Us.
     goals: !couple && { title: 'Goals', icon: 'flag', node: <GoalsCard />, full: true },
   };

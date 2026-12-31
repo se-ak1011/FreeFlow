@@ -84,7 +84,7 @@ export function useCorner() {
   const { settings, relationship } = useCouple();
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const path = usePathname();
-  const hidden = path === '/account' || path === '/look' || path === '/personal' || path === '/habits' || path === '/kids-setup' || path === '/locked' || path === '/wallet' || path === '/clock' || path === '/reminders';
+  const hidden = path === '/account' || path === '/look' || path === '/personal' || path === '/habits' || path === '/kids-setup' || path === '/locked' || path === '/wallet' || path === '/clock' || path === '/reminders' || path.startsWith('/games');
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     const listeners = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];

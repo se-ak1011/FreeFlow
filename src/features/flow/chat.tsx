@@ -51,7 +51,7 @@ export function FlowButton() {
   if (settings.style.flow?.off) return null;
   return (
     <>
-      {typing || path === '/locked' || path === '/wallet' ? null : (
+      {typing || path === '/locked' || path === '/wallet' || path.startsWith('/games/') ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: onBar ? bottom - 7 : bottom, right: right + (noteSize - size) / 2 }]}>
           <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={onBar ? styles.tab : [styles.button, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }]}>
             <Octopus size={onBar ? (named ? 32 : 38) : 29} color={accents.home.strong} eyes={colors.surface} />

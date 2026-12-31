@@ -274,7 +274,7 @@ export interface Meal {
   cook_id: string | null;
 }
 
-export type FlowPage = 'home' | 'day' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'suggestions' | 'talk' | 'bridge' | 'help' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
+export type FlowPage = 'home' | 'day' | 'games' | 'routine' | 'household' | 'tasks' | 'shopping' | 'meals' | 'calendar' | 'us' | 'suggestions' | 'talk' | 'bridge' | 'help' | 'check_ins' | 'goals' | 'profiles' | 'money' | 'papers'
   | 'me' | 'journal' | 'reflections' | 'insights' | 'business' | 'business_calendar' | 'tax' | 'clock' | 'reminders' | 'notes' | 'locked_notes' | 'wallet' | 'kids' | 'look' | 'settings';
 /** Something Flow does or offers. `ref` is the thing it changes, or the list or business it adds to. */
 export interface FlowAction {
