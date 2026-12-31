@@ -1,23 +1,36 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { Cells } from '@/components/cells';
 import { Press } from '@/components/motion';
+import { Segments } from '@/components/forms';
 import { Cell } from '@/components/organic';
-import { Card, T, useAccent } from '@/components/ui';
+import { Button, Card, T, useAccent } from '@/components/ui';
+import { useCouple } from '@/features/account/session';
 import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
+import { useMatches } from './rivals/api';
+import { rivalSigns } from './rivals/boards';
+import type { RivalName } from './rivals/plays';
 
 export type GameName = 'sudoku' | 'crossword' | 'words' | 'snake';
 export const games: { name: GameName; label: string }[] = [
   { name: 'sudoku', label: 'Sudoku' }, { name: 'crossword', label: 'Crossword' }, { name: 'words', label: 'Words' }, { name: 'snake', label: 'Snake' },
 ];
 
-const play = (game: GameName) => router.push({ pathname: '/games/[game]', params: { game } });
+/** For two, or against the phone. */
+export type Competitive = RivalName | 'bat';
+export const competitive: { name: Competitive; label: string }[] = [
+  { name: 'four', label: '4 in a row' }, { name: 'sea', label: 'Sea battle' }, { name: 'draughts', label: 'Draughts' }, { name: 'chess', label: 'Chess' },
+  { name: 'reversi', label: 'Reversi' }, { name: 'dots', label: 'Dots & boxes' }, { name: 'bat', label: 'Bat & ball' },
+];
 
-function Sign({ of, color, size = 28 }: { of: GameName; color: string; size?: number }) {
-  const drawings: Record<GameName, ReactNode> = {
+const play = (game: GameName | Competitive, together = false) => router.push({ pathname: '/games/[game]', params: together ? { game, together: '1' } : { game } });
+
+function Sign({ of, color, size = 28 }: { of: GameName | Competitive; color: string; size?: number }) {
+  const drawings: Record<GameName | Competitive, ReactNode> = {
+    ...rivalSigns(color),
     sudoku: <><Rect x={3} y={3} width={22} height={22} rx={3} /><Path d="M10.3 3v22M17.7 3v22M3 10.3h22M3 17.7h22" /><Circle cx={14} cy={14} r={1.6} fill={color} /><Circle cx={6.7} cy={6.7} r={1.6} fill={color} /><Circle cx={21.3} cy={21.3} r={1.6} fill={color} /></>,
     crossword: <Path d="M2.5 10.5h23v7h-23zM10.5 2.5h7v23h-7z" />,
     words: <><Circle cx={12} cy={12} r={8.5} /><Path d="M18.3 18.3L25 25M8.6 15.4L12 8l3.4 7.4M9.8 13h4.4" /></>,
@@ -26,12 +39,28 @@ function Sign({ of, color, size = 28 }: { of: GameName; color: string; size?: nu
   return <Svg width={size} height={size} viewBox="0 0 28 28"><G fill="none" stroke={color} strokeWidth={size > 40 ? 1.4 : 1.8} strokeLinecap="round" strokeLinejoin="round">{drawings[of]}</G></Svg>;
 }
 
+/** The quiet games first, and the others a tap away. */
+function useKind() {
+  const [rivals, setRivals] = useState(false);
+  return { rivals, bar: <Segments name="Which games" options={[{ value: false, label: 'Quiet' }, { value: true, label: 'Competitive' }]} value={rivals} onChange={setRivals} /> };
+}
+const labelOf = (name: Competitive) => competitive.find((g) => g.name === name)!.label;
+/** Where the other one has made a move. */
+function Waiting() {
+  const { partnerName } = useCouple();
+  const { waiting } = useMatches();
+  return waiting.length ? <View style={{ alignItems: 'center', gap: 6 }}>{waiting.map((game) => <Button key={game} small kind="soft" icon="play" label={`Your turn: ${labelOf(game)}`} name={`Your turn against ${partnerName}: ${labelOf(game)}`} onPress={() => play(game, true)} />)}</View> : null;
+}
+
 /** Every game, one press away. */
 export function GameCells() {
   const { cell } = useAccent();
+  const { rivals, bar } = useKind();
   return (
-    <View style={{ paddingVertical: space.s }}>
-      <Cells of={games.map(({ name, label }) => ({ label, name: `Play ${label}`, draw: <Sign of={name} color={cell.mark} />, onPress: () => play(name) }))} />
+    <View style={{ paddingVertical: space.s, gap: space.m }}>
+      <Waiting />
+      {bar}
+      <Cells of={(rivals ? competitive : games).map(({ name, label }) => ({ label, name: `Play ${label}`, draw: <Sign of={name} color={cell.mark} />, onPress: () => play(name) }))} />
     </View>
   );
 }
@@ -39,15 +68,24 @@ export function GameCells() {
 /** From Home: large, as a piece of honeycomb of its own. */
 export function GamesPopup() {
   const { cell } = useAccent();
-  const width = 138;
+  const { rivals, bar } = useKind();
+  const list = rivals ? competitive : games;
+  const [width, columns, drop] = rivals ? [100, 3, 0] : [138, 2, 46];
+  const rows = Math.ceil(list.length / columns);
   return (
-    <View style={{ alignItems: 'center', paddingTop: space.m, gap: space.l }}>
-      <View style={{ width: 2 * width + 12, height: width * 1.15 * 2 + 74 }}>
-        {games.map(({ name, label }, i) => (
-          <Press key={name} accessibilityRole="button" accessibilityLabel={`Play ${label}`} onPress={() => { tick(); play(name); }} style={{ position: 'absolute', left: (i % 2) * (width + 12), top: Math.floor(i / 2) * (width * 1.15 + 12) + (i % 2) * 46 }}>
-            <Cell width={width} fill={cell.fill} line={cell.line} shadow={cell.shadow}><Sign of={name} color={cell.mark} size={46} /><T kind="label" size={17} color={cell.word} style={{ marginTop: 6 }}>{label}</T></Cell>
-          </Press>
-        ))}
+    <View style={{ paddingTop: space.m, gap: space.l }}>
+      <Waiting />
+      {bar}
+      <View style={{ alignSelf: 'center', width: columns * width + (columns - 1) * 10, height: rows * (width * 1.15 + 10) + drop + 8 }}>
+        {list.map(({ name, label }, i) => {
+          // The last one alone lies in the middle, where the honeycomb goes on.
+          const at = rivals && i === 6 ? 1 : i % columns;
+          return (
+            <Press key={name} accessibilityRole="button" accessibilityLabel={`Play ${label}`} onPress={() => { tick(); play(name); }} style={{ position: 'absolute', left: at * (width + 10), top: Math.floor(i / columns) * (width * 1.15 + 10) + (rivals ? 0 : (at % 2) * drop) }}>
+              <Cell width={width} fill={cell.fill} line={cell.line} shadow={cell.shadow}><Sign of={name} color={cell.mark} size={rivals ? 34 : 46} /><T kind="label" size={rivals ? Math.min(14, 86 / (label.length * 0.54)) : 17} color={cell.word} numberOfLines={1} style={{ marginTop: 6 }}>{label}</T></Cell>
+            </Press>
+          );
+        })}
       </View>
       <T kind="small" style={{ textAlign: 'center' }}>They stay just as you leave them.</T>
     </View>

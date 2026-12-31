@@ -22,6 +22,7 @@ import { CellRows, HomeView, type Cell } from './home-view';
 import { Over } from './panel';
 import { TodayButton, useOpenToday } from './today';
 import { Controller, GamesPopup } from '@/features/games/cells';
+import { useMatches } from '@/features/games/rivals/api';
 import { ClockPopup, popups, SleepPopup } from './popups';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
 
@@ -127,10 +128,13 @@ export function GamesButton() {
   const { accents, colors } = useLook();
   const over = use(Over);
   const accent = accents.home;
+  // A dot when the other one has made a move in one of them.
+  const turn = useMatches().waiting.length > 0;
   return (
-    <Press accessibilityRole="button" accessibilityLabel="Games" hitSlop={4} onPress={() => { tick(); over({ id: 'games', title: 'Games', icon: 'grid', sign: (color) => <Controller size={34} color={color} />, accent, node: <GamesPopup /> }); }}
+    <Press accessibilityRole="button" accessibilityLabel={turn ? 'Games: it’s your turn' : 'Games'} hitSlop={4} onPress={() => { tick(); over({ id: 'games', title: 'Games', icon: 'grid', sign: (color) => <Controller size={34} color={color} />, accent, node: <GamesPopup /> }); }}
       style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
       <Controller size={21} color={accent.strong} />
+      {turn ? <View testID="game-turn" style={{ position: 'absolute', top: 0, right: 0, width: 11, height: 11, borderRadius: 6, borderWidth: 1.5, borderColor: accent.page, backgroundColor: accent.fill }} /> : null}
     </Press>
   );
 }

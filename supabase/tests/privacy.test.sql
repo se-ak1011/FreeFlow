@@ -667,6 +667,25 @@ update tasks set completed_at = now(), completed_by = '00000000-0000-0000-0000-0
 select is((select count(*) from activities where ended_at is null), 0::bigint, 'what is ticked off is over, whoever did it');
 delete from tasks where title = 'Ring the bank';
 
+-- Games for two, each on their own phone
+insert into matches (relationship_id, game, first, second) select id, 'chess', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000a' from ids where key = 'rel';
+select throws_ok($$ insert into matches (relationship_id, game, first, second) select id, 'chess', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b' from ids where key = 'rel' $$, '23505', null, 'one of each game at a time');
+select throws_ok($$ insert into matches (relationship_id, game, first, second) select id, 'four', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000c' from ids where key = 'rel' $$, '42501', null, 'nobody plays with a stranger');
+select throws_ok($$ update matches set second = '00000000-0000-0000-0000-00000000000c' $$, '42501', null, 'or hands a game to one');
+select pg_temp.become('a');
+update matches set moves = '{3364}' where count = 0;
+update matches set moves = '{1}' where count = 0;
+select is((select moves from matches), '{3364}'::integer[], 'the partner sees it and moves, but not from a phone that has missed something');
+select pg_temp.become('c');
+update matches set winner = 0;
+select is((select count(*) from matches), 0::bigint, 'strangers see no games');
+select pg_temp.become('a');
+select is((select winner from matches), null, 'and change none');
+update matches set winner = 1;
+update matches set winner = 0;
+select is((select winner from matches), 1::smallint, 'what is over stays as it was');
+select pg_temp.become('b');
+
 -- The wallet
 select pg_temp.become('a');
 insert into wallet_cards (kind, title, code, code_type, relationship_id) select 'loyalty', 'Corner shop', '4006381333931', 'ean13', id from ids where key = 'rel';
@@ -710,7 +729,7 @@ select is((select count(*) from communication_profiles), 0::bigint, 'and to the 
 select pg_temp.become('a');
 select is((select count(*) from profiles), 1::bigint, 'the former partner''s profile is no longer readable');
 select pg_temp.become('b');
-select is((select count(*) from about_me) + (select count(*) from activities), 0::bigint, 'nor who they are or what they are doing');
+select is((select count(*) from about_me) + (select count(*) from activities) + (select count(*) from matches), 0::bigint, 'nor who they are or what they are doing');
 select pg_temp.become('a');
 update ids set code = (select code from create_invitation()) where key = 'rel';
 select pg_temp.become('c');
