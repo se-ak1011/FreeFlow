@@ -100,24 +100,20 @@ const inOrder = (a: Slot, b: Slot) => a.from - b.from || a.to - b.to || a.title.
 const meets = (a: { person?: string | null }, b: { person?: string | null }) => !a.person || !b.person || a.person === b.person;
 
 /** Builds a day: appointments stay where they are, and the routine makes room for them. A to-do is only at a time if someone gave it one. */
-export function planDay({ day, fixed, routine, marks, wants, loose, up = null }: { /** When the day started: a to-do at a time before that gets the first one that is free after it. */ up?: Minute | null; day: string; fixed: Fixed[]; routine: RoutineItem[]; marks: DayMark[]; wants: KidWant[]; loose: Loose[] }): DayPlan {
+export function planDay({ day, fixed, routine, marks, wants, loose, up = null }: { /** When the day started. Nothing is planned before it, and a to-do at a time before it is for any time now: it never gets another one by itself. */ up?: Minute | null; day: string; fixed: Fixed[]; routine: RoutineItem[]; marks: DayMark[]; wants: KidWant[]; loose: Loose[] }): DayPlan {
   const appointments = fixed.map(({ shared: _, ...f }): Slot => {
     const clash = fixed.find((o) => o.id !== f.id && meets(o, f) && overlaps(o, f));
     return { ...f, done: false, ...(clash && { clash: clash.title }) };
   });
-  const slots: Slot[] = [...appointments, ...routineSlots(day, routine, marks, fixed, fixed.filter((f) => f.shared)), ...wantSlots(wants)];
+  const asleep: Block[] = up ? [{ from: 0, to: up }] : [];
+  const slots: Slot[] = [...appointments, ...routineSlots(day, routine, marks, [...asleep, ...fixed], [...asleep, ...fixed.filter((f) => f.shared)]), ...wantSlots(wants)];
   const rest: Loose[] = [];
-  const early: Slot[] = [];
   for (const l of loose) {
     const mark = markOf(marks, l.id);
     if (mark?.state === 'skipped' || mark?.state === 'done') continue;
-    if (!mark?.at) rest.push(l);
+    if (!mark?.at || (up !== null && toMinute(mark.at) < up)) rest.push(l);
     // Something of the routine that got a time is in it already.
-    else if (l.kind !== 'routine') { const { today: _, due: __, ...what } = l; (up !== null && toMinute(mark.at) < up ? early : slots).push({ ...what, from: toMinute(mark.at), to: toMinute(mark.at) + (mark.minutes ?? taskLength), done: false, moved: true, ...(!mark.minutes && { open: true }) }); }
-  }
-  for (const s of early.sort(inOrder)) {
-    const from = roomFrom(Math.ceil((up! + 10) / 5) * 5, s.to - s.from, slots.filter((o) => !o.done && meets(o, s)));
-    if (from === null) rest.push(...loose.filter((l) => l.id === s.id)); else slots.push({ ...s, from, to: from + s.to - s.from });
+    else if (l.kind !== 'routine') { const { today: _, due: __, ...what } = l; slots.push({ ...what, from: toMinute(mark.at), to: toMinute(mark.at) + (mark.minutes ?? taskLength), done: false, moved: true, ...(!mark.minutes && { open: true }) }); }
   }
   return { slots: slots.sort(inOrder), loose: rest };
 }

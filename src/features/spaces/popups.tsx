@@ -30,7 +30,6 @@ import { useOwnerOf } from '@/features/business/whose';
 import { JournalCard, MoodCard } from '@/features/dashboard/me-cards';
 import { GoalsCard } from '@/features/dashboard/us-cards';
 import { EnergyCard } from '@/features/energy/cards';
-import { GameCells } from '@/features/games/cells';
 import { faceOf } from '@/features/kids/animals';
 import { useChildren, useKidBalances, useKidJobs, useKidProgress } from '@/features/kids/api';
 import { Waiting } from '@/features/kids/rewards';
@@ -125,7 +124,6 @@ export function SleepPopup() {
   return (
     <View style={{ gap: space.l }}>
       <Quiet />
-      <Part icon="grid" title="Can’t sleep?"><GameCells /></Part>
       <Part icon="moon" title="Sleep schedule" action={<Button small kind="soft" icon={sleep ? 'edit-2' : 'plus'} label={sleep ? 'Change' : 'Set it up'} name={sleep ? 'Change your sleep schedule' : 'Set up your sleep schedule'} onPress={() => setPlanning(true)} />}>
         {sleep ? <SleepTimes sleep={sleep} /> : <T kind="small">When you sleep, with an alarm to wake you and a sign when it’s time for bed.</T>}
       </Part>
@@ -252,7 +250,7 @@ export function MePopup() {
         <MoodCard />
         <Bare value><JournalCard /></Bare>
         <MigraineSwitch />
-        <Ways ways={[{ icon: 'book-open', label: 'My journal', href: '/me/journal' }, { icon: 'smile', label: 'Earlier feelings', href: '/me/reflections' }, { icon: 'compass', label: 'Patterns', href: '/me/insights', premium: true }, { icon: 'grid', label: 'Games', href: '/games' }, ...(couple ? [] : [{ icon: 'flag' as const, label: 'Goals', href: '/us/goals' as const }])]} />
+        <Ways ways={[{ icon: 'book-open', label: 'My journal', href: '/me/journal' }, { icon: 'smile', label: 'Earlier feelings', href: '/me/reflections' }, { icon: 'compass', label: 'Patterns', href: '/me/insights', premium: true }, ...(couple ? [] : [{ icon: 'flag' as const, label: 'Goals', href: '/us/goals' as const }])]} />
       </View>
     </Bare></Brief>
   );

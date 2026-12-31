@@ -146,7 +146,11 @@ test('a child hears about the next thing without a video being cut off', () => {
   assert.equal(headsUp([{ ...teeth, done: true }], 1170, null, none), null);
 });
 
-test('a to-do at a time before the day began gets the first free time after it', () => {
-  const { slots } = plan({ up: 11 * 60, routine: [item('breakfast', '11:10')], loose: [task('call'), task('post')], marks: [mark('call', { at: '09:00' }), mark('post', { at: '15:00' })] });
-  assert.deepEqual(slots.map((s) => [s.id, toTime(s.from)]), [['breakfast', '11:10'], ['call', '11:40'], ['post', '15:00']]);
+test('what has a time stays put, and nothing is planned before the day began', () => {
+  const { slots, loose } = plan({ up: 11 * 60, routine: [item('breakfast', '11:10')], loose: [task('call'), task('post')], marks: [mark('call', { at: '09:00' }), mark('post', { at: '15:00' })] });
+  assert.deepEqual(slots.map((s) => [s.id, toTime(s.from)]), [['breakfast', '11:10'], ['post', '15:00']]);
+  assert.deepEqual(loose.map((l) => l.id), ['call'], 'its time has gone by, so it is for any time today');
+  // Up at 9:45 with the dentist at 10: breakfast is after that, and not at 9:30.
+  const late = plan({ up: 585, routine: [item('breakfast', '09:55')], fixed: [event('dentist', '10:00', '11:00')] });
+  assert.deepEqual(late.slots.map((s) => [s.id, toTime(s.from)]), [['dentist', '10:00'], ['breakfast', '11:00']]);
 });

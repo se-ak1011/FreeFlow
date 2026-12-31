@@ -10,6 +10,9 @@ import { Press } from '@/components/motion';
 import { LongCell, stone, useSize } from '@/components/organic';
 import { Button, Icon, T, useAccent } from '@/components/ui';
 import { useCouple, useMine } from '@/features/account/session';
+import { useBusinessCalendar } from '@/features/business/use-calendar';
+import { onDay } from '@/features/calendar/entries';
+import { useCalendar } from '@/features/calendar/use-calendar';
 import { useSilent } from '@/features/reminders/store';
 import { useRings } from '@/features/clock/store';
 import { useSaveDay, useToday } from '@/features/energy/api';
@@ -23,7 +26,8 @@ import type { Morning, RoutineItem } from '@/lib/types';
 import { space } from '@/theme';
 import { saveMark, useMarks, useRoutine } from './api';
 import { about, firstUp, fromNow, maybeDone, sleptIn, upAsUsual, upChoices } from './morning';
-import { toMinute, toTime } from './plan';
+import { lengthOf, toMinute, toTime } from './plan';
+import { quickStart, type Quick } from './quick';
 import { askLater, callFlow, checkLater, useCalled, useMorning, useSaveMorning } from './use-morning';
 
 const point = 62;
@@ -50,11 +54,15 @@ export function GoodMorning() {
   const locked = usePremium().flow;
   // Only when someone opens the app, not in the middle of something.
   const [fresh, setFresh] = useState(true);
-  const [step, setStep] = useState<'since' | 'already' | 'feel' | 'slow' | 'talk' | null>(null);
+  const [step, setStep] = useState<'since' | 'already' | 'quick' | 'feel' | 'slow' | 'talk' | null>(null);
   /** A time that isn't one of the choices. */
   const [since, setSince] = useState<string | null>(null);
   /** What someone who has been up for a while may have done, what they ticked of that, and whether there is more to ask. */
   const [already, setAlready] = useState<{ items: RoutineItem[]; did: string[]; more: boolean }>({ items: [], did: [], more: false });
+  /** The short version of the morning, when there is an appointment soon. */
+  const [quick, setQuick] = useState<Quick | null>(null);
+  const calendar = useCalendar(today().slice(0, 4), true);
+  const work = useBusinessCalendar();
   const { relationshipId } = useMine();
   const { act, busy } = useAction();
   useEffect(() => {
@@ -78,15 +86,22 @@ export function GoodMorning() {
 
   const slept = sleptIn(started ? toMinute(started.up) : minute, usual);
   const first = firstUp(routine, marks, today());
+  /** What they are at today, themselves. */
+  const events = () => onDay([...calendar.between(today(), today()), ...(settings.business ? work.between(today(), today()) : [])], today())
+    .flatMap((e) => (e.source.kind === 'event' && e.from === today() && e.source.event.start_time && (!e.person || e.person === me.id) ? [{ title: e.title, ...lengthOf(e.source.event.start_time, e.source.event.end_time) }] : []));
+  /** After the day has started: an appointment that is soon goes before questions about how they are. */
+  const after = (did: string[], more: boolean) => {
+    const short = quickStart(routine.filter((r) => !did.includes(r.id) && (!r.private_to || r.private_to === me.id)), marks, today(), minute, events());
+    if (short) { setQuick(short); setStep('quick'); } else if (more) setStep('feel'); else done();
+  };
   const start = async (up: number) => {
     success();
     // How it goes on is known before it is saved.
     const asksMore = sleptIn(up, usual) > 0 || (settings.energy && !energy?.level);
     // Whoever starts now hasn't done anything yet.
     const items = up < minute ? maybeDone(routine, marks, today(), up, minute) : [];
-    if (items.length) { setAlready({ items, did: [], more: asksMore }); setStep('already'); } else if (asksMore) setStep('feel');
-    if (!await save({ day: today(), up: toTime(up), felt: null })) { setStep(null); return; }
-    if (!asksMore && !items.length) done();
+    if (items.length) { setAlready({ items, did: [], more: asksMore }); setStep('already'); } else after([], asksMore);
+    if (!await save({ day: today(), up: toTime(up), felt: null })) setStep(null);
   };
   const goOn = async () => {
     // What isn't done yet comes next, from now on.
@@ -97,7 +112,10 @@ export function GoodMorning() {
       return saveMark(relationshipId, { day: today(), item_id: id, at: (did ? mark?.at : next.find((n) => n.id === id)?.at) ?? null, minutes: mark?.minutes ?? null, state: did ? 'done' : null });
     })));
     if (!saved) return;
-    if (already.more) setStep('feel'); else done();
+    after(already.did, already.more);
+  };
+  const keepShort = async () => {
+    if (await act(() => Promise.all(quick!.marks.map((m) => saveMark(relationshipId, { day: today(), state: null, ...m }))))) { success(); done(); }
   };
   const flip = (id: string) => { tick(); setAlready((a) => ({ ...a, did: a.did.includes(id) ? a.did.filter((d) => d !== id) : [...a.did, id] })); };
   const feel = (felt: NonNullable<Morning['felt']>, level?: Level) => {
@@ -106,7 +124,7 @@ export function GoodMorning() {
     void save({ day: today(), up: started?.up ?? toTime(minute), felt });
     if (felt === 'good') done(); else setStep('slow');
   };
-  const say = step === 'already' ? { title: 'What have you done already?', text: 'Tap what’s behind you. The rest comes next.' } : step === 'since' ? { title: 'When did you wake up?', text: 'Your day starts from there.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
+  const say = step === 'quick' ? { title: quick!.title, text: quick!.text } : step === 'already' ? { title: 'What have you done already?', text: 'Tap what’s behind you. The rest comes next.' } : step === 'since' ? { title: 'When did you wake up?', text: 'Your day starts from there.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
     : step === 'feel' ? { title: slept ? 'You slept longer than usual' : 'How much energy is there?', text: slept ? `By ${about(slept)}, and that’s fine. ${settings.energy ? 'How much energy is there?' : 'Are you okay?'}` : 'Then I know what is enough for today.' }
       : { title: `${minute < 12 * 60 ? 'Morning' : 'Hello'}, ${me.display_name}`, text: `It’s ${toTime(minute)}. Are we starting the day?` };
   return (
@@ -157,6 +175,12 @@ export function GoodMorning() {
             </ScrollView>
             <Button label={already.did.length ? 'Done, start my day' : 'None yet, start my day'} busy={busy} onPress={() => void goOn()} />
             {already.items.length > 1 && already.did.length < already.items.length ? <Button small kind="plain" label="All of it" onPress={() => { tick(); setAlready((a) => ({ ...a, did: a.items.map((r) => r.id) })); }} /> : null}
+          </>
+        ) : step === 'quick' ? (
+          <>
+            {quick!.ready ? <T kind="small" style={{ textAlign: 'center' }}>{`Ready by ${quick!.ready} leaves half an hour to get there.`}</T> : null}
+            <Button icon="zap" label="Yes, the short version" busy={busy} onPress={() => void keepShort()} />
+            <Button small kind="plain" label="No, leave my day as it is" onPress={() => { tick(); done(); }} />
           </>
         ) : step === 'feel' ? (
           <>

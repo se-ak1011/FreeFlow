@@ -21,6 +21,7 @@ import type { Accent } from '@/theme';
 import { CellRows, HomeView, type Cell } from './home-view';
 import { Over } from './panel';
 import { TodayButton, useOpenToday } from './today';
+import { Controller, GamesPopup } from '@/features/games/cells';
 import { ClockPopup, popups, SleepPopup } from './popups';
 import { useSummaries, type SpaceId, type Summary } from './summaries';
 
@@ -117,6 +118,19 @@ export function SleepButton() {
     <Press accessibilityRole="button" accessibilityLabel={`Sleep and alarms${on ? '. Do Not Disturb is on' : ''}`} hitSlop={4} onPress={() => { tick(); over({ id: 'sleep', title: 'Sleep', icon: 'moon', accent, node: <SleepPopup /> }); }}
       style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: on ? accent.fill : colors.line, backgroundColor: on ? accent.fill : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="moon" size={18} color={on ? accent.on : accent.strong} />
+    </Press>
+  );
+}
+
+/** Something to do for in between, next to the moon. */
+export function GamesButton() {
+  const { accents, colors } = useLook();
+  const over = use(Over);
+  const accent = accents.home;
+  return (
+    <Press accessibilityRole="button" accessibilityLabel="Games" hitSlop={4} onPress={() => { tick(); over({ id: 'games', title: 'Games', icon: 'grid', sign: (color) => <Controller size={34} color={color} />, accent, node: <GamesPopup /> }); }}
+      style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+      <Controller size={21} color={accent.strong} />
     </Press>
   );
 }

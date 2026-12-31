@@ -12,7 +12,7 @@ import { tick } from '@/lib/haptics';
 import { pointOf } from './orbit';
 import { space, type Accent } from '@/theme';
 
-export interface Opened { id: string; title: string; icon: IconName; accent: Accent; node: ReactNode; /** What the line at the bottom adds. Without it there is none: it has a way to add of its own. */ aim?: Aim }
+export interface Opened { id: string; title: string; icon: IconName; /** Instead of the icon. */ sign?: (color: string) => ReactNode; accent: Accent; node: ReactNode; /** What the line at the bottom adds. Without it there is none: it has a way to add of its own. */ aim?: Aim }
 
 type Accents = ReturnType<typeof useLook>['accents'];
 /** Opens one of these over Home. */
@@ -33,7 +33,7 @@ function Panel({ of, shown, onClose }: { of: Opened & { from: Accents }; /** Clo
   const { mode, tabs, accents } = useLook();
   const top = useSafeAreaInsets().top;
   const [size, measure] = useSize();
-  const { title, icon, node, aim } = of;
+  const { title, icon, sign, node, aim } = of;
   // The colours can change while it is open, with Migraine mode in there.
   const accent = of.from === accents ? of.accent : accents[of.accent.area];
   const point = pointOf(size.width, size.height);
@@ -50,7 +50,7 @@ function Panel({ of, shown, onClose }: { of: Opened & { from: Accents }; /** Clo
           <LongCell size={size} top={point} bottom={short ? 0 : point} fill={accent.sheet} line={accent.frame} />
           <AccentProvider value={accent}>
             <View style={[styles.head, { height: point }]}>
-              <View style={styles.sign}><Cell width={66} fill={accent.cell.fill} line={accent.frame} shadow={accent.cell.shadow}><Icon name={icon} size={28} color={accent.cell.mark} /></Cell></View>
+              <View style={styles.sign}><Cell width={66} fill={accent.cell.fill} line={accent.frame} shadow={accent.cell.shadow}>{sign?.(accent.cell.mark) ?? <Icon name={icon} size={28} color={accent.cell.mark} />}</Cell></View>
               <T kind="heading" size={24} accessibilityRole="header" numberOfLines={1} style={{ maxWidth: '68%', paddingHorizontal: 10, textAlign: 'center' }}>{title}</T>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.l }}>

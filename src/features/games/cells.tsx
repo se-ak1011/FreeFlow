@@ -3,7 +3,10 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { Cells } from '@/components/cells';
+import { Press } from '@/components/motion';
+import { Cell } from '@/components/organic';
 import { Card, T, useAccent } from '@/components/ui';
+import { tick } from '@/lib/haptics';
 import { space } from '@/theme';
 
 export type GameName = 'sudoku' | 'crossword' | 'words' | 'snake';
@@ -11,14 +14,16 @@ export const games: { name: GameName; label: string }[] = [
   { name: 'sudoku', label: 'Sudoku' }, { name: 'crossword', label: 'Crossword' }, { name: 'words', label: 'Words' }, { name: 'snake', label: 'Snake' },
 ];
 
-function Sign({ of, color }: { of: GameName; color: string }) {
+const play = (game: GameName) => router.push({ pathname: '/games/[game]', params: { game } });
+
+function Sign({ of, color, size = 28 }: { of: GameName; color: string; size?: number }) {
   const drawings: Record<GameName, ReactNode> = {
     sudoku: <><Rect x={3} y={3} width={22} height={22} rx={3} /><Path d="M10.3 3v22M17.7 3v22M3 10.3h22M3 17.7h22" /><Circle cx={14} cy={14} r={1.6} fill={color} /><Circle cx={6.7} cy={6.7} r={1.6} fill={color} /><Circle cx={21.3} cy={21.3} r={1.6} fill={color} /></>,
     crossword: <Path d="M2.5 10.5h23v7h-23zM10.5 2.5h7v23h-7z" />,
     words: <><Circle cx={12} cy={12} r={8.5} /><Path d="M18.3 18.3L25 25M8.6 15.4L12 8l3.4 7.4M9.8 13h4.4" /></>,
     snake: <><Path d="M4 23h13a4.2 4.2 0 0 0 0-8.4h-6a4.2 4.2 0 0 1 0-8.4h9" strokeWidth={3.4} /><Circle cx={24} cy={6.2} r={1.5} fill={color} strokeWidth={0} /></>,
   };
-  return <Svg width={28} height={28} viewBox="0 0 28 28"><G fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">{drawings[of]}</G></Svg>;
+  return <Svg width={size} height={size} viewBox="0 0 28 28"><G fill="none" stroke={color} strokeWidth={size > 40 ? 1.4 : 1.8} strokeLinecap="round" strokeLinejoin="round">{drawings[of]}</G></Svg>;
 }
 
 /** Every game, one press away. */
@@ -26,9 +31,34 @@ export function GameCells() {
   const { cell } = useAccent();
   return (
     <View style={{ paddingVertical: space.s }}>
-      <Cells of={games.map(({ name, label }) => ({ label, name: `Play ${label}`, draw: <Sign of={name} color={cell.mark} />, onPress: () => router.push({ pathname: '/games/[game]', params: { game: name } }) }))} />
+      <Cells of={games.map(({ name, label }) => ({ label, name: `Play ${label}`, draw: <Sign of={name} color={cell.mark} />, onPress: () => play(name) }))} />
     </View>
   );
 }
+
+/** From Home: large, as a piece of honeycomb of its own. */
+export function GamesPopup() {
+  const { cell } = useAccent();
+  const width = 138;
+  return (
+    <View style={{ alignItems: 'center', paddingTop: space.m, gap: space.l }}>
+      <View style={{ width: 2 * width + 12, height: width * 1.15 * 2 + 74 }}>
+        {games.map(({ name, label }, i) => (
+          <Press key={name} accessibilityRole="button" accessibilityLabel={`Play ${label}`} onPress={() => { tick(); play(name); }} style={{ position: 'absolute', left: (i % 2) * (width + 12), top: Math.floor(i / 2) * (width * 1.15 + 12) + (i % 2) * 46 }}>
+            <Cell width={width} fill={cell.fill} line={cell.line} shadow={cell.shadow}><Sign of={name} color={cell.mark} size={46} /><T kind="label" size={17} color={cell.word} style={{ marginTop: 6 }}>{label}</T></Cell>
+          </Press>
+        ))}
+      </View>
+      <T kind="small" style={{ textAlign: 'center' }}>They stay just as you leave them.</T>
+    </View>
+  );
+}
+
+/** A controller, for the button at the top of Home. */
+export const Controller = ({ size, color }: { size: number; color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24"><G fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M7.5 6.5h9a5 5 0 0 1 4.9 4.1l.9 5a2.6 2.6 0 0 1-4.5 2.2L15.5 15h-7l-2.3 2.8a2.6 2.6 0 0 1-4.5-2.2l.9-5a5 5 0 0 1 4.9-4.1z" /><Path d="M8 9.3v3M6.5 10.8h3M15 11.9h.01M17.2 9.7h.01" />
+  </G></Svg>
+);
 
 export const GamesCard = () => <Card><T kind="heading">Games</T><GameCells /></Card>;
