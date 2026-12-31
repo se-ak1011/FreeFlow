@@ -12,7 +12,6 @@ import { useMatches } from './api';
 import { boards, type BoardProps } from './boards';
 import { plays, type RivalName } from './plays';
 import { other, replay, type Result, type Rules, type Side } from './rules';
-import { aim, type Sea } from './sea';
 import { AgainstWhom, newRound, Over, Score, useBusy, useNames, type Kept, type Round, type Wins } from './table';
 import { think } from './think';
 
@@ -59,7 +58,7 @@ export function RivalGame({ game, together }: { game: RivalName; /** Straight to
     if (!phoneOn) return;
     // Not at once, so that one can see what it does.
     const soon = setTimeout(() => {
-      const move = game === 'sea' ? ((state as Sea).fleets[turn] ? aim(state as Sea, level) : Math.floor(Math.random() * 2 ** 30)) : think(rules, state, { level, depth: play.depth, until: Date.now() + 700 });
+      const move = play.mind ? (play.mind as (s: unknown, level: Level) => number)(state, level) : think(rules, state, { level, depth: play.depth, until: Date.now() + 700 });
       put('phone', move, count);
     }, 480);
     return () => clearTimeout(soon);
@@ -100,7 +99,7 @@ export function RivalGame({ game, together }: { game: RivalName; /** Straight to
   const called: [string, string] = me ? [names.theirs, names.mine] : [names.mine, names.theirs];
   const says = (result_: Result) => (result_ === 2 ? 'Nobody won. Well matched.' : result_ === me && against !== 'here' ? 'You won!' : against === 'phone' ? 'The phone won this one.' : `${called[result_]} won${against === 'here' ? '!' : ' this one.'}`);
   /** Its board says itself what to do. */
-  const placing = game === 'sea' && can && !(state as Sea).fleets[me];
+  const placing = can && (play.opening as ((s: unknown, side: Side) => boolean) | undefined)?.(state, me);
   const note = play.note ? (play.note as (s: unknown) => string | null)(state) : null;
   const points = play.points as ((s: unknown, side: Side) => number) | undefined;
   const Board = boards[game] as (props: BoardProps<unknown>) => React.ReactNode;
@@ -115,7 +114,7 @@ export function RivalGame({ game, together }: { game: RivalName; /** Straight to
       <Tools><Tool icon="flag" label="Give up" disabled={busy || count === 0} onPress={() => confirm('Give up this one?', `${names.theirs} wins it then.`, 'Give up', () => match && once(() => matches.move(match, match.moves, other(me))))} /></Tools>
     ) : (
       <Tools>
-        {against === 'phone' && game !== 'sea' ? <Tool icon="corner-up-left" label="Take back" disabled={!can || count < 2} onPress={back} /> : null}
+        {against === 'phone' && !play.secret ? <Tool icon="corner-up-left" label="Take back" disabled={!can || count < 2} onPress={back} /> : null}
         <Tool icon="plus" label="New" on={asking.asking} onPress={() => (against === 'phone' ? asking.ask() : fresh('here'))} />
       </Tools>
     )}

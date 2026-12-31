@@ -23,7 +23,7 @@ export const games: { name: GameName; label: string }[] = [
 export type Competitive = RivalName | 'bat';
 export const competitive: { name: Competitive; label: string }[] = [
   { name: 'four', label: '4 in a row' }, { name: 'sea', label: 'Sea battle' }, { name: 'draughts', label: 'Draughts' }, { name: 'chess', label: 'Chess' },
-  { name: 'reversi', label: 'Reversi' }, { name: 'dots', label: 'Dots & boxes' }, { name: 'bat', label: 'Bat & ball' },
+  { name: 'fish', label: 'Go fish' }, { name: 'reversi', label: 'Reversi' }, { name: 'dots', label: 'Dots & boxes' }, { name: 'bat', label: 'Bat & ball' },
 ];
 
 const play = (game: GameName | Competitive, together = false) => router.push({ pathname: '/games/[game]', params: together ? { game, together: '1' } : { game } });
@@ -78,8 +78,8 @@ export function GamesPopup() {
       {bar}
       <View style={{ alignSelf: 'center', width: columns * width + (columns - 1) * 10, height: rows * (width * 1.15 + 10) + drop + 8 }}>
         {list.map(({ name, label }, i) => {
-          // The last one alone lies in the middle, where the honeycomb goes on.
-          const at = rivals && i === 6 ? 1 : i % columns;
+          // The last ones lie in the middle, where the honeycomb goes on.
+          const at = i % columns + (rivals ? Math.max(0, columns - (list.length - (i - (i % columns)))) / 2 : 0);
           return (
             <Press key={name} accessibilityRole="button" accessibilityLabel={`Play ${label}`} onPress={() => { tick(); play(name); }} style={{ position: 'absolute', left: at * (width + 10), top: Math.floor(i / columns) * (width * 1.15 + 10) + (rivals ? 0 : (at % 2) * drop) }}>
               <Cell width={width} fill={cell.fill} line={cell.line} shadow={cell.shadow}><Sign of={name} color={cell.mark} size={rivals ? 34 : 46} /><T kind="label" size={rivals ? Math.min(14, 86 / (label.length * 0.54)) : 17} color={cell.word} numberOfLines={1} style={{ marginTop: 6 }}>{label}</T></Cell>

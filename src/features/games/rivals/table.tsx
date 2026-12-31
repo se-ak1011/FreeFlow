@@ -5,8 +5,9 @@ import { Segments } from '@/components/forms';
 import { Button, Card, T } from '@/components/ui';
 import { useCouple } from '@/features/account/session';
 import type { Level } from '../chance';
-import { Piece, useSides } from './boards';
+import { Piece } from './boards';
 import type { Side } from './rules';
+import { useSides } from './sides';
 
 /** Against the phone, both on this phone, or each on their own. */
 export type Against = 'phone' | 'here' | 'there';

@@ -11,7 +11,7 @@ import { Chips } from '@/components/forms';
 import { useBoard } from '../parts';
 import { useSaved } from '../saved';
 import { ball, batWide, deep, edge, goal, kept as within, newTable, onward, swift } from './bat';
-import { useSides } from './boards';
+import { useSides } from './sides';
 import { AgainstWhom, newRound, Score, useNames, type Kept, type Wins } from './table';
 
 export function BatGame() {

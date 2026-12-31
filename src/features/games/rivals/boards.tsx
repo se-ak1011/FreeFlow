@@ -7,19 +7,15 @@ import { chess, inCheck } from './chess';
 import { boxes, lineAt } from './dots';
 import { draughts } from './draughts';
 import { across, high, lands } from './four';
-import type { RivalName, States } from './plays';
+import { FishBoard } from './fish-board';
+import { newSeed, type RivalName, type States } from './plays';
 import { reversi, turned } from './reversi';
 import type { Side } from './rules';
+import { useSides } from './sides';
 import { fleet, ships, sunk, wide } from './sea';
 
 export interface BoardProps<S> { state: S; /** Whose board it is: at the bottom, and in gold. */ me: Side; /** Whoever holds this phone is on turn. */ can: boolean; over: boolean; onMove: (move: number) => void; size: number; /** What the two are called. */ names: [string, string] }
 
-/** The colours of the two: gold for whose phone it is. */
-export function useSides() {
-  const { accents, colors, mode } = useLook();
-  const ink = mode === 'dark' ? accents.home.page : colors.surface;
-  return [{ fill: accents.home.fill, line: ink }, { fill: accents.us.strong, line: ink }] as const;
-}
 type Paint = ReturnType<typeof useSides>[number];
 
 /** Something round of one of the two. The other one has a ring in it, for who doesn't tell colours by themselves. */
@@ -211,7 +207,6 @@ function DotsBoard({ state, me, can, onMove, size, names }: BoardProps<States['d
   );
 }
 
-const newSeed = () => Math.floor(Math.random() * 2 ** 30);
 /** One of the two seas. `found` is what the other side has found on it. */
 function Water({ size, hidden, found, last, of, down }: { size: number; /** Ships that can be seen. */ hidden: number[] | null; found: number[]; last: number; of: Paint; down: boolean[] }) {
   const accent = useAccent();
@@ -273,7 +268,7 @@ function SeaBoard({ state, me, can, over, onMove, size, names }: BoardProps<Stat
   );
 }
 
-export const boards: { [K in RivalName]: (props: BoardProps<States[K]>) => ReactNode } = { chess: ChessBoard, draughts: DraughtsBoard, four: FourBoard, reversi: ReversiBoard, sea: SeaBoard, dots: DotsBoard };
+export const boards: { [K in RivalName]: (props: BoardProps<States[K]>) => ReactNode } = { chess: ChessBoard, draughts: DraughtsBoard, four: FourBoard, reversi: ReversiBoard, sea: SeaBoard, dots: DotsBoard, fish: FishBoard };
 
 /** One sign for each, in the lines of the other games. */
 export const rivalSigns = (color: string): Record<RivalName | 'bat', ReactNode> => ({
@@ -283,5 +278,6 @@ export const rivalSigns = (color: string): Record<RivalName | 'bat', ReactNode> 
   reversi: <><Circle cx={14} cy={14} r={10.5} /><Path d="M14 3.5a10.5 10.5 0 0 1 0 21z" fill={color} /></>,
   sea: <><Path d="M4 17.5h20l-3 5.5H7zM8 17.5V12h9l3 5.5M12 12V6h3.5" /><Path d="M2.5 26.2h23" strokeOpacity={0.6} /></>,
   dots: <><Path d="M5 5h9M5 5v9M5 14h9M14 5v9" /><Rect x={7.8} y={7.8} width={3.4} height={3.4} fill={color} strokeWidth={0} />{[[23, 5], [23, 14], [5, 23], [14, 23], [23, 23]].map(([x, y]) => <Ellipse key={`${x}${y}`} cx={x} cy={y} rx={1.5} ry={1.5} fill={color} strokeWidth={0} />)}</>,
+  fish: <><Path d="M3.5 14c3-5.3 7-7.5 11-7.5 3.3 0 5.7 2 7 4.5l4-3.5v13l-4-3.5c-1.3 2.5-3.7 4.5-7 4.5-4 0-8-2.2-11-7.5z" /><Circle cx={9.5} cy={12.5} r={1.3} fill={color} strokeWidth={0} /><Path d="M14.5 10.5c1.3 2.3 1.3 4.7 0 7" /></>,
   bat: <><Path d="M4 4.5h11M13 23.5h11" strokeWidth={3} /><Circle cx={17} cy={12} r={2.3} fill={color} /><Path d="M14 15.5l-3.5 4" strokeDasharray="1.5 3" /></>,
 });
