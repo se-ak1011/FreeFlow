@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Chips, Field, Group, Segments, Sheet, SwitchRow } from '@/components/forms';
 import { Press } from '@/components/motion';
 import { Thumb, Thumbs } from '@/components/thumbs';
@@ -13,6 +13,7 @@ import { animals, faceOf } from '@/features/kids/animals';
 import { addFile, chooseFiles, deleteChild, removeItem, renameItem, saveChild, useChildren, useKidItems, useKidProgress } from '@/features/kids/api';
 import { bikeTypes } from '@/features/kids/learn/bike-art';
 import { bikes } from '@/features/kids/learn/bikes';
+import { realPictures } from '@/features/kids/learn/real-pictures';
 import { useKidMode } from '@/features/kids/mode';
 import { ChildPoints, Jobs } from '@/features/kids/rewards';
 import { TabletSheet } from '@/features/kids/tablet';
@@ -194,6 +195,7 @@ const realOnes = [...bikeTypes.map((t) => ({ about: `motorbikes/${t}`, name: bik
 function RealPhotos({ items }: { items: KidItem[] }) {
   const { me, relationshipId } = useMine();
   const { act, busy } = useAction();
+  const [credits, setCredits] = useState(false);
   const add = async (about: string) => {
     const photo = await pickPhoto('library', true).catch(() => { notify('Your photos didn’t open. Please try again.'); return null; });
     if (!photo) return;
@@ -201,17 +203,25 @@ function RealPhotos({ items }: { items: KidItem[] }) {
     await act(async () => { await addFile(relationshipId, me.id, 'photo', photo, '', about); for (const i of old) await removeItem(i); });
   };
   return (
-    <Group title="The real thing" note="A real photo in a circle next to the drawing. Take your own, of a bike you see on the street for example.">
+    <Group title="The real thing" note="A real photo in a circle next to the drawing. Tap one to use your own instead.">
       <Thumbs>{(size) => realOnes.map(({ about, name }) => {
         const item = items.find((i) => i.about === about);
-        return <RealOne key={about} item={item} name={name} size={size} busy={busy} onPress={() => (item ? confirm(`${name}: another photo?`, 'The one there now is taken away.', 'Choose a photo', () => void add(about)) : void add(about))} />;
+        return <RealOne key={about} item={item} about={about} name={name} size={size} busy={busy} onPress={() => (item ? confirm(`${name}: another photo?`, 'The one there now is taken away.', 'Choose a photo', () => void add(about)) : void add(about))} />;
       })}</Thumbs>
+      <Button small kind="plain" label="Who took these photos" onPress={() => setCredits(true)} />
+      {credits ? (
+        <Sheet title="Who took these photos" onClose={() => setCredits(false)}>
+          <T kind="small">From Wikimedia Commons, cut to fit the circle.</T>
+          <List>{realOnes.flatMap(({ about, name }) => { const p = realPictures[about]; return p ? [<Row key={about} title={name} detail={`${p.by}, ${p.licence}`} onPress={() => void Linking.openURL(p.link).catch(() => notify('The link didn’t open. Please try again.'))} />] : []; })}</List>
+        </Sheet>
+      ) : null}
     </Group>
   );
 }
-function RealOne({ item, name, size, busy, onPress }: { item: KidItem | undefined; name: string; size: number; busy: boolean; onPress: () => void }) {
+function RealOne({ item, about, name, size, busy, onPress }: { item: KidItem | undefined; about: string; name: string; size: number; busy: boolean; onPress: () => void }) {
   const accent = useAccent();
-  const source = usePhoto('kids', item?.path ?? null);
+  const own = usePhoto('kids', item?.path ?? null);
+  const source = item ? own : realPictures[about]?.source;
   return (
     <Press accessibilityRole="button" accessibilityLabel={item ? `${name}: change the photo` : `${name}: add a photo`} disabled={busy} onPress={onPress} style={{ width: size, alignItems: 'center', gap: 4 }}>
       <View style={{ width: size * 0.8, height: size * 0.8, borderRadius: size, overflow: 'hidden', backgroundColor: accent.soft, alignItems: 'center', justifyContent: 'center' }}>{source ? <Image source={source} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <Icon name="camera" size={22} color={accent.strong} />}</View>

@@ -41,11 +41,12 @@ export function LookAt({ type }: { type: BikeType }) {
             const [x, y] = parts[n]!;
             return <Press key={n} accessibilityRole="button" accessibilityLabel={partWords[n].en} accessibilityState={{ selected: n === part }} onPress={() => { tick(); choose(n); }} style={{ position: 'absolute', left: (x / 400) * drawn - 24, top: (y / 400) * drawn - 24, width: 48, height: 48 }} />;
           })}
-          <View style={{ position: 'absolute', right: 0, bottom: -10 }}><RealPhoto about={`motorbikes/${type}`} size={Math.max(92, drawn * 0.2)} /></View>
           {/* Its place is kept, so that nothing jumps when a part is chosen. */}
           <View accessibilityLiveRegion="polite" style={{ minHeight: 62, alignItems: 'center', justifyContent: 'center' }}>
             {part ? <Word words={partWords[part]} size={26} align="center" /> : <Word words={w('Tap a dot', 'Toca un punto')} size={19} color={colours.soft} align="center" />}
           </View>
+          {/* Last, so that the words above don't catch its taps. */}
+          <View style={{ position: 'absolute', right: 0, bottom: -10 }}><RealPhoto about={`motorbikes/${type}`} size={Math.max(92, drawn * 0.2)} /></View>
         </View>
         <View style={{ gap: 14, flexShrink: 1, alignSelf: wide ? 'center' : 'stretch' }}>
           {facts.map((f) => (
