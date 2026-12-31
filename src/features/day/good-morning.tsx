@@ -13,6 +13,8 @@ import { useCouple, useMine } from '@/features/account/session';
 import { useBusinessCalendar } from '@/features/business/use-calendar';
 import { onDay } from '@/features/calendar/entries';
 import { useCalendar } from '@/features/calendar/use-calendar';
+import { useWays } from '@/features/calendar/use-way';
+import { inWords } from '@/features/calendar/way';
 import { useSilent } from '@/features/reminders/store';
 import { useRings } from '@/features/clock/store';
 import { useSaveDay, useToday } from '@/features/energy/api';
@@ -54,13 +56,16 @@ export function GoodMorning() {
   const locked = usePremium().flow;
   // Only when someone opens the app, not in the middle of something.
   const [fresh, setFresh] = useState(true);
-  const [step, setStep] = useState<'since' | 'already' | 'quick' | 'feel' | 'slow' | 'talk' | null>(null);
+  const [step, setStep] = useState<'since' | 'already' | 'quick' | 'fits' | 'feel' | 'slow' | 'talk' | null>(null);
   /** A time that isn't one of the choices. */
   const [since, setSince] = useState<string | null>(null);
   /** What someone who has been up for a while may have done, what they ticked of that, and whether there is more to ask. */
   const [already, setAlready] = useState<{ items: RoutineItem[]; did: string[]; more: boolean }>({ items: [], did: [], more: false });
   /** The short version of the morning, when there is an appointment soon. */
-  const [quick, setQuick] = useState<Quick | null>(null);
+  const [quick, setQuick] = useState<(Quick & { /** Where it is, what the way takes, and what it was worked out from. */ place: string; way: number | null; did: string[]; more: boolean; /** They asked how far it is. */ asked: boolean }) | null>(null);
+  /** Looking how far it is. */
+  const [looking, setLooking] = useState(false);
+  const [patient, setPatient] = useState(true);
   const calendar = useCalendar(today().slice(0, 4), true);
   const work = useBusinessCalendar();
   const { relationshipId } = useMine();
@@ -72,7 +77,7 @@ export function GoodMorning() {
   useEffect(() => { void checkLater(); }, [minute]);
   const comes = fresh && !quiet && !silent && Boolean(settings.style.toured) && path !== '/note' && (routine.length > 0 || Boolean(settings.style.sleep));
   const asks = waiting && (called || comes);
-  const shown = !ringing && (step !== null || asks);
+  const shown = !ringing && (step !== null || looking || asks);
   const done = () => { setStep(null); setFresh(false); setSince(null); callFlow(false); };
   const wait = () => { tick(); void askLater(); done(); };
   const leave = step === 'since' ? () => { setStep(null); setSince(null); } : step ? done : wait;
@@ -81,18 +86,27 @@ export function GoodMorning() {
     const back = BackHandler.addEventListener('hardwareBackPress', () => { leave(); return true; });
     return () => back.remove();
   });
+  /** What they are at today, themselves. */
+  const events = shown ? onDay([...calendar.between(today(), today()), ...(settings.business ? work.between(today(), today()) : [])], today())
+    .flatMap((e) => (e.source.kind === 'event' && e.from === today() && e.source.event.start_time && (!e.person || e.person === me.id) ? [{ title: e.title, place: e.source.event.place.trim(), ...lengthOf(e.source.event.start_time, e.source.event.end_time) }] : [])) : [];
+  const next = events.filter((e) => e.from > minute).sort((a, b) => a.from - b.from)[0];
+  // Looked up while Flow asks, so that it is known by the time they answer.
+  const { find, ask } = useWays(next?.place ? [next.place] : [], shown);
+  // Whoever is quick would otherwise be faster than today's appointments. Without a connection nobody waits for long.
+  useEffect(() => { if (!shown) return; const enough = setTimeout(() => setPatient(false), 4000); return () => clearTimeout(enough); }, [shown]);
+  const loading = patient && (calendar.events.isLoading || (settings.business && work.events.isLoading));
   if (!shown) return null;
   if (step === 'talk') return <FlowChat path="/day" first={['I’m not feeling well today', 'Help me keep today small']} onClose={done} />;
 
   const slept = sleptIn(started ? toMinute(started.up) : minute, usual);
   const first = firstUp(routine, marks, today());
-  /** What they are at today, themselves. */
-  const events = () => onDay([...calendar.between(today(), today()), ...(settings.business ? work.between(today(), today()) : [])], today())
-    .flatMap((e) => (e.source.kind === 'event' && e.from === today() && e.source.event.start_time && (!e.person || e.person === me.id) ? [{ title: e.title, ...lengthOf(e.source.event.start_time, e.source.event.end_time) }] : []));
   /** After the day has started: an appointment that is soon goes before questions about how they are. */
-  const after = (did: string[], more: boolean) => {
-    const short = quickStart(routine.filter((r) => !did.includes(r.id) && (!r.private_to || r.private_to === me.id)), marks, today(), minute, events());
-    if (short) { setQuick(short); setStep('quick'); } else if (more) setStep('feel'); else done();
+  const after = async (did: string[], more: boolean, asked = false) => {
+    setLooking(true);
+    const way = next?.place ? await find(next.place, asked ? 9000 : 2500).catch(() => null) : null;
+    setLooking(false);
+    const short = quickStart(routine.filter((r) => !did.includes(r.id) && (!r.private_to || r.private_to === me.id)), marks, today(), minute, events.map((e) => (e === next ? { ...e, way } : e)));
+    if (short) { setQuick({ ...short, place: next!.place, way, did, more, asked }); setStep('quick'); } else if (asked) setStep('fits'); else if (more) setStep('feel'); else done();
   };
   const start = async (up: number) => {
     success();
@@ -100,7 +114,7 @@ export function GoodMorning() {
     const asksMore = sleptIn(up, usual) > 0 || (settings.energy && !energy?.level);
     // Whoever starts now hasn't done anything yet.
     const items = up < minute ? maybeDone(routine, marks, today(), up, minute) : [];
-    if (items.length) { setAlready({ items, did: [], more: asksMore }); setStep('already'); } else after([], asksMore);
+    if (items.length) { setAlready({ items, did: [], more: asksMore }); setStep('already'); } else void after([], asksMore);
     if (!await save({ day: today(), up: toTime(up), felt: null })) setStep(null);
   };
   const goOn = async () => {
@@ -112,7 +126,7 @@ export function GoodMorning() {
       return saveMark(relationshipId, { day: today(), item_id: id, at: (did ? mark?.at : next.find((n) => n.id === id)?.at) ?? null, minutes: mark?.minutes ?? null, state: did ? 'done' : null });
     })));
     if (!saved) return;
-    after(already.did, already.more);
+    void after(already.did, already.more);
   };
   const keepShort = async () => {
     if (await act(() => Promise.all(quick!.marks.map((m) => saveMark(relationshipId, { day: today(), state: null, ...m }))))) { success(); done(); }
@@ -124,7 +138,7 @@ export function GoodMorning() {
     void save({ day: today(), up: started?.up ?? toTime(minute), felt });
     if (felt === 'good') done(); else setStep('slow');
   };
-  const say = step === 'quick' ? { title: quick!.title, text: quick!.text } : step === 'already' ? { title: 'What have you done already?', text: 'Tap what’s behind you. The rest comes next.' } : step === 'since' ? { title: 'When did you wake up?', text: 'Your day starts from there.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
+  const say = step === 'fits' ? { title: 'There’s time for all of it', text: 'It isn’t far, so your day stays as it is.' } : step === 'quick' ? { title: quick!.title, text: quick!.text } : step === 'already' ? { title: 'What have you done already?', text: 'Tap what’s behind you. The rest comes next.' } : step === 'since' ? { title: 'When did you wake up?', text: 'Your day starts from there.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
     : step === 'feel' ? { title: slept ? 'You slept longer than usual' : 'How much energy is there?', text: slept ? `By ${about(slept)}, and that’s fine. ${settings.energy ? 'How much energy is there?' : 'Are you okay?'}` : 'Then I know what is enough for today.' }
       : { title: `${minute < 12 * 60 ? 'Morning' : 'Hello'}, ${me.display_name}`, text: `It’s ${toTime(minute)}. Are we starting the day?` };
   return (
@@ -139,7 +153,7 @@ export function GoodMorning() {
         {step === null ? (
           <>
             {first.length ? <T kind="small" style={{ textAlign: 'center' }}>{`First ${first.join(', then ')}, whatever the time is.`}</T> : null}
-            <Button icon="sunrise" label="Yes, start my day" onPress={() => void start(minute)} />
+            <Button icon="sunrise" label="Yes, start my day" busy={looking || loading} onPress={() => void start(minute)} />
             <Button kind="soft" icon="coffee" label="No, I was up earlier" onPress={() => { tick(); setStep('since'); }} />
             <Button small kind="plain" label="Not yet" onPress={wait} />
           </>
@@ -178,10 +192,13 @@ export function GoodMorning() {
           </>
         ) : step === 'quick' ? (
           <>
-            {quick!.ready ? <T kind="small" style={{ textAlign: 'center' }}>{`Ready by ${quick!.ready} leaves half an hour to get there.`}</T> : null}
+            {quick!.ready ? <T kind="small" style={{ textAlign: 'center' }}>{quick!.way ? `Ready by ${quick!.ready}: it takes about ${inWords(quick!.way)} to get there.` : `Ready by ${quick!.ready} leaves half an hour to get there.`}</T> : null}
+            {quick!.place && !quick!.way && quick!.asked ? <T kind="small" style={{ textAlign: 'center' }}>I can’t tell how far it is. You can set that under the address, in the calendar.</T> : quick!.place && !quick!.way ? <Button small kind="soft" icon="map-pin" label="How far is it really?" busy={looking} onPress={() => void ask().then((yes) => { if (yes) void after(quick!.did, quick!.more, true); })} /> : null}
             <Button icon="zap" label="Yes, the short version" busy={busy} onPress={() => void keepShort()} />
             <Button small kind="plain" label="No, leave my day as it is" onPress={() => { tick(); done(); }} />
           </>
+        ) : step === 'fits' ? (
+          <Button label="Okay" onPress={() => { if (quick?.more) setStep('feel'); else done(); }} />
         ) : step === 'feel' ? (
           <>
             {settings.energy ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{levels.map((l) => <View key={l.value} style={{ flexGrow: 1, flexBasis: '40%' }}><Button kind="soft" label={l.label} onPress={() => feel(feltBy[l.value], l.value)} /></View>)}</View>

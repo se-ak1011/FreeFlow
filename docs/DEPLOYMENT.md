@@ -163,7 +163,7 @@ Choosing a PIN is easy while testing. Put its protection back first:
 
 ## App permissions
 
-Free-Flow asks for the camera when someone first scans a receipt. Choosing a photo uses the phone's own picker. It asks for the microphone at the first voice note, to ring when someone sets the first timer or alarm, and to send notifications when someone switches on reminders. Reminders are scheduled on the phone, so there is no push key to set up. Google Play asks to declare `USE_EXACT_ALARM` as an alarm feature. On Android it can also switch Do Not Disturb, once someone allowed that on the phone's own page (`ACCESS_NOTIFICATION_POLICY`). It uses no location or contacts. Android cloud backup is switched off so sign-in data stays on the phone.
+Free-Flow asks for the camera when someone first scans a receipt. Choosing a photo uses the phone's own picker. It asks for the microphone at the first voice note, to ring when someone sets the first timer or alarm, and to send notifications when someone switches on reminders. Reminders are scheduled on the phone, so there is no push key to set up. Google Play asks to declare `USE_EXACT_ALARM` as an alarm feature. On Android it can also switch Do Not Disturb, once someone allowed that on the phone's own page (`ACCESS_NOTIFICATION_POLICY`). It asks for the location when someone wants to know how long it takes to get to an appointment, only while the app is open. It stays on the phone; the phone's own maps (Apple's or Google's) look the address up, so name that in the privacy policy. It uses no contacts. Android cloud backup is switched off so sign-in data stays on the phone.
 
 ## Telling phones about a new version
 

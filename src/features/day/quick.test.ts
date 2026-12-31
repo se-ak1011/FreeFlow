@@ -9,7 +9,7 @@ const day = '2026-05-13';
 const routine: RoutineItem[] = dailyAtFirst.map((r, i) => ({ ...r, id: String(i) }));
 const event = (title: string, from: string, to: string) => ({ title, from: toMinute(from), to: toMinute(to) });
 const dentist = event('Dentist', '10:00', '11:00');
-const start = (now: string, events = [dentist], marks: DayMark[] = []) => quickStart(routine, marks, day, toMinute(now), events);
+const start = (now: string, events: Parameters<typeof quickStart>[4] = [dentist], marks: DayMark[] = []) => quickStart(routine, marks, day, toMinute(now), events);
 const row = (q: ReturnType<typeof start>) => q!.marks.map((m) => `${m.item_id} ${m.at} ${m.minutes}`);
 
 test('up late with an appointment soon: something quick, and go', () => {
@@ -18,6 +18,16 @@ test('up late with an appointment soon: something quick, and go', () => {
   assert.equal(quick?.text, 'Dentist is at 10:00, so here’s the short version: something quick to eat, then Brush teeth.');
   assert.equal(quick?.ready, '09:30');
   assert.deepEqual(row(quick), ['0 09:05 10', '1 09:15 5']);
+});
+
+test('how far away it is makes the difference', () => {
+  const at = (now: string, way: number) => start(now, [{ ...dentist, way }]);
+  assert.equal(at('08:30', 30), null);
+  const far = at('08:30', 75);
+  assert.equal(far?.ready, '08:45');
+  assert.deepEqual(row(far), ['0 08:35 10', '1 08:45 5'], 'teeth, and then the door');
+  assert.equal(at('09:00', 10), null, 'round the corner: time for all of it');
+  assert.equal(row(at('09:20', 50))[0], '0 11:55 30', 'the way back counts too');
 });
 
 test('no advice where there is time enough, or nothing to be at', () => {

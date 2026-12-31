@@ -155,6 +155,8 @@ AI features send the text shown on that screen, or the receipt photo, to Anthrop
 
 Voice notes are written out by the phone's own speech service (on the phone itself on an iPhone; by Google's or the maker's service on Android), not by Anthropic.
 
+How long it takes to an appointment is worked out on the phone (`src/features/calendar/way.ts`), from the distance: the phone's own maps look up the address, and where someone is never leaves the phone.
+
 The money projections are estimates, not advice. The UK limits behind them (ISAs, Inheritance Tax) are in `rules` in `src/features/money/plans.ts` and in the texts next to it: check them every April.
 
 ## Checks

@@ -19,7 +19,7 @@ type Whose = 'all' | 'shared' | 'me' | 'partner';
 /** What a calendar needs, whichever one it is. */
 export interface CalendarOf {
   between: (from: string, to: string) => Entry[]; hidden: string[]; tags: EventTag[];
-  loads: ComponentProps<typeof Screen>['loads']; events: { isPending: boolean };
+  loads: ComponentProps<typeof Screen>['loads']; events: { isPending: boolean; isLoading: boolean };
   open: (entry: Entry) => void; /** With everything there is to say about it. */ add: (day: string, time?: string, title?: string) => void;
   /** Only a name and maybe a time. */ quick: (day: string, title: string, time: string | null) => Promise<unknown>; sheets: ReactNode;
   /** Whose: everybody's, what is for both, or one of the two. Only for a couple. */

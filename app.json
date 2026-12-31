@@ -43,6 +43,13 @@
         "microphonePermission": "Free-Flow uses the microphone when you record a voice note.",
         "speechRecognitionPermission": "Free-Flow writes out what you say in a voice note."
       }],
+      ["expo-location", {
+        "locationWhenInUsePermission": "Free-Flow works out how long it takes you to get to an appointment. Where you are stays on your phone.",
+        "locationAlwaysAndWhenInUsePermission": "Free-Flow works out how long it takes you to get to an appointment. Where you are stays on your phone.",
+        "locationAlwaysPermission": "Free-Flow works out how long it takes you to get to an appointment. Where you are stays on your phone.",
+        "motionUsagePermission": false,
+        "locationFullAccuracyPermission": false
+      }],
       "expo-video",
       ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#7C4DDB", "enableRemoteNotifications": false }],
       ["react-native-alarm-scheduler", {

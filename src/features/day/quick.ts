@@ -2,7 +2,7 @@ import type { DayMark, RoutineItem } from '../../lib/types.ts';
 import { isOn, roomFrom, toMinute, toTime, type Block, type Minute } from './plan.ts';
 
 /** To get there. What takes no time, such as brushing teeth, may come out of that. */
-const way = 30, shortest = 10;
+const usual = 30, shortest = 10;
 const five = (minute: number) => Math.ceil(minute / 5) * 5;
 const meals = ['breakfast', 'lunch', 'dinner'];
 const isMeal = (r: RoutineItem) => meals.includes(r.picture ?? '') || /breakfast|lunch|dinner/i.test(r.title);
@@ -13,12 +13,15 @@ export interface Quick { title: string; text: string; /** When someone should be
  * Someone gets up, and there is an appointment before there is time for the whole routine: then the short version of it. Null if there is enough time.
  * The appointment stays where it is. A meal becomes something quick, what is short stays if it fits, and the rest is for afterwards.
  */
-export function quickStart(routine: RoutineItem[], marks: DayMark[], day: string, now: Minute, events: (Block & { title: string })[]): Quick | null {
+export function quickStart(routine: RoutineItem[], marks: DayMark[], day: string, now: Minute, events: (Block & { title: string; /** Minutes to get there, if that is known. */ way?: number | null })[]): Quick | null {
   const [first, ...later] = events.filter((e) => e.from > now).sort((a, b) => a.from - b.from);
   if (!first) return null;
   const markOf = (id: string) => marks.find((m) => m.item_id === id);
   const items = routine.filter((r) => !r.any_time && isOn(r, day) && !markOf(r.id)?.state && toMinute(r.starts) < first.from).sort((a, b) => a.starts.localeCompare(b.starts));
+  const way = first.way ?? usual;
   const ready = first.from - way;
+  // Nobody leaves without brushing their teeth.
+  const latest = first.way ? ready + 5 : first.from - shortest;
   if (!items.length || now + 10 + items.reduce((n, r) => n + r.minutes, 0) <= ready) return null;
 
   const meal = items.find(isMeal);
@@ -27,12 +30,12 @@ export function quickStart(routine: RoutineItem[], marks: DayMark[], day: string
   let at = five(now + 5);
   for (const r of items) {
     const minutes = r === meal ? Math.min(10, r.minutes) : r.minutes;
-    if (minutes > 10 || at + minutes > (r.minutes <= 5 ? first.from - shortest : ready)) { after.push(r); continue; }
+    if (minutes > 10 || at + minutes > (r.minutes <= 5 ? latest : ready)) { after.push(r); continue; }
     before.push(r);
     out.push({ item_id: r.id, at: toTime(at), minutes });
     at = five(at + minutes);
   }
-  let then: Minute | null = five(first.to + 10);
+  let then: Minute | null = five(first.to + (first.way ? way + 5 : 10));
   for (const r of after) {
     then = roomFrom(then, r.minutes, later);
     if (then === null) break;
