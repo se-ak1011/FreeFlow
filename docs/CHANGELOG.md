@@ -2,6 +2,13 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 31 December 2026, evening: several things at once, and games for two
+
+- Several timers can run at the same time, and they stay when the app is closed.
+- The household ring is one green ring. Only its width shows whether it is morning or later.
+- Real photos of motorbikes next to the drawings in the kids' space.
+- Competitive games: 4 in a row, Sea battle, Draughts, Chess, Go fish, Reversi, Dots & boxes and Bat & ball. Against the phone, both on one phone, or most of them each on their own.
+
 ## 31 December 2026: a new kids' space, and games
 
 - The kids' space is new: calm colours, a honeycomb, and everything in English and Spanish, or only one of them. It has Learn, Games, For real and Español.
