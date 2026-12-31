@@ -176,3 +176,7 @@ on conflict (app) do update set made_at = excluded.made_at, link = excluded.link
 ```
 
 For Android it is `android-preview`, with the install page of the build as the link. Builds from before this existed don't look.
+
+## Parked: The Lantern Isles
+
+Fern Island is finished but nobody sees it: the Adventure tab under Games only shows if `EXPO_PUBLIC_ISLES` is `1` in a build. When it goes live, set `islesLive` in `src/features/games/cells.tsx` to `true`.
