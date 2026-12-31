@@ -2,6 +2,14 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 31 December 2026: morning and evening
+
+- The ring of the household has two halves: the morning on the inside, and from noon on the outside. The one it is now comes forward, wider and lit.
+- Fell asleep before you could tick off bedtime? Home asks about yesterday until 14:00, and it stands at the top of Today.
+- What can't wait is one slim line at the top of Home, so the clock keeps its size.
+- The small clock next to a to-do gives it the next free time, and then it stands on its ring.
+- "What repeats", on Today, has everything that comes back: every day, on days of the week, or once a month.
+
 ## 30 December 2026: a calmer Home, and finding the words
 
 - When something is over, Home only asks "Done?", with Yes, Move and Doing it, which starts the timer.
