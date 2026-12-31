@@ -22,7 +22,7 @@ import { success, tick } from '@/lib/haptics';
 import type { Morning, RoutineItem } from '@/lib/types';
 import { space } from '@/theme';
 import { saveMark, useMarks, useRoutine } from './api';
-import { about, firstUp, maybeDone, sleptIn, upAsUsual, upChoices } from './morning';
+import { about, firstUp, fromNow, maybeDone, sleptIn, upAsUsual, upChoices } from './morning';
 import { toMinute, toTime } from './plan';
 import { askLater, callFlow, checkLater, useCalled, useMorning, useSaveMorning } from './use-morning';
 
@@ -89,9 +89,12 @@ export function GoodMorning() {
     if (!asksMore && !items.length) done();
   };
   const goOn = async () => {
-    const saved = await act(() => Promise.all(already.did.map((id) => {
+    // What isn't done yet comes next, from now on.
+    const next = fromNow(already.items.filter((r) => !already.did.includes(r.id)).map((r) => routine.find((o) => o.id === r.id) ?? r), today(), minute);
+    const saved = await act(() => Promise.all(already.items.map(({ id }) => {
       const mark = marks.find((m) => m.item_id === id);
-      return saveMark(relationshipId, { day: today(), item_id: id, at: mark?.at ?? null, minutes: mark?.minutes ?? null, state: 'done' });
+      const did = already.did.includes(id);
+      return saveMark(relationshipId, { day: today(), item_id: id, at: (did ? mark?.at : next.find((n) => n.id === id)?.at) ?? null, minutes: mark?.minutes ?? null, state: did ? 'done' : null });
     })));
     if (!saved) return;
     if (already.more) setStep('feel'); else done();
@@ -103,7 +106,7 @@ export function GoodMorning() {
     void save({ day: today(), up: started?.up ?? toTime(minute), felt });
     if (felt === 'good') done(); else setStep('slow');
   };
-  const say = step === 'already' ? { title: 'What have you done already?', text: 'Tap what’s behind you. The rest stays in your day.' } : step === 'since' ? { title: 'When did you wake up?', text: 'Your day starts from there.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
+  const say = step === 'already' ? { title: 'What have you done already?', text: 'Tap what’s behind you. The rest comes next.' } : step === 'since' ? { title: 'When did you wake up?', text: 'Your day starts from there.' } : step === 'slow' ? { title: 'Then we take it slowly', text: `I’ve kept today light. ${first.length ? `${first[0]} comes first, and the rest can wait.` : 'Most of it can wait.'}` }
     : step === 'feel' ? { title: slept ? 'You slept longer than usual' : 'How much energy is there?', text: slept ? `By ${about(slept)}, and that’s fine. ${settings.energy ? 'How much energy is there?' : 'Are you okay?'}` : 'Then I know what is enough for today.' }
       : { title: `${minute < 12 * 60 ? 'Morning' : 'Hello'}, ${me.display_name}`, text: `It’s ${toTime(minute)}. Are we starting the day?` };
   return (
@@ -196,7 +199,7 @@ export function DayStart() {
       <Button small kind="plain" icon="sunrise" label={`Your day started at ${time}`} onPress={() => { tick(); setOpen(true); }} />
       {open ? (
         <Sheet title="When did your day start?" onClose={() => setOpen(false)}>
-          <T kind="small">{`Meals and the rest of your routine move along with it. Appointments stay where they are.${forKids ? ` The kids’ part${couple ? ' follows whichever of you is up first' : ' moves along too'}.` : ''}`}</T>
+          <T kind="small">{`Meals and the rest of your routine move along with it. Appointments stay where they are.${forKids ? ` ${couple ? 'On a child’s own tablet, their part follows whichever of you is up first' : 'The kids’ part moves along too'}.` : ''}`}</T>
           <TimeField label="Up since" value={time} onChange={(up) => { if (up) void save({ ...started, up: toTime(Math.min(minute, toMinute(up))) }); }} />
           <Button kind="soft" label="I haven’t started yet" onPress={() => { setOpen(false); void askLater(); void save(null); }} />
           <Button label="Done" onPress={() => setOpen(false)} />

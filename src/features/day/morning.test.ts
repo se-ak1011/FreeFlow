@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DayMark, Morning, RoutineItem } from '../../lib/types.ts';
-import { about, fromWaking, kidsFromWaking, isMorning, maybeDone, sleepAtFirst, sleptIn, usuallyUp, upAsUsual, upChoices } from './morning.ts';
+import { about, fromWaking, kidsFromWaking, isMorning, fromNow, maybeDone, sinceUp, sleepAtFirst, sleptIn, usuallyUp, upAsUsual, upChoices } from './morning.ts';
 import { dailyAtFirst } from './routine.ts';
 import { toMinute, toTime } from './plan.ts';
 
@@ -14,23 +14,23 @@ test('breakfast comes first, whatever time someone gets up', () => {
   const usual = ['08:00', '08:30', '12:30', '18:00', '19:30', '20:00'];
   assert.deepEqual(times(null), usual);
   assert.deepEqual(times(7 * 60), usual);
-  assert.deepEqual(times(8 * 60 + 28), ['08:30', '09:00', ...usual.slice(2)]);
-  assert.deepEqual(times(9 * 60), ['09:00', '09:30', ...usual.slice(2)]);
+  assert.deepEqual(times(8 * 60 + 28), ['08:40', '09:10', ...usual.slice(2)]);
+  assert.deepEqual(times(9 * 60), ['09:10', '09:40', ...usual.slice(2)]);
 });
 
 test('after a long night the day catches up bit by bit', () => {
-  assert.deepEqual(times(12 * 60), ['12:00', '12:30', '14:35', '18:00', '19:30', '20:00']);
+  assert.deepEqual(times(12 * 60), ['12:10', '12:40', '14:45', '18:00', '19:30', '20:00']);
 });
 
 test('what was done stays part of the row, and what was skipped or moved by someone does not move', () => {
-  assert.deepEqual(times(9 * 60, [mark('0', { state: 'done' })]).slice(0, 2), ['09:00', '09:30']);
-  assert.deepEqual(times(9 * 60, [mark('0', { state: 'skipped' })]).slice(0, 2), ['08:00', '09:00']);
+  assert.deepEqual(times(9 * 60, [mark('0', { state: 'done' })]).slice(0, 2), ['09:10', '09:40']);
+  assert.deepEqual(times(9 * 60, [mark('0', { state: 'skipped' })]).slice(0, 2), ['08:00', '09:10']);
   assert.deepEqual(times(9 * 60, [mark('0', { at: '10:00' })]).slice(0, 2), ['08:00', '10:30']);
 });
 
 test('the times something may move between move along', () => {
   const [breakfast] = fromWaking(routine, [], day, 11 * 60);
-  assert.deepEqual([breakfast.starts, breakfast.earliest, breakfast.latest], ['11:00', '10:00', '13:00']);
+  assert.deepEqual([breakfast.starts, breakfast.earliest, breakfast.latest], ['11:10', '10:10', '13:10']);
 });
 
 const morning = (on: string, up: string): Morning => ({ day: on, up, felt: null });
@@ -55,7 +55,7 @@ test('knows a morning from the middle of the night', () => {
 
 test('the kids go by themselves, the same on every phone', () => {
   const kids = routine.map((r, i) => ({ ...r, for_kids: i === 1 || i === 3 }));
-  assert.deepEqual(kidsFromWaking(kids, [], day, 9 * 60).map((r) => r.starts.slice(0, 5)), ['09:00', '18:00']);
+  assert.deepEqual(kidsFromWaking(kids, [], day, 9 * 60).map((r) => r.starts.slice(0, 5)), ['09:10', '18:00']);
 });
 
 test('someone who has been up a while says since when with one tap', () => {
@@ -78,4 +78,19 @@ test('someone who was up already is asked about what would have happened by now'
   // Up at nine: breakfast was at nine then, and what comes after it isn't yet.
   assert.deepEqual(asked(9 * 60, 9 * 60 + 20), ['0']);
   assert.deepEqual(asked(7 * 60, 7 * 60 + 30), []);
+});
+
+test('up already, but without breakfast: that is next, from now on', () => {
+  const next = fromNow([routine[0], routine[1]], day, 11 * 60);
+  assert.deepEqual(next, [{ id: '0', at: '11:10' }, { id: '1', at: '11:40' }]);
+  // Teeth were brushed before breakfast: that doesn't put them after it.
+  const row = times(8 * 60, [mark('0', { at: '11:10' }), mark('1', { state: 'done' })]);
+  assert.equal(row[1], '08:40');
+  assert.ok(toMinute(row[2]) >= 11 * 60 + 40, 'lunch waits for breakfast');
+});
+
+test('a time from before the day began does not count, unless it was done then', () => {
+  const marks = [mark('0', { at: '08:00' }), mark('1', { at: '08:30', state: 'done' }), mark('2', { at: '13:00' }), mark('x', { at: '08:00' })];
+  assert.deepEqual(sinceUp(marks, routine, 11 * 60).map((m) => m.at), [null, '08:30', '13:00', '08:00']);
+  assert.equal(sinceUp(marks, routine, null)[0].at, '08:00');
 });

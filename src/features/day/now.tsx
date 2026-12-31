@@ -19,7 +19,7 @@ import type { Area } from '@/theme';
 import { saveMark } from './api';
 import { LeftSheet, useLeft } from './left';
 import { freeFrom, piecesOf, type Piece } from './pieces';
-import { hourLater, roomFrom, taskLength, toTime, type Loose, type Slot } from './plan';
+import { hourLater, roomFrom, taskLength, toTime, type Loose, type Slot, toMinute } from './plan';
 import { evening, ringOf, ticks, timeAt, type Dot, type Ring } from './rings';
 import { asSlot, SlotSheet, useTickSlot } from './slot-sheet';
 import type { Day } from './use-day';
@@ -42,7 +42,7 @@ export function useMoment(all: Day, onOpen: () => void) {
   const busy = useBusy();
   const tickSlot = useTickSlot(today(), all);
   const clock = useNow(false);
-  const { waiting } = useMorning();
+  const { waiting, started } = useMorning();
   const left = useLeft();
   const onClock = useOnClock(all);
   const [before, setBefore] = useState(false);
@@ -81,10 +81,11 @@ export function useMoment(all: Day, onOpen: () => void) {
   const next = focus ? found.find(inFocus) : found.find((p) => view.next && p.key === keyOf(view.next));
   const greet = waiting && all.routine.length > 0 && !chosen && !focus && !running;
   // Over, and nobody ticked it off: Flow asks, what was last first. Never about work.
+  // Not about anything from before the day began: that isn't what someone who just got up wants to hear.
   // First what is open from yesterday, for who fell asleep before they could say so. That is a quiet question, so it is there with Do Not Disturb too.
   const open_ = greet || chosen || focus || running || minute >= askUntil ? [] : left.items;
   const asked = open_.length || greet || chosen || focus || running || silent ? undefined
-    : whole.filter((p) => p.dot.past === 'open' && p.area !== 'business' && own(p.dot.slot)).sort((a, b) => b.dot.slot.to - a.dot.slot.to)[0];
+    : whole.filter((p) => p.dot.past === 'open' && !(started && p.dot.slot.from < toMinute(started.up)) && p.area !== 'business' && own(p.dot.slot)).sort((a, b) => b.dot.slot.to - a.dot.slot.to)[0];
   const ringOfIt = (l: Loose) => ringOf(l, me.id, couple);
   const anytime = all.anytime.filter((l) => view.shown.includes(ringOfIt(l)));
   const untimed = [...anytime, ...all.later.filter((l) => view.shown.includes(ringOfIt(l)))];

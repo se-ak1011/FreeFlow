@@ -33,33 +33,54 @@ export function isMorning(now: Minute, usual: Minute | null): boolean {
 }
 
 const five = (minute: number) => Math.ceil(minute / 5) * 5;
+/** Nobody has breakfast the minute they are up. */
+const gettingUp = 10;
 /**
  * The routine of a day that started at `up`: breakfast is still the first thing, whatever time that is. What comes after it keeps its order.
  * The time between two things shrinks, by half at most, until the day is back on its usual times.
  */
 export function fromWaking(routine: RoutineItem[], marks: DayMark[], day: string, up: Minute | null): RoutineItem[] {
   if (up === null) return routine;
+  interface Before { usual: Minute; ends: Minute; at: Minute; to: Minute }
   const markOf = (id: string) => marks.find((m) => m.item_id === id);
   const later = new Map<string, number>();
-  let last: { usual: number; ends: number; at: number; to: number } | null = null;
+  /** The row as it would have gone by itself, for what is done; and as it goes on, for what is still to come. */
+  let row: Before | null = null, last: Before | null = null;
   const today = routine.filter((r) => isOn(r, day) && markOf(r.id)?.state !== 'skipped').sort((a, b) => a.starts.localeCompare(b.starts) || a.id.localeCompare(b.id));
   for (const item of today) {
     const mark = markOf(item.id);
     const usual: Minute = toMinute(item.starts);
     const minutes = mark?.minutes ?? item.minutes;
-    const pushed: Minute = last === null ? five(up)
-      // Two things at the same time stay together.
-      : usual < last.ends ? last.at + usual - last.usual : five(last.to + (usual - last.ends) / 2);
+    const after = (before: Before | null): Before => {
+      const pushed = before === null ? five(up + gettingUp)
+        // Two things at the same time stay together.
+        : usual < before.ends ? before.at + usual - before.usual : five(before.to + (usual - before.ends) / 2);
+      const at = Math.min(Math.max(usual, pushed), Math.max(usual, 24 * 60 - minutes));
+      return { usual, ends: usual + item.minutes, at, to: at + minutes };
+    };
+    const itself: Before = after(row);
+    row = itself;
+    const done = mark?.state === 'done';
+    let here: Before = done ? itself : after(last);
     // Someone gave it a time themselves.
-    const at: Minute = mark?.at ? toMinute(mark.at) : Math.min(Math.max(usual, pushed), Math.max(usual, 24 * 60 - minutes));
-    if (at > usual && !mark?.at) later.set(item.id, at - usual);
-    last = { usual, ends: usual + item.minutes, at, to: at + minutes };
+    if (mark?.at) here = { ...here, at: toMinute(mark.at), to: toMinute(mark.at) + minutes };
+    else if (here.at > usual) later.set(item.id, here.at - usual);
+    if (!done || last === null || here.to >= last.to) last = here;
   }
   const move = (time: string, by: number) => toTime(Math.min(24 * 60 - 1, toMinute(time) + by));
   return routine.map((r) => {
     const by = later.get(r.id);
     return by ? { ...r, starts: move(r.starts, by), earliest: r.earliest && move(r.earliest, by), latest: r.latest && move(r.latest, by) } : r;
   });
+}
+
+/** Nothing of the routine is before the day started: a time someone gave it earlier than that doesn't count any more. */
+export const sinceUp = (marks: DayMark[], routine: RoutineItem[], up: Minute | null): DayMark[] =>
+  marks.map((m) => (up !== null && m.at && m.state !== 'done' && toMinute(m.at) < up && routine.some((r) => r.id === m.item_id) ? { ...m, at: null } : m));
+
+/** When what someone who is up already hasn't done yet happens after all: from now on, in its usual order. */
+export function fromNow(items: RoutineItem[], day: string, now: Minute): { id: string; at: string }[] {
+  return fromWaking(items, [], day, now).map((r) => ({ id: r.id, at: r.starts.slice(0, 5) }));
 }
 
 /** The same for everyone who sees a child's part of the routine: that waits for the first parent, whoever is looking. */

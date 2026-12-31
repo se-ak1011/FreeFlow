@@ -19,7 +19,7 @@ import { useMeals } from '@/features/meals/api';
 import { withMeal } from '@/features/meals/plan';
 import { useDayStarted, useMarks, useRoutine, useWants } from './api';
 import { useMinute } from './minute';
-import { fromWaking, kidsFromWaking } from './morning';
+import { fromWaking, kidsFromWaking, sinceUp } from './morning';
 import { useMorning } from './use-morning';
 import { isOn, lengthOf, planDay, taskLength, toMinute, type Fixed, type Loose, type Minute, type Slot } from './plan';
 
@@ -103,14 +103,16 @@ export function useDay(day: string, stretch: Stretch | null = null) {
   const gentle = isToday && ((settings.energy && energy?.level ? leftToday(energy) < 3 : false) || morning.started?.felt === 'poorly' || morning.started?.felt === 'tired');
   const asked = (wants.data ?? []).filter((w) => w.day === day);
   // Up later than usual: then breakfast is later too.
-  const lasting = marksWith(known, busy.all, day, isToday ? minute : null, routine.data ?? [], taskLength);
   const items = routine.data ?? [];
   // Someone who already ticks things off is up, even if they never said so.
   const going = !morning.started && items.some((r) => !r.for_kids && known.some((m) => m.item_id === r.id && m.state === 'done'));
+  const up = isToday && !going ? morning.up : null;
+  const lasting = marksWith(sinceUp(known, items, up), busy.all, day, isToday ? minute : null, items, taskLength);
   const kidsUp = useDayStarted(relationshipId, day).data;
   const kids = kidsFromWaking(items, lasting, day, kidsUp ? toMinute(kidsUp) : null);
-  const moved = fromWaking(items, lasting, day, isToday && !going ? morning.up : null).map((r) => kids.find((k) => k.id === r.id) ?? r);
-  const plan = planDay({ day, fixed, routine: moved.map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: lasting, wants: asked, loose });
+  // Someone's own day begins when they do, with everything that is still to do. Only who didn't say when that was goes by whoever was up first.
+  const moved = up !== null ? fromWaking(items, lasting, day, up) : items.map((r) => kids.find((k) => k.id === r.id) ?? r);
+  const plan = planDay({ day, fixed, routine: moved.map((r) => ({ ...r, title: withMeal(r.title, meals, day) })), marks: lasting, wants: asked, loose, up });
   /** What Start needs to know about something of today that is yours to do. Nothing for the rest. */
   const startable = (slot: Pick<Slot, 'id' | 'title' | 'kind' | 'person' | 'own' | 'done' | 'from' | 'to' | 'open'>): Startable | null => {
     if (!isToday || slot.done || slot.kind === 'want' || (slot.person && slot.person !== me.id)) return null;

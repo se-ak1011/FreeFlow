@@ -40,6 +40,9 @@ export function useSaveMorning() {
     try {
       await run(morning ? supabase.from('mornings').upsert(morning) : supabase.from('mornings').delete().eq('day', day));
       announce();
+      // Something else may have loaded it before it was saved. The kids' part goes by it as well.
+      void client.invalidateQueries({ queryKey: key });
+      void client.invalidateQueries({ queryKey: ['day-started'] });
       return true;
     } catch (error) {
       client.setQueryData(key, before);

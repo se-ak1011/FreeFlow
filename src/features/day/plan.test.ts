@@ -145,3 +145,8 @@ test('a child hears about the next thing without a video being cut off', () => {
   assert.equal(headsUp([teeth], 1200, null, none), null);
   assert.equal(headsUp([{ ...teeth, done: true }], 1170, null, none), null);
 });
+
+test('a to-do at a time before the day began gets the first free time after it', () => {
+  const { slots } = plan({ up: 11 * 60, routine: [item('breakfast', '11:10')], loose: [task('call'), task('post')], marks: [mark('call', { at: '09:00' }), mark('post', { at: '15:00' })] });
+  assert.deepEqual(slots.map((s) => [s.id, toTime(s.from)]), [['breakfast', '11:10'], ['call', '11:40'], ['post', '15:00']]);
+});
