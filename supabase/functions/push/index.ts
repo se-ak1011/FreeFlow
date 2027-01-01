@@ -19,29 +19,26 @@ async function ask<T>(what: 'send' | 'getReceipts', body: unknown): Promise<T | 
   } catch { console.error('Push service not reached', what); return null; }
 }
 
-Deno.serve(async (req) => {
-  const done = (status = 200) => new Response(null, { status });
-  const input = Input.safeParse(await req.json().catch(() => null));
-  if (!input.success) return done(400);
+async function send(id: string): Promise<void> {
   const db = asAdmin();
-  const { data: nudge, error } = await db.from('nudges').update({ pushed_at: new Date().toISOString() }).eq('id', input.data.id).is('pushed_at', null)
+  const { data: nudge, error } = await db.from('nudges').update({ pushed_at: new Date().toISOString() }).eq('id', id).is('pushed_at', null)
     .select('id, for_user, kind, title, body, url, tag, created_at').maybeSingle();
-  if (error) { console.error('Nudge not found', error.code); return done(500); }
-  if (!nudge) return done();
+  if (error) { console.error('Nudge not found', error.code); return; }
+  if (!nudge) return;
   let all = [nudge];
   if (nudge.tag.startsWith('many:')) {
     await new Promise((go) => setTimeout(go, moment));
     const { data } = await db.from('nudges').select('id, for_user, kind, title, body, url, tag, created_at').eq('for_user', nudge.for_user).eq('tag', nudge.tag)
       .gte('created_at', new Date(Date.now() - 120_000).toISOString()).order('created_at', { ascending: false }).order('id');
     // A newer one tells this one too.
-    if (data?.length && data[0].id !== nudge.id) return done();
+    if (data?.length && data[0].id !== nudge.id) return;
     if (data?.length) all = data;
   }
   const { data: phones } = await db.from('push_phones').select('token, off, quiet_until, show').eq('user_id', nudge.for_user).returns<Phone[]>();
   const messages = (phones ?? []).filter((p) => wants(p, nudge.kind, Date.now())).map((p) => messageFor(p, all));
-  if (!messages.length) return done();
+  if (!messages.length) return;
   const tickets = await ask<Ticket[]>('send', messages);
-  if (!tickets) return done();
+  if (!tickets) return;
   // Google and Apple answer a little later.
   const ids = tickets.flatMap((t) => (t.id ? [t.id] : []));
   if (ids.length) await new Promise((go) => setTimeout(go, later));
@@ -55,5 +52,13 @@ Deno.serve(async (req) => {
     if (why === 'DeviceNotRegistered') await phone.delete().eq('token', messages[i].to);
     else await phone.update({ works: last.status === 'ok' }).eq('token', messages[i].to).neq('works', last.status === 'ok');
   }
-  return done();
+}
+
+Deno.serve(async (req) => {
+  const input = Input.safeParse(await req.json().catch(() => null));
+  if (!input.success) return new Response(null, { status: 400 });
+  // The database hangs up after five seconds, and this takes longer.
+  const work = send(input.data.id).catch((e) => console.error('Not sent', e?.name));
+  (globalThis as { EdgeRuntime?: { waitUntil: (work: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil(work);
+  return new Response(null, { status: 202 });
 });
