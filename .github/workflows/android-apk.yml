@@ -3,7 +3,7 @@ name: Android to our phones
 # Builds the preview app here with EAS's own tool instead of on Expo's servers, which only do a few a month for free,
 # and puts the APK on Expo, where it gets an install page. It has the same test signature, so it installs over the last one.
 # When Expo takes no more this month, it goes in a draft release, which only people who can push to this repository can open.
-# Needs the secret EXPO_TOKEN.
+# Needs the secret EXPO_TOKEN, and GOOGLE_SERVICES_JSON for messages that arrive with the app closed.
 on:
   workflow_dispatch:
   push:
@@ -33,6 +33,13 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npm install --global eas-cli@28.5.0
+      - name: Google's file for messages from the other phone
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then echo "::warning::No GOOGLE_SERVICES_JSON: messages only come up while the app is open"; exit 0; fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+          node -e 'const f = JSON.parse(require("fs").readFileSync("google-services.json", "utf8")); if (!f.client.some((c) => c.client_info.android_client_info.package_name === "com.ffnr.app.preview")) { console.error("::error::That file is not for com.ffnr.app.preview"); process.exit(1); }'
       - name: Build
         run: eas build --local --platform android --profile preview --non-interactive --output "$RUNNER_TEMP/free-flow.apk"
       - name: Put it where the phone can get it
