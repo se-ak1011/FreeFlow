@@ -2,6 +2,12 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 1 January 2027, night: Home is back as it was
+
+- Home looks the way it did before the rings for each of you, on every phone. The rings are still there as a choice in Make it yours.
+- In the rings, starting something no longer sets a countdown, so nothing rings when it is over. It counts up quietly until you press done. Only a timer you set yourself rings.
+- Pulling, turning and swiping work on Android all over the app.
+
 ## 1 January 2027, evening: the rings answer to a finger, and never stand still
 
 - On Android the rings didn't feel any touch. Now they do, and so does everything else that is pulled or turned, such as the hand of the clock.

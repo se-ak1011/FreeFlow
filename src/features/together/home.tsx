@@ -9,6 +9,7 @@ import { Icon, T, useLook, type IconName } from '@/components/ui';
 import { onlyMe, useCouple, useMine } from '@/features/account/session';
 import { put } from '@/features/add/save';
 import { ready, understand, whenText, type Kind, type Understood } from '@/features/add/sort';
+import { howLong as goingOn } from '@/features/busy/busy';
 import { useBusy } from '@/features/busy/provider';
 import { useMyBusinesses } from '@/features/business/whose';
 import type { Entry } from '@/features/calendar/entries';
@@ -46,7 +47,7 @@ import { useAction } from '@/lib/data';
 import { addDays, addMonths, dayLabel, daysBetween, fromDay, monthLabel, today } from '@/lib/dates';
 import { success, tick } from '@/lib/haptics';
 import { run, supabase } from '@/lib/supabase';
-import type { Suggestion } from '@/lib/types';
+import type { Activity, Suggestion } from '@/lib/types';
 import { space } from '@/theme';
 import { useTones, type Tone, type Tones } from './colours';
 import { after, ahead, at, back, bitsOf, dayOf, day_, freeTimes, howLong, inDay, isQuestion, pieceOf, rowsOf, shown, type Bit, type Row } from './days';
@@ -316,13 +317,14 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
   const nowBit = (ring: string, time = view) => at(bits, ring, time);
   const activity = mine[0];
   const beside = timers.filter((t) => !mine.some((a) => a.title === t.label));
-  const first = [...timers].sort((a, b) => (a.ends ?? Infinity) - (b.ends ?? Infinity))[0] as Timer | undefined;
+  /** In the middle only while nothing else is going on, or if it was set for just that. Otherwise it is in the row under the clock. */
+  const first = (activity ? timers.filter((t) => t.label === activity.title) : [...timers]).sort((a, b) => (a.ends ?? Infinity) - (b.ends ?? Infinity))[0] as Timer | undefined;
   const withMe = front.includes('me');
   const off = looking !== null;
   const toDo = own_ && !off ? nowBit('me', now) : undefined;
   const startable = toDo?.slot && !activity ? here.startable(toDo.slot) : null;
-  /** With its own timer, if anybody said how long it takes. */
-  const begin = (slot: Slot) => { const item = here.startable(slot); if (!item) return; start(item); const minutes = minutesOf(item, slot); if (minutes) { void startTimer(minutes * 60_000, item.title); void ask('timer'); } };
+  /** It goes on until they say that it's done. Nothing rings by itself: that could wake the child who was just put to bed. */
+  const begin = (slot: Slot) => { const item = here.startable(slot); if (item) start(item); };
   const middlePress = () => {
     tick();
     if (adding) return stopAdding();
@@ -360,12 +362,12 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
     if (!doing) return say([top, named(soon?.title ?? 'Free'), { text: soon ? `${when}${soon.from - now < 180 ? `, in ${howLong(soon.from - now)}` : ''}` : own_ ? 'Tap for a timer' : 'Nothing planned', size: 14.5, tone: 'gold' }]);
     // A very small phone only has room for what it is.
     if (room < 46) return say([top, named(doing)]);
-    return say([
-      top, named(doing),
-      ...(own_ && (activity || startable) ? [{ text: activity ? 'Tap when done' : `▷ ${minutesOf(startable!, toDo!.slot!) ? howLong(minutesOf(startable!, toDo!.slot!)!) : 'Start'}`, size: 15, tone: 'gold' as const }] : []),
+    const rest = [
+      ...(own_ && (activity || startable) ? [{ text: activity ? 'Tap when done' : '▷ Start', size: 15, tone: 'gold' as const }] : []),
       // Two lines leave no room for what comes after it, which is first in the list anyway.
       ...(soon && !(named(doing).long && room <= 75) ? [{ text: `${when} ${soon.title}`, size: 13 }] : []),
-    ]);
+    ];
+    return real ? <>{say([top, named(doing)])}<Lasting activity={real} tones={tones} />{say(rest)}</> : say([top, named(doing), ...rest]);
   };
   const names = (ids: string[]) => ids.map((id) => all.find((r) => r.id === id)?.label ?? '');
   const title = lens ? lens.title : month ? monthLabel(month) : fromDay(shownDay).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: shownDay.slice(0, 7) === today_.slice(0, 7) ? 'long' : 'short' });
@@ -496,7 +498,6 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
   );
 }
 
-const minutesOf = (item: { minutes?: number }, slot: Slot) => item.minutes ?? (slot.open ? undefined : slot.to - slot.from);
 const toneOf = (id: string): Tone => (id === 'me' || id === 'partner' ? id : 'kids');
 const toneOf2 = (all: Ring[], id: string): Tone => all.find((r) => r.id === id)?.tone ?? 'gold';
 /** What can be slid to another time: everything but appointments that come back, or that aren't theirs. */
@@ -530,6 +531,10 @@ function Lines({ lines, room, tones }: { lines: Line[]; room: number; tones: Ton
 function Left({ timer, size, color }: { timer: Timer; size: number; color: string }) {
   const ms = timeLeft(timer, useNow(true));
   return <T kind="heading" accessibilityRole="timer" size={size} color={color} allowFontScaling={false} style={lean}>{ms ? countdown(ms) : 'Done!'}</T>;
+}
+/** How long it has been going on. It only counts up, and never rings. */
+function Lasting({ activity, tones }: { activity: Activity; tones: Tones }) {
+  return <T size={15} color={tones.ink} allowFontScaling={false} style={{ textAlign: 'center', lineHeight: 20 }}>{goingOn(activity, useNow(false))}</T>;
 }
 const Say = ({ text, tones }: { text: string; tones: Tones }) => <T size={14} color={tones.muted} allowFontScaling={false}>{text}</T>;
 function Chip({ label, name = label, onPress, gold, tones }: { label: string; name?: string; onPress: () => void; gold?: boolean; tones: Tones }) {
