@@ -52,7 +52,7 @@ import { useTones, type Tone, type Tones } from './colours';
 import { after, ahead, at, back, bitsOf, dayOf, day_, downTo, freeTimes, howLong, inDay, isQuestion, pieceOf, rowsOf, shown, timeAt, type Bit, type Row } from './days';
 import { useHeld, type Held } from './held';
 import { iconOf } from './icons';
-import { useBusinessLens, useGamesLens, useKitchenLens, useMoneyLens, useNotesLens, type Lens, type LensId, type Line, type Thing } from './lenses';
+import { useKitchenLens, useMoneyLens, useNotesLens, type Lens, type LensId, type Line, type Thing } from './lenses';
 import { Month, Week } from './month';
 import { MorePanel } from './more';
 import { angleOf, middleOf, minuteAt, minuteFrom, mod, only, partAt, settledGroups, type Groups } from './round';
@@ -86,12 +86,10 @@ export function TogetherHome() {
   const key = JSON.stringify(bits);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is what is in `bits`, which is made anew each time
   const kept = useMemo(() => bits, [key]);
-  const openSpace = useOpenSpace();
   const lenses: Partial<Record<LensId, Lens>> = {
-    money: useMoneyLens(), kitchen: useKitchenLens(), business: useBusinessLens(() => router.push('/tax')), games: useGamesLens(() => openSpace('games')), notes: useNotesLens(),
+    money: useMoneyLens(), kitchen: useKitchenLens(), notes: useNotesLens(),
   };
   if (!settings.money) delete lenses.money;
-  if (!settings.business) delete lenses.business;
   const rings: Ring[] = [
     ...(children.length ? [{ id: kidsId, label: children.length === 1 ? children[0].name : 'Kids', tone: 'kids' as const }] : []),
     ...(partner ? [{ id: 'partner', label: partner.display_name, tone: 'partner' as const }] : []), { id: 'me', label: 'You', tone: 'me' as const },
@@ -106,7 +104,9 @@ export function TogetherHome() {
 }
 
 const words: Record<Kind, string> = { todo: 'To-do', event: 'In the calendar', buy: 'To buy', money: 'Money', note: 'Note', sticky: 'Sticky note', timer: 'Timer', journal: 'Journal', goal: 'Goal', job: 'Job', work: 'Business to-do', plan: 'Business calendar', entry: 'Business money' };
-const lensIcons: { id: LensId; label: string; icon: IconName }[] = [{ id: 'money', label: 'Money', icon: 'credit-card' }, { id: 'kitchen', label: 'Kitchen', icon: 'coffee' }, { id: 'business', label: 'Business', icon: 'briefcase' }, { id: 'games', label: 'Games', icon: 'grid' }, { id: 'notes', label: 'Notes', icon: 'edit-3' }];
+/** The row under the clock. What isn't a lens opens over Home, as it always did. */
+const row: { id: LensId | 'business' | 'games' | 'us'; label: string; icon: IconName }[] = [{ id: 'money', label: 'Money', icon: 'credit-card' }, { id: 'kitchen', label: 'Kitchen', icon: 'coffee' }, { id: 'business', label: 'Business', icon: 'briefcase' }, { id: 'games', label: 'Games', icon: 'grid' }, { id: 'us', label: 'Us', icon: 'heart' }, { id: 'notes', label: 'Notes', icon: 'edit-3' }];
+const isLens = (id: (typeof row)[number]['id']): id is LensId => id === 'money' || id === 'kitchen' || id === 'notes';
 
 function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas }: {
   days: [Day, Day]; here: Day; base: number; onBase: (base: number) => void; bits: Bit[]; rings: Ring[]; lenses: Partial<Record<LensId, Lens>>; childIds: string[]; ideas: Suggestion[];
@@ -141,7 +141,7 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
   const view = looking ?? now;
   const [lensId, setLens] = useState<LensId | null>(null);
   // What needs the PIN goes away when it locks.
-  const lens = lensId && (moneyOpen || (lensId !== 'money' && lensId !== 'business')) ? lenses[lensId] ?? null : null;
+  const lens = lensId && (moneyOpen || lensId !== 'money') ? lenses[lensId] ?? null : null;
   const [part, setPart] = useState<number | null>(null);
   const [kept, setKept] = useState<Record<string, Groups>>({});
   const all = lens?.rings ?? rings;
@@ -151,6 +151,10 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
   const groups = settledGroups(kept[place], order);
   const [front] = groups;
   const inFront_ = front.join();
+  /** Whose things are in the middle: your own, until you press the ring of someone else. */
+  const [picked, setPicked] = useState('me');
+  const seen = front.includes(picked) ? picked : front.includes('me') ? 'me' : front.at(-1)!;
+  const own_ = seen === 'me';
   const setGroups = (next: Groups) => { setKept((k) => ({ ...k, [place]: next })); setAdding(null); };
   const [adding, setAdding] = useState<{ ring: string; at: number } | null>(null);
   const [moving, setMoving] = useState<{ id: string; at: number } | null>(null);
@@ -205,7 +209,7 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
   // The clock only draws itself again every quarter of an hour.
   const quarter = Math.floor(view / 15) * 15;
   const running = here.running.join();
-  const next = after(bits, front, Math.max(view, now))?.id;
+  const next = after(bits, lens ? front : [seen], Math.max(view, now))?.id;
   const clockMarks = useMemo((): Mark[] => bits.filter((b) => shown(b, quarter)).map((b) => {
     const piece = pieceOf(b, quarter);
     const ids = b.rings.filter((r) => rings.some((x) => x.id === r));
@@ -315,17 +319,18 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
   const first = [...timers].sort((a, b) => (a.ends ?? Infinity) - (b.ends ?? Infinity))[0] as Timer | undefined;
   const withMe = front.includes('me');
   const off = looking !== null;
-  const toDo = withMe && !off ? nowBit('me', now) : undefined;
+  const toDo = own_ && !off ? nowBit('me', now) : undefined;
   const startable = toDo?.slot && !activity ? here.startable(toDo.slot) : null;
   /** With its own timer, if anybody said how long it takes. */
   const begin = (slot: Slot) => { const item = here.startable(slot); if (!item) return; start(item); const minutes = minutesOf(item, slot); if (minutes) { void startTimer(minutes * 60_000, item.title); void ask('timer'); } };
   const middlePress = () => {
     tick();
     if (adding) return stopAdding();
-    if (lens) { if (part !== null) return setPart(null); return lens.press ? lens.press(front) : lensId === 'money' || lensId === 'business' ? openSpace(lensId) : lensId === 'kitchen' ? openSpace('household') : undefined; }
+    if (lens) { if (part !== null) return setPart(null); return lens.press ? lens.press(front) : lensId === 'money' ? openSpace(lensId) : lensId === 'kitchen' ? openSpace('household') : undefined; }
     if (off) return glide(null);
-    if (morning.waiting && withMe) return callFlow();
-    if (activity && withMe) { if (!working) stop(activity); return; }
+    if (!own_) { setPicked('me'); return withMe ? undefined : setGroups(only(order, order)); }
+    if (morning.waiting) return callFlow();
+    if (activity) { if (!working) stop(activity); return; }
     if (first) return void pressTimer(first.id);
     if (startable && !working) return begin(toDo!.slot!);
     openSpace('clock');
@@ -336,31 +341,32 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
     if (drawn !== null) return say([{ text: String(drawn), size: 44, tone: 'gold', heading: true }, { text: 'minutes', size: 16 }]);
     if (adding || moving) { const where = (adding ?? moving)!.at; return say(lens ? [{ text: lens.loose ? 'New' : lens.name(where), size: 32, tone: 'gold', heading: true }] : [{ text: toTime(inDay(where)), size: 34, tone: 'gold', heading: true }, ...(dayOf(where) !== 0 ? [{ text: dayLabel(addDays(today_, dayOf(where))), size: 15 }] : [])]); }
     if (lens) return say(lens.middle(front, part ?? lens.on, here_));
-    const several = front.length > 1;
-    const doing = (ring: string): string => {
-      const real = off ? undefined : ring === 'me' ? activity : ring === 'partner' ? theirs[0] : undefined;
-      return real?.title ?? nowBit(ring)?.title ?? 'Free';
-    };
-    if (off) {
-      const lines: Line[] = [{ text: toTime(mod(Math.round(view), day_)), size: several ? 28 : 34, tone: 'gold', heading: true }, ...[...front].reverse().map((id): Line => ({ text: doing(id), size: several ? 14.5 : 18, tone: toneOf(id) }))];
-      return say([...lines, { text: 'Back to now', size: 12.5 }]);
-    }
-    if (morning.waiting && withMe) return say([{ text: toTime(now), size: several ? 26 : 32, tone: 'ink', heading: true }, { text: 'Start my day', size: 17, tone: 'gold', heading: true }]);
-    if (first && (withMe || several)) return <><Left timer={first} size={room > 75 ? 34 : 27} color={tones.line} />{say([{ text: first.label ? timerName(first) : activity?.title ?? 'Timer', size: 15, tone: 'ink' }, { text: first.ends === null ? 'Paused' : activity ? 'Tap when done' : 'Tap to pause', size: 12.5 }])}</>;
-    if (several) return say([{ text: toTime(now), size: 29, tone: 'ink', heading: true }, ...[...front].reverse().map((id): Line => ({ text: doing(id), size: 14.5, tone: toneOf(id) }))]);
-    const [id] = front;
-    const soon = after(bits, front, now);
+    const tone = toneOf(seen);
+    const who = own_ ? '' : rings.find((x) => x.id === seen)?.label ?? '';
+    const real = off ? undefined : own_ ? activity : seen === 'partner' ? theirs[0] : undefined;
+    const doing = real?.title ?? nowBit(seen)?.title;
+    if (off) return say([{ text: toTime(mod(Math.round(view), day_)), size: 30, tone: 'gold', heading: true }, { text: who ? `${who}: ${doing ?? 'free'}` : doing ?? 'Free', size: 17, tone }, { text: 'Back to now', size: 12.5 }]);
+    if (morning.waiting && own_) return say([{ text: toTime(now), size: 30, tone: 'ink', heading: true }, { text: 'Start my day', size: 17, tone: 'gold', heading: true }]);
+    if (first && own_) return <><Left timer={first} size={room > 75 ? 34 : 27} color={tones.line} />{say([{ text: first.label ? timerName(first) : activity?.title ?? 'Timer', size: 15, tone: 'ink' }, { text: first.ends === null ? 'Paused' : activity ? 'Tap when done' : 'Tap to pause', size: 12.5 }])}</>;
+    const soon = after(bits, [seen], now);
+    const when = soon && (dayOf(soon.from) ? `${dayLabel(addDays(today_, dayOf(soon.from)))} ` : '') + toTime(inDay(soon.from));
+    // What they are doing, or else what is next.
+    const top: Line = { text: `${who ? `${who}, ` : ''}${doing ? 'now' : soon ? 'next' : 'now'}`.replace(/^./, (c) => c.toUpperCase()), size: 13 };
+    /** On one line if it can be, and else on two. */
+    const named = (text: string): Line & { long: boolean } => { const fits = (room * 1.85 - 16) / (text.length * 0.53); return { text, size: Math.max(14, Math.min(room > 75 ? 30 : 25, fits)), tone, heading: true, long: fits < 14 }; };
+    if (!doing) return say([top, named(soon?.title ?? 'Free'), { text: soon ? `${when}${soon.from - now < 180 ? `, in ${howLong(soon.from - now)}` : ''}` : own_ ? 'Tap for a timer' : 'Nothing planned', size: 14.5, tone: 'gold' }]);
     return say([
-      { text: doing(id), size: 23, tone: 'ink', heading: true },
-      ...(id === 'me' ? [{ text: activity ? 'Tap when done' : startable ? `▷ ${minutesOf(startable, toDo!.slot!) ? howLong(minutesOf(startable, toDo!.slot!)!) : 'Start'}` : 'Tap for a timer', size: 15.5, tone: 'gold' as const }] : []),
-      ...(soon ? [{ text: `${toTime(inDay(soon.from))} ${soon.title}`, size: 13.5 }] : []),
+      top, named(doing),
+      ...(own_ && (activity || startable) ? [{ text: activity ? 'Tap when done' : `▷ ${minutesOf(startable!, toDo!.slot!) ? howLong(minutesOf(startable!, toDo!.slot!)!) : 'Start'}`, size: 15, tone: 'gold' as const }] : []),
+      // Two lines leave no room for what comes after it, which is first in the list anyway.
+      ...(soon && !(named(doing).long && room <= 75) ? [{ text: `${when} ${soon.title}`, size: 13 }] : []),
     ]);
   };
   const names = (ids: string[]) => ids.map((id) => all.find((r) => r.id === id)?.label ?? '');
   const title = lens ? lens.title : month ? monthLabel(month) : fromDay(shownDay).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: shownDay.slice(0, 7) === today_.slice(0, 7) ? 'long' : 'short' });
   const pill = lens || off || month ? 'Today' : rings.length === 1 ? '' : front.length === rings.length ? (rings.length === 3 || (rings.length === 2 && !partner) ? 'Household' : `You & ${partner?.display_name}`) : front.length === 1 ? (front[0] === 'me' ? 'Just you' : `Just ${names(front)[0]}`) : [...front].reverse().map((id) => (id === 'me' ? 'You' : names([id])[0])).join(' & ');
   const pillPress = () => { tick(); stopAdding(); if (lens) { setLens(null); setPart(null); } else if (month) setMonth(null); else if (off) glide(null); else setGroups(front.length === rings.length ? only(['me'], order) : only(order, order)); };
-  const choose = (id: LensId) => { tick(); halt(); stopAdding(); setMonth(null); setPart(null); if (lens && lensId === id) return setLens(null); if (!moneyOpen && (id === 'money' || id === 'business')) return setOpen({ is: 'pin', lens: id }); setLens(id); };
+  const choose = (id: LensId) => { tick(); halt(); stopAdding(); setMonth(null); setPart(null); if (lens && lensId === id) return setLens(null); if (!moneyOpen && id === 'money') return setOpen({ is: 'pin', lens: id }); setLens(id); };
 
   // Under the clock --------------------------------------------------------------------
   const offer = here.anytime.concat(here.later).filter((l) => l.kind !== 'routine' && (!l.person || l.person === me.id)).slice(0, 3);
@@ -376,21 +382,19 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
   const hug = () => void act(() => suggest(relationshipId, { title: 'A hug for you', note: '', asks: false, day: null, starts: null })).then((ok) => { if (ok) { success(); setSaid({ text: `${partner!.display_name} gets a hug.` }); } });
   const help = () => void act(() => suggest(relationshipId, { title: 'I could use a hand today', note: '', asks: true, day: today_, starts: null })).then((ok) => { if (ok) { success(); setSaid({ text: `${partner!.display_name} sees that you could use a hand.` }); } });
   const chip = (label: string, onPress: () => void, name = label, gold = false) => <Chip key={label} label={label} name={name} gold={gold} tones={tones} onPress={onPress} />;
-  const pair = partner && front.length === 2 && front.includes('partner') && withMe;
   const bar = lens ? lens.figures.map((f) => (
     <Press key={f.label} accessibilityRole="button" accessibilityLabel={`${f.label}: ${f.value}`} accessibilityState={{ selected: front.length === 1 && front[0] === f.ring }} onPress={() => { tick(); if (f.press) return f.press(); setPart(null); setGroups(front.length === 1 && front[0] === f.ring ? only(order, order) : only([f.ring!], order)); }}
       style={[styles.figure, { borderColor: front.length === 1 && front[0] === f.ring ? tones.line : 'transparent' }]}>
       <T size={12.5} color={f.ring ? tones[all.find((r) => r.id === f.ring)!.tone].word : tones.line} allowFontScaling={false} numberOfLines={1}>{f.label}</T>
       <T strong size={17} color={tones.ink} allowFontScaling={false} style={{ lineHeight: 21 }}>{f.value}</T>
     </Press>
-  )) : pair ? [<Say key="send" text="Send" tones={tones} />, chip('Note', () => setOpen({ is: 'note' }), `A note for ${partner.display_name}`), chip('Hug', hug, `Send ${partner.display_name} a hug`), chip('Talk', () => setOpen({ is: 'talk' }), 'Ask for a time to talk'), chip('Date', () => setOpen({ is: 'date' }), 'Suggest something')]
-    : front.length === 1 && front[0] === 'partner' ? [<Say key="send" text="Send" tones={tones} />, chip('Note', () => setOpen({ is: 'note' }), `A note for ${partner?.display_name}`), chip('Hug', hug, `Send ${partner?.display_name} a hug`), chip('Ask for help', help)]
-      : front.length === 1 && front[0] === kidsId ? [...(waitingKids ? [chip('Waiting for you', () => openSpace('kids'), 'Waiting for you', true)] : []), chip('Points and jobs', () => openSpace('kids')), chip('Their screen', () => router.push('/kids'))]
-        : [
+  )) : seen === 'partner' ? [chip('Note', () => setOpen({ is: 'note' }), `A note for ${partner?.display_name}`), chip('Hug', hug, `Send ${partner?.display_name} a hug`), chip('Talk', () => setOpen({ is: 'talk' }), 'Ask for a time to talk'), chip('Date', () => setOpen({ is: 'date' }), 'Suggest something'), chip('Ask for help', help)]
+    : seen === kidsId ? [...(waitingKids ? [chip('Waiting for you', () => openSpace('kids'), 'Waiting for you', true)] : []), chip('Points and jobs', () => openSpace('kids')), chip('Their screen', () => router.push('/kids'))]
+      : [
           ...(left.items.length ? [chip(`Yesterday, ${left.items.length} open`, () => setOpen({ is: 'left' }), 'What is still open from yesterday', true)] : []),
           ...(waitingKids ? [chip(rings[0].label === 'Kids' ? 'The kids ask' : `${rings[0].label} asks`, () => openSpace('kids'), 'What the kids are waiting for', true)] : []),
           <Say key="timer" text="Timer" tones={tones} />,
-          ...beside.filter((t) => t !== first || !(withMe || front.length > 1)).map((t) => <Running key={t.id} timer={t} tones={tones} onPress={() => { tick(); setOpen({ is: 'timer', id: t.id }); }} />),
+          ...beside.filter((t) => t !== first).map((t) => <Running key={t.id} timer={t} tones={tones} onPress={() => { tick(); setOpen({ is: 'timer', id: t.id }); }} />),
           ...[5, 10, 20].map((m) => chip(String(m), () => quick(m), `${m} minute timer`)),
           ...(first && first.label !== activity?.title ? [chip('···', () => setOpen({ is: 'timer', id: first.id }), 'Change the timer')] : []),
         ];
@@ -427,7 +431,7 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
               <>
                 {lens || typing ? null : <Week day={shownDay} on={on} colorOf={colorOf} tones={tones} onDay={toDayOf} />}
                 <View ref={spotToday} collapsable={false} style={{ marginTop: lens && !typing ? 24 : 0 }}>
-                  <Stage width={size.width} height={stageHeight} rings={rings === all ? rings.map((r) => ({ ...r, note: nowBit(r.id)?.title ?? 'Free' })) : all} groups={groups} marks={marks} free={free} says={saysOf(lens, toTime(mod(Math.round(view), day_)), bits, front, all, view)}
+                  <Stage width={size.width} height={stageHeight} rings={rings === all ? rings.map((r) => ({ ...r, note: nowBit(r.id)?.title ?? 'Free' })) : all} groups={groups} seen={lens ? undefined : seen} onSee={lens ? undefined : (ring) => { tick(); stopAdding(); setPicked(ring); }} marks={marks} free={free} says={saysOf(lens, toTime(mod(Math.round(view), day_)), bits, front, all, view)}
                     face={!lens ? { is: 'clock', hour: Math.floor(mod(adding?.at ?? moving?.at ?? view, 720) / 60), close: Boolean(adding || moving) } : lens.loose || (front.length === 1 && things.some((t) => t.share !== undefined)) ? { is: 'none' } : { is: 'parts', count: lens.parts, on: part ?? lens.on, label: lens.label }}
                     hand={!lens ? angleOf(view) : lens.loose || (front.length === 1 && things.some((t) => t.share !== undefined)) ? null : middleOf(part ?? lens.on, lens.parts)} now={!lens && off && Math.abs(view - now) < 700 ? angleOf(now) : null}
                     adding={adding && { ring: adding.ring, at: lens ? middleOf(adding.at, lens.parts) : angleOf(adding.at) }} timer={drawn !== null ? drawn * 6 : undefined} middle={middle}
@@ -444,7 +448,7 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
                     {lens ? <ThingList key={lensId} things={things.filter((t) => front.includes(t.ring))} lens={lens} tones={tones} />
                       : <DayList rows={rows} view={view} now={now} off={off} tones={tones} rings={rings} bits={bits} allDay={(d) => firstAll[d - base] ?? []} who={front} me={me.id} scrolling={scrolling}
                         canStart={(b) => Boolean(b.slot && dayOf(b.from) === 0 && !b.still && here.startable(b.slot) && !here.running.includes(b.slot.id) && b.slot.kind !== 'event' && b.slot.kind !== 'work')} onStart={(b) => begin(b.slot!)} onBit={openBit}
-                        onTick={(b) => { tick(); void ticks[dayOf(b.from) - base]?.(b.slot!); }} onFit={fit} onFree={(time) => { setAdding({ ring: withMe ? 'me' : front.at(-1)!, at: Math.ceil(time / 5) * 5 }); glide(time); input.current?.focus(); }}
+                        onTick={(b) => { tick(); void ticks[dayOf(b.from) - base]?.(b.slot!); }} onFit={fit} onFree={(time) => { setAdding({ ring: seen, at: Math.ceil(time / 5) * 5 }); glide(time); input.current?.focus(); }}
                         onScroll={(time) => { halt(); setLooking(time); }} onSettle={(time) => look(Math.abs(time - now) < 8 ? null : time)} />}
                   </>
                 )}
@@ -460,7 +464,9 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
         ) : null}
         {typing ? null : (
           <View ref={spotSpaces} collapsable={false} testID="lenses" style={styles.lenses}>
-            {lensIcons.filter((l) => lenses[l.id]).map((l) => <Way key={l.id} label={l.label} on={lens === lenses[l.id] && Boolean(lens)} dot={l.id === 'games' && turn} tones={tones} onPress={() => choose(l.id)} draw={(c) => (l.id === 'games' ? <Controller size={23} color={c} /> : <Icon name={l.icon} size={20} color={c} />)} />)}
+            {row.filter(({ id }) => (id === 'business' ? settings.business : id === 'us' ? partner : id === 'notes' ? !partner : id === 'games' || (isLens(id) && lenses[id]))).map(({ id, label, icon }) => (
+              <Way key={id} label={label} on={lensId === id && Boolean(lens)} dot={id === 'games' && turn} tones={tones} onPress={() => { if (isLens(id)) return choose(id); tick(); stopAdding(); openSpace(id); }} draw={(c) => (id === 'games' ? <Controller size={23} color={c} /> : <Icon name={icon} size={20} color={c} />)} />
+            ))}
             <MorePanel>{(onPress) => <Way label="More" tones={tones} onPress={onPress} draw={(c) => <Icon name="more-horizontal" size={20} color={c} />} />}</MorePanel>
           </View>
         )}
@@ -480,8 +486,8 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
                 : open?.is === 'talk' ? <AskTalkSheet onClose={close} />
                   : open?.is === 'left' ? <LeftSheet of={left} onClose={close} />
                     : open?.is === 'timer' ? <OneTimer id={open.id} onClose={close} />
-                      : open?.is === 'pin' ? <AskPin title={open.lens === 'money' ? 'Money' : 'Business'} onPin={async (pin) => { await unlockMoney(pin); setLens(open.lens); close(); }} onClose={close} />
-                        : open?.is === 'flow' ? <FlowChat path={lens && lensId !== 'kitchen' ? `/${lensId}` : '/home'} begin={open.begin || undefined} onClose={close} /> : null}
+                      : open?.is === 'pin' ? <AskPin title="Money" onPin={async (pin) => { await unlockMoney(pin); setLens(open.lens); close(); }} onClose={close} />
+                        : open?.is === 'flow' ? <FlowChat path={lens && lensId === 'money' ? `/${lensId}` : '/home'} begin={open.begin || undefined} onClose={close} /> : null}
     </KeyboardAvoidingView>
   );
 }

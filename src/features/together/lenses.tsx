@@ -2,20 +2,13 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import type { IconName } from '@/components/ui';
 import { useCouple, useMine } from '@/features/account/session';
-import { put, todoOf } from '@/features/add/save';
+import { put } from '@/features/add/save';
 import { understand, type Kind } from '@/features/add/sort';
-import { deleteBusinessTask, moveBusinessTask, saveBusinessTask, saveEntry, type EntryDraft } from '@/features/business/api';
-import { EntrySheet, newIncome } from '@/features/business/sheets';
-import { taxPot } from '@/features/business/tax';
-import { openTodos, tickTodo, TodoSheet } from '@/features/business/todos';
-import { useMyBusinesses } from '@/features/business/whose';
 import { useLists, useMoney, usePots, useQuickNotes } from '@/features/dashboard/data';
 import { useFridge } from '@/features/fridge/api';
 import { muchOf } from '@/features/fridge/fridge';
 import { low } from '@/features/fridge/kitchen';
 import { FoodSheet } from '@/features/fridge/sheets';
-import { competitive, games } from '@/features/games/cells';
-import { useMatches } from '@/features/games/rivals/api';
 import { setPurchased, showPurchased } from '@/features/home/api';
 import { useMeals, saveMeal } from '@/features/meals/api';
 import { mealName } from '@/features/meals/plan';
@@ -31,12 +24,12 @@ import { QuickNoteSheet } from '@/features/notes/quick-note';
 import { mark } from '@/lib/data';
 import { addDays, dayLabel, daysBetween, fromDay, monthLabel, today } from '@/lib/dates';
 import { parseAmount, pounds, sum } from '@/lib/money';
-import type { BusinessTask, FridgeItem, Meal } from '@/lib/types';
+import type { FridgeItem, Meal } from '@/lib/types';
 import type { Tone } from './colours';
 import { iconOf } from './icons';
 import type { Ring } from './stage';
 
-export type LensId = 'money' | 'kitchen' | 'business' | 'games' | 'notes';
+export type LensId = 'money' | 'kitchen' | 'notes';
 export interface Line { text: string; size: number; tone?: Tone | 'ink'; heading?: boolean }
 /** Something on a ring that isn't a clock. `part`: of the month or the week, from nothing, and halfway is fine. */
 export interface Thing {
@@ -180,81 +173,6 @@ export function useKitchenLens(): Lens {
   };
 }
 const got = (id: string) => void mark(() => setPurchased(id, true), () => showPurchased(id, true));
-
-export function useBusinessLens(openTax: () => void): Lens {
-  const month = useMonth();
-  const { now, from, to } = month;
-  const mine = useMyBusinesses();
-  const [todo, setTodo] = useState<BusinessTask | null>(null);
-  const [entry, setEntry] = useState<EntryDraft | null>(null);
-  const [first] = mine;
-  const many = mine.length > 1;
-  const todos = openTodos(mine);
-  const income = mine.flatMap((b) => b.business_entries.filter((e) => e.direction === 'in').map((e) => ({ ...e, business: b.name })));
-  const waiting = income.filter((e) => !e.paid);
-  const paid = income.filter((e) => e.paid && e.happened_on >= from && e.happened_on <= to);
-  const tax = sum(mine.map((b) => taxPot(b.business_entries, b.tax_rate).pot));
-  const thick = (n: number) => Math.min(1.6, 0.5 + n / 450);
-  const within = (day: string) => Math.max(0, Math.min(month.parts - 1, month.part(day)));
-  const undated = todos.filter((t) => !t.due_on);
-  const note = (name: string, rest: string) => (many ? `${name}, ${rest}` : rest);
-  const money = (list: typeof income) => short(sum(list.map((e) => e.amount)));
-  return {
-    ...month, title: many || !first ? `Business in ${monthLabel(now.slice(0, 7)).split(' ')[0]}` : first.name, aim: 'work',
-    rings: [{ id: 'paid', label: 'Paid', tone: 'gold' }, { id: 'wait', label: 'Waiting', tone: 'me' }, { id: 'todo', label: 'To do', tone: 'partner' }],
-    things: () => [
-      ...todos.map((t): Thing => ({
-        id: t.id, ring: 'todo', part: t.due_on ? within(t.due_on) : spread(undated.indexOf(t), undated.length, month.parts), title: t.title, icon: iconOf(t.title, 'check-square'), when: !t.due_on ? '' : t.due_on > to || t.due_on < from ? '' : month.name(month.part(t.due_on)),
-        sub: note(t.business.name, t.due_on ? `for ${dayLabel(t.due_on).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase())}` : 'whenever'), press: () => setTodo(t), check: () => void tickTodo(t.id, true), checkName: `Complete ${t.title}`, move: (p) => moveBusinessTask(t.id, month.day(p)),
-      })),
-      ...waiting.map((e): Thing => ({ id: e.id, ring: 'wait', part: within(e.happened_on), title: e.title, icon: 'clock', thick: thick(e.amount), when: e.happened_on < from || e.happened_on > to ? '' : month.name(month.part(e.happened_on)), sub: note(e.business, `${pounds(e.amount)}, waiting`), press: () => setEntry(e), check: () => void mark(() => saveEntry({ ...plain(e), paid: true }), () => {}), checkName: `${e.title} is paid`, move: (p) => saveEntry({ ...plain(e), happened_on: month.day(p) }) })),
-      ...paid.map((e): Thing => ({ id: e.id, ring: 'paid', part: month.part(e.happened_on), title: e.title, icon: 'check', thick: thick(e.amount), when: month.name(month.part(e.happened_on)), sub: note(e.business, `${pounds(e.amount)}, paid`), press: () => setEntry(e) })),
-    ],
-    middle: (front, part, here) => {
-      if (part !== month.on && here.length) return [{ text: month.name(part), size: 17 }, { text: here[0].title, size: 22, tone: 'ink', heading: true }, { text: here.length > 1 ? `and ${here.length - 1} more` : here[0].sub, size: 15 }];
-      if (front.length === 1 && front[0] === 'todo') return [{ text: String(todos.length), size: 33, tone: 'ink', heading: true }, { text: 'to do', size: 16 }];
-      const list = front.length === 1 && front[0] === 'wait' ? waiting : paid;
-      return [{ text: money(list), size: 31, tone: 'ink', heading: true }, { text: list === waiting ? 'waiting' : 'paid so far', size: 15, tone: 'gold' }, ...(front.length > 1 && waiting.length ? [{ text: `${money(waiting)} waiting`, size: 14, tone: 'me' as const }] : [])];
-    },
-    figures: [{ label: 'To do', value: String(todos.length), ring: 'todo' }, { label: 'Waiting', value: money(waiting), ring: 'wait' }, { label: 'Paid', value: money(paid), ring: 'paid' }, { label: 'Tax pot', value: short(tax), press: openTax }],
-    empty: first ? 'Nothing here yet. Tap a ring on a day to add it.' : 'Your business isn’t in here yet. Add it on its page.',
-    add: first && {
-      hint: (ring) => (ring === 'todo' ? 'What has to be done?' : 'What, and how much? Flyer 90'),
-      missing: (text, ring) => (ring === 'todo' || withAmount(text).amount ? null : 'How much is it? Put it behind it, like “Flyer 90”.'),
-      save: async (text, part, ring) => {
-        if (ring === 'todo') { const id = await saveBusinessTask(todoOf({ ...understand(text, { today: now, now: 0, aim: { kind: 'work' }, chosen: 'work' }), title: text.trim(), day: month.day(part), by: false }, first.id)); return () => deleteBusinessTask(id); }
-        const { amount, title } = withAmount(text);
-        await saveEntry({ ...newIncome(first), title: title || 'A job', amount: amount!, happened_on: month.day(part), paid: ring === 'paid' });
-        return null;
-      },
-    },
-    sheet: todo ? <TodoSheet initial={todo} onClose={() => setTodo(null)} /> : entry ? <EntrySheet initial={entry} onClose={() => setEntry(null)} /> : null,
-  };
-}
-const plain = <T extends { business: string }>({ business: _, ...entry }: T) => entry;
-
-export function useGamesLens(openGames: () => void): Lens {
-  const { partner, partnerName } = useCouple();
-  const { waiting, latest } = useMatches();
-  const label = (name: string) => competitive.find((c) => c.name === name)?.label ?? name;
-  const play = (game: string, together: boolean) => router.push({ pathname: '/games/[game]', params: together ? { game, together: '1' } : { game } });
-  const yours = [...new Set(waiting)] as string[];
-  const theirs = partner ? competitive.map((c) => c.name).filter((n): n is Exclude<typeof n, 'bat'> => n !== 'bat' && !yours.includes(n) && latest(n)?.winner === null) : [];
-  const alone = [...games, ...competitive].map((g) => ({ name: g.name as string, label: g.label }));
-  return {
-    title: 'Games', parts: 12, on: 0, loose: true, label: () => '', name: () => '', aim: 'todo',
-    rings: [{ id: 'alone', label: 'On your own', tone: 'kids' }, ...(partner ? [{ id: 'theirs', label: `${partnerName}’s turn`, tone: 'partner' as const }, { id: 'yours', label: 'Your turn', tone: 'me' as const }] : [])],
-    things: () => [
-      ...yours.map((n, i): Thing => ({ id: `y${n}`, ring: 'yours', part: spread(i, yours.length, 12) - 3, title: label(n), icon: 'play', sub: 'your turn', press: () => play(n, true), next: i === 0 })),
-      ...theirs.map((n, i): Thing => ({ id: `t${n}`, ring: 'theirs', part: spread(i, theirs.length, 12), title: label(n), icon: 'clock', sub: `${partnerName} is thinking`, press: () => play(n, true) })),
-      ...alone.map((g, i): Thing => ({ id: `a${g.name}`, ring: 'alone', part: spread(i, alone.length, 12), title: g.label, icon: i < games.length ? 'feather' : 'zap', sub: i < games.length ? 'quiet, just for you' : 'against the phone', press: () => play(g.name, false), thick: 0.6 })),
-    ],
-    middle: () => (yours.length ? [{ text: label(yours[0]), size: 23, tone: 'ink', heading: true }, { text: 'your turn', size: 16, tone: 'me' }, { text: 'Tap to play', size: 14, tone: 'gold' }] : [{ text: partner ? `Play with ${partnerName}?` : 'A quiet game?', size: 18, tone: 'ink', heading: true }, { text: 'Tap to choose', size: 14, tone: 'gold' }]),
-    press: () => (yours.length ? play(yours[0], true) : openGames()),
-    figures: partner ? [{ label: 'Your turn', value: String(yours.length), ring: 'yours' }, { label: `${partnerName}’s turn`, value: String(theirs.length), ring: 'theirs' }, { label: 'On your own', value: String(alone.length), ring: 'alone' }] : [{ label: 'On your own', value: String(alone.length), ring: 'alone' }],
-    empty: 'Nothing going on. Tap the middle to start one.', sheet: null,
-  };
-}
 
 export function useNotesLens(): Lens {
   const { me, partner, partnerName, relationshipId } = useCouple();

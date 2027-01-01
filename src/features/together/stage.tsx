@@ -22,6 +22,7 @@ export type Face = { is: 'clock'; hour: number; /** The quarters of this hour to
 interface Props {
   width: number; height: number; /** From the inside out. */ rings: Ring[]; groups: Groups; marks: Mark[]; face: Face;
   /** Where the gold hand is. None without one. */ hand: number | null; /** Where it is now, when someone looks at another time. */ now?: number | null;
+  /** Whose things are in the middle. A press on the ring of someone else asks for theirs, with `onSee`. */ seen?: string; onSee?: (ring: string) => void;
   /** When those in front are free. */ free?: [number, number][];
   /** A place someone touched to put something there. */ adding?: { ring: string; at: number } | null;
   /** How much of an hour is left on the timer, in degrees. */ timer?: number;
@@ -235,9 +236,12 @@ export function Stage(p: Props) {
     if (d.does || !ok) return;
     if (d.mark) return p.onMark(d.mark.id);
     if (d.group !== front) { tick(); return p.onGroups(inFront(groups, d.group)); }
-    if (d.named && front.length > 1) { tick(); return p.onGroups(apart(groups, d.named, order)); }
+    const other = p.onSee && d.named && d.named !== p.seen ? d.named : undefined;
+    if (other) return p.onSee!(other);
+    if (d.named && front.length > 1 && !p.onSee) { tick(); return p.onGroups(apart(groups, d.named, order)); }
     if (d.inside) return p.onMiddle?.();
     const ring = d.named ?? nearest(front, (id) => Math.abs(where(id).r - d.r))!;
+    if (p.onSee && ring !== p.seen) return p.onSee(ring);
     // On a long piece is on what it is about.
     const hit = marks.filter((m) => m.rings.includes(ring) && mod(d.a - m.from, 360) <= m.to - m.from).sort((a, b) => a.to - a.from - (b.to - b.from))[0];
     if (hit) return p.onMark(hit.id);
@@ -297,7 +301,7 @@ export function Stage(p: Props) {
           const { big } = where(r.id);
           return (
             <View key={r.id} pointerEvents="none" testID={`name-${r.id}`} style={[styles.at, { left: x - 60, top: y - 12, width: 120, height: 24, alignItems: 'center', justifyContent: 'center' }]}>
-              <View style={{ backgroundColor: tones.page, borderRadius: 11, paddingHorizontal: 2 }}><T kind="heading" accessibilityRole="none" size={big ? 17 : 15} color={tones[r.tone].word} allowFontScaling={false} numberOfLines={1} style={{ paddingHorizontal: 5 }}>{r.label}</T></View>
+              <View style={{ backgroundColor: tones.page, borderRadius: 11, paddingHorizontal: 2 }}><T kind="heading" accessibilityRole="none" size={big ? 17 : 15} color={tones[r.tone].word} allowFontScaling={false} numberOfLines={1} style={{ paddingHorizontal: 5, opacity: p.seen && big && front.length > 1 && r.id !== p.seen ? 0.6 : 1 }}>{r.label}</T></View>
             </View>
           );
         })}

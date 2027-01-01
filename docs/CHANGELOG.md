@@ -2,6 +2,14 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 1 January 2027: Home as rings for each of you, and a nudge for everything
+
+- A new Home, Together: a ring for each of you that is a clock, with the hours and minutes around it. The middle shows your own next thing. Press a ring to see someone else's, and pull the rings apart or push them together.
+- Press your ring at a time to add something there, slide things to another time, turn the ring to look ahead, and draw in the middle for a timer. Free times are in gold.
+- Money and the kitchen show on the same rings. Business, games and the two of you open as before.
+- On Android it is Home until someone chooses another under Make it yours. On iPhone it can be chosen there, and nothing changes by itself.
+- Nudges when your partner starts something, gets it done, adds something, or wants to talk or play. Each kind can be switched off under Reminders. For now they come up while the app is open.
+
 ## 31 December 2026, evening: several things at once, and games for two
 
 - Several timers can run at the same time, and they stay when the app is closed.

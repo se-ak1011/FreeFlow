@@ -13,7 +13,7 @@ import { useMyTabs } from '@/features/kids/use-tabs';
 import { useDots } from '@/features/news/api';
 import { NotesCard } from '@/features/notes/notes-card';
 import { useSettings } from '@/features/account/session';
-import { topOf } from '@/features/day/tops';
+import { homeTop } from '@/features/day/home-top';
 import { useSilent } from '@/features/reminders/store';
 import { tick } from '@/lib/haptics';
 import type { Placed } from '@/lib/types';
@@ -70,7 +70,7 @@ function useTodayCell(): boolean {
   const has = useMyTabs().map((t) => t.area);
   return start === 'picture' && (top === 'rings' || top === 'honeycomb') && (['us', 'me', 'money', 'business'] as const).every((a) => has.includes(a));
 }
-const useDayLook = () => { const { start } = useLook(); return { start, top: topOf(useSettings().settings.style.top) }; };
+const useDayLook = () => { const { start } = useLook(); return { start, top: homeTop(useSettings().settings.style) }; };
 /** At the top of Home, unless today has a cell. */
 export const TodayAtTop = () => (useTodayCell() ? null : <TodayButton />);
 

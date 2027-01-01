@@ -139,6 +139,7 @@ export type Style = { [K in keyof Options]?: Options[K][number]['value'] } & {
   work?: { view?: 'week' | 'month' | 'year' | 'pictures'; card?: 'week' | 'month' | 'pictures'; picture?: 'road' | 'wheel' | 'wall'; hidden?: string[] };
   /** How Home is laid out. */
   top?: 'honeycomb' | 'horizon' | 'tiles' | 'now' | 'rings' | 'together';
+  /** They chose how Home looks since Together is there. */ tried?: boolean;
   /** Which parts of life are left out of the day on Home. */
   rings?: Area[];
   /** Whether the businesses have a ring of their own on the clock, next to their cell. */

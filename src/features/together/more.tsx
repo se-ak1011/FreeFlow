@@ -27,6 +27,7 @@ function More() {
       <SpacesComb />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <Button small kind="soft" icon="list" label="Today’s schedule" onPress={openToday} />
+        <Button small kind="soft" icon="edit-3" label="Quick notes" onPress={() => { tick(); open('notes'); }} />
         <Button small kind="soft" icon="moon" label="Sleep and alarms" onPress={() => { tick(); open('sleep'); }} />
       </View>
       <Ways ways={[{ icon: 'repeat', label: 'Daily routine', href: '/routine' }, { icon: 'lock', label: 'Locked notes', href: '/locked' }, { icon: 'credit-card', label: 'Wallet', href: '/wallet' }, { icon: 'sliders', label: 'Make it yours', href: '/look' }]} />

@@ -8,12 +8,13 @@ import { taxInside } from '@/features/tour/stops';
 import { tick } from '@/lib/haptics';
 import { radius, space } from '@/theme';
 import { ringsFor } from './rings';
-import { hasRings, topOf } from './tops';
+import { homeTop } from './home-top';
+import { hasRings } from './tops';
 
 /** Whether the businesses have a ring on the clock. It only matters to someone with a business and a clock that has rings. */
 export function useWorkRing() {
   const { settings, change } = useSettings();
-  const rings = settings.style.start !== 'cards' && hasRings(topOf(settings.style.top));
+  const rings = settings.style.start !== 'cards' && hasRings(homeTop(settings.style));
   return { rings, asks: rings && settings.business, on: Boolean(settings.style.workRing), set: (workRing: boolean) => { tick(); void change({ style: { ...settings.style, workRing } }); } };
 }
 

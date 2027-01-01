@@ -11,7 +11,8 @@ import { Button, Icon, Room, T, useAccent, useLook, type IconName } from '@/comp
 import { useCouple } from '@/features/account/session';
 import { Caption, Fit, MomentButtons, Tick, useMoment, type Moment } from '@/features/day/now';
 import { toTime } from '@/features/day/plan';
-import { topOf, type Top } from '@/features/day/tops';
+import { homeTop } from '@/features/day/home-top';
+import { type Top } from '@/features/day/tops';
 import { RingClock } from '@/features/day/rings-view';
 import { arcSizes, Horizon, Strip } from '@/features/day/track';
 import { openAdd } from '@/features/add/open';
@@ -67,7 +68,7 @@ function Whole({ clock, cells, above }: { clock: OnClock; cells: Cell[]; above: 
   const running = useRunning().count > 0;
   const empty = !all.loads.some((l) => l.isPending) && !all.routine.length;
   const allDay = all.allDay.length ? `All day: ${all.allDay.map((e) => e.title).join(', ')}` : '';
-  const Way = ways[topOf(settings.style.top)];
+  const Way = ways[homeTop(settings.style)];
   const props: Layout = {
     clock, of, cells, width, room: room - above - (allDay ? line + space.s : 0) - (empty ? 52 : 0) - (running ? runningLine + space.s : 0),
     hold: (cell) => (canHold.includes(cell.id) ? () => of.hold(cell.id as Area) : undefined),

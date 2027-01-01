@@ -12,7 +12,8 @@ import { MigraineSwitch } from '@/features/account/migraine';
 import { useCouple, useSettings } from '@/features/account/session';
 import { shapeOf } from '@/features/day/pieces';
 import { RingChoice, useWorkRing } from '@/features/day/ring-choice';
-import { topOf, tops, type Top } from '@/features/day/tops';
+import { homeTop } from '@/features/day/home-top';
+import { tops, type Top } from '@/features/day/tops';
 import { hexagon } from '@/features/spaces/orbit';
 import { tick } from '@/lib/haptics';
 import { included, letterings, makeLook, palettes, radius, settled, space, standardStyle, styleOptions } from '@/theme';
@@ -130,12 +131,12 @@ function HomeLayout() {
   const accent = useAccent();
   const { settings, change } = useSettings();
   const own = settings.style.start === 'cards';
-  const top = own ? null : topOf(settings.style.top);
+  const top = own ? null : homeTop(settings.style);
   return (
     <Group title="Home" note={own ? 'You have your own cards on Home now. Choose one of these to go back.' : tops.find((t) => t.value === top)!.about}>
       <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Home">
         {tops.map((t) => (
-          <Press key={t.value} accessibilityRole="radio" accessibilityLabel={t.label} accessibilityState={{ checked: t.value === top }} aria-checked={t.value === top} onPress={() => { tick(); void change({ style: { ...settings.style, top: t.value, start: 'picture' } }); }}
+          <Press key={t.value} accessibilityRole="radio" accessibilityLabel={t.label} accessibilityState={{ checked: t.value === top }} aria-checked={t.value === top} onPress={() => { tick(); void change({ style: { ...settings.style, top: t.value, tried: true, start: 'picture' } }); }}
             style={[styles.option, { flexBasis: '42%' }, t.value === top && { borderColor: accent.strong }]}>
             <HomeSketch value={t.value} />
             <T kind="label" size={13.5} style={{ textAlign: 'center' }}>{t.label}</T>
