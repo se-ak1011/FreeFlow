@@ -67,9 +67,8 @@ export const howLong = (minutes: number) => { const m = Math.round(minutes / 5) 
 export const at = (bits: Bit[], who: string, time: number): Bit | undefined => bits.filter((b) => b.rings.includes(who) && !b.done && !b.asks && b.from <= time && b.to > time).sort((a, b) => b.from - a.from)[0];
 export const after = (bits: Bit[], who: string[], time: number): Bit | undefined => bits.filter((b) => b.rings.some((r) => who.includes(r)) && !b.done && b.from > time).sort((a, b) => a.from - b.from)[0];
 
-export type Row = { key: string; at: number; tall: number } & ({ is: 'day'; day: number } | { is: 'now' } | { is: 'bit'; bit: Bit } | { is: 'free'; until: number; /** Something without a time that fits in. */ fits?: { id: string; title: string } });
-const tall = { day: 32, now: 24, bit: 48, free: 42 };
-/** What is under the clock, in the order it comes: what someone does, when they are free, and where now is. */
+export type Row = { key: string; at: number } & ({ is: 'day'; day: number } | { is: 'now' } | { is: 'bit'; bit: Bit } | { is: 'free'; until: number; /** Something without a time that fits in. */ fits?: { id: string; title: string } });
+/** What is on the road under the clock, in the order it comes: what someone does, when they are free, and where now is. */
 export function rowsOf(bits: Bit[], who: string[], now: number, fits: { id: string; title: string }[], first: number, /** Days that have something to say of their own. */ named: number[] = []): Row[] {
   const waiting = [...fits];
   const mine = bits.filter((b) => b.rings.some((r) => who.includes(r)));
@@ -79,37 +78,17 @@ export function rowsOf(bits: Bit[], who: string[], now: number, fits: { id: stri
   const rows: Row[] = [];
   let day = Number.NaN;
   let said = dayOf(now) < first || dayOf(now) > first + 1;
-  const sayNow = () => { said = true; rows.push({ is: 'now', key: 'now', at: now, tall: tall.now }); };
+  const sayNow = () => { said = true; rows.push({ is: 'now', key: 'now', at: now }); };
   for (const one of all) {
     if (!said && one.at > now) sayNow();
     const d = dayOf(one.at);
-    if (d !== day) { day = d; if (d !== dayOf(now) || named.includes(d)) rows.push({ is: 'day', key: `day${d}`, at: Math.max(d * day_, rows.at(-1)?.at ?? -Infinity), day: d, tall: tall.day }); }
-    if (one.bit) rows.push({ is: 'bit', key: one.bit.id, at: one.at, bit: one.bit, tall: tall.bit });
-    else rows.push({ is: 'free', key: `free${Math.round(one.at)}`, at: one.at, until: one.free![1], tall: tall.free, ...(waiting.length && one.free![1] - one.at >= 20 && { fits: waiting.shift()! }) });
+    if (d !== day) { day = d; if (d !== dayOf(now) || named.includes(d)) rows.push({ is: 'day', key: `day${d}`, at: Math.max(d * day_, rows.at(-1)?.at ?? -Infinity), day: d }); }
+    if (one.bit) rows.push({ is: 'bit', key: one.bit.id, at: one.at, bit: one.bit });
+    else rows.push({ is: 'free', key: `free${Math.round(one.at)}`, at: one.at, until: one.free![1], ...(waiting.length && one.free![1] - one.at >= 20 && { fits: waiting.shift()! }) });
   }
   if (!said) sayNow();
   return rows;
 }
-/** How far down a time is in the list, and the other way round. */
-export function downTo(rows: Row[], time: number): number {
-  let y = 0;
-  for (const [i, r] of rows.entries()) {
-    if (r.at > time) { if (!i) return 0; const p = rows[i - 1]; return y - p.tall + (p.tall * (time - p.at)) / Math.max(1, r.at - p.at); }
-    y += r.tall;
-  }
-  return Math.max(0, y - (rows.at(-1)?.tall ?? 0));
-}
-export function timeAt(rows: Row[], y: number): number {
-  let top = 0;
-  for (const [i, r] of rows.entries()) {
-    const next = rows[i + 1];
-    if (!next) return r.at;
-    if (top + r.tall > y) return r.at + ((next.at - r.at) * (Math.max(0, y) - top)) / r.tall;
-    top += r.tall;
-  }
-  return 0;
-}
-
 const asks = /\?\s*$|^(what|when|who|where|why|which|how|can|could|should|would|is|are|am|do|does|did|will|show|tell|help|explain|move|change|delete|remove|cancel|plan|i['’]?m|i am|i feel|i can['’]?t|we need to talk)\b/i;
 /** Whether someone asks something, instead of writing something down. */
 export const isQuestion = (text: string) => asks.test(text.trim());

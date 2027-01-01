@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slot } from '../day/plan.ts';
-import { after, at, bitsOf, downTo, freeTimes, isQuestion, pieceOf, ringsOf, rowsOf, timeAt, type Bit } from './days.ts';
+import { after, at, bitsOf, freeTimes, isQuestion, pieceOf, ringsOf, rowsOf, type Bit } from './days.ts';
 import { angleTo, apart, between, inFront, join, minuteAt, minuteFrom, nearest, only, partAt, placed, quietSpot, radiusOf, settledGroups, shades, silk } from './round.ts';
 
 const people = { me: 'a', partner: 'b', kids: true };
@@ -95,8 +95,6 @@ test('the list runs along with the clock', () => {
   assert.deepEqual(rows.map((r) => (r.is === 'bit' ? r.bit.title : r.is === 'free' ? `free ${r.fits?.title ?? ''}` : r.is)), ['now', 'free Call', 'Cook', 'free ', 'day', 'free ', 'Market', 'free ']);
   let last = -1;
   for (const r of rows) { assert.ok(r.at >= last, r.key); last = r.at; }
-  for (const time of [970, 1000, 1200, 2050]) assert.ok(Math.abs(timeAt(rows, downTo(rows, time)) - time) < 2, String(time));
-  assert.equal(downTo(rows, 0), 0);
   assert.equal(rowsOf([], ['me'], 960, [], 3).some((r) => r.is === 'now'), false);
 });
 

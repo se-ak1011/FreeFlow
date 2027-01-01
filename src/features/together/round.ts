@@ -54,8 +54,8 @@ export function placed(groups: Groups, width: number, height: number): Spot[] {
   return [{ x: Math.max(width * 0.385, r + edge - 4), y: height / 2, r }, ...rest.map((g, i) => ({ x: width - small(g) - 16, r: small(g), y: rest.length === 1 ? height - small(g) - 24 : i ? height - small(g) - 24 : small(g) + 16 }))];
 }
 /** How far rings in a group are from each other. */
-export const gapOf = (group: string[], big: boolean) => (!big ? 19 : group.length > 2 ? 25 : 28);
-export const radiusOf = (group: string[], i: number, r: number, big: boolean) => r - (group.length - 1 - i) * gapOf(group, big);
+export const gapOf = (group: string[], big: boolean, r = 140) => (!big ? 19 : Math.min(group.length > 2 ? 25 : 28, r * 0.19));
+export const radiusOf = (group: string[], i: number, r: number, big: boolean) => r - (group.length - 1 - i) * gapOf(group, big, r);
 
 /** Of these rings, the one a finger is on. */
 export const nearest = <T,>(list: T[], far: (one: T) => number): T | undefined => list.reduce<{ one: T; d: number } | undefined>((best, one) => { const d = far(one); return !best || d < best.d ? { one, d } : best; }, undefined)?.one;
@@ -76,7 +76,7 @@ function soft(points: [number, number][], closed: boolean): string {
 /** Part of a ring as threads, one path for each shade. Without `to` it is the whole ring, thin: nothing is going on. `middle`: of the drawing. */
 export function silk(r: number, middle: number, big: boolean, seed: number, from = 0, to?: number, thick = 1): string[] {
   const count = big ? threads.big : threads.small;
-  const [thin, wide] = big ? [5, 13] : [3.5, 7];
+  const [thin, wide] = big ? [6, 16] : [3.5, 8];
   const length = to === undefined ? turn : to - from;
   const steps = Math.max(4, Math.ceil(length / (to === undefined ? 9 : 5)));
   return Array.from({ length: shades }, (_, shade) => Array.from({ length: count / shades + 1 }, (__, k) => shade + k * shades).filter((i) => i < count).map((i) => {
@@ -90,6 +90,19 @@ export function silk(r: number, middle: number, big: boolean, seed: number, from
       return [middle + Math.sin(a) * far, middle - Math.cos(a) * far];
     });
     return soft(points, to === undefined);
+  }).join(''));
+}
+/** A whole ring of threads that keep crossing each other, as if something runs through it. Two of these that turn against each other never look the same twice. `waves`: how often they cross on the way round. */
+export function energy(r: number, middle: number, big: boolean, seed: number, waves: number): string[] {
+  const count = big ? 10 : 6;
+  const wide = big ? 6.2 : 3.4;
+  return Array.from({ length: shades }, (_, shade) => Array.from({ length: count }, (__, i) => i).filter((i) => i % shades === shade).map((i) => {
+    const points = Array.from({ length: 72 }, (__, s): [number, number] => {
+      const a = (s * Math.PI) / 36;
+      const far = r + wide * (0.72 + 0.28 * Math.sin(2 * a + seed)) * Math.sin(waves * a + seed + (i / count) * Math.PI * 1.5) + (big ? 1.5 : 0.8) * Math.sin(4 * a + seed * 2);
+      return [middle + Math.sin(a) * far, middle - Math.cos(a) * far];
+    });
+    return soft(points, true);
   }).join(''));
 }
 /** Part of a circle, as a line. */

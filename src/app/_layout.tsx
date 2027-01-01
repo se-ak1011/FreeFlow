@@ -23,6 +23,7 @@ import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600Sem
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Screen, T, useLook } from '@/components/ui';
@@ -43,13 +44,16 @@ export default function RootLayout() {
     PatrickHand_400Regular, Quicksand_500Medium,
     Quicksand_700Bold, ShantellSans_400Regular, ShantellSans_600SemiBold, SourceSans3_400Regular, SourceSans3_600SemiBold,
   });
+  // Without the root, nothing that is pulled or turned gets a finger on Android.
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
         <StatusBar style="light" />
         <Navigator fontsReady={fontsLoaded || Boolean(fontError)} />
       </SessionProvider>
     </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 

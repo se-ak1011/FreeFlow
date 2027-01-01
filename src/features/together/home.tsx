@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,8 +49,8 @@ import { run, supabase } from '@/lib/supabase';
 import type { Suggestion } from '@/lib/types';
 import { space } from '@/theme';
 import { useTones, type Tone, type Tones } from './colours';
-import { after, ahead, at, back, bitsOf, dayOf, day_, downTo, freeTimes, howLong, inDay, isQuestion, pieceOf, rowsOf, shown, timeAt, type Bit, type Row } from './days';
-import { useHeld, type Held } from './held';
+import { after, ahead, at, back, bitsOf, dayOf, day_, freeTimes, howLong, inDay, isQuestion, pieceOf, rowsOf, shown, type Bit, type Row } from './days';
+import { useHeld } from './held';
 import { iconOf } from './icons';
 import { useKitchenLens, useMoneyLens, useNotesLens, type Lens, type LensId, type Line, type Thing } from './lenses';
 import { Month, Week } from './month';
@@ -172,18 +172,16 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
 
   // Another time -------------------------------------------------------------------
   const frame = useHeld(0);
-  const scrolling = useHeld(false);
   const halt = () => cancelAnimationFrame(frame.get());
   useEffect(() => () => cancelAnimationFrame(frame.get()), [frame]);
   const look = (to: number | null) => {
     setLooking(to);
     const day = dayOf(to ?? now);
-    if (day !== base && !scrolling.get()) onBase(day);
+    if (day !== base) onBase(day);
   };
   /** Glides there, so that it is clear which way time goes. */
   const glide = (to: number | null) => {
     halt();
-    scrolling.set(false);
     const [from, until] = [view, to ?? now];
     let began = 0;
     if (still || Math.abs(until - from) < 1) return look(to);
@@ -193,7 +191,7 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
   const speed = useHeld(0);
   const turnBy = (by: number, to: number, state: 'move' | 'end') => {
     if (lens) { if (state === 'move' && !lens.loose) { const p = partAt(to, lens.parts); if (p !== part) { tick(); setPart(p === lens.on ? null : p); } } return; }
-    if (state === 'move') { halt(); scrolling.set(false); speed.set(speed.get() * 0.6 + by * 2 * 0.4); look(view + by * 2); return; }
+    if (state === 'move') { halt(); speed.set(speed.get() * 0.6 + by * 2 * 0.4); look(view + by * 2); return; }
     let [v, pace] = [view, speed.get()];
     speed.set(0);
     const step = () => { pace *= 0.94; v += pace; const close_ = Math.abs(v - now) < 6; if (Math.abs(pace) < 0.4 || still) return look(close_ ? null : Math.round(v / 5) * 5); look(v); frame.set(requestAnimationFrame(step)); };
@@ -355,6 +353,8 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
     /** On one line if it can be, and else on two. */
     const named = (text: string): Line & { long: boolean } => { const fits = (room * 1.85 - 16) / (text.length * 0.53); return { text, size: Math.max(14, Math.min(room > 75 ? 30 : 25, fits)), tone, heading: true, long: fits < 14 }; };
     if (!doing) return say([top, named(soon?.title ?? 'Free'), { text: soon ? `${when}${soon.from - now < 180 ? `, in ${howLong(soon.from - now)}` : ''}` : own_ ? 'Tap for a timer' : 'Nothing planned', size: 14.5, tone: 'gold' }]);
+    // A very small phone only has room for what it is.
+    if (room < 46) return say([top, named(doing)]);
     return say([
       top, named(doing),
       ...(own_ && (activity || startable) ? [{ text: activity ? 'Tap when done' : `▷ ${minutesOf(startable!, toDo!.slot!) ? howLong(minutesOf(startable!, toDo!.slot!)!) : 'Start'}`, size: 15, tone: 'gold' as const }] : []),
@@ -410,7 +410,7 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
 
   const inner = size.height - insets.top - insets.bottom;
   // The clock keeps its size while someone types: then the rest makes room.
-  const stageHeight = Math.max(250, Math.min(Math.min(140, size.width * 0.355) * 2 + 84, inner - 46 - 54 - 48 - 56 - 54 - 96));
+  const stageHeight = Math.max(250, Math.min(Math.min(140, size.width * 0.355) * 2 + 84, inner - 46 - 54 - 48 - 56 - 54 - 136));
   const [spotToday, spotSpaces, spotAccount, spotFlow, spotNote] = [useSpot('today'), useSpot('spaces'), useSpot('account'), useSpot('flow'), useSpot('note')];
   const addingTone = adding ? toneOf2(all, adding.ring) : 'gold';
   return (
@@ -446,10 +446,9 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
                     </View>
                     {lens ? null : <View style={styles.above}><SilentLine />{silent ? null : <><UpdateCard /><SeriousBanner /></>}<PartnerTag /></View>}
                     {lens ? <ThingList key={lensId} things={things.filter((t) => front.includes(t.ring))} lens={lens} tones={tones} />
-                      : <DayList rows={rows} view={view} now={now} off={off} tones={tones} rings={rings} bits={bits} allDay={(d) => firstAll[d - base] ?? []} who={front} me={me.id} scrolling={scrolling}
-                        canStart={(b) => Boolean(b.slot && dayOf(b.from) === 0 && !b.still && here.startable(b.slot) && !here.running.includes(b.slot.id) && b.slot.kind !== 'event' && b.slot.kind !== 'work')} onStart={(b) => begin(b.slot!)} onBit={openBit}
-                        onTick={(b) => { tick(); void ticks[dayOf(b.from) - base]?.(b.slot!); }} onFit={fit} onFree={(time) => { setAdding({ ring: seen, at: Math.ceil(time / 5) * 5 }); glide(time); input.current?.focus(); }}
-                        onScroll={(time) => { halt(); setLooking(time); }} onSettle={(time) => look(Math.abs(time - now) < 8 ? null : time)} />}
+                      : <Road key={base} day={base} rows={rows.filter((x) => x.is !== 'day' && dayOf(x.at) === base)} now={now} tones={tones} rings={rings} allDay={firstAll[0]} who={front}
+                        onBit={openBit} onTick={(b) => { tick(); void ticks[dayOf(b.from) - base]?.(b.slot!); }} onFit={fit} onFree={(time) => { setAdding({ ring: seen, at: Math.ceil(time / 5) * 5 }); glide(time); input.current?.focus(); }}
+                        onNext={() => { tick(); glide(base === -1 ? null : (base + 1) * day_ + 9 * 60); }} />}
                   </>
                 )}
               </>
@@ -549,26 +548,21 @@ function Way({ label, draw, on, dot, tones, onPress }: { label: string; draw: (c
   );
 }
 
-const gapTop = 5;
-/** What comes, in its order, running along with the clock. Scrolling it turns the clock. */
-function DayList({ rows, view, now, off, tones, rings, bits, allDay, who, me, scrolling, canStart, onStart, onBit, onTick, onFit, onFree, onScroll, onSettle }: {
-  rows: Row[]; view: number; now: number; off: boolean; tones: Tones; rings: Ring[]; bits: Bit[]; allDay: (day: number) => Day['allDay']; who: string[]; me: string; scrolling: Held<boolean>;
-  canStart: (b: Bit) => boolean; onStart: (b: Bit) => void; onBit: (b: Bit) => void; onTick: (b: Bit) => void; onFit: (row: Extract<Row, { is: 'free' }>) => void; onFree: (time: number) => void; onScroll: (time: number) => void; onSettle: (time: number) => void;
+const stop = { bit: 116, free: 104, now: 46 };
+/** The day as a short road that is walked sideways. It stays where it is until someone moves it, so that it can be read. */
+function Road({ day, rows, now, tones, rings, allDay, who, onBit, onTick, onFit, onFree, onNext }: {
+  day: number; rows: Row[]; now: number; tones: Tones; rings: Ring[]; allDay: Day['allDay']; who: string[];
+  onBit: (b: Bit) => void; onTick: (b: Bit) => void; onFit: (row: Extract<Row, { is: 'free' }>) => void; onFree: (time: number) => void; onNext: () => void;
 }) {
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [height, setHeight] = useState(0);
-  const sent = useHeld({ y: 0, at: 0 });
-  /** Counts while it is scrolled, to know when that stops. */
-  const [moved, setMoved] = useState(0);
-  const y = Math.max(0, downTo(rows, view) + 2);
-  const shape = rows.map((r) => r.key).join();
-  useEffect(() => {
-    if (scrolling.get()) return;
-    sent.set({ y, at: performance.now() });
-    list.current?.scrollTo({ y, animated: false });
-  }, [y, shape, height, scrolling, sent]);
-  const settle = useEffectEvent(() => { if (!scrolling.get()) return; scrolling.set(false); onSettle(Math.round(view)); });
-  useEffect(() => { if (!moved) return; const rest = setTimeout(() => settle(), 260); return () => clearTimeout(rest); }, [moved]);
+  // It opens at now, with the last thing before it. The rest of the day so far is to the left.
+  const first = rows.findIndex((r) => r.is === 'now');
+  const width = (r: Row) => (r.is === 'bit' ? stop.bit : r.is === 'free' ? stop.free : stop.now);
+  const start = (allDay.length ? stop.bit : 0) + (day === 0 ? Math.max(0, rows.slice(0, Math.max(0, first)).reduce((sum, r) => sum + width(r), 0) - stop.bit) : 0);
+  const [long, setLong] = useState(0);
+  /** Somebody moved it: from then on it stays. */
+  const moved = useHeld(false);
+  useEffect(() => { if (!moved.get()) list.current?.scrollTo({ x: start, animated: false }); }, [start, long, moved]);
   const name = (id: string) => (id === 'me' ? 'you' : rings.find((r) => r.id === id)?.label ?? '');
   const whose = (b: Bit) => {
     const ids = b.rings.filter((r) => rings.some((x) => x.id === r));
@@ -579,50 +573,57 @@ function DayList({ rows, view, now, off, tones, rings, bits, allDay, who, me, sc
   };
   const free = who.length > 2 ? 'All free' : who.length === 2 ? 'Both free' : 'Free';
   const color = (b: Bit) => (b.rings.filter((r) => rings.some((x) => x.id === r)).length > 1 ? tones.line : tones[toneOf(b.rings[0])].word);
+  const way = (c: string, wide = 2) => <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 41 - wide / 2, height: wide, backgroundColor: c }} />;
   return (
-    <ScrollView ref={list} testID="list" style={{ flex: 1 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.l, paddingTop: gapTop, paddingBottom: Math.max(20, height - 40) }}
-      onScrollBeginDrag={() => { scrolling.set(true); }}
-      onScroll={(e) => {
-        const at_ = e.nativeEvent.contentOffset.y;
-        if (!scrolling.get()) { if (Math.abs(at_ - sent.get().y) < 3 || performance.now() - sent.get().at < 200) return; scrolling.set(true); }
-        setMoved((n) => n + 1);
-        onScroll(timeAt(rows, at_ - 2));
-      }}>
+    <ScrollView ref={list} testID="list" horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: space.m, alignItems: 'center', minWidth: '100%' }}
+      onContentSizeChange={setLong} onScrollBeginDrag={() => moved.set(true)}>
+      {allDay.length ? (
+        <Press accessibilityRole="button" accessibilityLabel={`All day: ${allDay.map((e) => e.title).join(', ')}`} onPress={() => allDay[0].open()} style={[styles.stop, { width: stop.bit }]}>
+          <T size={14} color={tones.line} allowFontScaling={false} style={styles.when}>All day</T>
+          <View style={styles.node}><View style={[styles.point, { backgroundColor: tones.line, borderColor: tones.line }]} /></View>
+          <T strong size={15.5} color={tones.ink} numberOfLines={2} allowFontScaling={false} style={styles.what}>{allDay.map((e) => e.title).join(', ')}</T>
+        </Press>
+      ) : null}
       {rows.map((r) => {
-        if (r.is === 'day') {
-          const extra = allDay(r.day);
-          return <View key={r.key} style={[styles.row, { height: r.tall, gap: 4 }]}><T kind="heading" size={17} color={tones.ink} allowFontScaling={false} style={{ paddingRight: 7 }}>{dayLabel(addDays(today(), r.day))}</T>{extra.length ? <Press accessibilityRole="button" accessibilityLabel={`All day: ${extra.map((e) => e.title).join(', ')}`} onPress={() => extra[0].open()} style={{ flex: 1 }}><T size={14} color={tones.line} numberOfLines={1} allowFontScaling={false}>{extra.map((e) => e.title).join(', ')}</T></Press> : null}</View>;
-        }
-        if (r.is === 'now') return <View key={r.key} style={[styles.row, { height: r.tall, gap: 8 }]}><T strong size={14} color={tones.line} allowFontScaling={false}>{toTime(inDay(r.at))}</T><View style={{ flex: 1, height: 1.2, backgroundColor: tones.line }} /></View>;
-        if (r.is === 'free') {
-          return (
-            <View key={r.key} style={[styles.row, { height: r.tall }]}>
-              <View style={{ width: 30, alignItems: 'center' }}><View style={{ width: 2, height: 22, borderRadius: 1, backgroundColor: tones.line }} /></View>
-              <T size={14} color={tones.muted} allowFontScaling={false} style={styles.time}>{toTime(inDay(Math.floor(r.at)))}</T>
-              <Press accessibilityRole="button" accessibilityLabel={`${free} for ${howLong(r.until - r.at)}. Add something`} onPress={() => { tick(); onFree(r.at); }} style={{ flex: 1, height: r.tall, justifyContent: 'center' }}><T size={15.5} color={tones.line} numberOfLines={1} allowFontScaling={false}>{`${free} ${howLong(r.until - r.at)}`}</T></Press>
-              {r.fits ? <Press accessibilityRole="button" accessibilityLabel={`Do it then: ${r.fits.title}`} onPress={() => { tick(); onFit(r); }} style={[styles.chip, { borderColor: tones.line, borderStyle: 'dashed', maxWidth: 170 }]}><T size={14} color={tones.ink} numberOfLines={1} allowFontScaling={false}>{`${r.fits.title}?`}</T></Press> : null}
-            </View>
-          );
-        }
+        if (r.is === 'now') return (
+          <View key={r.key} style={[styles.stop, { width: stop.now }]}>{way(tones.faint)}<T strong size={14} color={tones.line} allowFontScaling={false} style={styles.when}>Now</T><View style={styles.node}><View style={{ width: 3, height: 26, borderRadius: 2, backgroundColor: tones.line }} /></View></View>
+        );
+        if (r.is === 'free') return (
+          <View key={r.key} style={[styles.stop, { width: stop.free }]}>
+            {way(tones.line, 3)}
+            <Press accessibilityRole="button" accessibilityLabel={`${free} for ${howLong(r.until - r.at)} at ${toTime(inDay(Math.floor(r.at)))}. Add something`} onPress={() => { tick(); onFree(r.at); }} style={{ alignItems: 'center', alignSelf: 'stretch' }}>
+              <T size={14} color={tones.line} allowFontScaling={false} style={styles.when}>{free}</T>
+              <View style={styles.node}><View style={[styles.circle, { borderColor: tones.line, backgroundColor: tones.page }]}><Icon name="plus" size={13} color={tones.line} /></View></View>
+              <T size={15} color={tones.line} allowFontScaling={false} style={styles.what}>{howLong(r.until - r.at)}</T>
+            </Press>
+            {r.fits ? <Press accessibilityRole="button" accessibilityLabel={`Do it then: ${r.fits.title}`} hitSlop={6} onPress={() => { tick(); onFit(r); }} style={{ minHeight: 30, justifyContent: 'center', maxWidth: stop.free - 6 }}><T size={13.5} color={tones.ink} numberOfLines={1} allowFontScaling={false}>{`${r.fits.title}?`}</T></Press> : null}
+          </View>
+        );
+        if (r.is !== 'bit') return null;
         const b = r.bit;
-        const going = !b.done && !b.asks && b.from <= now && b.to > now;
         const ticks = b.slot && !['event', 'work', 'want'].includes(b.slot.kind);
-        const mine = b.slot?.person && b.slot.person !== me;
-        const sub = b.asks ? 'if that suits you both' : [going ? 'now' : '', b.slot?.open ? '' : howLong(b.to - b.from), whose(b)].filter(Boolean).join(', ');
+        const over = b.done || b.to <= now;
+        const sub = b.asks ? 'suits you both?' : whose(b);
         return (
-          <View key={r.key} testID={`row-${b.title}`} style={[styles.row, { height: r.tall, opacity: b.done || b.to <= now ? 0.55 : 1 }]}>
-            {ticks ? <Press accessibilityRole="checkbox" accessibilityLabel={`Tick off ${b.title}`} accessibilityState={{ checked: Boolean(b.done) }} aria-checked={Boolean(b.done)} onPress={() => onTick(b)} style={styles.tick}><View style={[styles.circle, { borderColor: color(b), backgroundColor: b.done ? color(b) : 'transparent' }]}>{b.done ? <Icon name="check" size={13} color={tones.page} /> : null}</View></Press>
-              : <View style={styles.tick}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: b.asks ? 'transparent' : color(b), borderWidth: 1.5, borderColor: color(b) }} /></View>}
-            <T size={14} color={tones.muted} allowFontScaling={false} style={styles.time}>{toTime(inDay(b.from))}</T>
-            <Press accessibilityRole="button" accessibilityLabel={`${b.title}, ${toTime(inDay(b.from))}${sub ? `, ${sub}` : ''}`} onPress={() => onBit(b)} style={{ flex: 1, height: r.tall, justifyContent: 'center' }}>
-              <T strong size={16} color={tones.ink} numberOfLines={1} allowFontScaling={false} style={{ lineHeight: 21, ...(b.done && { textDecorationLine: 'line-through' as const }) }}>{b.title}</T>
+          <View key={r.key} testID={`row-${b.title}`} style={[styles.stop, { width: stop.bit }]}>
+            {way(tones.faint)}
+            <Press accessibilityRole="button" accessibilityLabel={`${b.title}, ${toTime(inDay(b.from))}${sub ? `, ${sub}` : ''}`} onPress={() => onBit(b)} style={{ alignItems: 'center', alignSelf: 'stretch', opacity: over ? 0.6 : 1 }}>
+              <T size={14} color={!over && b.from <= now ? tones.line : tones.muted} allowFontScaling={false} style={styles.when}>{toTime(inDay(b.from))}</T>
+              <View style={styles.node}>{ticks ? null : <View style={[styles.point, { borderColor: color(b), backgroundColor: b.asks ? tones.page : color(b) }]} />}</View>
+              <T strong size={15.5} color={tones.ink} numberOfLines={2} allowFontScaling={false} style={[styles.what, b.done && { textDecorationLine: 'line-through' }]}>{b.title}</T>
               {sub ? <T size={13} color={tones.muted} numberOfLines={1} allowFontScaling={false} style={{ lineHeight: 17 }}>{sub}</T> : null}
             </Press>
-            {!mine && !off && canStart(b) ? <Press accessibilityRole="button" accessibilityLabel={`Start ${b.title}`} onPress={() => onStart(b)} style={styles.tick}><Icon name="play" size={17} color={tones.line} /></Press> : null}
+            {ticks ? <Press accessibilityRole="checkbox" accessibilityLabel={`Tick off ${b.title}`} accessibilityState={{ checked: Boolean(b.done) }} aria-checked={Boolean(b.done)} onPress={() => onTick(b)} style={styles.tickAt}><View style={[styles.circle, { borderColor: color(b), backgroundColor: b.done ? color(b) : tones.page }]}>{b.done ? <Icon name="check" size={14} color={tones.page} /> : null}</View></Press> : null}
           </View>
         );
       })}
-      {bits.length ? null : <Press accessibilityRole="button" accessibilityLabel="Add your daily routine" onPress={() => router.push('/routine')} style={{ paddingVertical: 10 }}><T size={15} color={tones.muted}>Nothing with a time yet. Tap your ring to add something, or <T size={15} color={tones.line}>set up your daily routine</T>.</T></Press>}
+      {rows.some((r) => r.is === 'bit') || allDay.length ? null : <Press accessibilityRole="button" accessibilityLabel="Add your daily routine" onPress={() => router.push('/routine')} style={{ width: 190, paddingHorizontal: 12 }}><T size={14} color={tones.muted}>Nothing with a time yet. <T size={14} color={tones.line}>Set up your daily routine</T></T></Press>}
+      <Press accessibilityRole="button" accessibilityLabel={`Go to ${dayLabel(addDays(today(), day + 1))}`} onPress={onNext} style={[styles.stop, { width: stop.bit }]}>
+        {way(tones.faint)}
+        <T size={14} color={tones.muted} allowFontScaling={false} style={styles.when}> </T>
+        <View style={styles.node}><View style={[styles.circle, { borderColor: tones.muted, backgroundColor: tones.page }]}><Icon name="chevron-right" size={14} color={tones.ink} /></View></View>
+        <T size={15.5} color={tones.ink} allowFontScaling={false} numberOfLines={1} style={styles.what}>{dayLabel(addDays(today(), day + 1))}</T>
+      </Press>
     </ScrollView>
   );
 }
@@ -656,6 +657,12 @@ const styles = StyleSheet.create({
   arrow: { width: 38, height: 44, alignItems: 'center', justifyContent: 'center' },
   bar: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 8, paddingHorizontal: space.l },
   chip: { minHeight: 34, paddingHorizontal: 13, borderRadius: 17, borderWidth: 1.2, alignItems: 'center', justifyContent: 'center' },
+  stop: { height: 136, alignItems: 'center' },
+  when: { height: 22, lineHeight: 20 },
+  node: { height: 38, justifyContent: 'center', alignItems: 'center' },
+  point: { width: 13, height: 13, borderRadius: 7, borderWidth: 2 },
+  what: { textAlign: 'center', lineHeight: 20, paddingHorizontal: 5 },
+  tickAt: { position: 'absolute', top: 18, width: 48, height: 46, alignItems: 'center', justifyContent: 'center' },
   figure: { minWidth: 70, paddingHorizontal: 8, alignItems: 'center', borderBottomWidth: 1.5, paddingVertical: 2 },
   above: { paddingHorizontal: space.l, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center' },

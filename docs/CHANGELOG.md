@@ -2,6 +2,12 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 1 January 2027, evening: the rings answer to a finger, and never stand still
+
+- On Android the rings didn't feel any touch. Now they do, and so does everything else that is pulled or turned, such as the hand of the clock.
+- Threads run through every ring all the time, not only where something is planned.
+- Under the clock is the day as a short road that is moved sideways. It stays where it is, so it can be read, and it ends where the day ends.
+
 ## 1 January 2027: Home as rings for each of you, and a nudge for everything
 
 - A new Home, Together: a ring for each of you that is a clock, with the hours and minutes around it. The middle shows your own next thing. Press a ring to see someone else's, and pull the rings apart or push them together.

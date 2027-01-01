@@ -1,13 +1,12 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { Icon, T, useLook, type IconName } from '@/components/ui';
 import { tick } from '@/lib/haptics';
 import { useHeld } from './held';
 import { useTones, type Tone, type Tones } from './colours';
-import { angleTo, apart, between, curve, inFront, join, mod, nearest, placed, point, quietSpot, radiusOf, silk, slice, type Groups, type Spot } from './round';
+import { angleTo, apart, between, curve, energy, inFront, join, mod, nearest, placed, point, quietSpot, radiusOf, silk, slice, type Groups, type Spot } from './round';
 
 export interface Ring { id: string; label: string; tone: Tone; /** Under its clock while it is small. */ note?: string }
 /** Something on one or more rings. */
@@ -61,7 +60,9 @@ const Silk = memo(function Silk({ spot, big, tone, seed, pieces, tones, held, fi
   const place = useAnimatedStyle(() => { const f = finger.get(); return { transform: [{ translateX: (held ? f.x : x.get()) - middle }, { translateY: (held ? f.y : y.get()) - middle }, { scale: scale.get() }] }; });
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${drift.get()}deg` }] }));
   const { mode } = useLook();
-  const quiet = useMemo(() => silk(spot.r, middle, big, seed), [spot.r, middle, big, seed]);
+  // Two rings of threads that turn against each other, so that there is always something running through it.
+  const back = useAnimatedStyle(() => ({ transform: [{ rotate: `${-2 * drift.get()}deg` }] }));
+  const quiet = useMemo(() => [energy(spot.r, middle, big, seed, 5), energy(spot.r, middle, big, seed + 2, 7)], [spot.r, middle, big, seed]);
   const layers = useMemo(() => {
     const all = pieces.map((p) => ({ paths: silk(spot.r, middle, big, seed, p.from, p.to, p.thick), kind: p.past ? 0 : p.still ? 1 : 2 }));
     return [0, 1, 2].map((kind) => tones[tone].threads.map((_, i) => all.filter((a) => a.kind === kind).map((a) => a.paths[i]).join('')));
@@ -69,11 +70,13 @@ const Silk = memo(function Silk({ spot, big, tone, seed, pieces, tones, held, fi
   const line = big ? 1.2 : 1;
   return (
     <Animated.View pointerEvents="none" style={[styles.at, { width: size, height: size }, place]}>
-      <Animated.View style={[StyleSheet.absoluteFill, spin]}>
-        <Svg width={size} height={size}>{quiet.map((d, i) => <Path key={i} d={d} fill="none" stroke={tones[tone].threads[i]} strokeOpacity={mode === 'dark' ? 0.24 : 0.36} strokeWidth={line} />)}</Svg>
-      </Animated.View>
+      {quiet.map((paths, k) => (
+        <Animated.View key={k} style={[StyleSheet.absoluteFill, k ? back : spin]}>
+          <Svg width={size} height={size}>{paths.map((d, i) => <Path key={i} d={d} fill="none" stroke={tones[tone].threads[i]} strokeOpacity={mode === 'dark' ? 0.58 : 0.62} strokeWidth={big ? 1 : 0.8} />)}</Svg>
+        </Animated.View>
+      ))}
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        {layers.flatMap((paths, kind) => paths.map((d, i) => (d ? <Path key={`${kind}${i}`} d={d} fill="none" stroke={tones[tone].threads[i]} strokeOpacity={[0.34, 0.5, 0.86][kind]} strokeWidth={line} strokeLinecap="round" /> : null)))}
+        {layers.flatMap((paths, kind) => paths.map((d, i) => (d ? <Path key={`${kind}${i}`} d={d} fill="none" stroke={tones[tone].threads[i]} strokeOpacity={[0.3, 0.55, 0.95][kind]} strokeWidth={line} strokeLinecap="round" /> : null)))}
       </Svg>
     </Animated.View>
   );
@@ -247,8 +250,16 @@ export function Stage(p: Props) {
     if (hit) return p.onMark(hit.id);
     p.onRing?.(ring, d.a);
   };
-  const pan = Gesture.Pan().runOnJS(true).minDistance(0).maxPointers(1).shouldCancelWhenOutside(false)
-    .onBegin((e) => begin(e.x, e.y)).onUpdate((e) => move(e.x, e.y)).onFinalize((e, ok) => end(e.x, e.y, ok));
+  // Touch as the games take it, which every phone passes on. Where it began is kept, for a finger that leaves the rings.
+  const corner = useHeld({ x: 0, y: 0 });
+  const on = (e: GestureResponderEvent, then: (x: number, y: number) => void) => then(e.nativeEvent.pageX - corner.get().x, e.nativeEvent.pageY - corner.get().y);
+  const touch = {
+    onStartShouldSetResponder: () => true, onMoveShouldSetResponder: () => true, onResponderTerminationRequest: () => false,
+    onResponderGrant: (e: GestureResponderEvent) => { const { pageX, pageY, locationX, locationY } = e.nativeEvent; corner.set({ x: pageX - locationX, y: pageY - locationY }); begin(locationX, locationY); },
+    onResponderMove: (e: GestureResponderEvent) => on(e, move),
+    onResponderRelease: (e: GestureResponderEvent) => on(e, (x, y) => end(x, y, true)),
+    onResponderTerminate: (e: GestureResponderEvent) => on(e, (x, y) => end(x, y, false)),
+  };
 
   const goldAt = hand === null ? 0 : hand;
   const signs = useMemo(() => {
@@ -267,7 +278,6 @@ export function Stage(p: Props) {
   }, [marks, groups, spots]);
 
   return (
-    <GestureDetector gesture={pan}>
       <View testID="rings" accessible accessibilityRole={p.onStep ? 'adjustable' : 'image'} accessibilityLabel={p.says} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
         onAccessibilityAction={(e) => { const { actionName } = e.nativeEvent; if (actionName === 'activate') p.onMiddle?.(); else p.onStep?.(actionName === 'increment' ? 1 : -1); }} style={{ width, height }}>
         <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -284,7 +294,7 @@ export function Stage(p: Props) {
             const [[a, b], [c, d]] = [point(spot, r(all[0]), m.at), point(spot, r(top), m.at)];
             return <Path key={`${m.id}${top}`} d={`M${a} ${b}L${c} ${d}`} stroke={tones.line} strokeWidth={big ? 1.8 : 1.2} strokeOpacity={m.past ? 0.45 : 1} />;
           })}
-          {p.now !== null && p.now !== undefined ? <Path d={(() => { const [[a, b], [c, d]] = [point(main, inner - 9, p.now), point(main, main.r + 20, p.now)]; return `M${a} ${b}L${c} ${d}`; })()} stroke={tones.line} strokeOpacity={0.4} strokeWidth={1.2} /> : null}
+          {p.now !== null && p.now !== undefined ? <Path d={(() => { const [[a, b], [c, d]] = [point(main, inner - 9, p.now), point(main, main.r + 14, p.now)]; return `M${a} ${b}L${c} ${d}`; })()} stroke={tones.line} strokeOpacity={0.4} strokeWidth={1.2} /> : null}
         </Svg>
         {signs.flatMap(({ mark: m, all, top, big, spot, group, free }) => all.filter((id) => id !== pulled).map((id) => {
           const [x, y] = point(spot, radiusOf(group, group.indexOf(id), spot.r, big), m.at);
@@ -301,20 +311,21 @@ export function Stage(p: Props) {
           const { big } = where(r.id);
           return (
             <View key={r.id} pointerEvents="none" testID={`name-${r.id}`} style={[styles.at, { left: x - 60, top: y - 12, width: 120, height: 24, alignItems: 'center', justifyContent: 'center' }]}>
-              <View style={{ backgroundColor: tones.page, borderRadius: 11, paddingHorizontal: 2 }}><T kind="heading" accessibilityRole="none" size={big ? 17 : 15} color={tones[r.tone].word} allowFontScaling={false} numberOfLines={1} style={{ paddingHorizontal: 5, opacity: p.seen && big && front.length > 1 && r.id !== p.seen ? 0.6 : 1 }}>{r.label}</T></View>
+              <View style={{ backgroundColor: tones.page, borderRadius: 11, paddingHorizontal: 2 }}><T kind="heading" accessibilityRole="none" size={big ? 17 : 15} color={tones[r.tone].word} allowFontScaling={false} numberOfLines={1} style={{ paddingHorizontal: 5, opacity: p.seen && big && front.length > 1 && r.id !== p.seen ? 0.72 : 1 }}>{r.label}</T></View>
             </View>
           );
         })}
         {groups.slice(1).map((g, i) => { const note = g.length === 1 && g[0] !== pulled ? of(g[0]).note : ''; const s = spots[i + 1]; return note ? <View key={g[0]} pointerEvents="none" style={[styles.at, { left: s.x - s.r - 10, top: s.y + s.r + 11, width: s.r * 2 + 20 }]}><T kind="small" size={13} numberOfLines={1} allowFontScaling={false} style={{ textAlign: 'center' }}>{note}</T></View> : null; })}
         {front.some((id) => id !== pulled) ? <View pointerEvents="none" style={[styles.at, { left: main.x - room, top: main.y - room, width: room * 2, height: room * 2, alignItems: 'center', justifyContent: 'center' }]}>{p.middle(room)}</View> : null}
+        {/* On top of everything, so that it is always this that is touched. */}
+        <View testID="touch" {...touch} style={[StyleSheet.absoluteFill, { touchAction: 'none', userSelect: 'none' } as object]} />
       </View>
-    </GestureDetector>
   );
 }
 
 /** The gold line for now. */
 function Hand({ at, spot, inner, tones, small, short }: { at: number; spot: Spot; inner: number; tones: Tones; small?: boolean; /** Only the dot outside. */ short?: boolean }) {
-  const out = spot.r + (small ? 11 : short ? 15 : 20);
+  const out = spot.r + (small ? 11 : short ? 15 : 13);
   const [x, y] = point(spot, out, at);
   const [x0, y0] = point(spot, inner - (small ? 9 : 21), at);
   return (
