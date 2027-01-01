@@ -6,6 +6,7 @@ Adding an entry here and pushing it also builds the Android app (`.github/workfl
 
 - On Android the rings didn't feel any touch. Now they do, and so does everything else that is pulled or turned, such as the hand of the clock.
 - Threads run through every ring all the time, not only where something is planned.
+- Every icon is on the ring of who it is for, without lines between the rings. What is for all of you is on each ring.
 - Under the clock is the day as a short road that is moved sideways. It stays where it is, so it can be read, and it ends where the day ends.
 
 ## 1 January 2027: Home as rings for each of you, and a nudge for everything

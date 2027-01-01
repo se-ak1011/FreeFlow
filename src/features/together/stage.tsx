@@ -263,18 +263,15 @@ export function Stage(p: Props) {
 
   const goldAt = hand === null ? 0 : hand;
   const signs = useMemo(() => {
-    // Next to each other there is room for one sign. The next thing keeps its own.
+    // Everyone it is for has it on their own ring. Next to each other there is room for one sign, and the next thing keeps its own.
     const at: { ring: string; at: number; next: boolean }[] = [];
-    return [...marks].sort((a, b) => Number(Boolean(b.next)) - Number(Boolean(a.next)) || Number(Boolean(a.past)) - Number(Boolean(b.past)) || a.from - b.from).map((m) => {
-      const g = groups.map((all, i) => ({ all: all.filter((r) => m.rings.includes(r)), big: i === 0, spot: spots[i], group: all })).filter((x) => x.all.length);
-      return g.map(({ all, big, spot, group }) => {
-        const top = all.at(-1)!;
-        const r = radiusOf(group, group.indexOf(top), spot.r, big);
-        const free = big && !at.some((o) => o.ring === top && Math.abs(between(o.at, m.at)) * (Math.PI / 180) * r < (m.next || o.next ? 29 : 25));
-        if (free) at.push({ ring: top, at: m.at, next: Boolean(m.next) });
-        return { mark: m, all, top, big, spot, group, free };
-      });
-    }).flat();
+    return [...marks].sort((a, b) => Number(Boolean(b.next)) - Number(Boolean(a.next)) || Number(Boolean(a.past)) - Number(Boolean(b.past)) || a.from - b.from).flatMap((m) => groups.flatMap((group, i) => group.filter((id) => m.rings.includes(id)).map((id) => {
+      const spot = spots[i];
+      const r = radiusOf(group, group.indexOf(id), spot.r, i === 0);
+      const shows = i === 0 && !at.some((o) => o.ring === id && Math.abs(between(o.at, m.at)) * (Math.PI / 180) * r < (m.next || o.next ? 29 : 25));
+      if (shows) at.push({ ring: id, at: m.at, next: Boolean(m.next) });
+      return { mark: m, id, big: i === 0, spot, r, shows, /** On the ring next to it is one too. */ beside: group.some((o) => o !== id && m.rings.includes(o)) };
+    })));
   }, [marks, groups, spots]);
 
   return (
@@ -288,21 +285,14 @@ export function Stage(p: Props) {
         <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
           {p.free?.map(([a, b]) => (b - a > 4 ? <Path key={a} d={curve(main, inner - 15, a + 1.6, b - 1.6)} fill="none" stroke={tones.line} strokeWidth={2} strokeLinecap="round" /> : null))}
           {p.timer ? <Path d={slice(main, room * 0.72, room * 0.97, 0, p.timer)} fill={tones.line} fillOpacity={0.2} stroke={tones.line} strokeWidth={1.4} /> : null}
-          {/* What several people do is held together across their rings. */}
-          {signs.filter((s) => s.all.length > 1 && !s.all.includes(pulled ?? '')).map(({ mark: m, all, top, spot, group, big }) => {
-            const r = (id: string) => radiusOf(group, group.indexOf(id), spot.r, big);
-            const [[a, b], [c, d]] = [point(spot, r(all[0]), m.at), point(spot, r(top), m.at)];
-            return <Path key={`${m.id}${top}`} d={`M${a} ${b}L${c} ${d}`} stroke={tones.line} strokeWidth={big ? 1.8 : 1.2} strokeOpacity={m.past ? 0.45 : 1} />;
-          })}
           {p.now !== null && p.now !== undefined ? <Path d={(() => { const [[a, b], [c, d]] = [point(main, inner - 9, p.now), point(main, main.r + 14, p.now)]; return `M${a} ${b}L${c} ${d}`; })()} stroke={tones.line} strokeOpacity={0.4} strokeWidth={1.2} /> : null}
         </Svg>
-        {signs.flatMap(({ mark: m, all, top, big, spot, group, free }) => all.filter((id) => id !== pulled).map((id) => {
-          const [x, y] = point(spot, radiusOf(group, group.indexOf(id), spot.r, big), m.at);
-          const shows = big && id === top && free;
-          const color = all.length > 1 ? tones.line : tones[of(id).tone].word;
-          const size = !big ? 6 : shows ? (m.next ? 28 : 23) : 7;
+        {signs.filter((s) => s.id !== pulled).flatMap(({ mark: m, id, big, spot, r, shows, beside }) => {
+          const [x, y] = point(spot, r, m.at);
+          const color = tones[of(id).tone].word;
+          const size = !big ? 6 : shows ? (m.next && !beside ? 28 : 23) : 7;
           return [m.on && shows && !still ? <Breath key={`b${m.id}${id}`} x={x} y={y} size={size + 4} color={color} /> : null, <Sign key={m.id + id} x={x} y={y} size={size} icon={shows ? m.icon : null} color={color} tones={tones} past={m.past} asks={m.asks} strong={m.next} />];
-        }))}
+        })}
         {hand === null || !front.some((id) => id !== pulled) ? null : <Hand at={goldAt} spot={main} inner={inner} tones={tones} short={face.is === 'parts'} />}
         {groups.slice(1).map((g, i) => (hand === null || (g.length === 1 && g[0] === pulled) ? null : <Hand key={i} small at={goldAt} spot={spots[i + 1]} inner={radiusOf(g, 0, spots[i + 1].r, false)} tones={tones} short={face.is === 'parts'} />))}
         {adding ? (() => { const s = where(adding.ring); const [x, y] = point(s, s.r, adding.at); return <View pointerEvents="none" testID="handle" style={[styles.at, { left: x - 11, top: y - 11, width: 22, height: 22, borderRadius: 11, borderWidth: 2.5, borderColor: tones.line, backgroundColor: tones.page }]} />; })() : null}
