@@ -69,6 +69,15 @@ test('everything is on the right rings', () => {
   assert.deepEqual(ringsOf(slot('Market', 0, 9, { kind: 'event' }), { me: 'a', partner: null, kids: false }), ['me']);
 });
 
+test('whoever does something with a child is busy with it too', () => {
+  const bed = slot('Bedtime', 1240, 1260, { kind: 'routine', forKids: true, done: true });
+  assert.deepEqual(ringsOf({ ...bed, title: 'Lunch' }, people), ['kids', 'partner', 'me']);
+  const [b] = bitsOf([bed], 0, people, { me: ['Bedtime'] });
+  assert.deepEqual([b.rings, b.done, b.still], [['kids', 'me'], undefined, undefined]);
+  assert.equal(bitsOf([bed], 0, people)[0].done, true);
+  assert.deepEqual(bitsOf([bed], 1, people, { me: ['Bedtime'] })[0].rings, ['kids']);
+});
+
 test('free is when nobody has anything on, by day, and a nap leaves room', () => {
   const bits: Bit[] = [
     { id: '1', title: 'Cook', from: 1000, to: 1030, rings: ['me'] }, { id: '2', title: 'Nap', from: 870, to: 990, rings: ['kids'], still: true },

@@ -20,17 +20,23 @@ export interface People { me: string; partner: string | null; kids: boolean }
 /** Whose rings something of a day is on. What is nobody's in particular is everybody's; but a to-do, and the small things of the house, aren't for the kids. */
 export function ringsOf(slot: Pick<Slot, 'kind' | 'person' | 'forKids' | 'title'>, { me, partner, kids }: People): string[] {
   const grown = partner ? ['partner', 'me'] : ['me'];
+  // Everybody eats. The rest of the kids' day is theirs, until someone does it with them.
+  if (slot.forKids && meal.test(slot.title)) return kids ? ['kids', ...grown] : grown;
   if (slot.forKids || slot.kind === 'want') return kids ? ['kids'] : grown;
   if (slot.person) return [slot.person === me ? 'me' : slot.person === partner ? 'partner' : 'me'];
   if (slot.kind === 'work' || slot.kind === 'todo') return ['me'];
   const all = kids && ((slot.kind === 'event' && !forTwo.test(slot.title)) || (slot.kind === 'routine' && meal.test(slot.title)));
   return all ? ['kids', ...grown] : grown;
 }
-/** The day as it is on the rings. `away`: how many days from today. */
-export const bitsOf = (slots: Slot[], away: number, people: People): Bit[] => slots.map((slot) => ({
-  id: `${away}:${slot.id}`, title: slot.title, from: away * day_ + slot.from, to: away * day_ + Math.max(slot.to, slot.from + 5), rings: ringsOf(slot, people), slot,
-  ...(slot.done && { done: true }), ...(nap.test(slot.title) && { still: true }),
-}));
+/** The day as it is on the rings. `away`: how many days from today. `doing`: what each of the grown-ups is at right now, by name. */
+export const bitsOf = (slots: Slot[], away: number, people: People, doing: { me?: string[]; partner?: string[] } = {}): Bit[] => slots.map((slot) => {
+  // Putting a child to bed is done by two: whoever does it is as busy with it as the child is, and it isn't over while they are.
+  const with_ = away === 0 && slot.forKids ? (['partner', 'me'] as const).filter((who) => doing[who]?.includes(slot.title)) : [];
+  return {
+    id: `${away}:${slot.id}`, title: slot.title, from: away * day_ + slot.from, to: away * day_ + Math.max(slot.to, slot.from + 5), rings: [...new Set([...ringsOf(slot, people), ...with_])], slot,
+    ...(slot.done && !with_.length && { done: true }), ...(nap.test(slot.title) && !with_.length && { still: true }),
+  };
+});
 
 /** How far back and ahead the clock shows, around the time it is at: a little less than a whole turn. */
 export const [back, ahead] = [45, 640];

@@ -81,7 +81,9 @@ export function TogetherHome() {
     const from = away * day_ + Number(s.starts!.slice(0, 2)) * 60 + Number(s.starts!.slice(3, 5));
     return away === base || away === base + 1 ? [{ id: `idea:${s.id}`, title: s.title, from, to: from + 30, rings: ['partner', 'me'], asks: true }] : [];
   });
-  const bits = [...bitsOf(all0.slots, base, people), ...bitsOf(all1.slots, base + 1, people), ...asked].sort((a, b) => a.from - b.from);
+  const at_ = useBusy();
+  const doing = { me: at_.mine.map((a) => a.title), partner: at_.theirs.map((a) => a.title) };
+  const bits = [...bitsOf(all0.slots, base, people, doing), ...bitsOf(all1.slots, base + 1, people), ...asked].sort((a, b) => a.from - b.from);
   // The same list as before keeps its drawing.
   const key = JSON.stringify(bits);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is what is in `bits`, which is made anew each time
@@ -341,7 +343,10 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
     if (lens) return say(lens.middle(front, part ?? lens.on, here_));
     const tone = toneOf(seen);
     const who = own_ ? '' : rings.find((x) => x.id === seen)?.label ?? '';
-    const real = off ? undefined : own_ ? activity : seen === 'partner' ? theirs[0] : undefined;
+    const real = off ? undefined : own_ ? activity : seen === 'partner' ? theirs[0] : [...mine, ...theirs].find((a) => bits.some((b) => b.slot?.forKids && b.title === a.title));
+    /** Who it is done with. */
+    const beside_ = real && bits.find((b) => b.slot?.forKids && b.title === real.title);
+    const along = beside_ ? (seen === kidsId ? (mine.some((a) => a.title === real!.title) ? 'you' : partner?.display_name) : rings.find((x) => x.id === kidsId)?.label) : undefined;
     const doing = real?.title ?? nowBit(seen)?.title;
     if (off) return say([{ text: toTime(mod(Math.round(view), day_)), size: 30, tone: 'gold', heading: true }, { text: who ? `${who}: ${doing ?? 'free'}` : doing ?? 'Free', size: 17, tone }, { text: 'Back to now', size: 12.5 }]);
     if (morning.waiting && own_) return say([{ text: toTime(now), size: 30, tone: 'ink', heading: true }, { text: 'Start my day', size: 17, tone: 'gold', heading: true }]);
@@ -349,7 +354,7 @@ function Board({ days, here, base, onBase, bits, rings, lenses, childIds, ideas 
     const soon = after(bits, [seen], now);
     const when = soon && (dayOf(soon.from) ? `${dayLabel(addDays(today_, dayOf(soon.from)))} ` : '') + toTime(inDay(soon.from));
     // What they are doing, or else what is next.
-    const top: Line = { text: `${who ? `${who}, ` : ''}${doing ? 'now' : soon ? 'next' : 'now'}`.replace(/^./, (c) => c.toUpperCase()), size: 13 };
+    const top: Line = { text: `${who ? `${who}, ` : ''}${doing ? `now${along ? `, with ${along}` : ''}` : soon ? 'next' : 'now'}`.replace(/^./, (c) => c.toUpperCase()), size: 13 };
     /** On one line if it can be, and else on two. */
     const named = (text: string): Line & { long: boolean } => { const fits = (room * 1.85 - 16) / (text.length * 0.53); return { text, size: Math.max(14, Math.min(room > 75 ? 30 : 25, fits)), tone, heading: true, long: fits < 14 }; };
     if (!doing) return say([top, named(soon?.title ?? 'Free'), { text: soon ? `${when}${soon.from - now < 180 ? `, in ${howLong(soon.from - now)}` : ''}` : own_ ? 'Tap for a timer' : 'Nothing planned', size: 14.5, tone: 'gold' }]);
