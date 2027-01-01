@@ -1,6 +1,6 @@
 import { useSpot } from '@/features/tour/spots';
 import { router, usePathname, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { View, Text } from 'react-native';
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { FlowNote, Safety, thinking } from '@/components/ai';
@@ -16,6 +16,7 @@ import { talkToFlow } from '@/features/ai/api';
 import { useBusinessChoice } from '@/features/business/choice';
 import { ConsultSheet } from '@/features/business/consult-sheet';
 import { canChange } from '@/features/business/whose';
+import { useTogether } from '@/features/home/dock';
 import { noteSize, useCorner } from '@/features/notes/quick-note';
 import { SnapSheet } from '@/features/snap/sheet';
 import { useAction } from '@/lib/data';
@@ -42,6 +43,7 @@ export function FlowButton() {
   const { business } = useBusinessChoice();
   const path = usePathname();
   const { bottom, right, onBar, typing } = useCorner();
+  const own = useTogether() && path === '/home';
   const named = onBar && tabs === 'home' && tabNames;
   const premium = usePremium().flow;
   const [open, setOpen] = useState<'talk' | 'consult' | 'snap' | null>(null);
@@ -51,7 +53,7 @@ export function FlowButton() {
   if (settings.style.flow?.off) return null;
   return (
     <>
-      {typing || path === '/locked' || path === '/wallet' || path.startsWith('/games/') ? null : (
+      {typing || own || path === '/locked' || path === '/wallet' || path.startsWith('/games/') ? null : (
         <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)} style={[styles.place, { bottom: onBar ? bottom - 7 : bottom, right: right + (noteSize - size) / 2 }]}>
           <View ref={spot} collapsable={false}><Press accessibilityRole="button" accessibilityLabel="Talk to Flow" onPress={() => { tick(); setOpen('talk'); }} style={onBar ? styles.tab : [styles.button, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }]}>
             <Octopus size={onBar ? (named ? 32 : 38) : 29} color={accents.home.strong} eyes={colors.surface} />
@@ -78,7 +80,7 @@ const starters: Record<string, string[]> = {
 const alone: Record<string, string[]> = { Us: ['Ideas for the two of us', 'Help me say something hard'], Money: ['What’s coming up to pay?', 'How am I doing this month?'], Calendar: ['What’s on this week?', 'Which evenings are free?'], Meals: ['Plan my dinners this week', 'Something easy for tonight'] };
 const usual = ['What matters most today?', 'It’s all too much right now', 'What can you do?'];
 
-export function FlowChat({ path, onClose, onSnap, hat, first }: { path: string; onClose: () => void; /** Shows Flow a photo instead of telling. */ onSnap?: () => void; /** What to begin with, from a page that is about one thing. It comes back to that whatever was said before. */ first?: string[]; /** Where there is a business to talk about. */ hat?: { name: string; wear: () => void } }) {
+export function FlowChat({ path, onClose, onSnap, hat, first, begin }: { path: string; /** What someone said already, before this opened. */ begin?: string; onClose: () => void; /** Shows Flow a photo instead of telling. */ onSnap?: () => void; /** What to begin with, from a page that is about one thing. It comes back to that whatever was said before. */ first?: string[]; /** Where there is a business to talk about. */ hat?: { name: string; wear: () => void } }) {
   const colors = useColors();
   const accent = useAccent();
   const { me, partner, relationshipId, nameOf, kind, couple, own, notes } = useCouple();
@@ -124,6 +126,8 @@ export function FlowChat({ path, onClose, onSnap, hat, first }: { path: string; 
     setText('');
     void talk.say(words);
   };
+  const sayFirst = useEffectEvent(() => { if (begin && !begun && !busy) say(begin); });
+  useEffect(() => { if (talk.loading) return; const soon = setTimeout(() => sayFirst(), 0); return () => clearTimeout(soon); }, [talk.loading]);
   const again = async (index: number, change: (step: Step) => Promise<Step>) => {
     if (!flow) return;
     if (await doing.act(async () => {

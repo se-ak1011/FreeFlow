@@ -7,6 +7,7 @@ import { tick } from '@/lib/haptics';
 import { worst } from '@/features/news/news';
 import type { Dot } from '@/features/news/api';
 import { WeekCard } from '@/features/calendar/week-card';
+import { useTogether } from '@/features/home/dock';
 import { useSummaries } from '@/features/spaces/summaries';
 import { useSpot } from '@/features/tour/spots';
 import { radius, space, type Area } from '@/theme';
@@ -23,7 +24,12 @@ export const railWidth = 58;
 const noteSpace = 68;
 
 /** The tabs, in the place this person chose for them. */
-export function TabBar({ list, state, emitter, navigateToTab, insets, dots }: BottomTabBarProps & { list: Tab[]; dots: Partial<Record<Area, Dot>> }) {
+export function TabBar(props: BottomTabBarProps & { list: Tab[]; dots: Partial<Record<Area, Dot>> }) {
+  const alone = useTogether();
+  return alone && props.state.routes[props.state.index].name === 'home' ? null : <Bar {...props} />;
+}
+
+function Bar({ list, state, emitter, navigateToTab, insets, dots }: BottomTabBarProps & { list: Tab[]; dots: Partial<Record<Area, Dot>> }) {
   const spot = useSpot('bar');
   const styles = useStyles();
   const { width, height } = useWindowDimensions();

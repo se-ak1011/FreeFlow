@@ -9,6 +9,12 @@ export function useOnePicture() {
   return (style.start ?? standardStyle.start) !== 'cards';
 }
 
+/** Home as rings that go together and apart. It has the whole page, so the bar and the buttons that float aren't on it. */
+export function useTogether() {
+  const [picture, { style }] = [useOnePicture(), useSettings().settings];
+  return picture && topOf(style.top) === 'together';
+}
+
 /** The sticky notes and the + float on Home, or have a place of their own in its one picture. */
 type Docked = 'sticky';
 const openers: Partial<Record<Docked, () => void>> = {};

@@ -101,6 +101,19 @@ function Board({ cards, spaces, above }: { above: number; cards: Placed[]; space
   );
 }
 
+/** Opens one of the spaces over Home by its name, for a Home that has no cells. */
+export function useOpenSpace() {
+  const spaces = useSpaces();
+  const over = use(Over);
+  const { accents } = useLook();
+  return (id: string) => {
+    if (id === 'sleep') return over({ id, title: 'Sleep', icon: 'moon', accent: accents.home, node: <SleepPopup /> });
+    if (id === 'games') return over({ id, title: 'Games', icon: 'grid', sign: (color) => <Controller size={34} color={color} />, accent: accents.home, node: <GamesPopup /> });
+    const space = spaces[id];
+    if (space) over({ id, title: space.title, icon: space.icon, accent: id in accents ? accents[id as SpaceId] : accents.home, node: space.inside, aim: aims[id] });
+  };
+}
+
 /** Every space as a honeycomb, for a Home with someone's own cards: whatever is on it, everything is one press away. */
 export function SpacesComb() {
   const spaces = useSpaces();
