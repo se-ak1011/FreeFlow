@@ -3,6 +3,7 @@ import { removeBusinessFiles } from '@/features/business/api';
 import { forgetFace } from '@/features/profile/api';
 import { removePhotos } from '@/lib/photos';
 import { forgetRewards } from '@/features/home/rewards';
+import { leavePhone } from '@/features/reminders/address';
 import { run, supabase } from '@/lib/supabase';
 import type { Invitation, SpaceKind } from '@/lib/types';
 
@@ -47,7 +48,7 @@ export const signInWithCode = (email: string, token: string) =>
   auth(supabase.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'email' }));
 export const setPassword = (password: string) => auth(supabase.auth.updateUser({ password }));
 
-export const signOut = () => auth(supabase.auth.signOut({ scope: 'local' }));
+export const signOut = async () => { await leavePhone(); return auth(supabase.auth.signOut({ scope: 'local' })); };
 /** Files aren't removed together with the rows that mention them, so clear them before leaving. What the other one still uses stays. `space`: only what is in that one. */
 async function removeFiles(which: 'private' | 'shared' | 'all', space?: string) {
   const paths = async (table: string, fields = 'voice_path', whole = false) =>

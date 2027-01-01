@@ -36,8 +36,18 @@ export interface ReminderSettings {
   /** Do Not Disturb inside the app, until someone switches it off. */
   silent: boolean;
   own: Record<string, Own>;
+  /** Whether this phone was asked to let messages through. That happens by itself, once. */
+  asked: boolean;
+  /** What the other one does that this phone doesn't want to hear about. */
+  off: NudgeKind[];
 }
-export const usual: ReminderSettings = { on: false, before: [30], morning: '08:30', evening: null, payments: true, business: true, bed: false, show: true, quiet: null, silent: false, own: {} };
+export type NudgeKind = 'doing' | 'todos' | 'calendar' | 'us' | 'games' | 'house' | 'kids';
+/** Until when nothing may come from the other one either. */
+export function quietUntil({ silent, quiet }: Pick<ReminderSettings, 'silent' | 'quiet'>, today: string): string | null {
+  if (silent) return '9999-12-31T00:00:00Z';
+  return quiet === today ? new Date(moment(addDays(today, 1), '00:00')).toISOString() : null;
+}
+export const usual: ReminderSettings = { on: false, before: [30], morning: '08:30', evening: null, payments: true, business: true, bed: false, show: true, quiet: null, silent: false, own: {}, asked: false, off: [] };
 
 export interface Reminder { id: string; at: number; title: string; body: string; url: string }
 

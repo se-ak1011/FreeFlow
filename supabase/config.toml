@@ -42,3 +42,6 @@ verify_jwt = false
 # The caller has no account yet: a code from a parent is what lets it in.
 [functions.child-login]
 verify_jwt = false
+# Called by the database, which has no login. It only takes the id of a message that is already there.
+[functions.push]
+verify_jwt = false

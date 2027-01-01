@@ -28,6 +28,13 @@ export const useReminders = () => useSyncExternalStore(listen, () => state, () =
 /** Do Not Disturb inside the app: nothing that asks for attention shows up. */
 export const useSilent = () => useReminders().settings.silent;
 
+/** Asks once whether messages may come, without anyone having to look for it. */
+async function askOnce() {
+  if (state.settings.asked) return;
+  const allowed = await phone.ask(true);
+  await changeReminders({ asked: true, on: allowed });
+}
+
 const key = (user: string) => `reminders.${user}`;
 async function load(user: string) {
   if (state.user === user) return;
@@ -83,7 +90,7 @@ export function ReminderKeeper() {
   const cards = useQuery({ queryKey: ['wallet'], queryFn: walletCards, enabled }).data;
   const money = useQuery({ queryKey: ['money'], queryFn: moneyItems, enabled: enabled && usesMoney }).data;
   const work = useQuery({ queryKey: ['businesses'], queryFn: businesses, enabled: enabled && usesBusiness }).data;
-  useEffect(() => { load(me.id).catch(() => {}); }, [me.id]);
+  useEffect(() => { load(me.id).then(askOnce).catch(() => {}); }, [me.id]);
   useEffect(() => phone.onOpen((url) => router.navigate(url as Href)), []);
   useEffect(() => {
     if (!ready) return;

@@ -18,6 +18,7 @@ import { KidSpace } from '@/features/kids/space';
 import { MoneyKeeper } from '@/features/locked/money';
 import { QuickNoteButton } from '@/features/notes/quick-note';
 import { Stickies } from '@/features/us/stickies';
+import { NudgeKeeper } from '@/features/reminders/nudges';
 import { ReminderKeeper } from '@/features/reminders/store';
 import { TourProvider } from '@/features/tour/tour';
 import { refresh } from '@/lib/data';
@@ -89,6 +90,7 @@ export default function AppLayout() {
         <Ringing />
         <MoneyKeeper />
         {relationship ? <ReminderKeeper /> : null}
+        {relationship ? <NudgeKeeper me={data.me.id} /> : null}
       </TourProvider></BusinessChoice></AccentProvider>
     </LookContext>
   );

@@ -177,6 +177,14 @@ on conflict (app) do update set made_at = excluded.made_at, link = excluded.link
 
 For Android it is `android-preview`, with the install page of the build as the link. Builds from before this existed don't look.
 
+## Nudges
+
+What one does reaches the other's phone: a trigger on each table writes a row in `nudges`, `pg_net` hands its id to the function `push`, and that sends it through Expo to Google or Apple. Without the steps below everything still works, but messages only come up while the app is open.
+
+1. Supabase: deploy `push` (no login needed) and put its address in the vault: `select vault.create_secret('https://<project>.supabase.co/functions/v1/push', 'push_url');`
+2. Android: in a Firebase project, add an Android app `com.ffnr.app.preview` and save its `google-services.json` as the GitHub secret `GOOGLE_SERVICES_JSON` (the whole text). Then, under Project settings, Service accounts, generate a private key and upload that file on expo.dev: the project, Credentials, Android, `com.ffnr.app.preview`, FCM V1 service account key. The store version, `com.ffnr.app`, needs the same later. The file is written while building, and must not be in `.gitignore`: EAS would leave it out.
+3. iPhone: on expo.dev, the project, Credentials, iOS, `com.ffnr.app`, add a push key (one key works for all apps of the team). Then set the GitHub variable `APPLE_PUSH` to `1`: the next build switches the capability on at Apple and renews the profile.
+
 ## Parked: The Lantern Isles
 
 Fern Island is finished but nobody sees it: the Adventure tab under Games only shows if `EXPO_PUBLIC_ISLES` is `1` in a build. When it goes live, set `islesLive` in `src/features/games/cells.tsx` to `true`.

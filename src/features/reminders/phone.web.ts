@@ -4,6 +4,9 @@ import type { Phone } from './phone.types';
 export const phone: Phone = {
   allowed: async () => true,
   ask: async () => true,
+  address: async () => null,
+  show: async () => {},
+  on: () => {},
   keep: async () => {},
   test: async () => {},
   onOpen: () => () => {},

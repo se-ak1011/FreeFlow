@@ -7,6 +7,7 @@ import { SilentLine } from '@/features/clock/quiet';
 import { clockTime } from '@/features/clock/clock';
 import { phone } from '@/features/reminders/phone';
 import { aDay, beforeLabel, dayTime } from '@/features/reminders/plan';
+import { nudgeKinds } from '@/features/reminders/nudges';
 import { changeReminders, switchOn, useReminders } from '@/features/reminders/store';
 import { dayLabel, stampLabel, today } from '@/lib/dates';
 import { notify } from '@/lib/dialogs';
@@ -18,7 +19,7 @@ const moments = [0, 15, 30, 60, 120, aDay, 3 * aDay, 7 * aDay].map((value) => ({
 export default function Reminders() {
   const { settings: { money, business }, partner } = useCouple();
   const { settings, coming } = useReminders();
-  const { on, before, morning, evening, payments, show, quiet } = settings;
+  const { on, before, morning, evening, payments, show, quiet, off } = settings;
   const [allowed, setAllowed] = useState(true);
   useEffect(() => {
     const check = () => { phone.allowed().then(setAllowed).catch(() => {}); };
@@ -31,14 +32,19 @@ export default function Reminders() {
     <Screen title="Reminders" audience="On this phone only" locked>
       <SilentLine />
       <List>
-        <SwitchRow icon="bell" title="Remind me" detail={on ? undefined : 'Off. Nothing comes until you want it to.'} on={on} onChange={(v) => { if (v) void switchOn().then(setAllowed); else void changeReminders({ on: false }); }} />
+        <SwitchRow icon="bell" title="Remind me" detail={on ? undefined : 'Your own events, to-dos and payments'} on={on} onChange={(v) => { if (v) void switchOn().then(setAllowed); else void changeReminders({ on: false }); }} />
         {on ? <SwitchRow icon="moon" title="Quiet for today" detail="They start again tomorrow" on={quietNow} onChange={(v) => void changeReminders({ quiet: v ? today() : null })} /> : null}
       </List>
-      {on && !allowed ? (
+      {!allowed ? (
         <Card tint>
           <T>Your phone doesn’t let Free-Flow send notifications.</T>
           <Button small kind="soft" label="Allow it" onPress={() => void phone.ask().then(setAllowed)} />
         </Card>
+      ) : null}
+      {partner ? (
+        <Group title={`From ${partner.display_name}`} note={`What ${partner.display_name} does comes up on this phone. What is only theirs never does.`}>
+          <List>{nudgeKinds.map((k) => <SwitchRow key={k.value} title={k.label} detail={k.detail} on={!off.includes(k.value)} onChange={(v) => void changeReminders({ off: v ? off.filter((o) => o !== k.value) : [...off, k.value] })} />)}</List>
+        </Group>
       ) : null}
       {on ? (
         <>

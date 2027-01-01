@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Business, HouseEvent, HouseholdNote, MoneyItem, Task } from '../../lib/types.ts';
-import { remindersFrom, usual, type ReminderSettings } from './plan.ts';
+import { quietUntil, remindersFrom, usual, type ReminderSettings } from './plan.ts';
 
 const at = (day: number, h: number, m = 0) => new Date(2027, 0, day, h, m).getTime();
 const event = (more: Partial<HouseEvent>): HouseEvent => ({ id: 'e', title: 'Dentist', description: '', event_date: '2027-01-02', start_time: '14:00:00', end_time: null, assigned_to: null, tag_id: null, end_date: null, repeats: 'once', repeats_until: null, place: '', voice_path: null, created_by: null, created_at: '', ...more });
@@ -106,4 +106,11 @@ test('with Do Not Disturb nothing comes, and it is all back afterwards', () => {
   const data = { events: [event({ event_date: '2027-01-01', repeats: 'weekly' })] };
   assert.equal(plan(data, { silent: true, bed: true }).length, 0);
   assert.ok(plan(data, { silent: false }).length > 0);
+});
+
+test('what the other one does is quiet with Do Not Disturb, or for today', () => {
+  assert.equal(quietUntil({ silent: false, quiet: null }, '2026-05-04'), null);
+  assert.equal(quietUntil({ silent: false, quiet: '2026-05-03' }, '2026-05-04'), null);
+  assert.equal(quietUntil({ silent: false, quiet: '2026-05-04' }, '2026-05-04'), new Date(2026, 4, 5).toISOString());
+  assert.ok(Date.parse(quietUntil({ silent: true, quiet: null }, '2026-05-04')!) > Date.now() + 1e12);
 });
