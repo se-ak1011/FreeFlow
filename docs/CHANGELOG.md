@@ -2,6 +2,15 @@
 
 Adding an entry here and pushing it also builds the Android app (`.github/workflows/android-apk.yml`). The iPhone app is only built when someone starts `ios-testflight.yml`.
 
+## 2 January 2027: Home as a house, to try out
+
+- A new choice for Home in Make it yours: House. Every cell at the bottom is a room: the kitchen for the household, the living room for the two of you, the office for money and business, the street for errands, the child's room, and a room of your own. Swipe, or press a cell. Home as it was is still there, in the same place.
+- What stands in a room opens what it is about. The names are part of the things: gold on the books, brass on the cupboard, chrome on the fridge. What changes, such as the shopping in the notebook or the to-dos on the fridge, is written on the paper itself and follows the page.
+- The fridge and the cupboard open. Everything in the kitchen stands on the shelves, and the colour goes out of it from the top as it is used. A tap takes one, and it can be undone. The meals of the coming days are in the tubs at the top of the fridge.
+- If the kitchen is empty, it asks what you have, a few things at a time, and fills the fridge and the cupboard.
+- Errands, such as posting a parcel or picking something up, go on the board in the street by themselves.
+- From the child's room the phone can be handed over right at the games, the letters or the words.
+
 ## 1 January 2027, night: Home is back as it was
 
 - Home looks the way it did before the rings for each of you, on every phone. The rings are still there as a choice in Make it yours.

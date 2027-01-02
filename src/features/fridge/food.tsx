@@ -1,3 +1,4 @@
+import { createContext, use, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -5,7 +6,15 @@ import { useColors, useLook } from '@/components/look';
 import { foodOf } from './foods';
 
 /** Food with as much of its colour as there is left of it. What has run out is only an outline. */
-export function Food({ picture, level, size }: { picture: string; level: number; size: number }) {
+interface FoodProps { picture: string; level: number; size: number }
+/** Another way to show food, for where it isn't a drawing. */
+export const RealPictures = createContext<((food: FoodProps) => ReactNode) | null>(null);
+export function Food(props: FoodProps) {
+  const real = use(RealPictures);
+  return real ? real(props) : <Drawn {...props} />;
+}
+
+function Drawn({ picture, level, size }: FoodProps) {
   const { mode } = useLook();
   const colors = useColors();
   const { parts, top, from = 46 } = foodOf(picture);

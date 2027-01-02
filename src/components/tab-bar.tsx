@@ -7,7 +7,7 @@ import { tick } from '@/lib/haptics';
 import { worst } from '@/features/news/news';
 import type { Dot } from '@/features/news/api';
 import { WeekCard } from '@/features/calendar/week-card';
-import { useTogether } from '@/features/home/dock';
+import { useAlone } from '@/features/home/dock';
 import { useSummaries } from '@/features/spaces/summaries';
 import { useSpot } from '@/features/tour/spots';
 import { radius, space, type Area } from '@/theme';
@@ -25,7 +25,7 @@ const noteSpace = 68;
 
 /** The tabs, in the place this person chose for them. */
 export function TabBar(props: BottomTabBarProps & { list: Tab[]; dots: Partial<Record<Area, Dot>> }) {
-  const alone = useTogether();
+  const alone = useAlone();
   return alone && props.state.routes[props.state.index].name === 'home' ? null : <Bar {...props} />;
 }
 

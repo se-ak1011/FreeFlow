@@ -5,7 +5,7 @@ Pictures in one colour in the kids' space (`src/features/kids/glyphs.ts`):
 - [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Only the background was left out.
 - [Phosphor Icons](https://phosphoricons.com), MIT licence.
 
-The teddy, motorbikes, letters, roads and the moon were drawn for this app.
+The teddy, motorbikes, letters, roads and the moon were drawn for this app. So were the rooms of the house and the food in its kitchen, which are pictures of a 3D scene (`assets/house`). The letters in them are Yesteryear, Playfair Display, Baloo 2 and Patrick Hand, all under the SIL Open Font License.
 
 Real photos of motorbikes in the kids' space (`assets/kids/motorbikes`), from Wikimedia Commons. All were cut to fit a circle, and the edges filled in; those under a CC BY-SA licence stay under that same licence:
 

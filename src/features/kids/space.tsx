@@ -18,6 +18,7 @@ import type { Glyph } from './glyphs';
 import { faint, Honeycomb, useRoom } from './honeycomb';
 import { KidContext, useKid, type Kid } from './kid';
 import { bikes, isBike } from './learn/bikes';
+import { beginning } from './begin';
 import { Games, Learn } from './learn/learn-page';
 import { Real } from './learn/real-page';
 import { lessons } from './learn/spanish';
@@ -50,7 +51,7 @@ export function KidSpace({ childId, relationshipId, own }: { childId: string; re
   const children = useChildren();
   const child = children.data?.find((c) => c.id === childId);
   const { dark } = coloursOf(child?.backdrop, useMinute());
-  const [scene, setScene] = useState(start);
+  const [scene, setScene] = useState(() => { const page = beginning(); return page ? { ...start, page } : start; });
   const [leaving, setLeaving] = useState(false);
   useTelling(childId, scene);
   useEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(dark ? 'dark' : 'light'); }, [dark]);

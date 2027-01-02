@@ -5,6 +5,7 @@ export const tops = [
   { value: 'tiles', label: 'Tiles', about: 'Everything on a tile. What matters most is the largest.' },
   { value: 'now', label: 'Just now', about: 'One thing at a time, in large letters. The rest is small.' },
   { value: 'rings', label: 'Rings', about: 'The clock with three wide rings, and your spaces around it.' },
+  { value: 'house', label: 'House', about: 'New, to try out. Home is a house you are in: every cell at the bottom is a room, and what stands there opens what it is about. The fridge and the cupboard open too.' },
   { value: 'together', label: 'Together', about: 'New, to try out. A ring for each of you that is a clock, with what you have next in the middle. Press a ring to see theirs, and pull them apart or push them together.' },
 ] as const;
 /** The ones with a clock that has rings. */

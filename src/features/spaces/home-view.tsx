@@ -390,8 +390,8 @@ export function CellRows({ cells }: { cells: Cell[] }) {
   );
 }
 
-/** The rings that go together and apart are a page of their own, in features/together. */
-const ways: Record<Top, (props: Layout) => ReactNode> = { honeycomb: HoneycombHome, horizon: HorizonHome, tiles: TilesHome, now: NowHome, rings: RingsHome, together: RingsHome };
+/** The rings that go together and apart and the house are pages of their own, in features/together and features/house. */
+const ways: Record<Top, (props: Layout) => ReactNode> = { honeycomb: HoneycombHome, horizon: HorizonHome, tiles: TilesHome, now: NowHome, rings: RingsHome, together: RingsHome, house: RingsHome };
 
 /** A space, whatever it looks like: what can't wait has a gold line. */
 function Tile({ cell, bare, style, onHold, onWidth, children }: { cell: Cell; /** Only a line above it. */ bare?: boolean; style: ViewStyle; onHold?: () => void; onWidth?: (width: number) => void; children: ReactNode }) {

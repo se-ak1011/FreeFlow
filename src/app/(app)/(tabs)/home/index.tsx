@@ -20,7 +20,7 @@ import { BirthdaySoon } from '@/features/profile/birthday';
 import { DayCard } from '@/features/day/card';
 import { useDays, useToday } from '@/features/energy/api';
 import { KitchenKeeper } from '@/features/fridge/keeper';
-import { useTogether } from '@/features/home/dock';
+import { useHouse, useTogether } from '@/features/home/dock';
 import { SeriousBanner } from '@/features/home/serious-banner';
 import { EnergyCard, PartnerTag } from '@/features/energy/cards';
 import { isLow } from '@/features/energy/plan';
@@ -35,6 +35,7 @@ import { SuggestionsCard } from '@/features/us/suggestions';
 import { GamesButton, SleepButton, SpacesComb, TodayAtTop, useStart } from '@/features/spaces/start';
 import { WithPanels } from '@/features/spaces/panel';
 import { wholes } from '@/features/spaces/whole';
+import { HouseHome } from '@/features/house/home';
 import { TogetherHome } from '@/features/together/home';
 import { useSpot } from '@/features/tour/spots';
 import { UpdateCard } from '@/features/update/card';
@@ -49,8 +50,8 @@ function greeting() {
 /** The day with every space, or your own mix of cards from all of them. */
 export default function HomeDashboard() {
   const { start } = useLook();
-  const together = useTogether();
-  return <Wholes value={wholes}><KitchenKeeper />{start === 'cards' ? <OwnMix /> : together ? <WithPanels><TogetherHome /></WithPanels> : <Start />}</Wholes>;
+  const [together, house] = [useTogether(), useHouse()];
+  return <Wholes value={wholes}><KitchenKeeper />{start === 'cards' ? <OwnMix /> : house ? <WithPanels><HouseHome /></WithPanels> : together ? <WithPanels><TogetherHome /></WithPanels> : <Start />}</Wholes>;
 }
 
 function Start() {

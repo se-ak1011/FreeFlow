@@ -15,6 +15,17 @@ export function useTogether() {
   return picture && homeTop(style) === 'together';
 }
 
+/** Home as a house with rooms. That has the whole page too. */
+export function useHouse() {
+  const [picture, { style }] = [useOnePicture(), useSettings().settings];
+  return picture && homeTop(style) === 'house';
+}
+/** Home without the bar and what floats: it has its own. */
+export function useAlone() {
+  const [together, house] = [useTogether(), useHouse()];
+  return together || house;
+}
+
 /** The sticky notes and the + float on Home, or have a place of their own in its one picture. */
 type Docked = 'sticky';
 const openers: Partial<Record<Docked, () => void>> = {};

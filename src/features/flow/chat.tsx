@@ -16,7 +16,7 @@ import { talkToFlow } from '@/features/ai/api';
 import { useBusinessChoice } from '@/features/business/choice';
 import { ConsultSheet } from '@/features/business/consult-sheet';
 import { canChange } from '@/features/business/whose';
-import { useTogether } from '@/features/home/dock';
+import { useAlone } from '@/features/home/dock';
 import { noteSize, useCorner } from '@/features/notes/quick-note';
 import { SnapSheet } from '@/features/snap/sheet';
 import { useAction } from '@/lib/data';
@@ -43,7 +43,7 @@ export function FlowButton() {
   const { business } = useBusinessChoice();
   const path = usePathname();
   const { bottom, right, onBar, typing } = useCorner();
-  const own = useTogether() && path === '/home';
+  const own = useAlone() && path === '/home';
   const named = onBar && tabs === 'home' && tabNames;
   const premium = usePremium().flow;
   const [open, setOpen] = useState<'talk' | 'consult' | 'snap' | null>(null);
