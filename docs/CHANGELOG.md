@@ -10,6 +10,7 @@ Adding an entry here and pushing it also builds the Android app (`.github/workfl
 - If the kitchen is empty, it asks what you have, a few things at a time, and fills the fridge and the cupboard.
 - Errands, such as posting a parcel or picking something up, go on the board in the street by themselves.
 - From the child's room the phone can be handed over right at the games, the letters or the words.
+- With Migraine mode on, there is less light in the rooms.
 
 ## 1 January 2027, night: Home is back as it was
 
